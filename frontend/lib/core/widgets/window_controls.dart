@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import '../../l10n/app_localizations.dart';
 import '../theme/tokens.dart';
 import '../window/window_providers.dart';
+import 'app_tooltip.dart';
 
 /// Réduire, Agrandir / Restaurer and Fermer, drawn by the app on Windows and
 /// Linux (`docs/design/00-design-system.md` §5, proposal v6 `window`).
@@ -113,7 +114,7 @@ class _WindowButtonState extends State<_WindowButton> {
       label: widget.label,
       onTap: widget.onPressed,
       excludeSemantics: true,
-      child: Tooltip(
+      child: AppTooltip(
         message: widget.label,
         excludeFromSemantics: true,
         child: MouseRegion(

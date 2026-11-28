@@ -29,6 +29,7 @@ import 'package:mocktail/mocktail.dart';
 
 import '../../support/fake_accounts_controller.dart';
 import '../../support/fake_transactions_controller.dart';
+import '../../support/tooltip_finder.dart';
 
 // Every name, amount and date below is invented.
 
@@ -396,7 +397,7 @@ void main() {
       );
 
       expect(find.text('1 – 2 sur 2'), findsOneWidget);
-      expect(find.byTooltip('Page précédente'), findsNothing);
+      expect(findTooltip('Page précédente'), findsNothing);
       expect(find.bySemanticsLabel('Page précédente'), findsOneWidget);
     });
 

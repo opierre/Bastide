@@ -5,9 +5,10 @@ import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/tokens.dart';
-import '../../../core/widgets/app_popover.dart';
+import '../../../core/widgets/app_menu.dart';
 import '../../../l10n/app_localizations.dart';
 import '../application/dashboard_controller.dart';
+import '../../../core/widgets/app_tooltip.dart';
 
 /// The dashboard's title-bar control (`docs/design/04-dashboard.md` §Title bar): a 28 px
 /// select-look « ‹ Mai 2026 › » (`00` §6, Select) stepping one month at a time.
@@ -111,10 +112,10 @@ class _MonthPickerAnchorState extends State<MonthPickerAnchor> {
     String labelFor(DateTime value) =>
         _capitalize(DateFormat.yMMMM(widget.locale).format(value));
 
-    return MenuAnchor(
+    return AppMenuAnchor(
       controller: _menuController,
       alignmentOffset: const Offset(0, AppSpacing.sm),
-      style: AppPopover.menuStyle(context, maxHeight: double.infinity),
+      maxHeight: double.infinity,
       menuChildren: [
         if (_browsedYear case final year?)
           _PickerPanel(
@@ -125,7 +126,7 @@ class _MonthPickerAnchorState extends State<MonthPickerAnchor> {
             onMonthSelected: _select,
           ),
       ],
-      builder: (context, controller, _) => Tooltip(
+      builder: (context, controller, _) => AppTooltip(
         message: l10n.dashboardChooseMonth,
         child: InkWell(
           key: const Key('dashboardMonthPickerButton'),
@@ -308,15 +309,17 @@ class _StepButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return IconButton(
-      icon: Icon(icon, size: AppSizes.iconSmall),
-      onPressed: onPressed,
-      tooltip: tooltip,
-      visualDensity: VisualDensity.compact,
-      padding: EdgeInsets.zero,
-      constraints: const BoxConstraints(
-        minWidth: AppSizes.button - AppSpacing.sm,
-        minHeight: AppSizes.button - AppSpacing.sm,
+    return AppTooltip(
+      message: tooltip,
+      child: IconButton(
+        icon: Icon(icon, size: AppSizes.iconSmall),
+        onPressed: onPressed,
+        visualDensity: VisualDensity.compact,
+        padding: EdgeInsets.zero,
+        constraints: const BoxConstraints(
+          minWidth: AppSizes.button - AppSpacing.sm,
+          minHeight: AppSizes.button - AppSpacing.sm,
+        ),
       ),
     );
   }

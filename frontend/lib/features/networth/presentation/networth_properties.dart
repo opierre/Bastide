@@ -6,6 +6,7 @@ import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/amount_text.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_link.dart';
+import '../../../core/widgets/app_menu.dart';
 import '../../../core/widgets/app_popover.dart';
 import '../../../core/widgets/app_table.dart';
 import '../../../core/widgets/inline_banner.dart';
@@ -259,9 +260,8 @@ class _PropertyMenuState extends State<_PropertyMenu> {
           onPressed: onPressed,
         );
 
-    return MenuAnchor(
+    return AppMenuAnchor(
       controller: _menu,
-      style: AppPopover.menuStyle(context),
       alignmentOffset: const Offset(0, AppSpacing.xs),
       menuChildren: widget.property.archived
           ? [item('unarchive', l10n.propertyMenuUnarchive, widget.onUnarchive)]

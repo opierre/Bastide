@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/tokens.dart';
+import '../../../core/widgets/app_menu.dart';
 import '../../../core/widgets/app_popover.dart';
 import '../../../core/widgets/app_table.dart';
 import '../../../core/widgets/category_label.dart';
@@ -613,9 +614,8 @@ class _PlacementMenuState extends ConsumerState<_PlacementMenu> {
       onPressed: onPressed,
     );
 
-    return MenuAnchor(
+    return AppMenuAnchor(
       controller: _menu,
-      style: AppPopover.menuStyle(context),
       alignmentOffset: const Offset(0, AppSpacing.xs),
       menuChildren: [
         item(

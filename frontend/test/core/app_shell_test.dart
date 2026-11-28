@@ -16,6 +16,7 @@ import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
 import '../support/fake_dashboard_controller.dart';
 import '../support/fake_ui_preferences.dart';
+import '../support/tooltip_finder.dart';
 
 const _user = AuthUser(
   id: 'u1',
@@ -300,7 +301,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.byTooltip('Comptes'), findsOneWidget);
+    expect(findTooltip('Comptes'), findsOneWidget);
 
     await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
     await tester.sendKeyEvent(LogicalKeyboardKey.keyB);
@@ -426,10 +427,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(
-      find.byTooltip('Replier la barre latérale (Ctrl+B)'),
-      findsOneWidget,
-    );
+    expect(findTooltip('Replier la barre latérale (Ctrl+B)'), findsOneWidget);
 
     await tester.tap(toggle);
     await tester.pumpAndSettle();
@@ -442,10 +440,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(
-      find.byTooltip('Déplier la barre latérale (Ctrl+B)'),
-      findsOneWidget,
-    );
+    expect(findTooltip('Déplier la barre latérale (Ctrl+B)'), findsOneWidget);
   });
 
   testWidgets('the collapse button speaks English', (tester) async {
@@ -456,7 +451,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(_inSidebar(find.text('Collapse')), findsOneWidget);
-    expect(find.byTooltip('Collapse the sidebar (Ctrl+B)'), findsOneWidget);
+    expect(findTooltip('Collapse the sidebar (Ctrl+B)'), findsOneWidget);
   });
 
   testWidgets('the collapsed foot keeps the avatar and the lock', (
@@ -467,8 +462,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('userMenuButton')), findsOneWidget);
-    expect(find.byTooltip('Ada'), findsOneWidget);
-    expect(find.byTooltip('Données locales'), findsOneWidget);
+    expect(findTooltip('Ada'), findsOneWidget);
+    expect(findTooltip('Données locales'), findsOneWidget);
     expect(_inSidebar(find.text('Vue d’ensemble')), findsNothing);
   });
 

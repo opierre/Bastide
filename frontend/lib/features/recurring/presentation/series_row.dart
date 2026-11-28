@@ -5,6 +5,7 @@ import '../../../core/l10n/category_display.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/amount_text.dart';
 import '../../../core/widgets/app_button.dart';
+import '../../../core/widgets/app_menu.dart';
 import '../../../core/widgets/app_popover.dart';
 import '../../../core/widgets/app_table.dart';
 import '../../../core/widgets/category_label.dart';
@@ -322,9 +323,8 @@ class _SeriesMenuState extends State<_SeriesMenu> {
           onPressed: () => widget.onAction(action),
         );
 
-    return MenuAnchor(
+    return AppMenuAnchor(
       controller: _menu,
-      style: AppPopover.menuStyle(context),
       alignmentOffset: const Offset(0, AppSpacing.xs),
       menuChildren: [
         if (series.isArchived)

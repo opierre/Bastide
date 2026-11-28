@@ -23,6 +23,7 @@ import 'package:mocktail/mocktail.dart';
 import '../../support/fake_categories_controller.dart';
 import '../../support/fake_rules_controller.dart';
 import '../../support/pack_import_runs.dart';
+import '../../support/tooltip_finder.dart';
 
 class MockApiClient extends Mock implements ApiClient {}
 
@@ -436,12 +437,12 @@ void main() {
           findsOneWidget,
         );
         expect(find.byKey(const Key('rulePackExportButton')), findsOneWidget);
-        expect(find.byTooltip('Importer un pack de règles'), findsOneWidget);
+        expect(findTooltip('Importer un pack de règles'), findsOneWidget);
         expect(
-          find.byTooltip('Importer « Commerçants français »'),
+          findTooltip('Importer « Commerçants français »'),
           findsOneWidget,
         );
-        expect(find.byTooltip('Exporter mes règles'), findsOneWidget);
+        expect(findTooltip('Exporter mes règles'), findsOneWidget);
       },
     );
 

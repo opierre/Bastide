@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
 import '../theme/tokens.dart';
+import 'app_tooltip.dart';
 
 /// What an [InlineBanner] or a toast reports. Drives the icon and its colour
 /// together, so the message never rests on colour alone.
@@ -109,18 +110,20 @@ class InlineBanner extends StatelessWidget {
           ],
           if (onDismiss != null) ...[
             const SizedBox(width: AppSpacing.xs),
-            IconButton(
-              key: const Key('inlineBannerDismiss'),
-              onPressed: onDismiss,
-              iconSize: AppSizes.iconSmall,
-              visualDensity: VisualDensity.compact,
-              constraints: const BoxConstraints.tightFor(
-                width: AppSizes.button,
-                height: AppSizes.button,
+            AppTooltip(
+              message: dismissTooltip,
+              child: IconButton(
+                key: const Key('inlineBannerDismiss'),
+                onPressed: onDismiss,
+                iconSize: AppSizes.iconSmall,
+                visualDensity: VisualDensity.compact,
+                constraints: const BoxConstraints.tightFor(
+                  width: AppSizes.button,
+                  height: AppSizes.button,
+                ),
+                padding: EdgeInsets.zero,
+                icon: Icon(LucideIcons300.x, color: colors.textSecondary),
               ),
-              padding: EdgeInsets.zero,
-              tooltip: dismissTooltip,
-              icon: Icon(LucideIcons300.x, color: colors.textSecondary),
             ),
           ],
         ],

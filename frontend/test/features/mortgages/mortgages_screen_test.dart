@@ -13,6 +13,7 @@ import 'package:bastide/features/mortgages/presentation/mortgages_screen.dart';
 import 'package:bastide/features/mortgages/presentation/trajectory_chart.dart';
 import 'package:bastide/features/settings/presentation/settings_screen.dart';
 import 'package:bastide/l10n/app_localizations.dart';
+import 'package:bastide/core/widgets/app_tooltip.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -284,7 +285,7 @@ void main() {
         AppLoans.ratioWidth,
       );
       // Body text, never a tooltip.
-      expect(find.byType(Tooltip), findsNothing);
+      expect(find.byType(AppTooltip), findsNothing);
       expect(find.byKey(const Key('ratioDeclareIncomeLink')), findsNothing);
     });
 
@@ -443,7 +444,7 @@ void main() {
 
       final card = find.byKey(const Key('trajectoryTooltip'));
       expect(card, findsOneWidget);
-      expect(find.byType(Tooltip), findsNothing);
+      expect(find.byType(AppTooltip), findsNothing);
       expect(
         find.descendant(
           of: card,

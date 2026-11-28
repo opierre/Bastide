@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/labeled_field.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../core/widgets/app_tooltip.dart';
 
 /// A text field of the signed-out column (`00` §6, Text field): 32 px,
 /// `field` well, `lineStrong` border; focus takes the `accent` border and the
@@ -125,14 +126,16 @@ class _PasswordFieldState extends State<PasswordField> {
       enabled: widget.enabled,
       onChanged: widget.onChanged,
       onSubmitted: widget.onSubmitted,
-      suffix: IconButton(
-        key: const Key('passwordVisibilityToggle'),
-        onPressed: () => setState(() => _obscured = !_obscured),
-        icon: Icon(_obscured ? LucideIcons300.eye : LucideIcons300.eyeOff),
-        iconSize: AppSizes.iconSmall,
-        padding: EdgeInsets.zero,
-        color: context.colors.textTertiary,
-        tooltip: _obscured ? l10n.authPasswordShow : l10n.authPasswordHide,
+      suffix: AppTooltip(
+        message: _obscured ? l10n.authPasswordShow : l10n.authPasswordHide,
+        child: IconButton(
+          key: const Key('passwordVisibilityToggle'),
+          onPressed: () => setState(() => _obscured = !_obscured),
+          icon: Icon(_obscured ? LucideIcons300.eye : LucideIcons300.eyeOff),
+          iconSize: AppSizes.iconSmall,
+          padding: EdgeInsets.zero,
+          color: context.colors.textTertiary,
+        ),
       ),
     );
   }

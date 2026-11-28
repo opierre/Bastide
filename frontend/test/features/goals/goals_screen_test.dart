@@ -13,6 +13,7 @@ import 'package:bastide/features/goals/domain/goal.dart';
 import 'package:bastide/features/goals/domain/goal_allocation.dart';
 import 'package:bastide/features/goals/presentation/goals_screen.dart';
 import 'package:bastide/l10n/app_localizations.dart';
+import 'package:bastide/core/widgets/app_tooltip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -467,7 +468,7 @@ void main() {
         find.descendant(
           of: button,
           matching: find.byWidgetPredicate(
-            (widget) => widget is Tooltip && widget.message == label,
+            (widget) => widget is AppTooltip && widget.message == label,
           ),
         ),
         findsOneWidget,
@@ -493,7 +494,7 @@ void main() {
     for (final label in ['Edit', 'Archive', 'Delete']) {
       expect(
         find.byWidgetPredicate(
-          (widget) => widget is Tooltip && widget.message == label,
+          (widget) => widget is AppTooltip && widget.message == label,
         ),
         findsOneWidget,
       );

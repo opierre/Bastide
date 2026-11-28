@@ -1,45 +1,42 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
+import '../theme/motion.dart';
 import '../theme/tokens.dart';
+import 'app_menu.dart';
+import 'motion/appear_route.dart';
 
 /// The popover and menu of `docs/design/00-design-system.md` §7: `surface`,
 /// 1 px `lineStrong`, radius 8, `shadow`, padding 4; items 28 px, radius 4,
 /// `hover` on hover, a 14 px `check` on the selected one.
 ///
-/// Two halves, because Flutter draws menus two ways: [AppPopover.menuStyle]
-/// dresses a [MenuAnchor] (the select, overflow menus), and [AppPopover]
-/// itself is the box for a popover a widget lays out on its own.
+/// [AppPopover] is the box itself; an anchored menu is an `AppMenuAnchor`
+/// (`app_menu.dart`), whose rows are [AppMenuItem]s, and a popover that needs
+/// a route of its own opens through `showAppPopover`.
 class AppPopover extends StatelessWidget {
   const AppPopover({super.key, required this.child, this.width});
 
   final Widget child;
   final double? width;
 
-  /// The [MenuStyle] of a [MenuAnchor] menu. A [MenuStyle] takes an elevation
-  /// rather than a [BoxShadow] list, so the shadow is the nearest Material
-  /// elevation in the `shadow` token's colour.
-  static MenuStyle menuStyle(BuildContext context, {double maxHeight = 320}) {
-    final colors = context.colors;
-    return MenuStyle(
-      backgroundColor: WidgetStatePropertyAll(colors.surface),
-      surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
-      shadowColor: WidgetStatePropertyAll(colors.shadow.first.color),
-      elevation: const WidgetStatePropertyAll(AppShadows.popoverElevation),
-      padding: const WidgetStatePropertyAll(EdgeInsets.all(AppSpacing.xs)),
-      maximumSize: WidgetStatePropertyAll(Size(double.infinity, maxHeight)),
-      shape: WidgetStatePropertyAll(
-        RoundedRectangleBorder(
-          borderRadius: const BorderRadius.all(
-            Radius.circular(AppRadii.container),
-          ),
-          side: BorderSide(color: colors.lineStrong),
-        ),
-      ),
-    );
-  }
+  /// A menu's height, past which its rows scroll.
+  static const menuMaxHeight = 320.0;
 
-  /// The box itself, for a popover drawn outside a [MenuAnchor].
+  /// The ground of a panel whose `lineStrong` edge is drawn over it by
+  /// [edge] rather than inside it, so its content sits exactly 4 px in.
+  static BoxDecoration ground(AppColors colors) => BoxDecoration(
+    color: colors.surface,
+    borderRadius: BorderRadius.circular(AppRadii.container),
+    boxShadow: colors.shadow,
+  );
+
+  /// The 1 px `lineStrong` edge drawn over [ground].
+  static BoxDecoration edge(AppColors colors) => BoxDecoration(
+    borderRadius: BorderRadius.circular(AppRadii.container),
+    border: Border.all(color: colors.lineStrong),
+  );
+
+  /// The box itself, for a popover a widget lays out on its own.
   static BoxDecoration decoration(AppColors colors) => BoxDecoration(
     color: colors.surface,
     borderRadius: BorderRadius.circular(AppRadii.container),
@@ -56,8 +53,66 @@ class AppPopover extends StatelessWidget {
   );
 }
 
-/// One 28 px row of a [MenuAnchor] menu dressed by [AppPopover.menuStyle].
-/// It is a [MenuItemButton], so the menu's keyboard navigation reaches it.
+/// Opens a popover of [width] under [anchorContext]'s widget, on a route of
+/// its own: for a popover that holds a field and a list rather than menu
+/// rows (the category picker). It drops [offset] under the anchor, or rises
+/// above it, in the popover box, and appears and leaves like a menu through
+/// an [AppearRoute] (`00` §13). A click outside or Escape closes it; the
+/// content closes it with `Navigator.pop`.
+Future<T?> showAppPopover<T>({
+  required BuildContext anchorContext,
+  required double width,
+  required WidgetBuilder builder,
+  Offset offset = const Offset(0, AppSpacing.xs),
+}) {
+  final navigator = Navigator.of(anchorContext);
+  final anchorBox = anchorContext.findRenderObject()! as RenderBox;
+  final overlayBox =
+      navigator.overlay!.context.findRenderObject()! as RenderBox;
+  final anchor = MatrixUtils.transformRect(
+    anchorBox.getTransformTo(overlayBox),
+    Offset.zero & anchorBox.size,
+  );
+  final textDirection = Directionality.of(anchorContext);
+  return navigator.push(
+    AppearRoute<T>(
+      spec: MotionSpec.of(anchorContext),
+      barrierDismissible: true,
+      barrierLabel: MaterialLocalizations.of(
+        anchorContext,
+      ).modalBarrierDismissLabel,
+      themes: InheritedTheme.capture(
+        from: anchorContext,
+        to: navigator.context,
+      ),
+      builder: (context) {
+        final colors = context.colors;
+        return CustomSingleChildLayout(
+          delegate: PopoverLayout(
+            anchor: anchor,
+            offset: offset,
+            textDirection: textDirection,
+          ),
+          child: Material(
+            type: MaterialType.transparency,
+            child: Container(
+              key: const Key('appPopoverPanel'),
+              width: width,
+              padding: const EdgeInsets.all(AppSpacing.xs),
+              decoration: AppPopover.ground(colors),
+              foregroundDecoration: AppPopover.edge(colors),
+              child: Builder(builder: builder),
+            ),
+          ),
+        );
+      },
+    ),
+  );
+}
+
+/// One 28 px row of an `AppMenuAnchor` menu. It is a [MenuItemButton], so
+/// the menu's keyboard navigation reaches it; choosing it closes the menu,
+/// submenus included, then runs [onPressed].
 class AppMenuItem extends StatelessWidget {
   const AppMenuItem({
     super.key,
@@ -70,6 +125,8 @@ class AppMenuItem extends StatelessWidget {
     this.mono = false,
     this.width,
     this.destructive = false,
+    this.submenu = false,
+    this.onHover,
   });
 
   final String label;
@@ -99,16 +156,39 @@ class AppMenuItem extends StatelessWidget {
   /// `negative` label, for « Supprimer » in an overflow menu.
   final bool destructive;
 
+  /// The row opens a submenu (`AppSubmenuItem`): a trailing `chevron-right`,
+  /// and choosing it leaves the menu open.
+  final bool submenu;
+
+  /// Called when the pointer enters or leaves the row.
+  final ValueChanged<bool>? onHover;
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
     final foreground = destructive ? colors.negative : colors.text;
+    final action = onPressed;
 
     return SizedBox(
       width: width,
       child: MenuItemButton(
-        onPressed: onPressed,
+        // A row of a vertical menu: its label is laid out within the row's
+        // width rather than at its own.
+        overflowAxis: Axis.vertical,
+        onHover: onHover,
+        // [MenuItemButton] runs this once the frame is drawn; the menu then
+        // closes, and the focus it gave back is settled before the action
+        // looks at it (a modal remembers what to refocus).
+        onPressed: action == null
+            ? null
+            : () {
+                if (!submenu) {
+                  AppMenuAnchor.closeAll(context);
+                  FocusManager.instance.applyFocusChangesIfNeeded();
+                }
+                action();
+              },
         style: ButtonStyle(
           minimumSize: const WidgetStatePropertyAll(
             Size(0, AppSizes.popoverItem),
@@ -180,6 +260,14 @@ class AppMenuItem extends StatelessWidget {
                 key: const Key('appMenuItemCheck'),
                 size: AppSizes.iconSmall,
                 color: colors.text,
+              ),
+            ],
+            if (submenu) ...[
+              const SizedBox(width: AppSpacing.sm),
+              Icon(
+                LucideIcons300.chevronRight,
+                size: AppSizes.iconSmall,
+                color: colors.textTertiary,
               ),
             ],
           ],

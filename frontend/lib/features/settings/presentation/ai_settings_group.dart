@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_link.dart';
+import '../../../core/widgets/app_menu.dart';
 import '../../../core/widgets/app_popover.dart';
 import '../../../core/widgets/app_slider.dart';
 import '../../../core/widgets/app_toggle.dart';
@@ -16,6 +17,7 @@ import '../../../core/widgets/state_views.dart';
 import '../../../core/widgets/status_text.dart';
 import '../../../l10n/app_localizations.dart';
 import '../application/settings_controller.dart';
+import '../../../core/widgets/app_tooltip.dart';
 import 'setting_row.dart';
 
 /// Where « En savoir plus » sends a user with no engine: the download page of
@@ -325,9 +327,8 @@ class _ModelFieldState extends State<_ModelField> {
         ? null
         : _menuWidth! - AppSpacing.xs * 2;
 
-    return MenuAnchor(
+    return AppMenuAnchor(
       alignmentOffset: const Offset(0, AppSpacing.xs),
-      style: AppPopover.menuStyle(context),
       menuChildren: [
         for (final tag in models)
           AppMenuItem(
@@ -392,7 +393,7 @@ class _ModelMenuButton extends StatelessWidget {
     );
     if (onTap == null) return chevron;
 
-    return Tooltip(
+    return AppTooltip(
       message: l10n.settingsAiModelChoose,
       child: MouseRegion(
         cursor: SystemMouseCursors.click,

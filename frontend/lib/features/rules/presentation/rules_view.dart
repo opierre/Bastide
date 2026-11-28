@@ -17,6 +17,7 @@ import '../application/rule_match_counts.dart';
 import '../application/rules_controller.dart';
 import '../application/rules_filter.dart';
 import '../domain/rule.dart';
+import '../../../core/widgets/app_tooltip.dart';
 import 'rule_editor_modal.dart';
 import 'rule_error_localizer.dart';
 import 'rule_pack_actions.dart';
@@ -126,7 +127,7 @@ class _RulesPaneHeader extends ConsumerWidget {
           Expanded(
             child: Align(
               alignment: AlignmentDirectional.centerEnd,
-              child: Tooltip(
+              child: AppTooltip(
                 message: l10n.rulesPriorityNote,
                 child: Text(
                   l10n.rulesPriorityNote,
@@ -186,7 +187,7 @@ class _CategoryFilterSelect extends ConsumerWidget {
           children: [
             RuleTargetLabel(category: category, parent: null),
             const SizedBox(width: AppSpacing.xsPlus),
-            Tooltip(
+            AppTooltip(
               message: l10n.rulesFilterClear,
               child: Semantics(
                 button: true,

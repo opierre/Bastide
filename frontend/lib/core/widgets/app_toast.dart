@@ -14,7 +14,7 @@ const toastDuration = Duration(seconds: 4);
 /// 1 px `lineStrong`, radius 8, `shadow`, padding 10 14; the status icon and
 /// a 13 px [title], with an optional second line 12 `textSecondary`. It comes
 /// in over `enter` (a fade and 4 px of travel, through [AppearTransition])
-/// and leaves after 4 s.
+/// and, after 4 s, leaves the way it came over `exit`.
 ///
 /// An [OverlayEntry] rather than a [SnackBar], for the position: Material pins
 /// a snack bar to the bottom centre.
@@ -75,10 +75,16 @@ class _Toast extends StatefulWidget {
 class _ToastState extends State<_Toast> {
   Timer? _timer;
 
+  /// Turns false when the 4 s are up: the toast then retraces its entrance
+  /// and is removed once it is out.
+  bool _visible = true;
+
   @override
   void initState() {
     super.initState();
-    _timer = Timer(toastDuration, widget.onDismiss);
+    _timer = Timer(toastDuration, () {
+      if (mounted) setState(() => _visible = false);
+    });
   }
 
   @override
@@ -96,6 +102,8 @@ class _ToastState extends State<_Toast> {
       right: AppSpacing.lg,
       bottom: AppSpacing.lg,
       child: AppearTransition(
+        visible: _visible,
+        onHidden: widget.onDismiss,
         child: Material(
           color: Colors.transparent,
           child: Container(

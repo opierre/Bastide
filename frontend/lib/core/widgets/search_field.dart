@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import '../../l10n/app_localizations.dart';
 import '../theme/tokens.dart';
 import 'labeled_field.dart';
+import 'app_tooltip.dart';
 
 /// The search field of `docs/design/00-design-system.md` §6: 240 × 28, a
 /// `search` icon, a placeholder, and the `Ctrl K` hint in a 1 px `lineStrong`
@@ -140,15 +141,17 @@ class _AppSearchFieldState extends State<AppSearchField> {
               minHeight: AppSizes.toolbarSelect - 2,
             ),
             suffixIcon: _hasText
-                ? IconButton(
-                    key: const Key('searchFieldClear'),
-                    icon: const Icon(LucideIcons300.x),
-                    iconSize: AppSizes.iconSmall,
-                    padding: EdgeInsets.zero,
-                    tooltip: MaterialLocalizations.of(
+                ? AppTooltip(
+                    message: MaterialLocalizations.of(
                       context,
                     ).deleteButtonTooltip,
-                    onPressed: _clear,
+                    child: IconButton(
+                      key: const Key('searchFieldClear'),
+                      icon: const Icon(LucideIcons300.x),
+                      iconSize: AppSizes.iconSmall,
+                      padding: EdgeInsets.zero,
+                      onPressed: _clear,
+                    ),
                   )
                 : Padding(
                     padding: const EdgeInsets.only(right: AppSpacing.xsPlus),

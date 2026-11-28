@@ -188,7 +188,13 @@ ThemeData _build(
         horizontal: AppSpacing.smPlus,
         vertical: AppSpacing.xsPlus,
       ),
+      // Material's desktop box and placement, kept as they were when
+      // `AppTooltip` took over from Material's tooltip.
+      constraints: const BoxConstraints(minHeight: AppSpacing.lg),
+      verticalOffset: AppSpacing.lg,
+      preferBelow: true,
       waitDuration: const Duration(milliseconds: 500),
+      exitDuration: const Duration(milliseconds: 100),
     ),
 
     chipTheme: ChipThemeData(
