@@ -259,6 +259,46 @@ void main() {
       await tester.pumpWidget(figure(50000, reduced: true));
       expect(find.text('500 €'), findsOneWidget);
     });
+
+    testWidgets('holds the widest end while it counts, then its own width', (
+      tester,
+    ) async {
+      double width() => tester.getSize(find.byType(Text)).width;
+
+      await tester.pumpWidget(figure(1234500));
+      final wide = width();
+      await tester.pumpWidget(figure(900));
+      final steps = <double>[];
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(AppMotion.measure ~/ 4);
+        if (tester.hasRunningAnimations) steps.add(width());
+      }
+      // While the figure counts down to fewer digits it keeps the width it
+      // started from, so nothing beside it moves.
+      expect(steps, isNotEmpty);
+      expect(steps, everyElement(wide));
+      await tester.pumpAndSettle();
+      expect(find.text('9 €'), findsOneWidget);
+      expect(width(), lessThan(wide));
+    });
+
+    testWidgets('colours each step by the value it shows', (tester) async {
+      const below = Color(0xFFCC0000);
+      const above = Color(0xFF00AA00);
+      Widget signed(int cents) => frame(
+        CountingText(
+          value: cents,
+          format: euros,
+          colorOf: (shown) => shown < 0 ? below : above,
+        ),
+      );
+
+      await tester.pumpWidget(signed(-10000));
+      expect(text(tester).style?.color, below);
+      await tester.pumpWidget(signed(10000));
+      await tester.pumpAndSettle();
+      expect(text(tester).style?.color, above);
+    });
   });
 
   group('SlidingIndicator', () {
