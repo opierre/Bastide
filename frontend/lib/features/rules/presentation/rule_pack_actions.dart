@@ -7,6 +7,7 @@ import '../../../core/widgets/app_button.dart';
 import '../../../l10n/app_localizations.dart';
 import '../application/rule_packs_controller.dart';
 import '../domain/rule_pack.dart';
+import '../../../core/widgets/app_tooltip.dart';
 import 'rule_pack_export_sheet.dart';
 import 'rule_pack_import_sheet.dart';
 
@@ -74,7 +75,7 @@ class _PackActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Tooltip(
+    return AppTooltip(
       message: tooltip,
       child: AppButton(
         label: tooltip,

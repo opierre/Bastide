@@ -597,13 +597,6 @@ abstract final class AppSizes {
   static const avatarSmall = 22.0;
 }
 
-/// The legacy elevation of Material menus. A [MenuStyle] takes an elevation,
-/// not a [BoxShadow]; the v2 `shadow` token is painted wherever a widget can
-/// draw its own box.
-abstract final class AppShadows {
-  static const popoverElevation = 12.0;
-}
-
 /// Timings (`00` §13). Hover and pressed states change at once, so there is no
 /// duration for them. Widgets read these through `MotionSpec.of(context)`
 /// (`core/theme/motion.dart`), which applies the reduced-motion split.

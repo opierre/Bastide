@@ -703,30 +703,86 @@ void main() {
       await tester.pump();
     }
 
-    testWidgets('fades in over enter, in place', (tester) async {
+    /// The scrim's colour as the barrier paints it now.
+    Color scrim(WidgetTester tester) =>
+        tester
+            .widget<AnimatedModalBarrier>(
+              find.byType(AnimatedModalBarrier).last,
+            )
+            .color
+            .value ??
+        const Color(0x00000000);
+
+    double top(WidgetTester tester) => tester.getTopLeft(find.byKey(_frame)).dy;
+
+    Future<void> close(WidgetTester tester) async {
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pump();
+    }
+
+    testWidgets('modal and scrim fade in over enter, the modal rising 4 px', (
+      tester,
+    ) async {
       await tapOpen(tester);
+      final start = top(tester);
+      expect(opacity(tester), 0);
+      expect(scrim(tester).a, 0);
+
       await tester.pump(AppMotion.enter ~/ 2);
       expect(opacity(tester), inExclusiveRange(0, 1));
-      final midway = tester.getTopLeft(find.byKey(_frame));
+      expect(scrim(tester).a, inExclusiveRange(0, dark.scrim.a));
+      expect(top(tester), inExclusiveRange(start - 4, start));
+
       await tester.pump(AppMotion.enter ~/ 2);
       expect(opacity(tester), 1);
-      expect(tester.getTopLeft(find.byKey(_frame)), midway);
+      expect(scrim(tester), dark.scrim);
+      expect(top(tester), start - 4);
     });
 
-    testWidgets('reduced motion: shown, nothing travels', (tester) async {
+    testWidgets('modal and scrim fade out over exit, shorter than enter', (
+      tester,
+    ) async {
+      await tapOpen(tester);
+      await tester.pumpAndSettle();
+      final rest = top(tester);
+
+      await close(tester);
+      await tester.pump(AppMotion.exit ~/ 2);
+      expect(opacity(tester), inExclusiveRange(0, 1));
+      expect(scrim(tester).a, inExclusiveRange(0, dark.scrim.a));
+      expect(top(tester), inExclusiveRange(rest, rest + 4));
+
+      await tester.pump(AppMotion.exit ~/ 2);
+      expect(opacity(tester), 0);
+      await tester.pumpAndSettle();
+      expect(find.byKey(_frame), findsNothing);
+    });
+
+    testWidgets('reduced motion: both fades stay, nothing travels', (
+      tester,
+    ) async {
       tester.platformDispatcher.accessibilityFeaturesTestValue =
           const FakeAccessibilityFeatures(disableAnimations: true);
       addTearDown(
         tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
       );
       await tapOpen(tester);
-      // The route's own controller is shortened by Flutter under the
-      // platform setting, so the fade is over within the duration.
-      await tester.pump(AppMotion.enter);
+      final rest = top(tester);
+      await tester.pump(AppMotion.enter ~/ 2);
+      expect(opacity(tester), inExclusiveRange(0, 1));
+      expect(top(tester), rest);
+      await tester.pump(AppMotion.enter ~/ 2);
       expect(opacity(tester), 1);
-      final rest = tester.getTopLeft(find.byKey(_frame));
+      expect(top(tester), rest);
+
+      await close(tester);
+      await tester.pump(AppMotion.exit ~/ 2);
+      expect(opacity(tester), inExclusiveRange(0, 1));
+      expect(top(tester), rest);
+      await tester.pump(AppMotion.exit ~/ 2);
+      expect(opacity(tester), 0);
       await tester.pumpAndSettle();
-      expect(tester.getTopLeft(find.byKey(_frame)), rest);
+      expect(find.byKey(_frame), findsNothing);
     });
   });
 }

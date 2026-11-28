@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
 import '../theme/tokens.dart';
+import 'app_menu.dart';
 import 'app_popover.dart';
 import 'focus_ring.dart';
 
@@ -110,11 +111,10 @@ class _AppSelectState<T> extends State<AppSelect<T>> {
         ? null
         : _menuWidth! - AppSpacing.xs * 2;
 
-    return MenuAnchor(
+    return AppMenuAnchor(
       onOpen: () => setState(() => _isOpen = true),
       onClose: () => setState(() => _isOpen = false),
       alignmentOffset: const Offset(0, AppSpacing.xs),
-      style: AppPopover.menuStyle(context),
       menuChildren: [
         for (final item in widget.items)
           AppMenuItem(

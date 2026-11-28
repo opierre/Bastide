@@ -1,11 +1,13 @@
 import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/theme/tokens.dart';
+import 'package:bastide/core/widgets/app_menu.dart';
 import 'package:bastide/core/widgets/app_modal.dart';
 import 'package:bastide/core/widgets/app_popover.dart';
 import 'package:bastide/core/widgets/app_toast.dart';
 import 'package:bastide/core/widgets/category_label.dart';
 import 'package:bastide/core/widgets/inline_banner.dart';
 import 'package:bastide/core/widgets/monogram_avatar.dart';
+import 'package:bastide/core/widgets/motion/appear_transition.dart';
 import 'package:bastide/core/widgets/note_line.dart';
 import 'package:bastide/core/widgets/status_text.dart';
 import 'package:flutter/material.dart';
@@ -362,8 +364,7 @@ void main() {
       await pumpHost(
         tester,
         Builder(
-          builder: (context) => MenuAnchor(
-            style: AppPopover.menuStyle(context),
+          builder: (context) => AppMenuAnchor(
             menuChildren: [
               AppMenuItem(
                 key: const Key('one'),
@@ -523,7 +524,9 @@ void main() {
         .getTranslation()
         .y;
 
-    testWidgets('comes in over enter and leaves after 4 s', (tester) async {
+    testWidgets('comes in over enter; after 4 s, retraces its 4 px over exit', (
+      tester,
+    ) async {
       await show(tester, tone: BannerTone.error);
       expect(opacity(tester), lessThan(1));
       expect(rise(tester), greaterThan(0));
@@ -536,6 +539,13 @@ void main() {
       );
 
       await tester.pump(toastDuration);
+      await tester.pump(AppMotion.exit ~/ 2);
+      expect(opacity(tester), inExclusiveRange(0, 1));
+      expect(rise(tester), inExclusiveRange(0, AppearTransition.distance));
+      await tester.pump(AppMotion.exit ~/ 2);
+      expect(opacity(tester), 0);
+      expect(rise(tester), AppearTransition.distance);
+      await tester.pumpAndSettle();
       expect(find.byKey(const Key('appToast')), findsNothing);
     });
 
@@ -553,6 +563,13 @@ void main() {
       expect(rise(tester), 0);
       await tester.pump(AppMotion.enter ~/ 2);
       expect(opacity(tester), 1);
+
+      await tester.pump(toastDuration);
+      await tester.pump(AppMotion.exit ~/ 2);
+      expect(opacity(tester), inExclusiveRange(0, 1));
+      expect(rise(tester), 0);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('appToast')), findsNothing);
     });
   });
 

@@ -15,6 +15,7 @@ import '../../../l10n/app_localizations.dart';
 import '../application/goals_controller.dart';
 import '../domain/goal.dart';
 import '../domain/goal_allocation.dart';
+import '../../../core/widgets/app_tooltip.dart';
 import 'allocation_modal.dart';
 import 'delete_allocation_modal.dart';
 import 'delete_goal_modal.dart';
@@ -209,7 +210,7 @@ class _ToolButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Tooltip(
+    return AppTooltip(
       message: label,
       excludeFromSemantics: true,
       child: AppButton(

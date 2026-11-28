@@ -20,6 +20,7 @@ import '../../transactions/application/transactions_controller.dart';
 import '../../transactions/presentation/transactions_screen.dart';
 import '../application/imports_controller.dart';
 import '../domain/import_batch.dart';
+import '../../../core/widgets/app_tooltip.dart';
 import 'import_error_localizer.dart';
 
 /// « Historique » (`docs/design/06-imports.md` §2): every import run, newest
@@ -252,7 +253,7 @@ class _HistoryRow extends ConsumerWidget {
       // was rejected; they stay a hover away rather than a third line.
       final reason = batch.errorMessage?.trim();
       if (reason == null || reason.isEmpty) return note;
-      return Tooltip(message: reason, child: note);
+      return AppTooltip(message: reason, child: note);
     }
     if (batch.duplicateCount > 0) {
       return Text(
@@ -305,7 +306,7 @@ class _Result extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Flexible(
-          child: Tooltip(
+          child: AppTooltip(
             message: l10n.importBalanceMismatchNote(
               formatAmount(
                 amountMinor: mismatch,

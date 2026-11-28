@@ -8,6 +8,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/amount_text.dart';
 import '../../../core/widgets/app_button.dart';
+import '../../../core/widgets/app_menu.dart';
 import '../../../core/widgets/app_popover.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../core/widgets/category_label.dart';
@@ -97,9 +98,8 @@ class _SeriesDetailTopBarActionsState
           onPressed: series.isArchived ? null : () => _edit(series),
         ),
         const SizedBox(width: AppSpacing.sm),
-        MenuAnchor(
+        AppMenuAnchor(
           controller: _menu,
-          style: AppPopover.menuStyle(context),
           alignmentOffset: const Offset(0, AppSpacing.xs),
           menuChildren: [
             // A dismissed series is the user's "no", an archived one is put

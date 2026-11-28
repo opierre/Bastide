@@ -5,11 +5,42 @@ import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
 import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
+import 'app_modal.dart';
+import 'app_tooltip.dart';
 
 /// The date shape every form in the app reads and writes — the locale's short
 /// numeric form, the same one the transactions feed and the allocation history
 /// print, so a date means one thing wherever the user meets it.
 DateFormat appDateFormat(String locale) => DateFormat.yMd(locale);
+
+/// Material's calendar dialog, opened through [showAppDialog] rather than
+/// `showDatePicker`, so it appears and leaves on the motion tokens like every
+/// other modal (`00` §13). A click on the scrim closes it, as before.
+Future<DateTime?> _showCalendar(
+  BuildContext context, {
+  required DateTime initialDate,
+  required DateTime firstDate,
+  required DateTime lastDate,
+  DatePickerMode initialCalendarMode = DatePickerMode.day,
+}) {
+  final locale = Localizations.localeOf(context);
+  return showAppDialog<DateTime>(
+    context: context,
+    barrierDismissible: true,
+    builder: (context) => Localizations.override(
+      context: context,
+      locale: locale,
+      child: SafeArea(
+        child: DatePickerDialog(
+          initialDate: initialDate,
+          firstDate: firstDate,
+          lastDate: lastDate,
+          initialCalendarMode: initialCalendarMode,
+        ),
+      ),
+    ),
+  );
+}
 
 /// A date input with a calendar beside it.
 ///
@@ -47,15 +78,14 @@ class DateField extends StatelessWidget {
     final locale = Localizations.localeOf(context);
     final current = parseDateInput(controller.text, locale.toString());
 
-    final picked = await showDatePicker(
-      context: context,
+    final picked = await _showCalendar(
+      context,
       // Opens on the date already in the field when there is one, so a calendar
       // reached for after typing lands where the user was rather than back on
       // today.
       initialDate: _clamp(current ?? DateTime.now()),
       firstDate: firstDate,
       lastDate: lastDate,
-      locale: locale,
     );
     if (picked == null) return;
 
@@ -98,13 +128,15 @@ InputDecoration _calendarDecoration(
 }) {
   return InputDecoration(
     hintText: hintText,
-    suffixIcon: IconButton(
-      onPressed: onPressed,
-      tooltip: tooltip,
-      iconSize: AppSizes.iconSmall,
-      visualDensity: VisualDensity.compact,
-      padding: EdgeInsets.zero,
-      icon: Icon(LucideIcons300.calendar, color: context.colors.textTertiary),
+    suffixIcon: AppTooltip(
+      message: tooltip,
+      child: IconButton(
+        onPressed: onPressed,
+        iconSize: AppSizes.iconSmall,
+        visualDensity: VisualDensity.compact,
+        padding: EdgeInsets.zero,
+        icon: Icon(LucideIcons300.calendar, color: context.colors.textTertiary),
+      ),
     ),
     // The 32 px field height is measured without an icon in it; left at
     // Material's default the button's own hit box would push the field taller
@@ -156,13 +188,12 @@ class MonthField extends StatelessWidget {
     if (initial.isBefore(firstDate)) initial = firstDate;
     if (initial.isAfter(lastDate)) initial = lastDate;
 
-    final picked = await showDatePicker(
-      context: context,
+    final picked = await _showCalendar(
+      context,
       initialDate: initial,
       firstDate: firstDate,
       lastDate: lastDate,
-      initialDatePickerMode: DatePickerMode.year,
-      locale: Localizations.localeOf(context),
+      initialCalendarMode: DatePickerMode.year,
     );
     if (picked == null) return;
     final month = DateTime(picked.year, picked.month);

@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_button.dart';
+import '../../../core/widgets/app_menu.dart';
 import '../../../core/widgets/app_popover.dart';
 import '../../../core/widgets/app_shell.dart';
 import '../../../l10n/app_localizations.dart';
@@ -71,9 +72,8 @@ class _AccountDetailTopBarActionsState
           },
         ),
         const SizedBox(width: AppSpacing.sm),
-        MenuAnchor(
+        AppMenuAnchor(
           controller: _menu,
-          style: AppPopover.menuStyle(context),
           alignmentOffset: const Offset(0, AppSpacing.xs),
           menuChildren: [
             AppMenuItem(

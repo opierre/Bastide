@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_button.dart';
+import '../../../core/widgets/app_menu.dart';
 import '../../../core/widgets/app_popover.dart';
 import '../../../core/widgets/tomettes.dart';
 import '../../../l10n/app_localizations.dart';
@@ -245,8 +246,7 @@ class _ChangeImageMenu extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
 
-    return MenuAnchor(
-      style: AppPopover.menuStyle(context),
+    return AppMenuAnchor(
       alignmentOffset: const Offset(0, AppSpacing.xs),
       menuChildren: [
         AppMenuItem(

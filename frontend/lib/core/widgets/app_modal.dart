@@ -6,7 +6,7 @@ import '../theme/motion.dart';
 import '../theme/tokens.dart';
 import 'app_button.dart';
 import 'inline_banner.dart';
-import 'motion/appear_transition.dart';
+import 'motion/appear_route.dart';
 
 /// What a modal is for. It decides where focus lands when the modal opens
 /// and whether Escape and the scrim may close it (`00` §7 « Modal »,
@@ -35,35 +35,43 @@ enum AppModalKind {
   listEditor,
 }
 
-/// Shows a modal route for an [AppModal] (or the [LogoZoomDialog]): the
-/// `scrim` behind it and the `enter` fade of `00` §13, which reduced motion
-/// keeps (it is a fade).
+/// Shows a modal route for an [AppModal] (or the [LogoZoomDialog]) through
+/// an [AppearRoute]: the modal and its `scrim` fade in over `enter`, the
+/// modal rising 4 px, and fade out over `exit` (`00` §13). Reduced motion
+/// keeps the fades and drops the rise.
 ///
 /// The barrier itself never closes the route: the modal decides what a click
 /// on the scrim does, since that depends on its kind and state.
 Future<T?> showAppModal<T>({
   required BuildContext context,
   required WidgetBuilder builder,
+}) => showAppDialog<T>(context: context, builder: builder);
+
+/// Shows any dialog on the `scrim` through an [AppearRoute], on the root
+/// navigator as Material's `showDialog` does, with the opener's themes. Focus
+/// stays inside the dialog and returns to what opened it once it closes
+/// (`00` §7, Keyboard).
+///
+/// [showAppModal] for an [AppModal]; this directly for a dialog Bastide does
+/// not draw itself (the date picker), so it appears and leaves like every
+/// other modal.
+Future<T?> showAppDialog<T>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+  bool barrierDismissible = false,
 }) {
-  final duration = MotionSpec.of(context).duration(MotionKind.appear);
   // Focus returns to what opened the modal (`00` §7, Keyboard).
   final opener = FocusManager.instance.primaryFocus;
-  final route = showDialog<T>(
-    context: context,
-    barrierDismissible: false,
-    barrierColor: context.colors.scrim,
-    animationStyle: AnimationStyle(
-      duration: duration,
-      reverseDuration: duration,
-      // The route's own fade is held at full opacity: [AppearTransition]
-      // fades the modal instead, on the shared curve.
-      curve: const Threshold(0),
-      reverseCurve: const Threshold(0),
-    ),
-    builder: (context) => AppearTransition.driven(
-      animation: ModalRoute.of(context)!.animation!,
-      travel: false,
-      child: builder(context),
+  final navigator = Navigator.of(context, rootNavigator: true);
+  final route = navigator.push(
+    AppearRoute<T>(
+      spec: MotionSpec.of(context),
+      barrierColor: context.colors.scrim,
+      barrierDismissible: barrierDismissible,
+      barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+      themes: InheritedTheme.capture(from: context, to: navigator.context),
+      traversalEdgeBehavior: TraversalEdgeBehavior.closedLoop,
+      builder: builder,
     ),
   );
   return route.whenComplete(() {

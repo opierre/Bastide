@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
 import '../../../core/theme/tokens.dart';
+import '../../../core/widgets/app_menu.dart';
+import '../../../core/widgets/app_popover.dart';
 import '../../../core/widgets/status_text.dart';
 import '../../../l10n/app_localizations.dart';
 import '../application/linked_cards.dart';
@@ -32,19 +34,15 @@ class LinkedCardsButton extends ConsumerWidget {
     final cards = ref.watch(linkedCardsProvider(account.id));
     if (cards.isEmpty) return const SizedBox.shrink();
     final label = l10n.accountsCardCount(cards.length);
-    final iconColor = context.colors.textSecondary;
 
-    return MenuAnchor(
+    return AppMenuAnchor(
       alignmentOffset: const Offset(0, AppSpacing.xs),
       menuChildren: [
         for (final card in cards)
-          SubmenuButton(
+          AppSubmenuItem(
             key: Key('linkedCard-${card.id}'),
-            leadingIcon: Icon(
-              LucideIcons300.creditCard,
-              size: AppSizes.iconSmall,
-              color: iconColor,
-            ),
+            label: card.name,
+            leading: const Icon(LucideIcons300.creditCard),
             menuChildren: [
               _CardAction(
                 key: Key('linkedCardEdit-${card.id}'),
@@ -67,7 +65,6 @@ class LinkedCardsButton extends ConsumerWidget {
                 onPressed: () => onArchiveCard(card),
               ),
             ],
-            child: Text(card.name),
           ),
       ],
       builder: (context, controller, _) => Semantics(
@@ -104,14 +101,6 @@ class _CardAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MenuItemButton(
-      leadingIcon: Icon(
-        icon,
-        size: AppSizes.iconSmall,
-        color: context.colors.textSecondary,
-      ),
-      onPressed: onPressed,
-      child: Text(label),
-    );
+    return AppMenuItem(label: label, leading: Icon(icon), onPressed: onPressed);
   }
 }
