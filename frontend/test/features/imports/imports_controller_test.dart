@@ -1,16 +1,13 @@
-import 'package:bastide/features/accounts/application/settlement_rule_controller.dart';
-import 'package:bastide/features/accounts/domain/card_settlement_status.dart';
 import 'package:bastide/core/api/api_client.dart';
 import 'package:bastide/core/api/api_client_provider.dart';
+import 'package:bastide/core/changes/data_change.dart';
 import 'package:bastide/features/imports/application/imports_controller.dart';
 import 'package:bastide/features/imports/domain/import_batch.dart';
-import 'package:bastide/features/networth/application/networth_controller.dart';
-import 'package:bastide/features/transactions/application/transactions_controller.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
-import '../../support/networth_fixtures.dart';
+import '../../support/data_changes.dart';
 
 class MockApiClient extends Mock implements ApiClient {}
 
@@ -38,15 +35,6 @@ Map<String, dynamic> _batchJson({
   'status': status,
   'error_message': errorMessage,
   'imported_at': '2026-06-01T09:30:00Z',
-};
-
-/// An empty transactions page — enough for the list to load, since the tests that
-/// use it only care about *whether* it was fetched again.
-const _transactionsPageJson = {
-  'items': <Map<String, dynamic>>[],
-  'page': 1,
-  'page_size': 50,
-  'total': 0,
 };
 
 const _file = PickedImportFile(name: 'releve.ofx', bytes: [1, 2, 3]);
@@ -231,121 +219,35 @@ void main() {
       expect(container.read(importsControllerProvider).value, hasLength(1));
     });
 
-    test('a successful import invalidates the transactions list', () async {
-      // Without this the panel only caught up on a restart: the list had already
-      // been fetched, and nothing told it the import had written to it.
+    test('a successful import reports new ledger rows', () async {
       when(
         () => apiClient.get('/imports'),
       ).thenAnswer((_) async => <dynamic>[]);
-      when(
-        () => apiClient.get('/transactions', query: any(named: 'query')),
-      ).thenAnswer((_) async => _transactionsPageJson);
       _stubMultipart(apiClient, '/imports', _batchJson());
+      final reported = recordDataChanges(container);
 
       await container.read(importsControllerProvider.future);
-      await container.read(transactionsControllerProvider.future);
       await container
           .read(importsControllerProvider.notifier)
           .importFile(accountId: 'a1', file: _file);
-      await container.read(transactionsControllerProvider.future);
 
-      verify(
-        () => apiClient.get('/transactions', query: any(named: 'query')),
-      ).called(2);
+      expect(reported, [DataChange.ledger]);
     });
 
-    test(
-      'the card-settlement status is read and re-read after an import',
-      () async {
-        when(
-          () => apiClient.get('/imports'),
-        ).thenAnswer((_) async => <dynamic>[]);
-        when(() => apiClient.get('/accounts/settlement-status')).thenAnswer(
-          (_) async => {
-            'cards': [
-              {
-                'account_id': 'c1',
-                'issue': 'unsettled',
-                'amount_minor': -49210,
-                'count': 3,
-                'since': '2026-01-05',
-              },
-            ],
-          },
-        );
-        _stubMultipart(apiClient, '/imports', _batchJson());
-
-        final subscription = container.listen(
-          cardSettlementStatusProvider,
-          (_, _) {},
-        );
-        addTearDown(subscription.close);
-        final status = await container.read(
-          cardSettlementStatusProvider.future,
-        );
-        expect(status.single.kind, CardSettlementIssueKind.unsettled);
-        expect(status.single.amountMinor, -49210);
-        expect(status.single.since, DateTime(2026, 1, 5));
-
-        await container.read(importsControllerProvider.future);
-        await container
-            .read(importsControllerProvider.notifier)
-            .importFile(accountId: 'a1', file: _file);
-        await container.read(cardSettlementStatusProvider.future);
-
-        verify(() => apiClient.get('/accounts/settlement-status')).called(2);
-      },
-    );
-
-    test('a successful import invalidates the net-worth summary', () async {
-      // Synthèse read before the first import kept its empty state — only
-      // « Nouveau bien » on offer — until a restart.
+    test('a failed import reports nothing', () async {
+      // Nothing was written, so a reload would only cost round trips.
       when(
         () => apiClient.get('/imports'),
       ).thenAnswer((_) async => <dynamic>[]);
-      when(
-        () => apiClient.get('/networth/summary'),
-      ).thenAnswer((_) async => emptyNetworthSummaryJson);
-      when(
-        () => apiClient.get('/mortgages/summary'),
-      ).thenAnswer((_) async => {'active_count': 0});
-      _stubMultipart(apiClient, '/imports', _batchJson());
-
-      final subscription = container.listen(
-        networthControllerProvider,
-        (_, _) {},
-      );
-      addTearDown(subscription.close);
-      await container.read(importsControllerProvider.future);
-      await container.read(networthControllerProvider.future);
-      await container
-          .read(importsControllerProvider.notifier)
-          .importFile(accountId: 'a1', file: _file);
-      await container.read(networthControllerProvider.future);
-
-      verify(() => apiClient.get('/networth/summary')).called(2);
-    });
-
-    test('a failed import leaves the transactions list alone', () async {
-      // Nothing was written, so re-reading the list would only cost a round trip.
-      when(
-        () => apiClient.get('/imports'),
-      ).thenAnswer((_) async => <dynamic>[]);
-      when(
-        () => apiClient.get('/transactions', query: any(named: 'query')),
-      ).thenAnswer((_) async => _transactionsPageJson);
       _stubMultipart(apiClient, '/imports', _batchJson(status: 'failed'));
+      final reported = recordDataChanges(container);
 
       await container.read(importsControllerProvider.future);
-      await container.read(transactionsControllerProvider.future);
       await container
           .read(importsControllerProvider.notifier)
           .importFile(accountId: 'a1', file: _file);
-      await container.read(transactionsControllerProvider.future);
 
-      verify(
-        () => apiClient.get('/transactions', query: any(named: 'query')),
-      ).called(1);
+      expect(reported, isEmpty);
     });
 
     test(
