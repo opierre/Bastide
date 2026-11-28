@@ -220,11 +220,35 @@ class AppColors extends ThemeExtension<AppColors> {
     tomette: tomette ?? this.tomette,
   );
 
-  /// Switching themes is instant (`00` §13), so there is nothing to
-  /// interpolate: the target theme's colours apply at once.
+  /// Switching theme cross-fades the colours over `enter` (`00` §13):
+  /// `MaterialApp` animates the theme and every colour travels with it.
   @override
-  AppColors lerp(AppColors? other, double t) =>
-      other == null || t < 0.5 ? this : other;
+  AppColors lerp(AppColors? other, double t) {
+    if (other == null) return this;
+    return AppColors(
+      bg: Color.lerp(bg, other.bg, t)!,
+      rail: Color.lerp(rail, other.rail, t)!,
+      surface: Color.lerp(surface, other.surface, t)!,
+      field: Color.lerp(field, other.field, t)!,
+      hover: Color.lerp(hover, other.hover, t)!,
+      line: Color.lerp(line, other.line, t)!,
+      lineStrong: Color.lerp(lineStrong, other.lineStrong, t)!,
+      text: Color.lerp(text, other.text, t)!,
+      textSecondary: Color.lerp(textSecondary, other.textSecondary, t)!,
+      textTertiary: Color.lerp(textTertiary, other.textTertiary, t)!,
+      scrim: Color.lerp(scrim, other.scrim, t)!,
+      shadow: BoxShadow.lerpList(shadow, other.shadow, t)!,
+      accent: Color.lerp(accent, other.accent, t)!,
+      onAccent: Color.lerp(onAccent, other.onAccent, t)!,
+      accentSoft: Color.lerp(accentSoft, other.accentSoft, t)!,
+      primary: Color.lerp(primary, other.primary, t)!,
+      onPrimary: Color.lerp(onPrimary, other.onPrimary, t)!,
+      positive: Color.lerp(positive, other.positive, t)!,
+      negative: Color.lerp(negative, other.negative, t)!,
+      warning: Color.lerp(warning, other.warning, t)!,
+      tomette: Color.lerp(tomette, other.tomette, t)!,
+    );
+  }
 }
 
 /// The category slots of `00` §2.4. A category stores its slot, never a hex;
@@ -442,9 +466,25 @@ class CategoryColors extends ThemeExtension<CategoryColors> {
     income: income ?? this.income,
   );
 
+  /// Travels with the theme cross-fade, like [AppColors.lerp].
   @override
-  CategoryColors lerp(CategoryColors? other, double t) =>
-      other == null || t < 0.5 ? this : other;
+  CategoryColors lerp(CategoryColors? other, double t) {
+    if (other == null) return this;
+    return CategoryColors(
+      cat0: Color.lerp(cat0, other.cat0, t)!,
+      cat1: Color.lerp(cat1, other.cat1, t)!,
+      cat2: Color.lerp(cat2, other.cat2, t)!,
+      cat3: Color.lerp(cat3, other.cat3, t)!,
+      cat4: Color.lerp(cat4, other.cat4, t)!,
+      cat5: Color.lerp(cat5, other.cat5, t)!,
+      cat6: Color.lerp(cat6, other.cat6, t)!,
+      cat7: Color.lerp(cat7, other.cat7, t)!,
+      cat8: Color.lerp(cat8, other.cat8, t)!,
+      cat9: Color.lerp(cat9, other.cat9, t)!,
+      cat10: Color.lerp(cat10, other.cat10, t)!,
+      income: Color.lerp(income, other.income, t)!,
+    );
+  }
 }
 
 /// Spacing (`00` §4). The v2 ramp is 2, 4, 6, 8, 12, 16, 24, 32, 40.
@@ -1063,7 +1103,20 @@ class AppTextStyles extends ThemeExtension<AppTextStyles> {
     reviewNoProposal: reviewNoProposal ?? this.reviewNoProposal,
   );
 
+  /// Travels with the theme cross-fade, like [AppColors.lerp].
   @override
-  AppTextStyles lerp(AppTextStyles? other, double t) =>
-      other == null || t < 0.5 ? this : other;
+  AppTextStyles lerp(AppTextStyles? other, double t) {
+    if (other == null) return this;
+    return AppTextStyles(
+      sectionLabel: TextStyle.lerp(sectionLabel, other.sectionLabel, t)!,
+      statLabel: TextStyle.lerp(statLabel, other.statLabel, t)!,
+      helper: TextStyle.lerp(helper, other.helper, t)!,
+      mono: TextStyle.lerp(mono, other.mono, t)!,
+      reviewNoProposal: TextStyle.lerp(
+        reviewNoProposal,
+        other.reviewNoProposal,
+        t,
+      )!,
+    );
+  }
 }
