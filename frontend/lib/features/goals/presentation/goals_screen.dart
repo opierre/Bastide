@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
 import '../../../core/theme/tokens.dart';
+import '../../../core/widgets/inspector_pane.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../l10n/app_localizations.dart';
@@ -57,10 +58,13 @@ class GoalsScreen extends ConsumerWidget {
                 selected: value.selectedIn(selectedId),
               ),
             ),
-            if (value.selectedIn(selectedId) case final goal?)
-              GoalInspector(goal: goal)
-            else
-              const _EmptyInspector(),
+            InspectorSlot(
+              content: switch (value.selectedIn(selectedId)) {
+                final goal? => GoalInspector(goal: goal),
+                null => null,
+              },
+              empty: const _EmptyInspector(),
+            ),
           ],
         ),
         AsyncError() => Padding(

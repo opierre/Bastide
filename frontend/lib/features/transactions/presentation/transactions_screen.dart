@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_tabs.dart';
+import '../../../core/widgets/inspector_pane.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/search_field.dart';
 import '../../../core/widgets/state_views.dart';
@@ -188,10 +189,12 @@ class _AllTab extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Expanded(child: TransactionsListPane(page: page)),
-        if (selected != null)
-          TransactionInspector(transaction: selected)
-        else
-          const EmptyTransactionInspector(),
+        InspectorSlot(
+          content: selected == null
+              ? null
+              : TransactionInspector(transaction: selected),
+          empty: const EmptyTransactionInspector(),
+        ),
       ],
     );
   }
