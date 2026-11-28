@@ -102,6 +102,12 @@ class DashboardSummary {
   /// nothing to divide by: the figure is « — » and the repère is not drawn.
   bool get hasSavingsRate => incomeMinor > 0;
 
+  /// [savingsRate] in basis points (2 230 for 22,3 %): the integer the
+  /// reading line's figure counts through on a month change (`00` §13). A
+  /// basis point is finer than the one decimal of percent the figure shows,
+  /// so the count lands on the exact printed rate.
+  int get savingsRateBasisPoints => (savingsRate * 10000).round();
+
   /// Whether the month met the savings goal.
   bool get savingsGoalReached =>
       hasSavingsRate && savingsRate >= savingsRateGoal;

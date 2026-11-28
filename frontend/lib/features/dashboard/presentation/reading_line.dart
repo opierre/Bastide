@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/amount_text.dart';
+import '../../../core/widgets/motion/counting_text.dart';
 import '../../../core/widgets/repere_meter.dart';
 import '../../../core/widgets/status_text.dart';
 import '../../../core/widgets/summary_line.dart';
@@ -145,14 +146,23 @@ class _SavingsItem extends StatelessWidget {
           style: context.textStyles.statLabel,
         ),
         const SizedBox(height: AppSpacing.sm),
-        Text(
-          hasRate ? rate : l10n.dashboardNoValue,
-          key: const Key('dashboardSavingsRateValue'),
-          maxLines: 1,
-          style: tabularNumberStyle(
-            textTheme.displayLarge!,
-          ).copyWith(color: hasRate ? colors.text : colors.textTertiary),
-        ),
+        if (hasRate)
+          // Counts on a month change, on the clock its repère travels on.
+          CountingText(
+            key: const Key('dashboardSavingsRateValue'),
+            value: summary.savingsRateBasisPoints,
+            format: (basisPoints) =>
+                formatRatioPct(basisPoints / 10000, locale),
+            maxLines: 1,
+            style: textTheme.displayLarge!.copyWith(color: colors.text),
+          )
+        else
+          Text(
+            l10n.dashboardNoValue,
+            key: const Key('dashboardSavingsRateValue'),
+            maxLines: 1,
+            style: textTheme.displayLarge!.copyWith(color: colors.textTertiary),
+          ),
         if (hasRate) ...[
           const SizedBox(height: AppSpacing.sm),
           RepereMeter(
@@ -227,6 +237,7 @@ class _FigureItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final locale = Localizations.localeOf(context).toString();
     final textTheme = Theme.of(context).textTheme;
     final amountMinor = this.amountMinor;
 
@@ -244,12 +255,20 @@ class _FigureItem extends StatelessWidget {
                   color: context.colors.textTertiary,
                 ),
               )
-            : AmountText(
+            // Counts on a month change (`00` §13), formatted per locale on
+            // every frame, the sign colour following the sign it shows.
+            : CountingText(
                 key: Key('dashboardReadingValue-$id'),
-                amountMinor: amountMinor,
-                currency: currency,
-                showPositiveSign: true,
-                colorize: colorize,
+                value: amountMinor,
+                format: (minor) => formatAmount(
+                  amountMinor: minor,
+                  currency: currency,
+                  locale: locale,
+                  showPositiveSign: true,
+                ),
+                colorOf: colorize
+                    ? (minor) => amountSignColor(context, minor)
+                    : null,
                 style: textTheme.displayMedium,
               ),
       ),

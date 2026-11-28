@@ -60,6 +60,12 @@ class DashboardScreen extends ConsumerWidget {
           onRetry: () =>
               ref.read(dashboardControllerProvider.notifier).refresh(),
         ),
+        // A month change or a reload keeps the month on display until the
+        // next one lands, so its figures count and its bars travel from the
+        // values on screen (`00` §13) rather than reappearing from a
+        // silhouette.
+        AsyncLoading(:final value?) when value.hasTransactions =>
+          _DashboardContent(state: value),
         _ => const _DashboardSkeleton(key: Key('dashboardLoadingIndicator')),
       },
     );

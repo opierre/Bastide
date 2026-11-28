@@ -35,6 +35,12 @@ class DashboardHabitsBlock extends ConsumerWidget {
         habits: value,
         onCategoryTap: (categoryId) => onCategoryTap(categoryId, value.month),
       ),
+      // Reloading for another month keeps the rows on screen, so each
+      // repère travels from its old value when the new month lands.
+      AsyncLoading(:final value?) => CategoryHabits(
+        habits: value,
+        onCategoryTap: (categoryId) => onCategoryTap(categoryId, value.month),
+      ),
       AsyncError() => ErrorStateView(
         message: l10n.dashboardHabitsError,
         retryLabel: l10n.dashboardRetry,

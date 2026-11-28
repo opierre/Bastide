@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bastide/core/navigation/sidebar_controller.dart';
 import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/theme/tokens.dart';
@@ -6,6 +8,7 @@ import 'package:bastide/core/widgets/app_card.dart';
 import 'package:bastide/core/widgets/app_segmented.dart';
 import 'package:bastide/core/widgets/app_shell.dart';
 import 'package:bastide/core/widgets/bar_charts.dart';
+import 'package:bastide/core/widgets/motion/counting_text.dart';
 import 'package:bastide/core/widgets/primary_button.dart';
 import 'package:bastide/core/widgets/repere_meter.dart';
 import 'package:bastide/core/widgets/state_views.dart';
@@ -51,11 +54,12 @@ Widget _wrap({
   Locale locale = const Locale('fr'),
   ThemeData? theme,
   bool routed = false,
+  DashboardController Function()? controller,
 }) {
   return ProviderScope(
     overrides: [
       dashboardControllerProvider.overrideWith(
-        () => FakeDashboardController(initialState: state),
+        controller ?? () => FakeDashboardController(initialState: state),
       ),
       dashboardHabitsProvider.overrideWith((ref) async => specHabits()),
       // No side block: the band's layouts are covered in
@@ -112,6 +116,29 @@ Future<void> _pump(
 
 Finder _byKey(String key) => find.byKey(Key(key));
 
+/// The text a reading-line figure shows: its own [Text] when it reads « — »,
+/// the one its [CountingText] draws otherwise.
+String _figureText(String key) =>
+    (find
+                .descendant(
+                  of: _byKey(key),
+                  matching: find.byType(Text),
+                  matchRoot: true,
+                )
+                .evaluate()
+                .single
+                .widget
+            as Text)
+        .data!;
+
+Text _figure(WidgetTester tester, String key) => tester.widget<Text>(
+  find.descendant(
+    of: _byKey(key),
+    matching: find.byType(Text),
+    matchRoot: true,
+  ),
+);
+
 void main() {
   BuildContext ctx(WidgetTester tester) =>
       tester.element(find.byType(DashboardScreen));
@@ -143,7 +170,7 @@ void main() {
       await _pump(tester, _state());
 
       expect(
-        tester.widget<Text>(_byKey('dashboardSavingsRateValue')).data,
+        _figure(tester, 'dashboardSavingsRateValue').data,
         formatRatioPct(0.223, 'fr'),
       );
       final meter = tester.widget<RepereMeter>(
@@ -228,10 +255,7 @@ void main() {
         ),
       );
 
-      expect(
-        tester.widget<Text>(_byKey('dashboardSavingsRateValue')).data,
-        '—',
-      );
+      expect(_figure(tester, 'dashboardSavingsRateValue').data, '—');
       expect(_byKey('dashboardSavingsGoalBar'), findsNothing);
     });
 
@@ -241,14 +265,16 @@ void main() {
       await _pump(tester, _state());
       final colors = AppColors.of(ctx(tester));
 
-      AmountText value(String id) =>
-          tester.widget<AmountText>(_byKey('dashboardReadingValue-$id'));
-      expect(value('income').amountMinor, 285000);
-      expect(value('expense').amountMinor, -221435);
-      expect(value('net').amountMinor, 63565);
-      expect(value('income').colorize, isFalse);
-      expect(value('expense').colorize, isFalse);
-      expect(value('net').colorize, isTrue);
+      CountingText value(String id) =>
+          tester.widget<CountingText>(_byKey('dashboardReadingValue-$id'));
+      Color? color(String id) =>
+          _figure(tester, 'dashboardReadingValue-$id').style?.color;
+      expect(value('income').value, 285000);
+      expect(value('expense').value, -221435);
+      expect(value('net').value, 63565);
+      expect(color('income'), isNot(colors.positive));
+      expect(color('expense'), isNot(colors.negative));
+      expect(color('net'), colors.positive);
       expect(
         find.descendant(
           of: _byKey('dashboardReading-income'),
@@ -572,7 +598,7 @@ void main() {
 
       expect(find.byType(ReadingLine), findsOneWidget);
       expect(
-        tester.widget<Text>(_byKey('dashboardSavingsRateValue')).style?.color,
+        _figure(tester, 'dashboardSavingsRateValue').style?.color,
         AppColors.light.text,
       );
       expect(tester.takeException(), isNull);
@@ -646,6 +672,176 @@ void main() {
       expect(filters.categoryId, 'c4');
       expect(filters.dateFrom, DateTime(2026, 5));
       expect(filters.dateTo, DateTime(2026, 5, 31));
+    });
+  });
+  group('month change', () {
+    final april = DateTime(2026, 4);
+    // Invented figures for the month paged to: every measure moves.
+    final aprilState = DashboardState(
+      month: april,
+      summary: specSummary(
+        incomeMinor: 260000,
+        expenseMinor: 196290,
+        netMinor: 63710,
+        savingsRate: 0.245,
+        byCategory: [
+          for (final category in specCategories)
+            category.categoryId == 'c2'
+                ? CategoryBreakdown(
+                    categoryId: 'c2',
+                    name: category.name,
+                    hue: category.hue,
+                    amountMinor: 30000,
+                    pct: 15.3,
+                  )
+                : category,
+        ],
+      ),
+      trends: DashboardTrends(
+        savingsSeries: [
+          for (final (i, point) in specTrends().savingsSeries.indexed)
+            i == 9
+                ? SavingsPoint(month: point.month, savedMinor: 20000)
+                : point,
+        ],
+        currency: 'EUR',
+        currentMonth: DateTime(2026, 5),
+      ),
+      hasTransactions: true,
+    );
+    final halfway = AppMotion.curve.transform(0.5);
+    int between(int from, int to) => (from + (to - from) * halfway).round();
+
+    Future<FakePagingDashboardController> pumpPaging(
+      WidgetTester tester,
+    ) async {
+      _useDesktopSurface(tester);
+      final controller = FakePagingDashboardController(
+        initialState: _state(),
+        months: {april: aprilState},
+      );
+      await tester.pumpWidget(
+        _wrap(state: _state(), controller: () => controller),
+      );
+      return controller;
+    }
+
+    String rate() => _figureText('dashboardSavingsRateValue');
+    String income() => _figureText('dashboardReadingValue-income');
+
+    double foodBar(WidgetTester tester) => tester
+        .widget<FractionallySizedBox>(
+          find.ancestor(
+            of: find.descendant(
+              of: _byKey('dashboardSpendingRow-c2'),
+              matching: _byKey('dashboardSpendingBar'),
+            ),
+            matching: find.byType(FractionallySizedBox),
+          ),
+        )
+        .widthFactor!;
+
+    /// March's bar against April's, the tallest: a ratio the axis cannot
+    /// change.
+    double marchToApril(WidgetTester tester) {
+      final heights = <double>[];
+      expect(
+        find
+            .descendant(
+              of: find.byType(SignedBarChart),
+              matching: find.byType(CustomPaint),
+            )
+            .first,
+        paints..everything((method, arguments) {
+          if (method == #drawRRect) {
+            heights.add((arguments[0] as RRect).height);
+          }
+          return true;
+        }),
+      );
+      // Eleven solid bars; May, in progress, is hatched.
+      return heights[9] / heights[10];
+    }
+
+    testWidgets('the first build draws every value where it is', (
+      tester,
+    ) async {
+      await pumpPaging(tester);
+      await tester.pump();
+
+      expect(rate(), formatRatioPct(0.223, 'fr'));
+      expect(income(), _amount(285000));
+      expect(foodBar(tester), closeTo(48620 / 95000, 1e-9));
+      expect(marchToApril(tester), closeTo(54020 / 73710, 1e-6));
+      await tester.pump(AppMotion.measure ~/ 2);
+      expect(rate(), formatRatioPct(0.223, 'fr'));
+      expect(income(), _amount(285000));
+    });
+
+    testWidgets('figures count and bars travel from the old month, on one '
+        'clock', (tester) async {
+      final controller = await pumpPaging(tester);
+      await tester.pumpAndSettle();
+      controller.hold = Completer<void>();
+
+      unawaited(controller.changeMonth(april));
+      await tester.pump();
+      // The month on display stays while the next one loads.
+      expect(_byKey('dashboardLoadingIndicator'), findsNothing);
+      expect(rate(), formatRatioPct(0.223, 'fr'));
+
+      controller.hold!.complete();
+      // One frame for the state to land, one to build it; neither advances
+      // the clock.
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(AppMotion.measure ~/ 2);
+      // Halfway along the curve, all at once: the figures, the category
+      // bar and the savings chart's bar.
+      expect(rate(), formatRatioPct(between(2230, 2450) / 10000, 'fr'));
+      expect(income(), _amount(between(285000, 260000)));
+      expect(
+        foodBar(tester),
+        closeTo(48620 / 95000 + (30000 - 48620) / 95000 * halfway, 1e-6),
+      );
+      expect(
+        marchToApril(tester),
+        closeTo((54020 + (20000 - 54020) * halfway) / 73710, 1e-3),
+      );
+      // Row amounts change at once.
+      expect(
+        find.descendant(
+          of: _byKey('dashboardSpendingRow-c2'),
+          matching: find.text(
+            formatAmount(amountMinor: 30000, currency: 'EUR', locale: 'fr'),
+          ),
+        ),
+        findsOneWidget,
+      );
+
+      await tester.pump(AppMotion.measure ~/ 2);
+      expect(rate(), formatRatioPct(0.245, 'fr'));
+      expect(income(), _amount(260000));
+      expect(foodBar(tester), closeTo(30000 / 95000, 1e-9));
+      expect(marchToApril(tester), closeTo(20000 / 73710, 1e-6));
+    });
+
+    testWidgets('reduced motion lands everything at once', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      final controller = await pumpPaging(tester);
+      await tester.pumpAndSettle();
+
+      await controller.changeMonth(april);
+      await tester.pump();
+      await tester.pump();
+      expect(rate(), formatRatioPct(0.245, 'fr'));
+      expect(income(), _amount(260000));
+      expect(foodBar(tester), closeTo(30000 / 95000, 1e-9));
+      expect(marchToApril(tester), closeTo(20000 / 73710, 1e-6));
     });
   });
 }
