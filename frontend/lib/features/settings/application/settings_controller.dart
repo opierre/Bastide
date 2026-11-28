@@ -3,8 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../categorization/application/run_controller.dart';
-import '../../dashboard/application/dashboard_controller.dart';
+import '../../../core/changes/data_change.dart';
 import '../../mortgages/application/mortgages_controller.dart';
 import '../../simulator/application/simulator_controller.dart';
 import '../data/settings_repository.dart';
@@ -412,19 +411,12 @@ class SettingsController extends AsyncNotifier<SettingsState> {
   ///
   /// Turning the toggle off has to return `07` to its
   /// rules-only rendering with the calm invitation, not merely persist a boolean —
-  /// and that queue reads its answer from [aiAvailabilityProvider], which
-  /// caches until something invalidates it.
-  void _syncReviewQueue() => ref.invalidate(aiAvailabilityProvider);
+  /// and that queue caches its answer until told a preference changed.
+  void _syncReviewQueue() => ref.reportChange(DataChange.preferences);
 
   /// Makes the dashboard re-read its summary, which carries the goal its
-  /// repère and status measure against. Reloaded on the month it shows rather
-  /// than invalidated, which would page it back to the latest month; and only
-  /// if it was ever built, since a first build reads the goal anyway.
-  void _syncDashboard() {
-    if (ref.exists(dashboardControllerProvider)) {
-      unawaited(ref.read(dashboardControllerProvider.notifier).reloadSummary());
-    }
-  }
+  /// repère and status measure against.
+  void _syncDashboard() => ref.reportChange(DataChange.preferences);
 }
 
 final settingsControllerProvider =
