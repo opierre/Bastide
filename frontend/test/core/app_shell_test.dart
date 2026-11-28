@@ -309,6 +309,104 @@ void main() {
     expect(_sidebarWidth(tester), AppSizes.sidebar);
   });
 
+  group('the sidebar width travels (00 §13)', () {
+    final toggle = find.byKey(const Key('sidebarCollapseToggle'));
+    final accountsIcon = find.descendant(
+      of: find.byKey(const Key('nav/accounts')),
+      matching: find.byType(Icon),
+    );
+
+    void expectTitleBarAgainstSidebar(WidgetTester tester) {
+      final bar = tester.getRect(find.byKey(const Key('appTopBar')));
+      expect(bar.top, 0);
+      expect(bar.height, AppSizes.titleBar);
+      expect(bar.left, _sidebarWidth(tester));
+      expect(bar.right, 1440);
+    }
+
+    testWidgets('a collapse hides the labels first, then the width travels '
+        'over move', (tester) async {
+      _useFrame(tester);
+      await tester.pumpWidget(_shell(path: '/dashboard'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(toggle);
+      await tester.pump();
+      await tester.pump(AppMotion.move ~/ 2);
+
+      final mid = _sidebarWidth(tester);
+      expect(mid, greaterThan(AppSizes.sidebarCollapsed));
+      expect(mid, lessThan(AppSizes.sidebar));
+      // Labels are gone from the start, so none is clipped mid-word.
+      expect(_inSidebar(find.text('Comptes')), findsNothing);
+      expect(_inSidebar(find.text('Replier')), findsNothing);
+      expectTitleBarAgainstSidebar(tester);
+      final iconMid = tester.getTopLeft(accountsIcon);
+
+      await tester.pumpAndSettle();
+      expect(_sidebarWidth(tester), AppSizes.sidebarCollapsed);
+      expectTitleBarAgainstSidebar(tester);
+      // The icons keep their place while the width travels.
+      expect(tester.getTopLeft(accountsIcon), iconMid);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('an expansion shows the labels only at the end', (
+      tester,
+    ) async {
+      _useFrame(tester);
+      await tester.pumpWidget(_shell(path: '/dashboard', collapsed: true));
+      await tester.pumpAndSettle();
+      final iconAtRest = tester.getTopLeft(accountsIcon);
+
+      await tester.tap(toggle);
+      await tester.pump();
+      await tester.pump(AppMotion.move ~/ 2);
+
+      final mid = _sidebarWidth(tester);
+      expect(mid, greaterThan(AppSizes.sidebarCollapsed));
+      expect(mid, lessThan(AppSizes.sidebar));
+      expect(_inSidebar(find.text('Comptes')), findsNothing);
+      expect(tester.getTopLeft(accountsIcon), iconAtRest);
+      expectTitleBarAgainstSidebar(tester);
+
+      await tester.pump(AppMotion.move);
+      expect(_sidebarWidth(tester), AppSizes.sidebar);
+      expect(_inSidebar(find.text('Comptes')), findsOneWidget);
+      expectTitleBarAgainstSidebar(tester);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('reduced motion: the sidebar snaps', (tester) async {
+      _useFrame(tester);
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await tester.pumpWidget(_shell(path: '/dashboard'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(toggle);
+      await tester.pump();
+      expect(_sidebarWidth(tester), AppSizes.sidebarCollapsed);
+
+      await tester.tap(toggle);
+      await tester.pump();
+      expect(_sidebarWidth(tester), AppSizes.sidebar);
+      expect(_inSidebar(find.text('Comptes')), findsOneWidget);
+    });
+
+    testWidgets('the first paint draws the sidebar where it is', (
+      tester,
+    ) async {
+      _useFrame(tester);
+      await tester.pumpWidget(_shell(path: '/dashboard', collapsed: true));
+      expect(_sidebarWidth(tester), AppSizes.sidebarCollapsed);
+      expect(tester.hasRunningAnimations, isFalse);
+    });
+  });
+
   testWidgets('the collapse button sits just above Paramètres', (tester) async {
     _useFrame(tester);
     await tester.pumpWidget(_shell(path: '/dashboard'));
