@@ -314,6 +314,38 @@ void main() {
     );
   });
 
+  for (final reduced in [false, true]) {
+    testWidgets('switching theme cross-fades over enter'
+        '${reduced ? ', under reduced motion too' : ''}', (tester) async {
+      _useDesignViewport(tester);
+      if (reduced) {
+        tester.platformDispatcher.accessibilityFeaturesTestValue =
+            const FakeAccessibilityFeatures(disableAnimations: true);
+        addTearDown(
+          tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+        );
+      }
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            ..._authenticatedOverrides,
+            uiPreferencesStoreProvider.overrideWithValue(
+              FakeUiPreferencesStore(),
+            ),
+          ],
+          child: const BastideApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final style = tester
+          .widget<MaterialApp>(find.byType(MaterialApp))
+          .themeAnimationStyle;
+      expect(style?.duration, AppMotion.enter);
+      expect(style?.curve, AppMotion.curve);
+    });
+  }
+
   testWidgets('renders under fr without missing localized keys', (
     tester,
   ) async {
