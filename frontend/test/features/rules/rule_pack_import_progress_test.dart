@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:bastide/core/api/api_client.dart';
 import 'package:bastide/core/api/api_client_provider.dart';
+import 'package:bastide/core/changes/data_change.dart';
 import 'package:bastide/core/runs/run_event.dart';
 import 'package:bastide/core/runs/run_progress_provider.dart';
 import 'package:bastide/core/theme/app_theme.dart';
@@ -11,8 +12,6 @@ import 'package:bastide/features/rules/application/rule_packs_controller.dart';
 import 'package:bastide/features/rules/application/rules_controller.dart';
 import 'package:bastide/features/rules/domain/rule_pack.dart';
 import 'package:bastide/features/rules/presentation/rule_pack_import_sheet.dart';
-import 'package:bastide/features/transactions/application/transactions_controller.dart';
-import 'package:bastide/features/transactions/domain/transaction.dart';
 import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -21,17 +20,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../support/fake_rules_controller.dart';
-import '../../support/fake_transactions_controller.dart';
+import '../../support/data_changes.dart';
 import '../../support/pack_import_runs.dart';
 
 class MockApiClient extends Mock implements ApiClient {}
-
-const _emptyPage = TransactionsPage(
-  items: <Transaction>[],
-  page: 1,
-  pageSize: 50,
-  total: 0,
-);
 
 final _preview = RulePackPreview.fromJson(const {
   'name': 'Commerces du quartier',
@@ -64,7 +56,6 @@ void main() {
   late MockApiClient apiClient;
   late MockRunProgressClient progress;
   late StreamController<RunUpdate> updates;
-  late FakeTransactionsController transactions;
 
   setUpAll(() => registerFallbackValue(<String, dynamic>{}));
 
@@ -73,7 +64,6 @@ void main() {
     progress = MockRunProgressClient();
     updates = StreamController<RunUpdate>.broadcast();
     when(() => progress.watch(any())).thenAnswer((_) => updates.stream);
-    transactions = FakeTransactionsController(initialPage: _emptyPage);
     when(
       () =>
           apiClient.post('/rules/packs/import-runs', body: any(named: 'body')),
@@ -89,7 +79,6 @@ void main() {
     apiClientProvider.overrideWithValue(apiClient),
     runProgressClientProvider.overrideWithValue(progress),
     rulesControllerProvider.overrideWith(() => FakeRulesController()),
-    transactionsControllerProvider.overrideWith(() => transactions),
   ];
 
   group('RulePackImportController', () {
@@ -166,6 +155,7 @@ void main() {
           result: _result(recategorized: 4),
         ),
       );
+      final reported = recordDataChanges(container);
       await start();
       await push(
         RunEventUpdate(packImportEvent(RunEventType.started, total: 3)),
@@ -184,8 +174,8 @@ void main() {
       verify(
         () => apiClient.get('/rules/packs/import-runs/$packImportRunId'),
       ).called(1);
-      // The import recategorized rows: the views showing them are reloaded.
-      expect(transactions.refreshQuietlyCalls, 1);
+      // The import recategorized rows.
+      expect(reported, [DataChange.labels]);
     });
 
     test('a resync that does not know the run reads the snapshot', () async {

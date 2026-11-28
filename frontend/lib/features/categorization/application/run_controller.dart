@@ -6,8 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/changes/data_change.dart';
 import '../../../core/runs/run_event.dart';
 import '../../../core/runs/run_progress_provider.dart';
-import '../../transactions/application/transactions_controller.dart';
-import '../../transactions/application/review_count_provider.dart';
 import '../data/categorization_repository.dart';
 import '../domain/categorization_run.dart';
 
@@ -158,8 +156,8 @@ class RunController extends Notifier<RunState> {
         next.processedCount < current.processedCount;
   }
 
-  /// Keeps the subscription in step with the status, and the transaction list
-  /// in step with the rows the run has committed.
+  /// Keeps the subscription in step with the status, and the views showing
+  /// categories in step with the rows the run has committed.
   void _onRunChanged({
     required CategorizationRun? previous,
     required CategorizationRun next,
@@ -180,12 +178,7 @@ class RunController extends Notifier<RunState> {
         previous != null &&
         previous.status.isInFlight &&
         next.status.isTerminal;
-    if (advanced || finished) {
-      unawaited(
-        ref.read(transactionsControllerProvider.notifier).refreshQuietly(),
-      );
-      ref.invalidate(reviewCountProvider);
-    }
+    if (advanced || finished) ref.reportChange(DataChange.labels);
   }
 
   void _watch(String runId) {

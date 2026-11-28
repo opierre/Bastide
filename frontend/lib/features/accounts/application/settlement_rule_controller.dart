@@ -1,8 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/changes/data_change.dart';
-import '../../rules/application/recategorized_reload.dart';
-import '../../rules/application/rules_controller.dart';
 import '../data/accounts_repository.dart';
 import '../domain/card_settlement_status.dart';
 import '../domain/settlement_rule.dart';
@@ -41,8 +39,8 @@ class SettlementRuleController {
     _ref
       ..invalidate(settlementRuleProvider(cardId))
       ..invalidate(cardSettlementStatusProvider)
-      ..invalidate(rulesControllerProvider);
-    await reloadRecategorizedViews(_ref);
+      ..reportChange(DataChange.rules)
+      ..reportChange(DataChange.labels);
     return moved;
   }
 }

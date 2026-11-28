@@ -2,18 +2,18 @@ import 'dart:async';
 
 import 'package:bastide/core/api/api_client.dart';
 import 'package:bastide/core/api/api_client_provider.dart';
+import 'package:bastide/core/changes/data_change.dart';
 import 'package:bastide/core/runs/run_event.dart';
 import 'package:bastide/core/runs/run_progress_client.dart';
 import 'package:bastide/core/runs/run_progress_provider.dart';
 import 'package:bastide/features/categorization/application/run_controller.dart';
 import 'package:bastide/features/categorization/domain/categorization_run.dart';
 import 'package:bastide/features/transactions/application/transactions_controller.dart';
-import 'package:bastide/features/transactions/domain/transaction.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
-import '../../support/fake_transactions_controller.dart';
+import '../../support/data_changes.dart';
 
 class MockApiClient extends Mock implements ApiClient {}
 
@@ -61,18 +61,10 @@ RunEvent _event(
   occurredAt: DateTime.utc(2026, 5, 14, 10),
 );
 
-const _emptyPage = TransactionsPage(
-  items: <Transaction>[],
-  page: 1,
-  pageSize: 50,
-  total: 0,
-);
-
 void main() {
   late MockApiClient apiClient;
   late MockRunProgressClient progress;
   late StreamController<RunUpdate> updates;
-  late FakeTransactionsController transactions;
   late ProviderContainer container;
 
   setUpAll(() => registerFallbackValue(<String, dynamic>{}));
@@ -82,12 +74,10 @@ void main() {
     progress = MockRunProgressClient();
     updates = StreamController<RunUpdate>.broadcast();
     when(() => progress.watch(any())).thenAnswer((_) => updates.stream);
-    transactions = FakeTransactionsController(initialPage: _emptyPage);
     container = ProviderContainer(
       overrides: [
         apiClientProvider.overrideWithValue(apiClient),
         runProgressClientProvider.overrideWithValue(progress),
-        transactionsControllerProvider.overrideWith(() => transactions),
       ],
     );
     addTearDown(container.dispose);
@@ -219,19 +209,20 @@ void main() {
     expect(updates.hasListener, isFalse);
   });
 
-  test('refreshes the transaction list as batches land', () async {
+  test('reports relabelled rows as batches land', () async {
     startsWith(_runJson(status: 'running'));
     keepAlive();
+    final reported = recordDataChanges(container);
     await container.read(runControllerProvider.notifier).start();
     // Once for the accepted run.
-    expect(transactions.refreshQuietlyCalls, 1);
+    expect(reported, [DataChange.labels]);
 
     await push(RunEventUpdate(_event(RunEventType.progress, done: 40)));
-    expect(transactions.refreshQuietlyCalls, 2);
+    expect(reported, [DataChange.labels, DataChange.labels]);
 
-    // Same count again: nothing committed, nothing to reload.
+    // Same count again: nothing committed, nothing to report.
     await push(RunEventUpdate(_event(RunEventType.progress, done: 40)));
-    expect(transactions.refreshQuietlyCalls, 2);
+    expect(reported, hasLength(2));
   });
 
   test('reconnecting mid-run catches up from the snapshot', () async {
