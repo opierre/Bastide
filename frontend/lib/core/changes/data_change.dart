@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
@@ -89,15 +91,21 @@ extension DataChanges on Ref {
     final pending = <DataChange>{};
     if (refresh != null) {
       void flush() {
+        if (!mounted) return;
         final due = [...pending];
         pending.clear();
         due.forEach(refresh);
       }
 
       // A resume covers a panel coming back on screen; a new listener covers
-      // a provider that was only ever read, never watched.
-      onResume(flush);
-      onAddListener(flush);
+      // a provider that was only ever read, never watched. Out of the
+      // life-cycle callback, where Riverpod forbids touching providers.
+      void flushSoon() {
+        if (pending.isNotEmpty) scheduleMicrotask(flush);
+      }
+
+      onResume(flushSoon);
+      onAddListener(flushSoon);
     }
 
     for (final change in {...changes, DataChange.profile}) {

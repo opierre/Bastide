@@ -83,6 +83,7 @@ void main() {
     expect(_refreshed, isEmpty);
 
     idle.listen(_quietReaderProvider, (_, _) {});
+    await Future<void>.delayed(Duration.zero);
     expect(_refreshed, [DataChange.ledger]);
   });
 
