@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/tokens.dart';
 import 'focus_ring.dart';
+import 'motion/sliding_indicator.dart';
 
 class AppSegment<T> {
   const AppSegment({required this.value, required this.label, this.key});
@@ -15,6 +16,10 @@ class AppSegment<T> {
 /// well with a 1 px `lineStrong` border, radius 6, padding 2, gap 2; each
 /// segment padding 2 10, radius 4, 13 `textSecondary`; the selected one on
 /// `hover`, in `text` 500.
+///
+/// The `hover` ground is one thumb behind the segments, which slides to the
+/// new selection over `move` while the labels change state at once (`00`
+/// §13).
 ///
 /// For two or three fixed options where one is always selected; a chip would
 /// read as a filter the user can clear.
@@ -47,18 +52,22 @@ class AppSegmented<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final onChanged = this.onChanged;
+    final selected = segments.indexWhere((s) => s.value == value);
     final children = <Widget>[
       for (var i = 0; i < segments.length; i++) ...[
         if (i > 0) const SizedBox(width: AppSpacing.xxs),
         _wrap(
-          _Segment(
-            key: segments[i].key,
-            label: segments[i].label,
-            selected: segments[i].value == value,
-            compact: height != null,
-            onTap: onChanged == null
-                ? null
-                : () => onChanged(segments[i].value),
+          SlidingIndicatorSlot(
+            index: i,
+            child: _Segment(
+              key: segments[i].key,
+              label: segments[i].label,
+              selected: i == selected,
+              compact: height != null,
+              onTap: onChanged == null
+                  ? null
+                  : () => onChanged(segments[i].value),
+            ),
           ),
         ),
       ],
@@ -74,9 +83,16 @@ class AppSegmented<T> extends StatelessWidget {
           borderRadius: BorderRadius.circular(AppRadii.control),
           border: Border.all(color: context.colors.lineStrong),
         ),
-        child: Row(
-          mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
-          children: children,
+        child: SlidingIndicator(
+          selected: selected < 0 ? null : selected,
+          decoration: BoxDecoration(
+            color: context.colors.hover,
+            borderRadius: BorderRadius.circular(AppRadii.item),
+          ),
+          child: Row(
+            mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
+            children: children,
+          ),
         ),
       ),
     );
@@ -137,7 +153,8 @@ class _SegmentState extends State<_Segment> {
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: widget.onTap,
-          // Selection is an instant fill swap (`00` §13).
+          // The ground is the control's sliding thumb; the label changes
+          // state at once (`00` §13).
           child: FocusRing(
             focused: _focused,
             radius: AppRadii.item,
@@ -147,10 +164,6 @@ class _SegmentState extends State<_Segment> {
                 vertical: widget.compact ? 0 : AppSpacing.xxs,
               ),
               alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: widget.selected ? colors.hover : Colors.transparent,
-                borderRadius: BorderRadius.circular(AppRadii.item),
-              ),
               child: Text(
                 widget.label,
                 maxLines: 1,
