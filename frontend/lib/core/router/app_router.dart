@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -82,6 +82,13 @@ TopBarTitleBuilder? _topBarTitle(String path) => switch (path) {
   },
 };
 
+/// Every route's page: changing panel has no transition (`00` §13), so the new
+/// panel is drawn on the next frame, where it is, and the old one is gone.
+/// Material's default page transition would otherwise play on every route,
+/// against « nothing animates on first paint ».
+Page<void> _page(GoRouterState state, Widget child) =>
+    NoTransitionPage<void>(key: state.pageKey, child: child);
+
 final appRouterProvider = Provider<GoRouter>((ref) {
   final authRefresh = _AuthRefreshListenable(ref);
 
@@ -111,90 +118,114 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(
         path: LoginScreen.path,
-        builder: (context, state) => const LoginScreen(),
+        pageBuilder: (context, state) => _page(state, const LoginScreen()),
       ),
       GoRoute(
         path: RegisterScreen.path,
-        builder: (context, state) => const RegisterScreen(),
+        pageBuilder: (context, state) => _page(state, const RegisterScreen()),
       ),
       GoRoute(
         path: ForgotPasswordScreen.path,
-        builder: (context, state) => const ForgotPasswordScreen(),
+        pageBuilder: (context, state) =>
+            _page(state, const ForgotPasswordScreen()),
       ),
       GoRoute(
         path: RecoveryCodeScreen.path,
-        builder: (context, state) => const RecoveryCodeScreen(),
+        pageBuilder: (context, state) =>
+            _page(state, const RecoveryCodeScreen()),
       ),
       ShellRoute(
-        builder: (context, state, child) {
-          return AppShell(
+        // The shell is a page of its own above the sign-in screens: signing
+        // in shows it on the next frame too.
+        pageBuilder: (context, state, child) => _page(
+          state,
+          AppShell(
             currentPath: state.matchedLocation,
             onNavigate: (path) => context.go(path),
             actionsBuilder: _topBarActions(state.matchedLocation),
             titleBuilder: _topBarTitle(state.matchedLocation),
             child: child,
-          );
-        },
+          ),
+        ),
         routes: [
           GoRoute(
             path: DashboardScreen.path,
-            builder: (context, state) => const DashboardScreen(),
+            pageBuilder: (context, state) =>
+                _page(state, const DashboardScreen()),
           ),
           GoRoute(
             path: AccountsScreen.path,
-            builder: (context, state) => const AccountsScreen(),
+            pageBuilder: (context, state) =>
+                _page(state, const AccountsScreen()),
           ),
           GoRoute(
             path: AccountDetailScreen.path,
-            builder: (context, state) => AccountDetailScreen(
-              accountId: state.pathParameters['accountId']!,
+            pageBuilder: (context, state) => _page(
+              state,
+              AccountDetailScreen(
+                accountId: state.pathParameters['accountId']!,
+              ),
             ),
           ),
           GoRoute(
             path: TransactionsScreen.path,
-            builder: (context, state) => TransactionsScreen(
-              operationId:
-                  state.uri.queryParameters[TransactionsScreen.operationParam],
+            pageBuilder: (context, state) => _page(
+              state,
+              TransactionsScreen(
+                operationId: state
+                    .uri
+                    .queryParameters[TransactionsScreen.operationParam],
+              ),
             ),
           ),
           GoRoute(
             path: ImportsScreen.path,
-            builder: (context, state) => const ImportsScreen(),
+            pageBuilder: (context, state) =>
+                _page(state, const ImportsScreen()),
           ),
           GoRoute(
             path: CategoriesScreen.path,
-            builder: (context, state) => const CategoriesScreen(),
+            pageBuilder: (context, state) =>
+                _page(state, const CategoriesScreen()),
           ),
           GoRoute(
             path: SubscriptionsScreen.path,
-            builder: (context, state) => const SubscriptionsScreen(),
+            pageBuilder: (context, state) =>
+                _page(state, const SubscriptionsScreen()),
           ),
           GoRoute(
             path: GoalsScreen.path,
-            builder: (context, state) => const GoalsScreen(),
+            pageBuilder: (context, state) => _page(state, const GoalsScreen()),
           ),
           GoRoute(
             path: MortgagesScreen.path,
-            builder: (context, state) => const MortgagesScreen(),
+            pageBuilder: (context, state) =>
+                _page(state, const MortgagesScreen()),
           ),
           GoRoute(
             path: PlacementsScreen.path,
-            builder: (context, state) => const PlacementsScreen(),
+            pageBuilder: (context, state) =>
+                _page(state, const PlacementsScreen()),
           ),
           GoRoute(
             path: SimulatorScreen.path,
-            builder: (context, state) => const SimulatorScreen(),
+            pageBuilder: (context, state) =>
+                _page(state, const SimulatorScreen()),
           ),
           GoRoute(
             path: NetworthScreen.path,
-            builder: (context, state) => const NetworthScreen(),
+            pageBuilder: (context, state) =>
+                _page(state, const NetworthScreen()),
           ),
           GoRoute(
             path: SettingsScreen.path,
-            builder: (context, state) => SettingsScreen(
-              focusIncome:
-                  state.uri.queryParameters[SettingsScreen.focusParam] ==
-                  SettingsScreen.focusIncomeValue,
+            pageBuilder: (context, state) => _page(
+              state,
+              SettingsScreen(
+                focusIncome:
+                    state.uri.queryParameters[SettingsScreen.focusParam] ==
+                    SettingsScreen.focusIncomeValue,
+              ),
             ),
           ),
         ],

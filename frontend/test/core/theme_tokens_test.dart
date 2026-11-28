@@ -205,5 +205,67 @@ void main() {
       await tester.pumpAndSettle();
       expect(ground(), AppColors.light.bg);
     });
+
+    test('the extensions travel between the themes (`00` §13)', () {
+      expect(AppColors.dark.lerp(AppColors.light, 0).bg, AppColors.dark.bg);
+      expect(AppColors.dark.lerp(AppColors.light, 1).bg, AppColors.light.bg);
+      expect(
+        AppColors.dark.lerp(AppColors.light, 0.25).text,
+        Color.lerp(AppColors.dark.text, AppColors.light.text, 0.25),
+      );
+      expect(
+        CategoryColors.dark.lerp(CategoryColors.light, 0.25).cat1,
+        Color.lerp(CategoryColors.dark.cat1, CategoryColors.light.cat1, 0.25),
+      );
+      final darkStyles = AppTextStyles.from(AppColors.dark);
+      final lightStyles = AppTextStyles.from(AppColors.light);
+      expect(
+        darkStyles.lerp(lightStyles, 0.25).helper.color,
+        Color.lerp(
+          AppColors.dark.textTertiary,
+          AppColors.light.textTertiary,
+          0.25,
+        ),
+      );
+    });
+
+    testWidgets('a theme switch cross-fades the colours over enter', (
+      tester,
+    ) async {
+      final mode = ValueNotifier(ThemeMode.dark);
+      addTearDown(mode.dispose);
+      await tester.pumpWidget(
+        ValueListenableBuilder<ThemeMode>(
+          valueListenable: mode,
+          builder: (_, value, _) => MaterialApp(
+            theme: AppTheme.light,
+            darkTheme: AppTheme.dark,
+            themeMode: value,
+            themeAnimationStyle: const AnimationStyle(
+              duration: AppMotion.enter,
+              curve: AppMotion.curve,
+            ),
+            home: Builder(
+              builder: (context) => ColoredBox(
+                key: const Key('ground'),
+                color: context.colors.bg,
+              ),
+            ),
+          ),
+        ),
+      );
+      Color ground() =>
+          tester.widget<ColoredBox>(find.byKey(const Key('ground'))).color;
+
+      mode.value = ThemeMode.light;
+      await tester.pump();
+      await tester.pump(AppMotion.enter ~/ 2);
+      // Between the two grounds, neither one nor the other.
+      expect(ground(), isNot(AppColors.dark.bg));
+      expect(ground(), isNot(AppColors.light.bg));
+
+      await tester.pump(AppMotion.enter ~/ 2);
+      expect(ground(), AppColors.light.bg);
+    });
   });
 }

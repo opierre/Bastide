@@ -6,6 +6,7 @@ import 'core/l10n/locale_provider.dart';
 import 'core/router/app_router.dart';
 import 'core/startup/startup_screen.dart';
 import 'core/theme/app_theme.dart';
+import 'core/theme/motion.dart';
 import 'core/theme/text_scale_provider.dart';
 import 'core/theme/theme_mode_provider.dart';
 import 'l10n/app_localizations.dart';
@@ -42,11 +43,18 @@ class BastideApp extends ConsumerWidget {
       );
     }
 
+    final motion = MotionSpec.of(context);
     return MaterialApp.router(
       onGenerateTitle: (context) => AppLocalizations.of(context)!.appTitle,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       themeMode: themeMode,
+      // Switching theme cross-fades the colours over `enter` (`00` §13). It
+      // is a fade, so it stays under reduced motion.
+      themeAnimationStyle: AnimationStyle(
+        duration: motion.duration(MotionKind.appear),
+        curve: motion.curve,
+      ),
       locale: locale,
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: AppLocalizations.localizationsDelegates,

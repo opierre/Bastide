@@ -9,6 +9,7 @@ import '../../features/transactions/application/review_count_provider.dart';
 import '../../l10n/app_localizations.dart';
 import '../navigation/sidebar_controller.dart';
 import '../session/current_user_provider.dart';
+import '../theme/motion.dart';
 import '../theme/tokens.dart';
 import '../window/window_providers.dart';
 import 'app_popover.dart';
@@ -245,6 +246,35 @@ class _Sidebar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final collapsed = ref.watch(sidebarCollapsedProvider);
+    final motion = MotionSpec.of(context);
+
+    // The width travels over `move` and snaps under reduced motion (`00`
+    // §13). The tween starts at its end, so the first paint draws the sidebar
+    // where it is.
+    return TweenAnimationBuilder<double>(
+      tween: Tween(
+        end: collapsed ? AppSizes.sidebarCollapsed : AppSizes.sidebar,
+      ),
+      duration: motion.duration(MotionKind.move),
+      curve: motion.curve,
+      builder: (context, width, _) => _content(
+        context,
+        ref,
+        width: width,
+        // The labels go at the start of a collapse and come back at the end
+        // of an expansion, so no label is ever clipped mid-word: anything
+        // narrower than the full sidebar is laid out as the icon rail.
+        collapsed: collapsed || width < AppSizes.sidebar,
+      ),
+    );
+  }
+
+  Widget _content(
+    BuildContext context,
+    WidgetRef ref, {
+    required double width,
+    required bool collapsed,
+  }) {
     final systemButtons = ref.watch(systemWindowButtonsProvider);
     final colors = context.colors;
 
@@ -257,7 +287,8 @@ class _Sidebar extends ConsumerWidget {
     );
 
     return Container(
-      width: collapsed ? AppSizes.sidebarCollapsed : AppSizes.sidebar,
+      width: width,
+      clipBehavior: Clip.hardEdge,
       // On macOS the brand row is the window's top 48 px band, beside the
       // system's buttons, so it starts at the very top.
       padding: EdgeInsets.fromLTRB(
@@ -356,11 +387,37 @@ class _BrandRow extends StatelessWidget {
           AppSpacing.sidebarBrandBottom,
         ),
         child: collapsed
-            ? const Center(child: BrandMark())
+            ? const _RailSlot(child: BrandMark())
             : const Align(
                 alignment: AlignmentDirectional.centerStart,
                 child: BrandLockup(),
               ),
+      ),
+    );
+  }
+}
+
+/// Where an icon sits on the icon rail: centred in the collapsed sidebar's
+/// inner width, held at the start of whatever width the sidebar has. At rest
+/// the two are the same; while the width travels, the icons keep their place
+/// instead of drifting with the sidebar's centre.
+class _RailSlot extends StatelessWidget {
+  const _RailSlot({required this.child});
+
+  /// The collapsed sidebar's width inside its 8 px padding and its right
+  /// hairline.
+  static final _width =
+      AppSizes.sidebarCollapsed - 2 * AppSpacing.sm - const BorderSide().width;
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: SizedBox(
+        width: _width,
+        child: Center(child: child),
       ),
     );
   }
@@ -456,14 +513,14 @@ class _SidebarRowState extends State<_SidebarRow> {
             padding: widget.collapsed
                 ? EdgeInsets.zero
                 : const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-            alignment: widget.collapsed
-                ? Alignment.center
-                : AlignmentDirectional.centerStart,
+            alignment: AlignmentDirectional.centerStart,
             decoration: BoxDecoration(
               color: highlighted ? colors.hover : Colors.transparent,
               borderRadius: BorderRadius.circular(AppRadii.control),
             ),
-            child: widget.builder(context, _hovered),
+            child: widget.collapsed
+                ? _RailSlot(child: widget.builder(context, _hovered))
+                : widget.builder(context, _hovered),
           ),
         ),
       ),
@@ -728,7 +785,7 @@ class _PrivacyLine extends StatelessWidget {
       child: collapsed
           ? Tooltip(
               message: l10n.sidebarPrivacyBadge,
-              child: Center(child: lock),
+              child: _RailSlot(child: lock),
             )
           : Row(
               children: [

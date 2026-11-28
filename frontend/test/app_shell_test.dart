@@ -287,6 +287,65 @@ void main() {
     expect(find.byKey(const Key('appTopBar')), findsOneWidget);
   });
 
+  testWidgets('changing panel has no transition: the new panel is drawn on '
+      'the next frame', (tester) async {
+    _useDesignViewport(tester);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          ..._authenticatedOverrides,
+          uiPreferencesStoreProvider.overrideWithValue(
+            FakeUiPreferencesStore(),
+          ),
+        ],
+        child: const BastideApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Comptes'));
+    await tester.pump();
+
+    expect(find.byKey(const Key('screen-accounts')), findsOneWidget);
+    expect(find.byKey(const Key('screen-dashboard')), findsNothing);
+    expect(
+      tester.getTopLeft(find.byKey(const Key('screen-accounts'))).dx,
+      AppSizes.sidebar,
+    );
+  });
+
+  for (final reduced in [false, true]) {
+    testWidgets('switching theme cross-fades over enter'
+        '${reduced ? ', under reduced motion too' : ''}', (tester) async {
+      _useDesignViewport(tester);
+      if (reduced) {
+        tester.platformDispatcher.accessibilityFeaturesTestValue =
+            const FakeAccessibilityFeatures(disableAnimations: true);
+        addTearDown(
+          tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+        );
+      }
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            ..._authenticatedOverrides,
+            uiPreferencesStoreProvider.overrideWithValue(
+              FakeUiPreferencesStore(),
+            ),
+          ],
+          child: const BastideApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final style = tester
+          .widget<MaterialApp>(find.byType(MaterialApp))
+          .themeAnimationStyle;
+      expect(style?.duration, AppMotion.enter);
+      expect(style?.curve, AppMotion.curve);
+    });
+  }
+
   testWidgets('renders under fr without missing localized keys', (
     tester,
   ) async {
@@ -396,6 +455,23 @@ void main() {
       await choose(tester, 'userMenuLogoutItem');
 
       expect(auth.logoutCallCount, 1);
+      expect(find.byType(LoginScreen), findsOneWidget);
+      expect(find.byKey(const Key('appTopBar')), findsNothing);
+    });
+
+    testWidgets('signing out shows the login screen on the next frame', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+
+      await tester.tap(find.byKey(const Key('userMenuButton')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('userMenuLogoutItem')));
+      // A menu item acts after the frame that closes the menu.
+      await tester.pump();
+      expect(auth.logoutCallCount, 1);
+      await tester.pump();
+
       expect(find.byType(LoginScreen), findsOneWidget);
       expect(find.byKey(const Key('appTopBar')), findsNothing);
     });
