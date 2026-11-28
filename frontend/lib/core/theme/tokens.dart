@@ -625,6 +625,9 @@ abstract final class AppMotion {
   /// A value changes: a figure, a meter's fill, a chart's bars, on one clock.
   static const measure = Duration(milliseconds: 320);
 
+  /// A list highlight fading out, over its last second.
+  static const highlightFade = Duration(seconds: 1);
+
   /// Loading silhouette pulse.
   static const shimmer = Duration(milliseconds: 1600);
 

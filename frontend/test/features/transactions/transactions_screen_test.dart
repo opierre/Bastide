@@ -232,6 +232,16 @@ Future<void> _pump(
   await tester.pumpAndSettle();
 }
 
+/// How opaque the inspector is drawn: every fade above it, multiplied.
+double _inspectorOpacity(WidgetTester tester) => tester
+    .widgetList<FadeTransition>(
+      find.ancestor(
+        of: find.byKey(const Key('transactionInspector')),
+        matching: find.byType(FadeTransition),
+      ),
+    )
+    .fold(1.0, (opacity, fade) => opacity * fade.opacity.value);
+
 /// Taps the row's name, clear of the category label (which opens the picker).
 Future<void> _select(WidgetTester tester, String id) async {
   await tester.tapAt(
@@ -539,6 +549,62 @@ void main() {
       );
       expect(row.selected, isTrue);
       expect(find.byKey(const Key('transactionInspector')), findsOneWidget);
+    });
+
+    testWidgets('arrowing through the list never paints an empty inspector', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        items: [
+          _transaction(id: 't1', merchant: 'Boulangerie Exemple'),
+          _transaction(id: 't2', merchant: 'Librairie Exemple'),
+          _transaction(id: 't3', merchant: 'Cinéma Exemple'),
+        ],
+      );
+      await _select(tester, 't1');
+
+      for (final merchant in ['Librairie Exemple', 'Cinéma Exemple']) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+        // Every frame of what used to be the fade, starting with the first.
+        for (var frame = 0; frame < 4; frame++) {
+          await tester.pump(frame == 0 ? Duration.zero : AppMotion.enter ~/ 3);
+          expect(_inspectorOpacity(tester), 1);
+          expect(
+            find.byKey(const Key('transactionInspectorEmpty')),
+            findsNothing,
+          );
+          expect(
+            find.descendant(
+              of: find.byKey(const Key('transactionInspector')),
+              matching: find.text(merchant),
+            ),
+            findsWidgets,
+          );
+        }
+      }
+    });
+
+    testWidgets('content opening into the empty pane fades in over enter', (
+      tester,
+    ) async {
+      await _pump(tester);
+      expect(find.byKey(const Key('transactionInspectorEmpty')), findsOne);
+
+      await tester.tapAt(
+        tester.getTopLeft(find.byKey(const Key('transactionRow-t1'))) +
+            const Offset(
+              AppSpacing.pageX + AppSpacing.xl,
+              AppSizes.tableRow / 2,
+            ),
+      );
+      await tester.pump();
+      await tester.pump(AppMotion.enter ~/ 2);
+      expect(_inspectorOpacity(tester), inExclusiveRange(0, 1));
+
+      await tester.pumpAndSettle();
+      expect(_inspectorOpacity(tester), 1);
+      expect(find.byKey(const Key('transactionInspectorEmpty')), findsNothing);
     });
 
     testWidgets('↑ ↓ move the selection and C opens the picker', (

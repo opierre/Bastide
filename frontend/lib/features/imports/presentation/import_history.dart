@@ -9,6 +9,7 @@ import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/amount_text.dart';
 import '../../../core/widgets/app_table.dart';
 import '../../../core/widgets/monogram_avatar.dart';
+import '../../../core/widgets/motion/row_arrival.dart';
 import '../../../core/widgets/section_heading.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../core/widgets/status_text.dart';
@@ -93,7 +94,15 @@ class _HistoryTable extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final accounts =
         ref.watch(accountsControllerProvider).value ?? const <Account>[];
-    final highlighted = ref.watch(recentImportHighlightsProvider);
+    final arriving = ref.watch(recentImportHighlightsProvider);
+    if (arriving.isNotEmpty) {
+      // The rows built this frame have taken their arrival; handing the ids
+      // back keeps a return to the panel from replaying it.
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) =>
+            ref.read(recentImportHighlightsProvider.notifier).consume(arriving),
+      );
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -103,15 +112,24 @@ class _HistoryTable extends ConsumerWidget {
           child: ListView.builder(
             key: const Key('importHistoryList'),
             itemCount: batches.length,
+            // A row keeps its state when a newer batch pushes it down, so a
+            // highlight still running moves with its row.
+            findChildIndexCallback: (key) {
+              final index = batches.indexWhere(
+                (batch) => key == ValueKey(batch.id),
+              );
+              return index < 0 ? null : index;
+            },
             itemBuilder: (context, index) {
               final batch = batches[index];
               return _HistoryRow(
+                key: ValueKey(batch.id),
                 columns: columns,
                 batch: batch,
                 account: accounts
                     .where((a) => a.id == batch.accountId)
                     .firstOrNull,
-                highlighted: highlighted.contains(batch.id),
+                arriving: arriving.contains(batch.id),
               );
             },
           ),
@@ -123,16 +141,19 @@ class _HistoryTable extends ConsumerWidget {
 
 class _HistoryRow extends ConsumerWidget {
   const _HistoryRow({
+    super.key,
     required this.columns,
     required this.batch,
     required this.account,
-    required this.highlighted,
+    required this.arriving,
   });
 
   final List<AppTableColumn> columns;
   final ImportBatch batch;
   final Account? account;
-  final bool highlighted;
+
+  /// The batch was just imported: its row opens its place, highlighted.
+  final bool arriving;
 
   bool get _failed => batch.status == ImportStatus.failed;
 
@@ -158,10 +179,9 @@ class _HistoryRow extends ConsumerWidget {
     final note = _note(l10n, colors, Theme.of(context).textTheme.bodySmall);
     final account = this.account;
 
-    return AppTableRow(
+    final row = AppTableRow(
       key: Key('importBatchRow-${batch.id}'),
       columns: columns,
-      selected: highlighted,
       twoLines: note != null,
       onTap: _failed ? null : () => _open(context, ref),
       cells: [
@@ -207,6 +227,13 @@ class _HistoryRow extends ConsumerWidget {
         Text(numberFormat.format(batch.duplicateCount), style: secondary),
         _Result(batch: batch, currency: account?.currency ?? ''),
       ],
+    );
+
+    return RowArrival(
+      arriving: arriving,
+      highlight: colors.accentSoft,
+      hold: importHighlightDuration,
+      child: row,
     );
   }
 

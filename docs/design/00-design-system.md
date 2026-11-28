@@ -487,6 +487,7 @@ proposal B · Repère).
 | `toggle` | 120 ms | The knob of a toggle |
 | `move` | 180 ms | A selection moves: segment thumb, tab underline, the sidebar collapsing, a list row opening its place |
 | `measure` | 320 ms | A value changes: a figure, a meter's fill, a chart's bars, on one clock |
+| `highlightFade` | 1 s | A list highlight fading out, over its last second |
 | `shimmer` | 1.6 s | Loading silhouette pulse |
 | `curve` | ease-out quart, `cubic-bezier(.25, 1, .5, 1)` | Every timed change |
 

@@ -187,32 +187,26 @@ final lastImportResultProvider =
     );
 
 /// How long a freshly imported batch stays highlighted at the top of the
-/// history (`docs/design/06-imports.md`).
+/// history (`docs/design/06-imports.md`), its fade included.
 const importHighlightDuration = Duration(seconds: 4);
 
-/// The history rows to highlight: batches imported in the last few seconds,
-/// so the user sees where the file they just imported went.
+/// The batches just imported whose history row has not arrived yet, so the
+/// user sees where the file they imported went.
+///
+/// The history row takes an id when it is drawn and plays its own arrival
+/// from there (`RowArrival`): the highlight's timing lives in the row, not
+/// in a timer here, and leaving the panel mid-highlight does not replay it.
 class RecentImportHighlights extends Notifier<Set<String>> {
-  final _timers = <String, Timer>{};
-
   @override
-  Set<String> build() {
-    ref.onDispose(() {
-      for (final timer in _timers.values) {
-        timer.cancel();
-      }
-      _timers.clear();
-    });
-    return const {};
-  }
+  Set<String> build() => const {};
 
-  void mark(String batchId) {
-    _timers.remove(batchId)?.cancel();
-    state = {...state, batchId};
-    _timers[batchId] = Timer(importHighlightDuration, () {
-      _timers.remove(batchId);
-      state = {...state}..remove(batchId);
-    });
+  void mark(String batchId) => state = {...state, batchId};
+
+  /// The rows of [batchIds] have arrived.
+  void consume(Iterable<String> batchIds) {
+    final taken = batchIds.toSet();
+    if (!state.any(taken.contains)) return;
+    state = {...state.where((id) => !taken.contains(id))};
   }
 }
 

@@ -240,49 +240,83 @@ void main() {
       expect(gap, InspectorPane.blockGap * 2 + 1);
     });
 
-    testWidgets('a new selection fades in over enter', (tester) async {
+    testWidgets('a new selection replaces the content at once', (tester) async {
       await pumpHost(tester, pane('t1'));
       await pumpHost(
         tester,
         pane('t2', blocks: const [Text('Autre', key: Key('c'))]),
       );
-      await tester.pump(AppMotion.enter ~/ 2);
-      final fading = tester.widget<FadeTransition>(
-        find
-            .ancestor(
-              of: find.byKey(const Key('c')),
-              matching: find.byType(FadeTransition),
-            )
-            .first,
-      );
-      expect(fading.opacity.value, inExclusiveRange(0, 1));
-      await tester.pumpAndSettle();
+      // The same frame: the old content is gone, the new one fully drawn.
       expect(find.text('Bloc A'), findsNothing);
       expect(find.text('Autre'), findsOneWidget);
-    });
-
-    testWidgets('reduced motion keeps the fade', (tester) async {
-      Widget reduced(Object selection, {List<Widget>? blocks}) => MediaQuery(
-        data: const MediaQueryData(disableAnimations: true),
-        child: pane(selection, blocks: blocks),
-      );
-      await pumpHost(tester, reduced('t1'));
-      await pumpHost(
-        tester,
-        reduced('t2', blocks: const [Text('Autre', key: Key('c'))]),
-      );
-      await tester.pump(AppMotion.enter ~/ 2);
-      final fading = tester.widget<FadeTransition>(
-        find
-            .ancestor(
+      final opacity = tester
+          .widgetList<FadeTransition>(
+            find.ancestor(
               of: find.byKey(const Key('c')),
               matching: find.byType(FadeTransition),
-            )
-            .first,
-      );
-      expect(fading.opacity.value, inExclusiveRange(0, 1));
-      await tester.pumpAndSettle();
-      expect(find.text('Autre'), findsOneWidget);
+            ),
+          )
+          .fold(1.0, (opacity, fade) => opacity * fade.opacity.value);
+      expect(opacity, 1);
+    });
+  });
+
+  group('InspectorSlot', () {
+    const empty = SizedBox(key: Key('empty'), width: AppSizes.inspector);
+
+    Widget slot(Object? selection, {bool reduced = false}) => MediaQuery(
+      data: MediaQueryData(disableAnimations: reduced),
+      child: SizedBox(
+        height: 500,
+        child: InspectorSlot(
+          empty: empty,
+          content: selection == null
+              ? null
+              : InspectorPane(
+                  selection: selection,
+                  blocks: [Text('Bloc $selection', key: const Key('content'))],
+                ),
+        ),
+      ),
+    );
+
+    double contentOpacity(WidgetTester tester) => tester
+        .widgetList<FadeTransition>(
+          find.ancestor(
+            of: find.byKey(const Key('content')),
+            matching: find.byType(FadeTransition),
+          ),
+        )
+        .fold(1.0, (opacity, fade) => opacity * fade.opacity.value);
+
+    testWidgets('the first paint draws the content without a fade', (
+      tester,
+    ) async {
+      await pumpHost(tester, slot('t1'));
+      expect(contentOpacity(tester), 1);
+    });
+
+    for (final reduced in [false, true]) {
+      testWidgets('content opening into the empty pane fades in over enter '
+          '${reduced ? 'under reduced motion' : 'with full motion'}', (
+        tester,
+      ) async {
+        await pumpHost(tester, slot(null, reduced: reduced));
+        await pumpHost(tester, slot('t1', reduced: reduced));
+        await tester.pump(AppMotion.enter ~/ 2);
+        expect(contentOpacity(tester), inExclusiveRange(0, 1));
+        await tester.pumpAndSettle();
+        expect(contentOpacity(tester), 1);
+        expect(find.byKey(const Key('empty')), findsNothing);
+      });
+    }
+
+    testWidgets('moving to another row never blanks the pane', (tester) async {
+      await pumpHost(tester, slot('t1'));
+      await pumpHost(tester, slot('t2'));
+      expect(find.text('Bloc t1'), findsNothing);
+      expect(find.text('Bloc t2'), findsOneWidget);
+      expect(contentOpacity(tester), 1);
     });
   });
 
