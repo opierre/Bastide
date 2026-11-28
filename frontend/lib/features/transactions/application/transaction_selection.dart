@@ -79,7 +79,6 @@ final selectedTransactionOnPageProvider = Provider<Transaction?>((ref) {
 final transactionContextProvider = FutureProvider.autoDispose
     .family<TransactionContext, String>((ref, id) {
       ref.reloadOn(const {DataChange.labels});
-      ref.watch(transactionEditsProvider);
       return ref.read(transactionsRepositoryProvider).context(id);
     });
 

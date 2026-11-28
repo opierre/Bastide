@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/changes/data_change.dart';
-import '../../transactions/application/transactions_controller.dart';
 import '../../transactions/data/transactions_repository.dart';
 import '../../transactions/domain/transaction.dart';
 import '../data/accounts_repository.dart';
@@ -40,7 +39,6 @@ final accountOverviewProvider = FutureProvider.autoDispose
 final recentAccountTransactionsProvider = FutureProvider.autoDispose
     .family<List<Transaction>, String>((ref, accountId) async {
       ref.reloadOn(const {DataChange.ledger, DataChange.labels});
-      ref.watch(transactionEditsProvider);
       final page = await ref
           .read(transactionsRepositoryProvider)
           .list(accountId: accountId, includeLinkedCards: true);

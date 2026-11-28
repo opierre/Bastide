@@ -8,31 +8,6 @@ import '../data/transactions_repository.dart';
 import '../../categories/domain/category.dart' show AppCategory;
 import '../domain/transaction.dart';
 
-/// Counts the edits that move what a transaction row shows: a category saved
-/// through [TransactionsController], or a series linked or found gone (see
-/// [refreshTransactionRows]).
-///
-/// Panels that list transactions outside the controller's page — the account
-/// detail's recent operations — watch it to re-read their rows after an edit.
-class TransactionEdits extends Notifier<int> {
-  @override
-  int build() => 0;
-
-  void saved() => state++;
-}
-
-final transactionEditsProvider = NotifierProvider<TransactionEdits, int>(
-  TransactionEdits.new,
-);
-
-/// Reloads every list of transaction rows — the Transactions panel's page and
-/// the account detail's recent operations — after a change made elsewhere
-/// moved what they show, such as a charge joining or losing a recurring series.
-void refreshTransactionRows(Ref ref) {
-  ref.invalidate(transactionsControllerProvider);
-  ref.read(transactionEditsProvider.notifier).saved();
-}
-
 /// Whether [filters] widen their account to the deferred cards settled on it.
 ///
 /// An account filter takes in those cards, so the panel lists what the account
