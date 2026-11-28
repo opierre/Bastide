@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/changes/data_change.dart';
 import '../../../core/api/api_client.dart';
-import '../../transactions/application/transactions_controller.dart';
 import '../data/recurring_repository.dart';
 import 'subscriptions_controller.dart';
 
@@ -30,7 +30,7 @@ class SeriesOpener {
       await _ref.read(recurringRepositoryProvider).detail(seriesId);
     } on ApiFailure catch (failure) {
       if (failure.code == 'RECURRING_SERIES_NOT_FOUND') {
-        refreshTransactionRows(_ref);
+        _ref.reportChange(DataChange.labels);
         return false;
       }
     } catch (_) {

@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../transactions/application/transactions_controller.dart';
+import '../../../core/changes/data_change.dart';
 import '../data/recurring_repository.dart';
 import '../domain/recurring_series.dart';
 import '../domain/series_preview.dart';
@@ -85,7 +85,7 @@ class SeriesPickerController extends AsyncNotifier<SeriesPickerState> {
     final saved = await ref
         .read(subscriptionsControllerProvider.notifier)
         .attach(seriesId, [transactionId]);
-    refreshTransactionRows(ref);
+    ref.reportChange(DataChange.labels);
     return saved;
   }
 }
@@ -230,7 +230,7 @@ class ChargePickerController extends AsyncNotifier<ChargePickerState> {
     final saved = await ref
         .read(subscriptionsControllerProvider.notifier)
         .attach(seriesId, ids);
-    refreshTransactionRows(ref);
+    ref.reportChange(DataChange.labels);
     return saved;
   }
 }
