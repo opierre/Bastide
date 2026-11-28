@@ -3,8 +3,9 @@ import 'dart:convert';
 
 import 'package:bastide/core/session/current_user_provider.dart';
 import 'package:bastide/core/theme/app_theme.dart';
+import 'package:bastide/core/theme/tokens.dart';
 import 'package:bastide/core/widgets/amount_text.dart';
-import 'package:bastide/core/widgets/app_table.dart';
+import 'package:bastide/core/widgets/motion/row_arrival.dart';
 import 'package:bastide/core/widgets/primary_button.dart';
 import 'package:bastide/features/accounts/application/accounts_controller.dart';
 import 'package:bastide/features/accounts/application/settlement_rule_controller.dart';
@@ -182,6 +183,41 @@ Future<void> _settleTimers(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+/// The strength of a history row's highlight, from 0 to 1; null when the row
+/// never arrived.
+double? _highlightOf(WidgetTester tester, String id) {
+  final arrival = find.ancestor(
+    of: find.byKey(Key('importBatchRow-$id'), skipOffstage: false),
+    matching: find.byType(RowArrival, skipOffstage: false),
+  );
+  // An arrived row is wrapped in its fade, then its tint.
+  final fade = find.descendant(
+    of: arrival,
+    matching: find.byType(Opacity, skipOffstage: false),
+  );
+  if (fade.evaluate().isEmpty) return null;
+  final tint = find.descendant(
+    of: fade.first,
+    matching: find.byType(DecoratedBox, skipOffstage: false),
+  );
+  final color =
+      (tester.widget<DecoratedBox>(tint.first).decoration as BoxDecoration)
+          .color!;
+  return color.a / AppColors.dark.accentSoft.a;
+}
+
+/// The opacity of a history row as it arrives, tint and text together.
+double _rowOpacityOf(WidgetTester tester, String id) => tester
+    .widget<Opacity>(
+      find
+          .ancestor(
+            of: find.byKey(Key('importBatchRow-$id'), skipOffstage: false),
+            matching: find.byType(Opacity, skipOffstage: false),
+          )
+          .first,
+    )
+    .opacity;
+
 Future<void> _stageFile(WidgetTester tester) async {
   await tester.tap(find.byKey(const Key('importDropZone')));
   await tester.pumpAndSettle();
@@ -224,12 +260,127 @@ void main() {
       find.byKey(const Key('importStagedFileName-$_statement')),
       findsNothing,
     );
-    final row = find.byKey(const Key('importBatchRow-b1'));
-    expect(tester.widget<AppTableRow>(row).selected, isTrue);
+    expect(_highlightOf(tester, 'b1'), greaterThan(0));
 
     await _settleTimers(tester);
-    expect(tester.widget<AppTableRow>(row).selected, isFalse);
+    expect(_highlightOf(tester, 'b1'), 0);
     expect(find.byKey(const Key('appToast')), findsNothing);
+  });
+
+  group('a fresh batch arrives in the history', () {
+    final older = _batch(id: 'b0', fileName: 'ancien.ofx');
+    final fresh = _batch(id: 'b1', fileName: 'nouveau.ofx');
+
+    Future<FakeImportsController> importFresh(
+      WidgetTester tester, {
+      bool reduced = false,
+    }) async {
+      _useDesktopSurface(tester);
+      final imports = FakeImportsController(
+        initialBatches: [older],
+        importResult: fresh,
+      );
+      final app = _wrap(
+        imports: imports,
+        file: PickedImportFile(name: 'nouveau.ofx', bytes: _ofxBytes),
+      );
+      await tester.pumpWidget(
+        reduced
+            ? MediaQuery(
+                data: const MediaQueryData(disableAnimations: true),
+                child: app,
+              )
+            : app,
+      );
+      await tester.pumpAndSettle();
+      await _stageFile(tester);
+      await tester.tap(find.byKey(_submit));
+      await tester.pump();
+      await tester.pump();
+      return imports;
+    }
+
+    double rowHeight(WidgetTester tester, String id) => tester
+        .getSize(
+          find.ancestor(
+            of: find.byKey(Key('importBatchRow-$id'), skipOffstage: false),
+            matching: find.byType(RowArrival, skipOffstage: false),
+          ),
+        )
+        .height;
+
+    testWidgets('it opens its place over move, pushing the rows below, '
+        'highlighted from the start', (tester) async {
+      await importFresh(tester);
+      final full = AppSizes.tableRowTwoLines;
+
+      expect(rowHeight(tester, 'b1'), lessThan(full));
+      expect(_highlightOf(tester, 'b1'), 1);
+      final pushedFrom = tester.getTopLeft(
+        find.byKey(const Key('importBatchRow-b0')),
+      );
+
+      await tester.pump(AppMotion.move);
+      expect(rowHeight(tester, 'b1'), full);
+      expect(
+        tester.getTopLeft(find.byKey(const Key('importBatchRow-b0'))).dy,
+        greaterThan(pushedFrom.dy),
+      );
+      // The older row was never highlighted.
+      expect(_highlightOf(tester, 'b0'), isNull);
+      await _settleTimers(tester);
+    });
+
+    testWidgets('the highlight holds, then fades over its last second', (
+      tester,
+    ) async {
+      await importFresh(tester);
+      final fadeStart = importHighlightDuration - AppMotion.highlightFade;
+
+      await tester.pump(fadeStart - const Duration(milliseconds: 50));
+      expect(_highlightOf(tester, 'b1'), 1);
+
+      await tester.pump(AppMotion.highlightFade ~/ 2);
+      expect(_highlightOf(tester, 'b1'), inExclusiveRange(0, 1));
+
+      await tester.pump(AppMotion.highlightFade);
+      expect(_highlightOf(tester, 'b1'), 0);
+      await _settleTimers(tester);
+    });
+
+    testWidgets('under reduced motion it takes its place at once and fades '
+        'in, tint and text together; the highlight still fades', (
+      tester,
+    ) async {
+      await importFresh(tester, reduced: true);
+
+      expect(rowHeight(tester, 'b1'), AppSizes.tableRowTwoLines);
+      expect(_highlightOf(tester, 'b1'), 1);
+      await tester.pump(AppMotion.enter ~/ 2);
+      expect(_rowOpacityOf(tester, 'b1'), inExclusiveRange(0, 1));
+      await tester.pump(AppMotion.enter);
+      expect(_rowOpacityOf(tester, 'b1'), 1);
+
+      final fadeStart = importHighlightDuration - AppMotion.highlightFade;
+      await tester.pump(fadeStart - AppMotion.enter * 2);
+      expect(_highlightOf(tester, 'b1'), 1);
+      await tester.pump(AppMotion.highlightFade ~/ 2);
+      expect(_highlightOf(tester, 'b1'), inExclusiveRange(0, 1));
+      await _settleTimers(tester);
+      expect(_highlightOf(tester, 'b1'), 0);
+    });
+
+    testWidgets('the row takes its arrival, so a return to the panel does '
+        'not replay it', (tester) async {
+      await importFresh(tester);
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(ImportsScreen)),
+      );
+      // The highlight still runs in the row; nothing is left to replay.
+      expect(_highlightOf(tester, 'b1'), 1);
+      expect(container.read(recentImportHighlightsProvider), isEmpty);
+      await _settleTimers(tester);
+    });
   });
 
   testWidgets('a failed import is confirmed as changing nothing', (
