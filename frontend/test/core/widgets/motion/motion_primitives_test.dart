@@ -1,7 +1,9 @@
+import 'package:bastide/core/theme/motion.dart';
 import 'package:bastide/core/theme/tokens.dart';
 import 'package:bastide/core/widgets/motion/appear_transition.dart';
 import 'package:bastide/core/widgets/motion/counting_text.dart';
 import 'package:bastide/core/widgets/motion/measure_tween.dart';
+import 'package:bastide/core/widgets/motion/row_arrival.dart';
 import 'package:bastide/core/widgets/motion/sliding_indicator.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -348,6 +350,92 @@ void main() {
       await tester.pumpWidget(indicator(0, reduced: true));
       await tester.pumpWidget(indicator(2, reduced: true));
       expect(box, markAt(const Rect.fromLTWH(100, 0, 80, 20)));
+      expect(tester.hasRunningAnimations, isFalse);
+    });
+  });
+
+  group('RowArrival', () {
+    const hold = Duration(seconds: 4);
+    const row = SizedBox(key: Key('row'), width: 100, height: 36);
+
+    RowArrivalPhases at(Duration elapsed, {bool reduced = false}) =>
+        RowArrivalPhases.at(
+          elapsed,
+          hold: hold,
+          spec: MotionSpec(reduced: reduced),
+        );
+
+    test('with full motion the row opens over move, tinted from the start', () {
+      final start = at(Duration.zero);
+      expect(start.open, 0);
+      expect(start.opacity, 1);
+      expect(start.tint, 1);
+      expect(at(AppMotion.move ~/ 2).open, inExclusiveRange(0, 1));
+      expect(at(AppMotion.move).open, 1);
+    });
+
+    test('under reduced motion it takes its place at once and fades in', () {
+      final start = at(Duration.zero, reduced: true);
+      expect(start.open, 1);
+      expect(start.opacity, 0);
+      expect(start.tint, 1);
+      expect(
+        at(AppMotion.enter ~/ 2, reduced: true).opacity,
+        inExclusiveRange(0, 1),
+      );
+      expect(at(AppMotion.enter, reduced: true).opacity, 1);
+    });
+
+    for (final reduced in [false, true]) {
+      test('the highlight holds, then fades over its last second '
+          '(${reduced ? 'reduced' : 'full'} motion)', () {
+        final fadeStart = hold - AppMotion.highlightFade;
+        expect(at(fadeStart, reduced: reduced).tint, 1);
+        expect(
+          at(fadeStart + AppMotion.highlightFade ~/ 2, reduced: reduced).tint,
+          inExclusiveRange(0, 1),
+        );
+        expect(at(hold, reduced: reduced).tint, 0);
+      });
+    }
+
+    testWidgets('a row that never arrives is drawn as it is', (tester) async {
+      await tester.pumpWidget(
+        frame(
+          const RowArrival(
+            arriving: false,
+            highlight: Color(0xFF0000FF),
+            hold: hold,
+            child: row,
+          ),
+        ),
+      );
+      expect(
+        find.descendant(
+          of: find.byType(RowArrival),
+          matching: find.byType(ClipRect),
+        ),
+        findsNothing,
+      );
+      expect(tester.hasRunningAnimations, isFalse);
+    });
+
+    testWidgets('an arriving row runs one clock, then rests', (tester) async {
+      await tester.pumpWidget(
+        frame(
+          const RowArrival(
+            arriving: true,
+            highlight: Color(0xFF0000FF),
+            hold: hold,
+            child: row,
+          ),
+        ),
+      );
+      expect(tester.getSize(find.byType(RowArrival)).height, 0);
+      await tester.pump(AppMotion.move);
+      expect(tester.getSize(find.byType(RowArrival)).height, 36);
+      expect(tester.hasRunningAnimations, isTrue);
+      await tester.pump(hold);
       expect(tester.hasRunningAnimations, isFalse);
     });
   });
