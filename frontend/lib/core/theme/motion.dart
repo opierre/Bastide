@@ -62,6 +62,10 @@ final class MotionSpec {
   /// stays.
   double travel(double distance) => reduced ? 0 : distance;
 
+  /// How long a list highlight takes to fade out at the end of its hold. A
+  /// fade, so reduced motion keeps it.
+  Duration get highlightFade => AppMotion.highlightFade;
+
   /// Whether the loading silhouette pulses.
   bool get pulses => !reduced;
 
