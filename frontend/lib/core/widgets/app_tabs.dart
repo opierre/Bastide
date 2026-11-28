@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/tokens.dart';
 import 'focus_ring.dart';
+import 'motion/sliding_indicator.dart';
 
 /// One tab of an [AppTabs].
 @immutable
@@ -17,7 +18,8 @@ class AppTab<T> {
 
 /// The tabs of `docs/design/00-design-system.md` §6: a 40 px row on a `line`
 /// hairline; tabs padded 10 0, 20 px apart, 13 `textSecondary`; the selected
-/// one in `text` 500 over a 2 px `text` underline.
+/// one in `text` 500 over a 2 px `text` underline, which slides to the next
+/// tab over `move` (`00` §13).
 class AppTabs<T> extends StatelessWidget {
   const AppTabs({
     super.key,
@@ -33,26 +35,45 @@ class AppTabs<T> extends StatelessWidget {
   /// Space between two tabs.
   static const gap = 20.0;
 
+  /// Thickness of the selected tab's underline.
+  static const underline = 2.0;
+
   @override
   Widget build(BuildContext context) {
+    final selected = tabs.indexWhere((t) => t.value == value);
     return Container(
       height: AppSizes.tab,
       decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: context.colors.line)),
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (var i = 0; i < tabs.length; i++) ...[
-            if (i > 0) const SizedBox(width: gap),
-            _Tab(
-              key: Key('appTab-$i'),
-              tab: tabs[i],
-              selected: tabs[i].value == value,
-              onTap: () => onChanged(tabs[i].value),
-            ),
+      // One underline for the row, which slides and resizes to the active
+      // tab over `move`; the labels change state at once (`00` §13).
+      child: SlidingIndicator(
+        selected: selected < 0 ? null : selected,
+        decoration: BoxDecoration(color: context.colors.text),
+        shape: (tab) => Rect.fromLTRB(
+          tab.left,
+          tab.bottom - underline,
+          tab.right,
+          tab.bottom,
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var i = 0; i < tabs.length; i++) ...[
+              if (i > 0) const SizedBox(width: gap),
+              SlidingIndicatorSlot(
+                index: i,
+                child: _Tab(
+                  key: Key('appTab-$i'),
+                  tab: tabs[i],
+                  selected: i == selected,
+                  onTap: () => onChanged(tabs[i].value),
+                ),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -104,16 +125,13 @@ class _TabState<T> extends State<_Tab<T>> {
             focused: _focused,
             radius: AppRadii.control,
             child: Container(
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                border: Border(
-                  bottom: BorderSide(
-                    width: 2,
-                    color: widget.selected ? colors.text : Colors.transparent,
-                  ),
-                ),
+              // The underline is painted by the row; its room stays reserved
+              // under every label.
+              padding: const EdgeInsets.only(
+                top: 10,
+                bottom: 10 + AppTabs.underline,
               ),
+              alignment: Alignment.center,
               child: Text.rich(
                 TextSpan(
                   children: [

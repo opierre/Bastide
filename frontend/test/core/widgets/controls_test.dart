@@ -9,6 +9,7 @@ import 'package:bastide/core/widgets/app_slider.dart';
 import 'package:bastide/core/widgets/app_tabs.dart';
 import 'package:bastide/core/widgets/app_toggle.dart';
 import 'package:bastide/core/widgets/focus_ring.dart';
+import 'package:bastide/core/widgets/motion/sliding_indicator.dart';
 import 'package:bastide/core/widgets/picker_search_field.dart';
 import 'package:bastide/core/widgets/search_field.dart';
 import 'package:flutter/material.dart';
@@ -215,9 +216,14 @@ void main() {
       expect(on.style?.color, dark.text);
       expect(on.style?.fontWeight, FontWeight.w500);
       expect(off.style?.color, dark.textSecondary);
+      // The hover ground is the control's thumb, radius 4, over the segment.
+      expect(find.byType(SlidingIndicator), paints..rrect(color: dark.hover));
       expect(
-        firstDecorationUnder(tester, find.byKey(const Key('d'))).color,
-        dark.hover,
+        markOf(tester, find.byType(SlidingIndicator), dark.hover),
+        rectMoreOrLessEquals(
+          slotRect(tester, find.byKey(const Key('d'))),
+          epsilon: 0.01,
+        ),
       );
     });
 
@@ -296,28 +302,15 @@ void main() {
       );
       expect(tester.getSize(find.byType(AppTabs<int>)).height, AppSizes.tab);
 
-      final selected = decorationOf(
-        tester,
-        find
-            .descendant(
-              of: find.byKey(const Key('appTab-0')),
-              matching: find.byType(Container),
-            )
-            .first,
+      // One 2 px text underline, under the selected tab only.
+      final tab = slotRect(tester, find.byKey(const Key('appTab-0')));
+      expect(
+        markOf(tester, find.byType(SlidingIndicator), dark.text),
+        rectMoreOrLessEquals(
+          Rect.fromLTRB(tab.left, tab.bottom - 2, tab.right, tab.bottom),
+          epsilon: 0.01,
+        ),
       );
-      final underline = (selected.border! as Border).bottom;
-      expect(underline.color, dark.text);
-      expect(underline.width, 2);
-      final other = decorationOf(
-        tester,
-        find
-            .descendant(
-              of: find.byKey(const Key('appTab-1')),
-              matching: find.byType(Container),
-            )
-            .first,
-      );
-      expect((other.border! as Border).bottom.color, Colors.transparent);
 
       final label = tester.widget<Text>(
         find.descendant(
@@ -345,13 +338,12 @@ void main() {
       expect(decorationOf(tester, find.byKey(track)).color, dark.accent);
 
       await pumpHost(tester, AppToggle(value: false, onChanged: (_) {}));
+      await tester.pumpAndSettle();
       expect(decorationOf(tester, find.byKey(track)).color, dark.lineStrong);
-      final knob = find.descendant(
-        of: find.byKey(track),
-        matching: find.byType(Container),
+      expect(
+        markOf(tester, find.byType(SlidingIndicator), dark.bg),
+        const Rect.fromLTWH(0, 0, AppToggle.knob, AppToggle.knob),
       );
-      expect(tester.getSize(knob.last), const Size.square(AppToggle.knob));
-      expect(decorationOf(tester, knob.last).color, dark.bg);
     });
 
     testWidgets('a tap flips it; disabled is 45 % and inert', (tester) async {

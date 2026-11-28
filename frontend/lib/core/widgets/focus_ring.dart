@@ -27,12 +27,13 @@ class FocusRing extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!focused) return child;
+    // Always the same widget, only the painter comes and goes: focusing must
+    // not rebuild the child's subtree, or a mark sliding in it would lose its
+    // place (a toggle's knob, `00` §13).
     return CustomPaint(
-      foregroundPainter: _FocusRingPainter(
-        color: context.colors.accent,
-        radius: radius,
-      ),
+      foregroundPainter: focused
+          ? _FocusRingPainter(color: context.colors.accent, radius: radius)
+          : null,
       child: child,
     );
   }
