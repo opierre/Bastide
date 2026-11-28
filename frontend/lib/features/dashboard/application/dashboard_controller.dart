@@ -25,92 +25,42 @@ class DashboardState {
 
   /// Whether the user has any transaction at all. Without one the panel shows
   /// its empty state; a month without data still draws the panel with « — ».
-  /// Not keyed to [month]: a month change cannot alter it.
+  /// Not keyed to [month], though every load re-reads it.
   final bool hasTransactions;
 }
 
-/// Loads the dashboard summary for a selected month, defaulting to the latest month with data.
-/// Month changes and the initial load both flow through this one controller — see
-/// `TransactionsController` for the split-provider alternative, which isn't needed here since
-/// there's only one axis of state (the month) rather than a whole filter set.
+/// Holds the selected month and its load state; the backend builds the month view.
+///
+/// Each load is one `/dashboard/month` request. Without a month (the first load, or a reload
+/// before any month has loaded) the backend picks the one to open on, so no clock and no money
+/// arithmetic live here.
 class DashboardController extends AsyncNotifier<DashboardState> {
   @override
-  Future<DashboardState> build() async {
-    final repository = ref.read(dashboardRepositoryProvider);
-    final latest = await repository.latestMonthWithData();
-    final month = latest ?? _currentMonth();
-    // Independent of each other, so they go out together rather than in series.
-    final (summary, trends) = await (
-      repository.summary(month),
-      repository.trends(month, currentMonth: _currentMonth()),
-    ).wait;
-    return DashboardState(
-      month: month,
-      summary: summary,
-      trends: trends,
-      hasTransactions: latest != null,
-    );
-  }
+  Future<DashboardState> build() => _fetch(null);
 
   Future<void> changeMonth(DateTime month) => _load(month);
 
-  /// Re-reads the summary of the month on display, after something it carries
-  /// changed elsewhere (the savings-rate goal, in Préférences).
-  Future<void> reloadSummary() {
-    final current = state.value;
-    return _load(current?.month ?? _currentMonth());
-  }
+  /// Re-reads the month on display, after something it carries changed elsewhere (the
+  /// savings-rate goal, in Préférences).
+  Future<void> reloadSummary() => _load(state.value?.month);
 
-  Future<void> refresh() {
-    final current = state.value;
-    return _load(current?.month ?? _currentMonth(), recheckData: true);
-  }
+  Future<void> refresh() => _load(state.value?.month);
 
-  /// Reloads the summary and the savings series for [month]. Whether the user has any
-  /// transaction is re-read only on an explicit refresh: it doesn't depend on the month, so
-  /// paging the picker would otherwise re-request an answer that cannot have changed.
-  Future<void> _load(DateTime month, {bool recheckData = false}) async {
-    final previous = state.value;
+  Future<void> _load(DateTime? month) async {
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(() async {
-      final repository = ref.read(dashboardRepositoryProvider);
-      final currentMonth = _currentMonth();
-      // The summary goes first and alone, so its failure (a bad month) surfaces as itself
-      // rather than wrapped in a `ParallelWaitError`.
-      final summary = await repository.summary(month);
-      if (recheckData || previous == null) {
-        final (trends, latest) = await (
-          repository.trends(month, currentMonth: currentMonth),
-          repository.latestMonthWithData(),
-        ).wait;
-        return DashboardState(
-          month: month,
-          summary: summary,
-          trends: trends,
-          hasTransactions: latest != null,
-        );
-      }
-      final trends = await repository.trends(month, currentMonth: currentMonth);
-      return DashboardState(
-        month: month,
-        summary: summary,
-        trends: trends,
-        hasTransactions: previous.hasTransactions,
-      );
-    });
+    state = await AsyncValue.guard(() => _fetch(month));
   }
 
-  DateTime _currentMonth() {
-    final now = ref.read(dashboardTodayProvider)();
-    return DateTime(now.year, now.month);
+  Future<DashboardState> _fetch(DateTime? month) async {
+    final view = await ref.read(dashboardRepositoryProvider).month(month);
+    return DashboardState(
+      month: view.month,
+      summary: view.summary,
+      trends: view.trends,
+      hasTransactions: view.hasData,
+    );
   }
 }
-
-/// "Today" for the dashboard: the month it opens on when there is no data yet, and the month
-/// in progress the savings chart hatches. A provider so tests can pin the clock.
-final dashboardTodayProvider = Provider<DateTime Function()>(
-  (ref) => DateTime.now,
-);
 
 final dashboardControllerProvider =
     AsyncNotifierProvider<DashboardController, DashboardState>(

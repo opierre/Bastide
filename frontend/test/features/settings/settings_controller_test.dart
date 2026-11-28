@@ -7,6 +7,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import '../../support/dashboard_fixtures.dart';
+
 class MockApiClient extends Mock implements ApiClient {}
 
 Map<String, dynamic> _settingsJson({
@@ -492,41 +494,8 @@ void main() {
       stubSettings(_settingsJson());
       stubPatch(_settingsJson(savingsGoal: 30));
       when(
-        () => apiClient.get('/transactions', query: any(named: 'query')),
-      ).thenAnswer(
-        (_) async => {
-          'items': <Object>[],
-          'page': 1,
-          'page_size': 50,
-          'total': 0,
-        },
-      );
-      when(
-        () => apiClient.get('/dashboard/trends', query: any(named: 'query')),
-      ).thenAnswer(
-        (_) async => {
-          'monthly_series': <Object>[],
-          'savings_series': <Object>[],
-          'currency': 'EUR',
-        },
-      );
-      when(
-        () => apiClient.get('/dashboard/summary', query: any(named: 'query')),
-      ).thenAnswer(
-        (_) async => {
-          'income_minor': 0,
-          'expense_minor': 0,
-          'net_minor': 0,
-          'savings_rate': 0.0,
-          'income_delta_pct': 0.0,
-          'expense_delta_pct': 0.0,
-          'net_delta_pct': 0.0,
-          'savings_rate_delta_pct': 0.0,
-          'savings_rate_goal_percent': 30,
-          'by_category': <Object>[],
-          'currency': 'EUR',
-        },
-      );
+        () => apiClient.get('/dashboard/month', query: any(named: 'query')),
+      ).thenAnswer((_) async => dashboardMonthJson(savingsRateGoalPercent: 30));
       when(
         () => apiClient.get('/accounts'),
       ).thenAnswer((_) async => <Object>[]);
@@ -537,7 +506,7 @@ void main() {
       await Future<void>.delayed(settingsPatchDebounce * 2);
 
       verify(
-        () => apiClient.get('/dashboard/summary', query: any(named: 'query')),
+        () => apiClient.get('/dashboard/month', query: any(named: 'query')),
       ).called(2);
       expect(
         container
@@ -559,7 +528,7 @@ void main() {
 
       expect(container.exists(dashboardControllerProvider), isFalse);
       verifyNever(
-        () => apiClient.get('/dashboard/summary', query: any(named: 'query')),
+        () => apiClient.get('/dashboard/month', query: any(named: 'query')),
       );
     });
   });

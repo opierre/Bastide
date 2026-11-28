@@ -8,6 +8,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import '../../support/dashboard_fixtures.dart';
+
 class MockApiClient extends Mock implements ApiClient {}
 
 Map<String, dynamic> _ruleJson({
@@ -262,11 +264,8 @@ void main() {
         () => apiClient.get('/accounts'),
       ).thenAnswer((_) async => <dynamic>[]);
       when(
-        () => apiClient.get('/dashboard/summary', query: any(named: 'query')),
-      ).thenAnswer((_) async => _summaryJson());
-      when(
-        () => apiClient.get('/dashboard/trends', query: any(named: 'query')),
-      ).thenAnswer((_) async => _trendsJson());
+        () => apiClient.get('/dashboard/month', query: any(named: 'query')),
+      ).thenAnswer((_) async => dashboardMonthJson());
     });
 
     test(
@@ -297,7 +296,7 @@ void main() {
       // Twice: the first load, then the rebuild the invalidation forced. A
       // dashboard still showing the pre-run split is the bug this guards.
       verify(
-        () => apiClient.get('/dashboard/summary', query: any(named: 'query')),
+        () => apiClient.get('/dashboard/month', query: any(named: 'query')),
       ).called(2);
     });
 
@@ -326,24 +325,4 @@ Map<String, dynamic> _emptyPage() => {
   'page': 1,
   'page_size': 50,
   'total': 0,
-};
-
-Map<String, dynamic> _summaryJson() => {
-  'income_minor': 250000,
-  'expense_minor': -180000,
-  'net_minor': 70000,
-  'savings_rate': 0.28,
-  'income_delta_pct': 0.0,
-  'expense_delta_pct': 0.0,
-  'net_delta_pct': 0.0,
-  'savings_rate_delta_pct': 0.0,
-  'savings_rate_goal_percent': 20,
-  'by_category': <dynamic>[],
-  'currency': 'EUR',
-};
-
-Map<String, dynamic> _trendsJson() => {
-  'monthly_series': <dynamic>[],
-  'savings_series': <dynamic>[],
-  'currency': 'EUR',
 };

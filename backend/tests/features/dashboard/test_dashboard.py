@@ -1,4 +1,4 @@
-"""Tests for the monthly dashboard summary endpoint."""
+"""Tests for the dashboard endpoints: the month view and the category habits."""
 
 from datetime import date
 from pathlib import Path
@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 
 from app.features.accounts.models import Account
 from app.features.dashboard.repository import DashboardRepository
-from app.features.dashboard.schemas import DashboardTrends
+from app.features.dashboard.schemas import DashboardMonth
 from app.features.dashboard.service import DashboardService
 from app.features.imports.models import ImportBatch
 from app.features.transactions.models import Transaction
@@ -113,9 +113,9 @@ def _insert_transaction(
 
 
 def _summary(client: TestClient, headers: dict[str, str], month: str) -> dict:
-    response = client.get("/api/v1/dashboard/summary", params={"month": month}, headers=headers)
+    response = client.get("/api/v1/dashboard/month", params={"month": month}, headers=headers)
     assert response.status_code == 200, response.text
-    return response.json()
+    return response.json()["summary"]
 
 
 # --- income / expense / net / savings rate ---------------------------------------------------
@@ -553,7 +553,7 @@ def test_custom_top_level_category_carries_its_own_hue(client: TestClient, tmp_p
 
 
 def test_summary_requires_auth(client: TestClient) -> None:
-    response = client.get("/api/v1/dashboard/summary", params={"month": "2026-03"})
+    response = client.get("/api/v1/dashboard/month", params={"month": "2026-03"})
     assert response.status_code == 401
 
 
@@ -586,22 +586,22 @@ def test_summary_is_user_scoped(client: TestClient, tmp_path: Path) -> None:
 
 def test_summary_rejects_invalid_month(client: TestClient) -> None:
     headers = _register(client)
-    response = client.get("/api/v1/dashboard/summary", params={"month": "2026-13"}, headers=headers)
+    response = client.get("/api/v1/dashboard/month", params={"month": "2026-13"}, headers=headers)
     assert response.status_code == 422
     assert response.json()["error"]["code"] == "DASHBOARD_MONTH_INVALID"
 
 
-# --- trend series ---------------------------------------------------------------------------
+# --- month view: the month to open on, its clock, and the savings series ---------------------
 
 
-def _trends_service(
+def _month_view(
     client: TestClient,
     headers: dict[str, str],
     tmp_path: Path,
     today: date,
     month: str | None = None,
-) -> DashboardTrends:
-    """Call the service directly so the series can be anchored on a fixed `today`.
+) -> DashboardMonth:
+    """Call the service directly so the view can be anchored on a fixed `today`.
 
     The endpoint reads the real clock, which would make every assertion below expire the
     moment the calendar moved on. The session is opened on the client's own SQLite file, the
@@ -610,36 +610,79 @@ def _trends_service(
     user = client.get("/api/v1/auth/me", headers=headers).json()["user"]
     session = open_session(tmp_path / "test.db")
     try:
-        service = DashboardService(DashboardRepository(session))
-        return service.trends(user["id"], user["currency"], today, month)
+        service = DashboardService(DashboardRepository(session), today=today)
+        return service.month_view(user["id"], user["currency"], month)
     finally:
         session.close()
 
 
-def test_trends_returns_four_bar_months_and_twelve_savings_months(
+def test_month_view_opens_on_the_latest_month_with_data(client: TestClient, tmp_path: Path) -> None:
+    headers = _register(client)
+    account_id = _create_account(client, headers)
+    _insert_transaction(tmp_path, account_id, amount_minor=-2_500, booked_date=date(2025, 12, 3))
+    # The latest transaction, two months before today: the dashboard opens there, not on an
+    # empty current month.
+    _insert_transaction(tmp_path, account_id, amount_minor=-1_200, booked_date=date(2026, 3, 18))
+
+    view = _month_view(client, headers, tmp_path, date(2026, 5, 20))
+
+    assert view.month == "2026-03"
+    assert view.has_data is True
+    assert view.in_progress is False
+    assert view.days_elapsed is None
+    assert view.summary.expense_minor == 1_200
+    assert view.savings.series[-1].month == "2026-03"
+    assert view.currency == "EUR"
+
+
+def test_month_view_opens_on_today_without_data(client: TestClient, tmp_path: Path) -> None:
+    headers = _register(client)
+    _create_account(client, headers)
+
+    view = _month_view(client, headers, tmp_path, date(2026, 5, 20))
+
+    assert view.month == "2026-05"
+    assert view.has_data is False
+    assert view.in_progress is True
+    assert view.days_elapsed == 20
+    assert view.summary.income_minor == 0
+    assert view.savings.average_minor == 0
+
+
+def test_month_view_marks_the_month_in_progress_on_the_server_clock(
     client: TestClient, tmp_path: Path
 ) -> None:
     headers = _register(client)
     account_id = _create_account(client, headers)
-    income_category = _create_category(client, headers, kind="income")
+    _insert_transaction(tmp_path, account_id, amount_minor=-900, booked_date=date(2026, 1, 9))
 
-    _insert_transaction(
-        tmp_path,
-        account_id,
-        amount_minor=100_000,
-        booked_date=date(2026, 5, 5),
-        category_id=income_category,
-    )
+    current = _month_view(client, headers, tmp_path, date(2026, 5, 1), month="2026-05")
+    past = _month_view(client, headers, tmp_path, date(2026, 5, 1), month="2026-04")
 
-    trends = _trends_service(client, headers, tmp_path, date(2026, 5, 20))
+    assert current.in_progress is True
+    assert current.days_elapsed == 1
+    # Only today's month is provisional on the savings chart.
+    assert [point.in_progress for point in current.savings.series] == [False] * 11 + [True]
+    assert past.in_progress is False
+    assert past.days_elapsed is None
+    assert not any(point.in_progress for point in past.savings.series)
+    # The data flag doesn't depend on the month shown.
+    assert current.has_data is True
+    assert past.has_data is True
 
-    assert [row.month for row in trends.monthly_series] == [
-        "2026-02",
-        "2026-03",
-        "2026-04",
-        "2026-05",
-    ]
-    assert [row.month for row in trends.savings_series] == [
+
+def test_savings_series_covers_the_twelve_months_ending_with_the_month(
+    client: TestClient, tmp_path: Path
+) -> None:
+    headers = _register(client)
+    _create_account(client, headers)
+
+    view = _month_view(client, headers, tmp_path, date(2026, 5, 20), month="2026-02")
+
+    assert [point.month for point in view.savings.series] == [
+        "2025-03",
+        "2025-04",
+        "2025-05",
         "2025-06",
         "2025-07",
         "2025-08",
@@ -649,63 +692,7 @@ def test_trends_returns_four_bar_months_and_twelve_savings_months(
         "2025-12",
         "2026-01",
         "2026-02",
-        "2026-03",
-        "2026-04",
-        "2026-05",
     ]
-    assert trends.currency == "EUR"
-
-
-def test_trends_windows_end_at_today_without_a_month(client: TestClient, tmp_path: Path) -> None:
-    """Without a month the series end on the calendar's, crossing a year boundary correctly."""
-    headers = _register(client)
-    _create_account(client, headers)
-
-    trends = _trends_service(client, headers, tmp_path, date(2026, 2, 3))
-
-    assert [row.month for row in trends.monthly_series] == [
-        "2025-11",
-        "2025-12",
-        "2026-01",
-        "2026-02",
-    ]
-    assert trends.savings_series[0].month == "2025-03"
-
-
-def test_trends_bars_carry_income_expense_and_net_per_month(
-    client: TestClient, tmp_path: Path
-) -> None:
-    headers = _register(client)
-    account_id = _create_account(client, headers)
-    income_category = _create_category(client, headers, kind="income")
-    expense_category = _create_category(client, headers, kind="expense")
-
-    _insert_transaction(
-        tmp_path,
-        account_id,
-        amount_minor=285_000,
-        booked_date=date(2026, 5, 2),
-        category_id=income_category,
-    )
-    _insert_transaction(
-        tmp_path,
-        account_id,
-        amount_minor=-221_435,
-        booked_date=date(2026, 5, 14),
-        category_id=expense_category,
-    )
-
-    trends = _trends_service(client, headers, tmp_path, date(2026, 5, 20))
-    may = trends.monthly_series[-1]
-
-    assert may.income_minor == 285_000
-    # Expense is the positive magnitude, matching the summary's convention.
-    assert may.expense_minor == 221_435
-    assert may.net_minor == 63_565
-
-    # A month with no transactions is a zero bar, not a missing one.
-    assert trends.monthly_series[0].income_minor == 0
-    assert trends.monthly_series[0].net_minor == 0
 
 
 def test_savings_series_carries_each_months_own_net(client: TestClient, tmp_path: Path) -> None:
@@ -744,14 +731,44 @@ def test_savings_series_carries_each_months_own_net(client: TestClient, tmp_path
         category_id=income_category,
     )
 
-    trends = _trends_service(client, headers, tmp_path, date(2026, 5, 20))
-    saved = [row.saved_minor for row in trends.savings_series]
+    view = _month_view(client, headers, tmp_path, date(2026, 5, 20), month="2026-05")
+    saved = [point.saved_minor for point in view.savings.series]
 
     # Each month stands alone — one that spent more than it earned is negative.
     assert saved == [0] * 9 + [-40_000, 100_000, 63_565]
+    # The mean spans the whole window: 123 565 / 12 = 10 297.08 → 10 297.
+    assert view.savings.average_minor == 10_297
+    assert type(view.savings.average_minor) is int
 
 
-def test_trends_excludes_transfers(client: TestClient, tmp_path: Path) -> None:
+def test_savings_average_rounds_halves_away_from_zero(client: TestClient, tmp_path: Path) -> None:
+    rises = _register(client, "amelie@example.com")
+    rises_account = _create_account(client, rises)
+    falls = _register(client, "bruno@example.com")
+    falls_account = _create_account(client, falls)
+    # 30 / 12 = 2.5 and −30 / 12 = −2.5: both round away from zero.
+    _insert_transaction(tmp_path, rises_account, amount_minor=30, booked_date=date(2026, 4, 2))
+    _insert_transaction(tmp_path, falls_account, amount_minor=-30, booked_date=date(2026, 4, 2))
+
+    today = date(2026, 5, 20)
+    assert _month_view(client, rises, tmp_path, today, "2026-05").savings.average_minor == 3
+    assert _month_view(client, falls, tmp_path, today, "2026-05").savings.average_minor == -3
+
+
+def test_savings_average_rounds_to_the_nearest_minor_unit_below_a_half(
+    client: TestClient, tmp_path: Path
+) -> None:
+    headers = _register(client)
+    account_id = _create_account(client, headers)
+    # −40 / 12 = −3.33 → −3, not −4.
+    _insert_transaction(tmp_path, account_id, amount_minor=-40, booked_date=date(2026, 4, 2))
+
+    view = _month_view(client, headers, tmp_path, date(2026, 5, 20), "2026-05")
+
+    assert view.savings.average_minor == -3
+
+
+def test_savings_series_excludes_transfers(client: TestClient, tmp_path: Path) -> None:
     headers = _register(client)
     account_id = _create_account(client, headers)
     transfer_category = _create_category(client, headers, kind="transfer", name="Virement")
@@ -764,121 +781,66 @@ def test_trends_excludes_transfers(client: TestClient, tmp_path: Path) -> None:
         category_id=transfer_category,
     )
 
-    trends = _trends_service(client, headers, tmp_path, date(2026, 5, 20))
+    view = _month_view(client, headers, tmp_path, date(2026, 5, 20), "2026-05")
 
-    assert trends.monthly_series[-1].expense_minor == 0
-    assert trends.savings_series[-1].saved_minor == 0
+    assert view.savings.series[-1].saved_minor == 0
+    assert view.savings.average_minor == 0
 
 
-def test_trends_is_user_scoped(client: TestClient, tmp_path: Path) -> None:
+def test_month_view_is_user_scoped(client: TestClient, tmp_path: Path) -> None:
     headers_a = _register(client, "amelie@example.com")
     account_id_a = _create_account(client, headers_a)
-    income_a = _create_category(client, headers_a, kind="income")
-    _insert_transaction(
-        tmp_path,
-        account_id_a,
-        amount_minor=100_000,
-        booked_date=date(2026, 5, 5),
-        category_id=income_a,
-    )
+    _insert_transaction(tmp_path, account_id_a, amount_minor=100_000, booked_date=date(2026, 2, 5))
 
     headers_b = _register(client, "bruno@example.com")
     account_id_b = _create_account(client, headers_b)
-    income_b = _create_category(client, headers_b, kind="income")
-    _insert_transaction(
-        tmp_path,
-        account_id_b,
-        amount_minor=500_000,
-        booked_date=date(2026, 5, 5),
-        category_id=income_b,
-    )
+    # Bruno's later month must not decide where Amélie's dashboard opens.
+    _insert_transaction(tmp_path, account_id_b, amount_minor=500_000, booked_date=date(2026, 4, 5))
 
-    trends = _trends_service(client, headers_a, tmp_path, date(2026, 5, 20))
+    view = _month_view(client, headers_a, tmp_path, date(2026, 5, 20))
 
-    assert trends.monthly_series[-1].income_minor == 100_000
+    assert view.month == "2026-02"
+    assert view.savings.series[-1].saved_minor == 100_000
 
 
-def test_trends_requires_auth(client: TestClient) -> None:
-    response = client.get("/api/v1/dashboard/trends")
+def test_month_endpoint_requires_auth(client: TestClient) -> None:
+    response = client.get("/api/v1/dashboard/month")
     assert response.status_code == 401
 
 
-def test_trends_savings_window_ends_on_the_requested_month(
-    client: TestClient, tmp_path: Path
-) -> None:
-    """An earlier month moves the savings window back; the monthly bars stay on the calendar."""
-    headers = _register(client)
-    account_id = _create_account(client, headers)
-    income_category = _create_category(client, headers, kind="income")
-    _insert_transaction(
-        tmp_path,
-        account_id,
-        amount_minor=42_000,
-        booked_date=date(2025, 11, 8),
-        category_id=income_category,
-    )
-    _insert_transaction(
-        tmp_path,
-        account_id,
-        amount_minor=31_000,
-        booked_date=date(2026, 5, 4),
-        category_id=income_category,
-    )
-
-    trends = _trends_service(client, headers, tmp_path, date(2026, 5, 20), month="2025-11")
-
-    assert trends.savings_series[0].month == "2024-12"
-    assert trends.savings_series[-1].month == "2025-11"
-    assert len(trends.savings_series) == 12
-    assert trends.savings_series[-1].saved_minor == 42_000
-    assert [row.month for row in trends.monthly_series] == [
-        "2026-02",
-        "2026-03",
-        "2026-04",
-        "2026-05",
-    ]
-    assert trends.monthly_series[-1].income_minor == 31_000
-
-
-def test_trends_monthly_bars_ignore_a_later_month(client: TestClient, tmp_path: Path) -> None:
-    """Even a month past today leaves the bars ending on the current month."""
-    headers = _register(client)
-    _create_account(client, headers)
-
-    trends = _trends_service(client, headers, tmp_path, date(2026, 5, 20), month="2026-08")
-
-    assert trends.savings_series[-1].month == "2026-08"
-    assert trends.monthly_series[-1].month == "2026-05"
-
-
-def test_trends_endpoint_honours_the_month_parameter(client: TestClient) -> None:
+def test_month_endpoint_honours_the_month_parameter(client: TestClient) -> None:
     headers = _register(client)
 
-    response = client.get("/api/v1/dashboard/trends", params={"month": "2020-01"}, headers=headers)
+    response = client.get("/api/v1/dashboard/month", params={"month": "2020-01"}, headers=headers)
 
     assert response.status_code == 200
     body = response.json()
-    assert body["savings_series"][0]["month"] == "2019-02"
-    assert body["savings_series"][-1]["month"] == "2020-01"
-    assert body["monthly_series"][-1]["month"] == date.today().strftime("%Y-%m")
+    assert body["month"] == "2020-01"
+    assert body["in_progress"] is False
+    assert body["days_elapsed"] is None
+    assert body["savings"]["series"][0]["month"] == "2019-02"
+    assert body["savings"]["series"][-1]["month"] == "2020-01"
+    assert body["summary"]["currency"] == "EUR"
 
 
-def test_trends_endpoint_defaults_to_the_current_month(client: TestClient) -> None:
+def test_month_endpoint_defaults_to_the_current_month_without_data(client: TestClient) -> None:
     headers = _register(client)
 
-    response = client.get("/api/v1/dashboard/trends", headers=headers)
+    response = client.get("/api/v1/dashboard/month", headers=headers)
 
     assert response.status_code == 200
-    assert response.json()["savings_series"][-1]["month"] == date.today().strftime("%Y-%m")
+    body = response.json()
+    assert body["has_data"] is False
+    assert body["month"] == date.today().strftime("%Y-%m")
 
 
-def test_trends_rejects_invalid_month(client: TestClient) -> None:
+def test_month_endpoint_rejects_invalid_month(client: TestClient) -> None:
     headers = _register(client)
 
     out_of_range = client.get(
-        "/api/v1/dashboard/trends", params={"month": "2026-13"}, headers=headers
+        "/api/v1/dashboard/month", params={"month": "2026-13"}, headers=headers
     )
-    malformed = client.get("/api/v1/dashboard/trends", params={"month": "May"}, headers=headers)
+    malformed = client.get("/api/v1/dashboard/month", params={"month": "May"}, headers=headers)
 
     assert out_of_range.status_code == 422
     assert out_of_range.json()["error"]["code"] == "DASHBOARD_MONTH_INVALID"
@@ -1136,3 +1098,21 @@ def test_habits_rejects_invalid_month(client: TestClient) -> None:
     response = client.get("/api/v1/dashboard/habits", params={"month": "2026-13"}, headers=headers)
     assert response.status_code == 422
     assert response.json()["error"]["code"] == "DASHBOARD_MONTH_INVALID"
+
+
+def test_habits_carry_the_days_elapsed_of_the_month_in_progress(
+    client: TestClient, tmp_path: Path
+) -> None:
+    headers = _register(client)
+    user = client.get("/api/v1/auth/me", headers=headers).json()["user"]
+    session = open_session(tmp_path / "test.db")
+    try:
+        service = DashboardService(DashboardRepository(session), today=date(2026, 5, 14))
+        current = service.habits(user["id"], user["currency"], "2026-05")
+        past = service.habits(user["id"], user["currency"], "2026-04")
+    finally:
+        session.close()
+
+    # The server's clock, not the app's: a past month has no days elapsed.
+    assert current.days_elapsed == 14
+    assert past.days_elapsed is None
