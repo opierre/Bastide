@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/changes/data_change.dart';
 import '../../networth/application/networth_controller.dart';
 import '../data/accounts_repository.dart';
 import '../domain/account.dart';
@@ -13,7 +14,11 @@ import 'settlement_rule_controller.dart';
 /// blank out the whole panel.
 class AccountsController extends AsyncNotifier<List<Account>> {
   @override
-  Future<List<Account>> build() => ref.read(accountsRepositoryProvider).list();
+  Future<List<Account>> build() {
+    // Balances are computed from the ledger.
+    ref.reloadOn(const {DataChange.ledger});
+    return ref.read(accountsRepositoryProvider).list();
+  }
 
   Future<void> refresh() async {
     state = const AsyncValue.loading();

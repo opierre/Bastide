@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/changes/data_change.dart';
 import '../data/networth_repository.dart';
 import '../domain/networth_summary.dart';
 
@@ -11,8 +12,10 @@ import '../domain/networth_summary.dart';
 /// computed by the server rather than adjusted from the rows the panel holds.
 class NetworthController extends AsyncNotifier<NetWorthSummary> {
   @override
-  Future<NetWorthSummary> build() =>
-      ref.watch(networthRepositoryProvider).summary();
+  Future<NetWorthSummary> build() {
+    ref.reloadOn(const {DataChange.ledger, DataChange.balances});
+    return ref.watch(networthRepositoryProvider).summary();
+  }
 
   Future<void> refresh() async {
     state = const AsyncValue.loading();
@@ -78,8 +81,10 @@ class DeclaredBalancesController extends AsyncNotifier<List<DeclaredBalance>> {
   NetworthRepository get _repository => ref.read(networthRepositoryProvider);
 
   @override
-  Future<List<DeclaredBalance>> build() =>
-      ref.watch(networthRepositoryProvider).declared();
+  Future<List<DeclaredBalance>> build() {
+    ref.reloadOn(const {});
+    return ref.watch(networthRepositoryProvider).declared();
+  }
 
   /// Declares, or replaces, [month]'s total. Failures are rethrown for the
   /// modal, which shows them beside the field to change.

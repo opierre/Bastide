@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/changes/data_change.dart';
 import '../../transactions/application/transactions_controller.dart';
 import '../../transactions/data/transactions_repository.dart';
 import '../../transactions/domain/transaction.dart';
@@ -14,18 +15,23 @@ const recentTransactionCount = 8;
 
 /// The account detail panel's data, one read per account.
 ///
-/// Auto-disposed: the panel reads it afresh each time it opens, since imports,
-/// rules and edits made elsewhere all move what it reports. The panel's own
-/// edits — the account form, a settlement rule — invalidate it when they close.
+/// Auto-disposed: the panel reads it afresh each time it opens. While open, it
+/// follows imports, relabelled rows and balance changes made elsewhere. The
+/// panel's own edits — the account form, a settlement rule — invalidate it
+/// when they close.
 final accountOverviewProvider = FutureProvider.autoDispose
     .family<AccountOverview, String>((ref, accountId) {
+      ref.reloadOn(const {
+        DataChange.ledger,
+        DataChange.labels,
+        DataChange.balances,
+      });
       return ref.read(accountsRepositoryProvider).overview(accountId);
     });
 
 /// The account's latest transactions, newest first, its linked cards' purchases
 /// among them — card spending is paid from this account, so the list reads
-/// incomplete without it. Re-read after a category edit, which the rows' own
-/// picker saves outside this provider.
+/// incomplete without it. Re-read when rows are imported or relabelled.
 ///
 /// Both a card's monthly settlement debit and the purchases it pays show here;
 /// the settlement rule files the debit as a transfer, and the page's figures
@@ -33,6 +39,7 @@ final accountOverviewProvider = FutureProvider.autoDispose
 /// twice.
 final recentAccountTransactionsProvider = FutureProvider.autoDispose
     .family<List<Transaction>, String>((ref, accountId) async {
+      ref.reloadOn(const {DataChange.ledger, DataChange.labels});
       ref.watch(transactionEditsProvider);
       final page = await ref
           .read(transactionsRepositoryProvider)

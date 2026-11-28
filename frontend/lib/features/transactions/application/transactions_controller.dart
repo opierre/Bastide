@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/changes/data_change.dart';
 import '../data/transactions_repository.dart';
 import '../../categories/domain/category.dart' show AppCategory;
 import '../domain/transaction.dart';
@@ -246,6 +249,12 @@ final transactionFiltersProvider =
 class TransactionsController extends AsyncNotifier<TransactionsPage> {
   @override
   Future<TransactionsPage> build() {
+    // Quietly: blanking the rows the user is reading into a skeleton to
+    // restate a category is worse than the stale chip it replaces.
+    ref.reloadOn(const {
+      DataChange.ledger,
+      DataChange.labels,
+    }, refresh: (_) => unawaited(refreshQuietly()));
     final filters = ref.watch(transactionFiltersProvider);
     return _fetch(filters);
   }

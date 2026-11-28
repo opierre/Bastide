@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/changes/data_change.dart';
 import '../data/rules_repository.dart';
 import '../domain/rule.dart';
 import 'logo_views_reload.dart';
@@ -13,7 +14,10 @@ import 'recategorized_reload.dart';
 /// round trip would read as a broken list even when the write succeeded.
 class RulesController extends AsyncNotifier<List<Rule>> {
   @override
-  Future<List<Rule>> build() => ref.read(rulesRepositoryProvider).list();
+  Future<List<Rule>> build() {
+    ref.reloadOn(const {DataChange.rules});
+    return ref.read(rulesRepositoryProvider).list();
+  }
 
   Future<void> refresh() async {
     state = const AsyncValue.loading();

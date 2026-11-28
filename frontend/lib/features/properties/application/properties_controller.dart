@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/changes/data_change.dart';
 import '../../../core/api/api_client.dart';
 import '../../networth/application/networth_controller.dart';
 import '../data/properties_repository.dart';
@@ -50,7 +51,10 @@ class PropertiesController extends AsyncNotifier<PropertiesState> {
       ref.read(propertiesRepositoryProvider);
 
   @override
-  Future<PropertiesState> build() => _load();
+  Future<PropertiesState> build() {
+    ref.reloadOn(const {});
+    return _load();
+  }
 
   Future<PropertiesState> _load({bool showArchived = false}) async {
     final properties = await _repository.list();

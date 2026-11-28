@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/changes/data_change.dart';
 import '../../../core/runs/run_event.dart';
 import '../../../core/runs/run_progress_provider.dart';
 import '../../transactions/application/transactions_controller.dart';
@@ -78,6 +79,7 @@ class RunController extends Notifier<RunState> {
 
   @override
   RunState build() {
+    ref.reloadOn(const {});
     ref.onDispose(_unwatch);
     return const RunState();
   }
@@ -304,6 +306,8 @@ final runControllerProvider = NotifierProvider<RunController, RunState>(
 /// must never become an error wall over the review queue (ai-categorization
 /// skill, graceful degradation).
 final aiAvailabilityProvider = FutureProvider<AiAvailability>((ref) async {
+  // The AI toggle in Préférences.
+  ref.reloadOn(const {DataChange.preferences});
   try {
     return await ref.read(categorizationRepositoryProvider).readAvailability();
   } catch (_) {

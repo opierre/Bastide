@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/changes/data_change.dart';
 import '../../rules/application/recategorized_reload.dart';
 import '../../rules/application/rules_controller.dart';
 import '../data/accounts_repository.dart';
@@ -11,9 +12,10 @@ import '../domain/settlement_rule.dart';
 /// Auto-disposed, so the panels showing it read it afresh each time they open:
 /// what it reports changes from the account form, the rule dialog and imports.
 final cardSettlementStatusProvider =
-    FutureProvider.autoDispose<List<CardSettlementIssue>>(
-      (ref) => ref.read(accountsRepositoryProvider).settlementStatus(),
-    );
+    FutureProvider.autoDispose<List<CardSettlementIssue>>((ref) {
+      ref.reloadOn(const {DataChange.ledger, DataChange.balances});
+      return ref.read(accountsRepositoryProvider).settlementStatus();
+    });
 
 /// A card's settlement rule and its proposal, fetched for the dialog that
 /// shows them. `autoDispose.family`: read only while that dialog is open.

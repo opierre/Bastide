@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/changes/data_change.dart';
 import '../../transactions/application/transactions_controller.dart';
 import '../data/dashboard_repository.dart';
 import '../domain/dashboard_summary.dart';
@@ -36,6 +39,14 @@ class DashboardState {
 class DashboardController extends AsyncNotifier<DashboardState> {
   @override
   Future<DashboardState> build() async {
+    ref.reloadOn(
+      const {DataChange.ledger, DataChange.labels, DataChange.preferences},
+      refresh: (change) => change == DataChange.ledger
+          // New rows can be the first ones, or a later month: start over.
+          ? ref.invalidateSelf()
+          // Same months, new figures: stay on the month on display.
+          : unawaited(reloadSummary()),
+    );
     final repository = ref.read(dashboardRepositoryProvider);
     final latest = await repository.latestMonthWithData();
     final month = latest ?? _currentMonth();

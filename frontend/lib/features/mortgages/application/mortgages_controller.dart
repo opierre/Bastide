@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/changes/data_change.dart';
 import '../../../core/api/api_client.dart';
 import '../../networth/application/networth_controller.dart';
 import '../data/mortgages_repository.dart';
@@ -64,7 +65,10 @@ class MortgagesController extends AsyncNotifier<MortgagesState> {
   MortgagesRepository get _repository => ref.read(mortgagesRepositoryProvider);
 
   @override
-  Future<MortgagesState> build() => _load(null);
+  Future<MortgagesState> build() {
+    ref.reloadOn(const {});
+    return _load(null);
+  }
 
   Future<MortgagesState> _load(MortgageStatus? status) async {
     final mortgages = await _repository.list(status: status);
