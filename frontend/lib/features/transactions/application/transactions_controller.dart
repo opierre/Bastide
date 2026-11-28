@@ -251,10 +251,12 @@ class TransactionsController extends AsyncNotifier<TransactionsPage> {
   Future<TransactionsPage> build() {
     // Quietly: blanking the rows the user is reading into a skeleton to
     // restate a category is worse than the stale chip it replaces.
-    ref.reloadOn(const {
-      DataChange.ledger,
-      DataChange.labels,
-    }, refresh: (_) => unawaited(refreshQuietly()));
+    ref.reloadOn(
+      const {DataChange.ledger, DataChange.labels},
+      refresh: (_) {
+        if (!_reporting) unawaited(refreshQuietly());
+      },
+    );
     final filters = ref.watch(transactionFiltersProvider);
     return _fetch(filters);
   }
@@ -319,6 +321,11 @@ class TransactionsController extends AsyncNotifier<TransactionsPage> {
     }
   }
 
+  /// Whether this controller is reporting its own edit, which it has already
+  /// patched into the page: re-reading the page for it would drop a row just
+  /// confirmed in « À vérifier » from under the user.
+  bool _reporting = false;
+
   /// Patches [transaction]'s category. Sets `source=user` server-side and
   /// clears `needs_review` — see the ai-categorization skill.
   Future<void> updateCategory(
@@ -329,7 +336,12 @@ class TransactionsController extends AsyncNotifier<TransactionsPage> {
         .read(transactionsRepositoryProvider)
         .update(transaction.id, categoryId: categoryId);
     _replace(updated);
-    ref.read(transactionEditsProvider.notifier).saved();
+    _reporting = true;
+    try {
+      ref.reportChange(DataChange.labels);
+    } finally {
+      _reporting = false;
+    }
   }
 
   /// Accepts the model's proposal for [transaction] as-is.
