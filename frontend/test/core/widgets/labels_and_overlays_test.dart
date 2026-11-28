@@ -1,5 +1,6 @@
 import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/theme/tokens.dart';
+import 'package:bastide/core/widgets/app_menu.dart';
 import 'package:bastide/core/widgets/app_modal.dart';
 import 'package:bastide/core/widgets/app_popover.dart';
 import 'package:bastide/core/widgets/app_toast.dart';
@@ -363,8 +364,7 @@ void main() {
       await pumpHost(
         tester,
         Builder(
-          builder: (context) => MenuAnchor(
-            style: AppPopover.menuStyle(context),
+          builder: (context) => AppMenuAnchor(
             menuChildren: [
               AppMenuItem(
                 key: const Key('one'),

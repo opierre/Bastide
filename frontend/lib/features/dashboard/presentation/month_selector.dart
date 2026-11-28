@@ -5,7 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/tokens.dart';
-import '../../../core/widgets/app_popover.dart';
+import '../../../core/widgets/app_menu.dart';
 import '../../../l10n/app_localizations.dart';
 import '../application/dashboard_controller.dart';
 
@@ -111,10 +111,10 @@ class _MonthPickerAnchorState extends State<MonthPickerAnchor> {
     String labelFor(DateTime value) =>
         _capitalize(DateFormat.yMMMM(widget.locale).format(value));
 
-    return MenuAnchor(
+    return AppMenuAnchor(
       controller: _menuController,
       alignmentOffset: const Offset(0, AppSpacing.sm),
-      style: AppPopover.menuStyle(context, maxHeight: double.infinity),
+      maxHeight: double.infinity,
       menuChildren: [
         if (_browsedYear case final year?)
           _PickerPanel(

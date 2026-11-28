@@ -10,6 +10,7 @@ import '../../../core/widgets/amount_text.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_checkbox.dart';
 import '../../../core/widgets/app_modal.dart';
+import '../../../core/widgets/app_menu.dart';
 import '../../../core/widgets/app_popover.dart';
 import '../../../core/widgets/inline_banner.dart';
 import '../../../core/widgets/labeled_field.dart';
@@ -290,9 +291,8 @@ class _ScenarioRowState extends ConsumerState<_ScenarioRow> {
                           maintainAnimation: true,
                           maintainState: true,
                           maintainInteractivity: true,
-                          child: MenuAnchor(
+                          child: AppMenuAnchor(
                             controller: _menu,
-                            style: AppPopover.menuStyle(context),
                             alignmentOffset: const Offset(0, AppSpacing.xs),
                             onOpen: () => setState(() {}),
                             onClose: () => setState(() {}),

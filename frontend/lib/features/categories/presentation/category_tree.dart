@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import '../../../core/l10n/category_display.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_button.dart';
+import '../../../core/widgets/app_menu.dart';
 import '../../../core/widgets/app_popover.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../core/widgets/category_label.dart';
@@ -248,9 +249,8 @@ class _CategoryItemState extends State<_CategoryItem> {
               color: colors.textTertiary,
             ),
           )
-        : MenuAnchor(
+        : AppMenuAnchor(
             controller: _menu,
-            style: AppPopover.menuStyle(context),
             alignmentOffset: const Offset(0, AppSpacing.xs),
             onOpen: () => setState(() => _menuOpen = true),
             onClose: () => setState(() => _menuOpen = false),

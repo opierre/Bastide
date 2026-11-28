@@ -12,6 +12,7 @@ import '../session/current_user_provider.dart';
 import '../theme/motion.dart';
 import '../theme/tokens.dart';
 import '../window/window_providers.dart';
+import 'app_menu.dart';
 import 'app_popover.dart';
 import 'brand_mark.dart';
 import 'focus_ring.dart';
@@ -713,9 +714,8 @@ class _UserRowState extends ConsumerState<_UserRow> {
       size: AppSizes.avatarSmall,
     );
 
-    return MenuAnchor(
+    return AppMenuAnchor(
       controller: _menu,
-      style: AppPopover.menuStyle(context),
       menuChildren: [
         AppMenuItem(
           key: const Key('userMenuLogoutItem'),

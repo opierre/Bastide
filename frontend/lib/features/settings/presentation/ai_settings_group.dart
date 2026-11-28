@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_link.dart';
+import '../../../core/widgets/app_menu.dart';
 import '../../../core/widgets/app_popover.dart';
 import '../../../core/widgets/app_slider.dart';
 import '../../../core/widgets/app_toggle.dart';
@@ -325,9 +326,8 @@ class _ModelFieldState extends State<_ModelField> {
         ? null
         : _menuWidth! - AppSpacing.xs * 2;
 
-    return MenuAnchor(
+    return AppMenuAnchor(
       alignmentOffset: const Offset(0, AppSpacing.xs),
-      style: AppPopover.menuStyle(context),
       menuChildren: [
         for (final tag in models)
           AppMenuItem(
