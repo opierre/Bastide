@@ -14,6 +14,7 @@ import '../../../core/widgets/primary_button.dart';
 import '../../../l10n/app_localizations.dart';
 import '../application/categories_controller.dart';
 import '../domain/category.dart';
+import '../../../core/widgets/app_tooltip.dart';
 import 'category_color.dart';
 import 'category_delete.dart';
 import 'category_error_localizer.dart';
@@ -363,7 +364,7 @@ class _IconGrid extends StatelessWidget {
       runSpacing: AppSpacing.xxs,
       children: [
         for (final key in CategoryIcons.glyphs.keys)
-          Tooltip(
+          AppTooltip(
             message: categoryIconLabel(l10n, key),
             child: Semantics(
               button: true,
@@ -431,7 +432,7 @@ class _ColorPicker extends StatelessWidget {
       runSpacing: AppSpacing.sm,
       children: [
         for (final slot in CategorySlot.pickable)
-          Tooltip(
+          AppTooltip(
             message: l10n.categoryColorName(slot.wire),
             child: Semantics(
               button: true,

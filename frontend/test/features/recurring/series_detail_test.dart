@@ -8,6 +8,7 @@ import 'package:bastide/features/recurring/domain/recurring_series.dart';
 import 'package:bastide/features/recurring/presentation/price_history_chart.dart';
 import 'package:bastide/features/recurring/presentation/series_detail.dart';
 import 'package:bastide/l10n/app_localizations.dart';
+import 'package:bastide/core/widgets/app_tooltip.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -382,7 +383,7 @@ void main() {
     expect(
       find.descendant(
         of: find.byType(PriceHistoryChart),
-        matching: find.byType(Tooltip),
+        matching: find.byType(AppTooltip),
       ),
       findsNothing,
     );

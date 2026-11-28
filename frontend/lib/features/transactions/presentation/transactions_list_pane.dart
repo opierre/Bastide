@@ -24,6 +24,7 @@ import '../domain/transaction.dart';
 import 'category_picker.dart';
 import 'date_range_modal.dart';
 import 'transaction_labels.dart';
+import '../../../core/widgets/app_tooltip.dart';
 
 /// The list pane of the « Toutes » tab (`07-transactions.md` §List pane): the
 /// filter row, the table grouped by day, and the pager.
@@ -359,17 +360,19 @@ class _FilterChip extends StatelessWidget {
             ),
           ),
           const SizedBox(width: AppSpacing.xxs),
-          IconButton(
-            key: removeKey,
-            onPressed: onRemove,
-            tooltip: removeTooltip,
-            iconSize: AppSizes.iconSmall,
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints.tightFor(
-              width: AppSizes.iconSmall + AppSpacing.sm,
-              height: AppSizes.iconSmall + AppSpacing.sm,
+          AppTooltip(
+            message: removeTooltip,
+            child: IconButton(
+              key: removeKey,
+              onPressed: onRemove,
+              iconSize: AppSizes.iconSmall,
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints.tightFor(
+                width: AppSizes.iconSmall + AppSpacing.sm,
+                height: AppSizes.iconSmall + AppSpacing.sm,
+              ),
+              icon: Icon(LucideIcons300.x, color: colors.textSecondary),
             ),
-            icon: Icon(LucideIcons300.x, color: colors.textSecondary),
           ),
         ],
       ),

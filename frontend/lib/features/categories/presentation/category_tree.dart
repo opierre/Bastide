@@ -17,6 +17,7 @@ import '../../rules/application/rules_controller.dart';
 import '../../rules/application/rules_filter.dart';
 import '../application/categories_controller.dart';
 import '../domain/category.dart';
+import '../../../core/widgets/app_tooltip.dart';
 import 'category_color.dart';
 import 'category_delete.dart';
 import 'category_error_localizer.dart';
@@ -240,7 +241,7 @@ class _CategoryItemState extends State<_CategoryItem> {
     // Kept while the menu is open: the pointer has left the row for the menu.
     final showControl = _hovered || _menuOpen;
     final control = category.isSystem
-        ? Tooltip(
+        ? AppTooltip(
             message: l10n.categorySystemLockedTooltip,
             child: Icon(
               LucideIcons300.lock,

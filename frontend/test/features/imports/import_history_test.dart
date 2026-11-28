@@ -11,6 +11,7 @@ import 'package:bastide/features/imports/domain/import_batch.dart';
 import 'package:bastide/features/imports/presentation/import_history.dart';
 import 'package:bastide/features/transactions/application/transactions_controller.dart';
 import 'package:bastide/l10n/app_localizations.dart';
+import 'package:bastide/core/widgets/app_tooltip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -268,10 +269,10 @@ void main() {
       showPositiveSign: true,
     );
     final date = DateFormat.yMd('fr').format(DateTime(2026, 5, 31));
-    final tooltip = tester.widget<Tooltip>(
+    final tooltip = tester.widget<AppTooltip>(
       find.ancestor(
         of: find.byKey(const Key('importBatchMismatch-b1')),
-        matching: find.byType(Tooltip),
+        matching: find.byType(AppTooltip),
       ),
     );
     expect(
@@ -311,10 +312,10 @@ void main() {
     // No account and no period for a file that wrote nothing.
     expect(find.text('—'), findsNWidgets(2));
     // The parser's reason stays a hover away.
-    final tooltip = tester.widget<Tooltip>(
+    final tooltip = tester.widget<AppTooltip>(
       find.ancestor(
         of: find.byKey(const Key('importBatchFailureNote-b1')),
-        matching: find.byType(Tooltip),
+        matching: find.byType(AppTooltip),
       ),
     );
     expect(tooltip.message, 'No <STMTTRN> records found');

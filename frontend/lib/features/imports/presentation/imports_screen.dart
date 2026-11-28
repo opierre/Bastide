@@ -23,6 +23,7 @@ import '../application/imports_controller.dart';
 import '../application/ofx_account_detection.dart';
 import '../domain/import_batch.dart';
 import '../domain/ofx_account_info.dart';
+import '../../../core/widgets/app_tooltip.dart';
 import 'import_error_localizer.dart';
 import 'import_history.dart';
 
@@ -663,7 +664,7 @@ class _Detection extends ConsumerWidget {
       // candidates are offered: the rest of the list is already ruled out by
       // the file, and showing it would invite filing the statement wrongly.
       OfxAccountAmbiguous(:final info, :final candidates) => (
-        Tooltip(
+        AppTooltip(
           message: l10n.importDetectedAccountAmbiguous(
             _detectedAccountLabel(info),
           ),
@@ -695,7 +696,7 @@ class _Detection extends ConsumerWidget {
       // Nothing can be matched or proposed from a file that names no account,
       // so this is the one case where the user picks from every account.
       OfxAccountUnreadable() => (
-        Tooltip(
+        AppTooltip(
           message: l10n.importUnreadableAccount,
           child: StatusText(
             key: const Key('importUnreadableAccountBanner'),

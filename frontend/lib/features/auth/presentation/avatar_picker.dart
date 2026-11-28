@@ -13,6 +13,7 @@ import '../../../l10n/app_localizations.dart';
 import '../application/avatar_picture_controllers.dart';
 import '../application/profile_controllers.dart';
 import '../domain/avatar_choice.dart';
+import '../../../core/widgets/app_tooltip.dart';
 import 'avatar_crop_modal.dart';
 import 'avatar_upload_failure_text.dart';
 
@@ -194,7 +195,7 @@ class _AvatarOptionState extends State<_AvatarOption> {
       selected: widget.selected,
       label: widget.label,
       excludeSemantics: true,
-      child: Tooltip(
+      child: AppTooltip(
         message: widget.label,
         child: FocusableActionDetector(
           enabled: onTap != null,

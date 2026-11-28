@@ -22,6 +22,7 @@ import '../../categorization/application/run_controller.dart';
 import '../../settings/presentation/settings_screen.dart';
 import '../application/transactions_controller.dart';
 import '../domain/transaction.dart';
+import '../../../core/widgets/app_tooltip.dart';
 import 'ai_run_banner.dart';
 import 'always_categorize_modal.dart';
 import 'category_picker.dart';
@@ -437,7 +438,7 @@ class _ReviewRowState extends ConsumerState<_ReviewRow> {
                       ),
                     ),
                   const SizedBox(width: AppSpacing.sm),
-                  Tooltip(
+                  AppTooltip(
                     message: l10n.reviewAlwaysCategorize,
                     child: AppButton(
                       key: const Key('reviewRowAlwaysButton'),

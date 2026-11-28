@@ -10,6 +10,7 @@ import 'package:bastide/features/networth/presentation/networth_screen.dart';
 import 'package:bastide/features/networth/presentation/networth_series_chart.dart';
 import 'package:bastide/features/properties/application/properties_controller.dart';
 import 'package:bastide/l10n/app_localizations.dart';
+import 'package:bastide/core/widgets/app_tooltip.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -17,6 +18,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/networth_fixtures.dart';
 import '../../support/properties_fixtures.dart';
+import '../../support/tooltip_finder.dart';
 
 Widget _wrap(
   NetWorthSummary summary, {
@@ -139,7 +141,7 @@ void main() {
 
     final card = find.byKey(const Key('networthSeriesTooltip'));
     expect(card, findsOneWidget);
-    expect(find.byType(Tooltip), findsNothing);
+    expect(find.byType(AppTooltip), findsNothing);
     expect(
       find.descendant(
         of: card,
@@ -476,7 +478,7 @@ void main() {
     ) async {
       await open(tester);
 
-      await tester.tap(find.byTooltip('Choisir un mois'));
+      await tester.tap(findTooltip('Choisir un mois'));
       await tester.pumpAndSettle();
       expect(find.byType(DatePickerDialog), findsOneWidget);
       final picker = tester.widget<DatePickerDialog>(

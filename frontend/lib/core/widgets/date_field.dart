@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
 import 'app_modal.dart';
+import 'app_tooltip.dart';
 
 /// The date shape every form in the app reads and writes — the locale's short
 /// numeric form, the same one the transactions feed and the allocation history
@@ -127,13 +128,15 @@ InputDecoration _calendarDecoration(
 }) {
   return InputDecoration(
     hintText: hintText,
-    suffixIcon: IconButton(
-      onPressed: onPressed,
-      tooltip: tooltip,
-      iconSize: AppSizes.iconSmall,
-      visualDensity: VisualDensity.compact,
-      padding: EdgeInsets.zero,
-      icon: Icon(LucideIcons300.calendar, color: context.colors.textTertiary),
+    suffixIcon: AppTooltip(
+      message: tooltip,
+      child: IconButton(
+        onPressed: onPressed,
+        iconSize: AppSizes.iconSmall,
+        visualDensity: VisualDensity.compact,
+        padding: EdgeInsets.zero,
+        icon: Icon(LucideIcons300.calendar, color: context.colors.textTertiary),
+      ),
     ),
     // The 32 px field height is measured without an icon in it; left at
     // Material's default the button's own hit box would push the field taller

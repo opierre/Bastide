@@ -17,6 +17,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fake_ui_preferences.dart';
 import '../support/fake_window_chrome.dart';
+import '../support/tooltip_finder.dart';
 
 const _user = AuthUser(
   id: 'u1',
@@ -164,12 +165,12 @@ void main() {
       final chrome = FakeWindowChrome();
       await tester.pumpWidget(_shell(chrome: chrome));
       await tester.pumpAndSettle();
-      expect(find.byTooltip('Agrandir'), findsOneWidget);
+      expect(findTooltip('Agrandir'), findsOneWidget);
 
       chrome.emit(const WindowStatus(maximized: true));
       await _settleStatus(tester);
-      expect(find.byTooltip('Restaurer'), findsOneWidget);
-      expect(find.byTooltip('Agrandir'), findsNothing);
+      expect(findTooltip('Restaurer'), findsOneWidget);
+      expect(findTooltip('Agrandir'), findsNothing);
     });
 
     testWidgets('tooltips and accessible labels, in French and English', (
@@ -180,7 +181,7 @@ void main() {
       await tester.pumpWidget(_shell(chrome: FakeWindowChrome()));
       await tester.pumpAndSettle();
       for (final label in ['Réduire', 'Agrandir', 'Fermer']) {
-        expect(find.byTooltip(label), findsOneWidget);
+        expect(findTooltip(label), findsOneWidget);
       }
       expect(
         tester.getSemantics(find.byKey(_close)),
@@ -192,7 +193,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       for (final label in ['Minimize', 'Maximize', 'Close']) {
-        expect(find.byTooltip(label), findsOneWidget);
+        expect(findTooltip(label), findsOneWidget);
       }
       semantics.dispose();
     });

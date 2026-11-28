@@ -12,6 +12,7 @@ import '../session/current_user_provider.dart';
 import '../theme/motion.dart';
 import '../theme/tokens.dart';
 import '../window/window_providers.dart';
+import 'app_tooltip.dart';
 import 'app_menu.dart';
 import 'app_popover.dart';
 import 'brand_mark.dart';
@@ -529,7 +530,7 @@ class _SidebarRowState extends State<_SidebarRow> {
 
     row = Semantics(button: true, selected: widget.selected, child: row);
     return widget.collapsed || widget.tooltipWhenExpanded
-        ? Tooltip(message: widget.tooltip, child: row)
+        ? AppTooltip(message: widget.tooltip, child: row)
         : row;
   }
 }
@@ -783,7 +784,7 @@ class _PrivacyLine extends StatelessWidget {
         vertical: AppSpacing.xsPlus,
       ),
       child: collapsed
-          ? Tooltip(
+          ? AppTooltip(
               message: l10n.sidebarPrivacyBadge,
               child: _RailSlot(child: lock),
             )
