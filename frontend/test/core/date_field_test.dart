@@ -1,4 +1,5 @@
 import 'package:bastide/core/theme/app_theme.dart';
+import 'package:bastide/core/theme/tokens.dart';
 import 'package:bastide/core/widgets/date_field.dart';
 import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -62,6 +63,42 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(controller.text, '14/05/2026');
+  });
+
+  testWidgets('the calendar appears over enter and leaves over exit', (
+    tester,
+  ) async {
+    final controller = TextEditingController(text: '14/05/2026');
+    await tester.pumpWidget(_wrap(controller: controller));
+    await tester.pumpAndSettle();
+
+    double opacity() => tester
+        .widget<FadeTransition>(
+          find
+              .ancestor(
+                of: find.byType(DatePickerDialog),
+                matching: find.byType(FadeTransition),
+              )
+              .first,
+        )
+        .opacity
+        .value;
+
+    await tester.tap(find.byIcon(LucideIcons300.calendar));
+    await tester.pump();
+    await tester.pump(AppMotion.enter ~/ 2);
+    expect(opacity(), inExclusiveRange(0, 1));
+    await tester.pump(AppMotion.enter ~/ 2);
+    expect(opacity(), 1);
+
+    await tester.tap(find.text('Annuler'));
+    await tester.pump();
+    await tester.pump(AppMotion.exit ~/ 2);
+    expect(opacity(), inExclusiveRange(0, 1));
+    await tester.pump(AppMotion.exit ~/ 2);
+    expect(opacity(), 0);
+    await tester.pumpAndSettle();
+    expect(find.byType(DatePickerDialog), findsNothing);
   });
 
   testWidgets('the date can still be typed', (tester) async {
