@@ -48,13 +48,9 @@ class AmountText extends StatelessWidget {
       showPositiveSign: showPositiveSign,
     );
     final base = style ?? DefaultTextStyle.of(context).style;
-    final color = !colorize
-        ? base.color
-        : switch (amountMinor) {
-            > 0 => context.colors.positive,
-            < 0 => context.colors.negative,
-            _ => base.color,
-          };
+    final color = colorize
+        ? amountSignColor(context, amountMinor) ?? base.color
+        : base.color;
 
     return Text(
       formatted,
@@ -64,6 +60,16 @@ class AmountText extends StatelessWidget {
     );
   }
 }
+
+/// The sign colour of an amount (`00` §2.3): `positive` for an inflow,
+/// `negative` for an outflow, `null` for zero, which keeps the text's own
+/// colour.
+Color? amountSignColor(BuildContext context, int amountMinor) =>
+    switch (amountMinor) {
+      > 0 => context.colors.positive,
+      < 0 => context.colors.negative,
+      _ => null,
+    };
 
 /// The U+2212 minus sign. `intl` emits an ASCII hyphen-minus, which is narrower
 /// than the digits around it and breaks the tabular alignment the spec relies on

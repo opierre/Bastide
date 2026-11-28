@@ -40,6 +40,28 @@ Finder plotOf(Type chart) => find
     .descendant(of: find.byType(chart), matching: find.byType(CustomPaint))
     .first;
 
+/// The height of every rounded rectangle [chart] paints, in paint order.
+List<double> barHeights(WidgetTester tester, Type chart) {
+  final heights = <double>[];
+  expect(
+    plotOf(chart),
+    paints..everything((method, arguments) {
+      if (method == #drawRRect) heights.add((arguments[0] as RRect).height);
+      return true;
+    }),
+  );
+  return heights;
+}
+
+/// [chart] hosted with or without the OS « reduce motion » setting.
+Widget motionHost(Widget chart, {bool reduced = false}) => MediaQuery(
+  data: MediaQueryData(disableAnimations: reduced),
+  child: host(sized(chart)),
+);
+
+/// Half the `measure` clock along its curve.
+final halfway = AppMotion.curve.transform(0.5);
+
 void main() {
   group('SignedBarChart', () {
     testWidgets('positive bars in positive, negative in negative, a solid '
@@ -133,6 +155,64 @@ void main() {
     });
   });
 
+  group('SignedBarChart motion', () {
+    // The same range either way, so the axis holds still and only the bars
+    // move.
+    SignedBarChart chart(List<num> values) =>
+        SignedBarChart(values: values, labels: const ['avr.', 'mai']);
+
+    testWidgets('the first paint draws the bars where they are', (
+      tester,
+    ) async {
+      await tester.pumpWidget(motionHost(chart(const [12000, 3000])));
+      expect(tester.hasRunningAnimations, isFalse);
+      final [tall, short] = barHeights(tester, SignedBarChart);
+      expect(tall / short, closeTo(4, 1e-6));
+    });
+
+    testWidgets('a later change travels each bar on the measure clock', (
+      tester,
+    ) async {
+      await tester.pumpWidget(motionHost(chart(const [12000, 3000])));
+      final [tall, short] = barHeights(tester, SignedBarChart);
+
+      await tester.pumpWidget(motionHost(chart(const [3000, 12000])));
+      await tester.pump(AppMotion.measure ~/ 2);
+      final [first, second] = barHeights(tester, SignedBarChart);
+      expect(first, closeTo(tall + (short - tall) * halfway, 0.01));
+      expect(second, closeTo(short + (tall - short) * halfway, 0.01));
+
+      await tester.pump(AppMotion.measure ~/ 2);
+      expect(barHeights(tester, SignedBarChart), [
+        closeTo(short, 0.01),
+        closeTo(tall, 0.01),
+      ]);
+    });
+
+    testWidgets('reduced motion lands the bars at once', (tester) async {
+      await tester.pumpWidget(
+        motionHost(chart(const [12000, 3000]), reduced: true),
+      );
+      final [tall, short] = barHeights(tester, SignedBarChart);
+      await tester.pumpWidget(
+        motionHost(chart(const [3000, 12000]), reduced: true),
+      );
+      await tester.pump();
+      expect(barHeights(tester, SignedBarChart), [
+        closeTo(short, 0.01),
+        closeTo(tall, 0.01),
+      ]);
+    });
+
+    testWidgets('rebuilding with the same values starts no travel', (
+      tester,
+    ) async {
+      await tester.pumpWidget(motionHost(chart(const [12000, 3000])));
+      await tester.pumpWidget(motionHost(chart([12000, 3000])));
+      expect(tester.hasRunningAnimations, isFalse);
+    });
+  });
+
   group('StackedBarChart', () {
     testWidgets('capital in accent below, interest in textTertiary above', (
       tester,
@@ -156,6 +236,34 @@ void main() {
           ..rrect(color: dark.accent)
           ..rrect(color: dark.textTertiary),
       );
+    });
+
+    testWidgets('both segments travel on a later change, from a final first '
+        'paint', (tester) async {
+      StackedBarChart chart(List<num> base, List<num> top) =>
+          StackedBarChart(base: base, top: top, labels: const ['2026', '2027']);
+      await tester.pumpWidget(
+        motionHost(chart(const [60000, 20000], const [20000, 60000])),
+      );
+      expect(tester.hasRunningAnimations, isFalse);
+      final before = barHeights(tester, StackedBarChart);
+
+      // Same totals, so the axis holds still.
+      await tester.pumpWidget(
+        motionHost(chart(const [20000, 60000], const [60000, 20000])),
+      );
+      await tester.pump(AppMotion.measure ~/ 2);
+      final middle = barHeights(tester, StackedBarChart);
+      expect(middle, hasLength(4));
+      for (var i = 0; i < 4; i++) {
+        expect(middle[i], isNot(closeTo(before[i], 0.5)));
+      }
+
+      await tester.pumpAndSettle();
+      final after = barHeights(tester, StackedBarChart);
+      // The two periods traded places.
+      expect(after[0], closeTo(before[2], 0.01));
+      expect(after[1], closeTo(before[3], 0.01));
     });
 
     test('the two segments sit 2 px apart', () {

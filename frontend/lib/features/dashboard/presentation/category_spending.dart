@@ -6,6 +6,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/amount_text.dart';
 import '../../../core/widgets/category_label.dart';
+import '../../../core/widgets/motion/measure_tween.dart';
 import '../../../core/widgets/note_line.dart';
 import '../../../core/widgets/section_heading.dart';
 import '../../../l10n/app_localizations.dart';
@@ -66,6 +67,13 @@ class CategorySpending extends StatelessWidget {
         else
           for (final row in rows)
             _SpendingRowView(
+              // One row per category, so a month change finds each
+              // category's bar where it was and travels it from there; a
+              // category new to the list just appears (`00` §13).
+              key: ValueKey(switch (row.category) {
+                null => 'others',
+                final category => category.categoryId ?? 'uncategorized',
+              }),
               row: row,
               currency: summary.currency,
               onTap: () => onCategoryTap(row.category?.categoryId),
@@ -77,6 +85,7 @@ class CategorySpending extends StatelessWidget {
 
 class _SpendingRowView extends StatefulWidget {
   const _SpendingRowView({
+    super.key,
     required this.row,
     required this.currency,
     required this.onTap,
@@ -148,8 +157,10 @@ class _SpendingRowViewState extends State<_SpendingRowView> {
                 Expanded(
                   child: Align(
                     alignment: AlignmentDirectional.centerStart,
-                    child: FractionallySizedBox(
-                      widthFactor: row.barFraction,
+                    // The bar travels on a month change while the amount
+                    // and the share beside it change at once (`00` §13).
+                    child: MeasureTween<double>(
+                      value: row.barFraction,
                       child: Container(
                         key: const Key('dashboardSpendingBar'),
                         height: _barHeight,
@@ -159,6 +170,10 @@ class _SpendingRowViewState extends State<_SpendingRowView> {
                             AppChart.barRadius,
                           ),
                         ),
+                      ),
+                      builder: (context, fraction, bar) => FractionallySizedBox(
+                        widthFactor: fraction,
+                        child: bar,
                       ),
                     ),
                   ),
