@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/changes/data_change.dart';
 import '../../../core/api/api_client.dart';
-import '../../networth/application/networth_controller.dart';
 import '../data/placements_repository.dart';
 import '../domain/investment.dart';
 
@@ -85,7 +84,7 @@ class PlacementsController extends AsyncNotifier<PlacementsState> {
       ref.invalidate(placementDetailProvider(investmentId));
     }
     // A placement counts in the net worth at its last declared value.
-    ref.invalidate(networthControllerProvider);
+    ref.reportChange(DataChange.balances);
     state = await AsyncValue.guard(_load);
   }
 
