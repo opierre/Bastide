@@ -1,7 +1,9 @@
-"""Tests for rule logos: the upload round trip, and the logo each transaction and series shows."""
+"""Tests for rule logos: normalization, the upload round trip, backup and reset.
+
+Which logo a transaction or series shows is tested once, at the presenter (`test_presenter.py`).
+"""
 
 import io
-from datetime import date
 from pathlib import Path
 from typing import cast
 
@@ -10,11 +12,9 @@ from fastapi.testclient import TestClient
 from PIL import Image
 from sqlalchemy import func, select
 
-from app.features.imports.models import ImportBatch
 from app.features.rules import logos as logos_module
 from app.features.rules.logos import RuleLogoInvalidImageError, normalize_logo
 from app.features.rules.models import RuleLogo
-from app.features.transactions.models import Transaction
 from tests.api import register_user
 from tests.db import open_session
 
@@ -82,46 +82,6 @@ class _Ledger:
             headers=self.headers,
             files={"file": ("logo.jpg", data or _picture(), "image/jpeg")},
         )
-
-    def transaction(self, description: str, booked: date = date(2026, 1, 15)) -> str:
-        session = open_session(self.db_path)
-        batch = ImportBatch(
-            user_id=self.user_id,
-            account_id=self.account_id,
-            source_format="ofx",
-            file_name="releve.ofx",
-            file_hash=f"hash-{description}-{booked}",
-            period_start=booked,
-            period_end=booked,
-            transaction_count=1,
-            new_count=1,
-            duplicate_count=0,
-            status="success",
-        )
-        session.add(batch)
-        session.flush()
-        row = Transaction(
-            account_id=self.account_id,
-            import_batch_id=batch.id,
-            booked_date=booked,
-            amount_minor=-1_399,
-            currency="EUR",
-            description_raw=description,
-            description_clean=description,
-            categorization_source="uncategorized",
-            needs_review=True,
-            dedup_hash=f"dedup-{description}-{booked}",
-        )
-        session.add(row)
-        session.commit()
-        transaction_id = row.id
-        session.close()
-        return transaction_id
-
-    def listed(self) -> dict[str, dict]:
-        response = self.client.get("/api/v1/transactions", headers=self.headers)
-        assert response.status_code == 200
-        return {row["description_clean"]: row for row in response.json()["items"]}
 
 
 @pytest.fixture
@@ -311,77 +271,6 @@ def test_deleting_a_rule_deletes_its_logo(ledger: _Ledger) -> None:
     session = open_session(ledger.db_path)
     assert session.scalar(select(func.count()).select_from(RuleLogo)) == 0
     session.close()
-
-
-# --- the logo a row shows ------------------------------------------------------------------
-
-
-def test_a_transaction_matched_by_a_rule_with_a_logo_carries_its_reference(
-    ledger: _Ledger,
-) -> None:
-    rule_id = ledger.rule("CINEMA")
-    stamp = ledger.upload(rule_id).json()["logo_updated_at"]
-    ledger.transaction("CINEMA LUMIERE")
-    ledger.transaction("BOULANGERIE DU COIN")
-
-    rows = ledger.listed()
-
-    assert rows["CINEMA LUMIERE"]["logo_rule_id"] == rule_id
-    assert rows["CINEMA LUMIERE"]["logo_updated_at"] == stamp
-    assert rows["BOULANGERIE DU COIN"]["logo_rule_id"] is None
-    assert rows["BOULANGERIE DU COIN"]["logo_updated_at"] is None
-
-
-def test_a_rule_without_a_logo_leaves_the_monogram(ledger: _Ledger) -> None:
-    ledger.rule("CINEMA")
-    transaction_id = ledger.transaction("CINEMA LUMIERE")
-
-    detail = ledger.client.get(f"/api/v1/transactions/{transaction_id}", headers=ledger.headers)
-
-    assert detail.json()["logo_rule_id"] is None
-
-
-def test_the_first_matching_rule_with_a_logo_wins_in_priority_order(ledger: _Ledger) -> None:
-    ledger.rule("CINEMA", priority=1)  # matches first, but has no logo
-    disabled = ledger.rule("LUMIERE", priority=2, enabled=False)
-    second = ledger.rule("CINEMA LUM", priority=3)
-    third = ledger.rule("LUMIERE", priority=4)
-    for rule_id in (disabled, second, third):
-        ledger.upload(rule_id)
-    ledger.transaction("CINEMA LUMIERE")
-
-    assert ledger.listed()["CINEMA LUMIERE"]["logo_rule_id"] == second
-
-
-def test_a_series_shows_the_logo_its_latest_charge_matches(ledger: _Ledger) -> None:
-    rule_id = ledger.rule("STREAMFLIX")
-    ledger.upload(rule_id)
-    charges = [
-        ledger.transaction("STREAMFLIX", date(2026, 1, 5)),
-        ledger.transaction("STREAMFLIX", date(2026, 2, 5)),
-    ]
-
-    created = ledger.client.post(
-        "/api/v1/recurring",
-        json={
-            "label": "Streamflix",
-            "account_id": ledger.account_id,
-            "expected_amount_minor": -1_399,
-            "cadence": "monthly",
-            "transaction_ids": charges,
-        },
-        headers=ledger.headers,
-    )
-
-    assert created.status_code == 201, created.json()
-    assert created.json()["logo_rule_id"] == rule_id
-    listed = ledger.client.get("/api/v1/recurring", headers=ledger.headers).json()
-    assert [series["logo_rule_id"] for series in listed] == [rule_id]
-    detail = ledger.client.get(
-        f"/api/v1/recurring/{created.json()['id']}", headers=ledger.headers
-    ).json()
-    assert detail["logo_rule_id"] == rule_id
-    assert {o["transaction"]["logo_rule_id"] for o in detail["occurrences"]} == {rule_id}
 
 
 # --- backup and reset ----------------------------------------------------------------------
