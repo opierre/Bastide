@@ -157,7 +157,15 @@ void main() {
     ).thenAnswer((_) async => Uint8List.fromList([9, 9, 9]));
   });
 
+  /// Loads the views on screen, as their panels would hold them.
   Future<void> loadViews() async {
+    for (final provider in [
+      transactionsControllerProvider,
+      subscriptionsControllerProvider,
+    ]) {
+      final subscription = container.listen(provider, (_, _) {});
+      addTearDown(subscription.close);
+    }
     await container.read(rulesControllerProvider.future);
     await container.read(transactionsControllerProvider.future);
     await container.read(subscriptionsControllerProvider.future);
@@ -196,6 +204,8 @@ void main() {
       final saved = await container
           .read(ruleLogoControllerProvider.notifier)
           .upload('r1', _FakeImage(), const Rect.fromLTWH(0, 0, 10, 10));
+      // The views re-read in the background once the change is reported.
+      await pumpEventQueue();
 
       expect(saved, isTrue);
       expect(container.read(rulesControllerProvider).value!.single.logo, _logo);
@@ -214,6 +224,7 @@ void main() {
     expect(transactionLogo(), _logo);
 
     await container.read(ruleLogoControllerProvider.notifier).remove('r1');
+    await pumpEventQueue();
 
     expect(container.read(rulesControllerProvider).value!.single.logo, isNull);
     expect(transactionLogo(), isNull);
