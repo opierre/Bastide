@@ -3,6 +3,7 @@
 from datetime import date
 
 from app.core.errors import ValidationError
+from app.core.money import divide_rounding_half_away
 from app.core.months import first_of_month, month_index, month_key
 from app.features.categories.hues import CategoryHue
 from app.features.dashboard.repository import DashboardRepository
@@ -223,16 +224,6 @@ def _parse_month(month: str) -> int:
         return month_index(date(int(parts[0]), int(parts[1]), 1))
     except ValueError as exc:
         raise DashboardMonthInvalidError(f"Invalid month '{month}', expected YYYY-MM.") from exc
-
-
-def divide_rounding_half_away(numerator: int, denominator: int) -> int:
-    """`numerator / denominator` rounded to the nearest minor unit, halves away from zero.
-
-    Integer arithmetic throughout, the rule of the savings card's `averageSavedMinor`: money
-    stays an integer even when the mean isn't, and no float ever holds the total.
-    """
-    magnitude = (abs(numerator) * 2 + denominator) // (denominator * 2)
-    return -magnitude if numerator < 0 else magnitude
 
 
 def _delta_pct(current: int, previous: int) -> float:

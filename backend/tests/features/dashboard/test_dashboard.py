@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 from app.features.accounts.models import Account
 from app.features.dashboard.repository import DashboardRepository
 from app.features.dashboard.schemas import DashboardTrends
-from app.features.dashboard.service import DashboardService, divide_rounding_half_away
+from app.features.dashboard.service import DashboardService
 from app.features.imports.models import ImportBatch
 from app.features.transactions.models import Transaction
 from tests.api import register as _register
@@ -1020,17 +1020,6 @@ def test_habits_average_rounds_halves_away_from_zero(client: TestClient, tmp_pat
     row = _row(body, groceries)
     assert row["average_minor"] == 1_001  # 2 001 / 2 = 1 000.5 → 1 001
     assert row["gap_minor"] == 999
-
-
-def test_divide_rounding_half_away_is_symmetric_and_exact() -> None:
-    assert divide_rounding_half_away(3, 2) == 2  # 1.5 → 2
-    assert divide_rounding_half_away(-3, 2) == -2  # −1.5 → −2
-    assert divide_rounding_half_away(31, 3) == 10  # 10.33 → 10
-    assert divide_rounding_half_away(32, 3) == 11  # 10.67 → 11
-    assert divide_rounding_half_away(-32, 3) == -11
-    assert divide_rounding_half_away(-31, 3) == -10
-    big = 2**53 + 1  # a float would round this off
-    assert divide_rounding_half_away(big * 2, 2) == big
 
 
 def test_habits_excludes_transfers(client: TestClient, tmp_path: Path) -> None:
