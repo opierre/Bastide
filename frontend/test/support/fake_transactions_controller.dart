@@ -11,7 +11,6 @@ class FakeTransactionsController extends TransactionsController {
   final TransactionsPage initialPage;
 
   final updateCategoryCalls = <({String transactionId, String categoryId})>[];
-  int refreshQuietlyCalls = 0;
 
   Object? errorOnUpdate;
 
@@ -30,9 +29,6 @@ class FakeTransactionsController extends TransactionsController {
     if (errorOnUpdate != null) throw errorOnUpdate!;
     _applyCategory(transaction.id, categoryId);
   }
-
-  @override
-  Future<void> refreshQuietly() async => refreshQuietlyCalls++;
 
   void _applyCategory(String transactionId, String categoryId) {
     final current = state.value;
