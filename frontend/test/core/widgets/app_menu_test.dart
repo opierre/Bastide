@@ -258,6 +258,73 @@ void main() {
     });
   });
 
+  group('showAppPopover', () {
+    const popover = Key('appPopoverPanel');
+
+    double popoverOpacity(WidgetTester tester) => tester
+        .widget<FadeTransition>(
+          find
+              .ancestor(
+                of: find.byKey(popover),
+                matching: find.byType(FadeTransition),
+              )
+              .first,
+        )
+        .opacity
+        .value;
+
+    double popoverTop(WidgetTester tester) =>
+        tester.getTopLeft(find.byKey(popover)).dy;
+
+    Future<void> openPopover(WidgetTester tester) async {
+      await pumpHost(
+        tester,
+        Builder(
+          builder: (context) => TextButton(
+            key: const Key('anchor'),
+            onPressed: () => showAppPopover<void>(
+              anchorContext: context,
+              width: 230,
+              builder: (_) => const Text('Alimentation'),
+            ),
+            child: const Text('Catégorie'),
+          ),
+        ),
+      );
+      await tester.tap(find.byKey(const Key('anchor')));
+      await tester.pump();
+    }
+
+    for (final reduced in [false, true]) {
+      testWidgets('appears over enter and leaves over exit '
+          '(${reduced ? 'reduced' : 'full'} motion)', (tester) async {
+        if (reduced) reduceMotion(tester);
+        await openPopover(tester);
+        final start = popoverTop(tester);
+        final travel = reduced ? 0.0 : AppearTransition.distance;
+
+        await tester.pump(AppMotion.enter ~/ 2);
+        expect(popoverOpacity(tester), inExclusiveRange(0, 1));
+        await tester.pump(AppMotion.enter ~/ 2);
+        expect(popoverOpacity(tester), 1);
+        expect(popoverTop(tester), start - travel);
+        final anchor = tester.getRect(find.byKey(const Key('anchor')));
+        expect(popoverTop(tester), anchor.bottom + AppSpacing.xs);
+        expect(tester.getSize(find.byKey(popover)).width, 230);
+
+        // A click outside closes it.
+        await tester.tapAt(const Offset(4, 4));
+        await tester.pump();
+        await tester.pump(AppMotion.exit ~/ 2);
+        expect(popoverOpacity(tester), inExclusiveRange(0, 1));
+        await tester.pump(AppMotion.exit ~/ 2);
+        expect(popoverOpacity(tester), 0);
+        await tester.pumpAndSettle();
+        expect(find.byKey(popover), findsNothing);
+      });
+    }
+  });
+
   group('PopoverLayout', () {
     const window = Size(400, 300);
     const panel = Size(120, 100);

@@ -182,8 +182,7 @@ formatter replaces it.
   40; popover item 28.
 - **Widths:** sidebar 224 (collapsed 56); inspector 440; search field 240; the auth screens'
   single form column 320 (`AppSizes.authColumn`, `02-login.md`); modal widths in §7.
-- **Elevation:** only `shadow`, only on popover, modal, toast. A Material menu, which takes an
-  elevation rather than a shadow, uses 12 (`AppShadows.popoverElevation`).
+- **Elevation:** only `shadow`, only on popover, modal, toast.
 
 ## 5. Shell (identical on every panel)
 

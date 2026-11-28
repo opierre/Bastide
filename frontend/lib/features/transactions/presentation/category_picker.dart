@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
 import '../../../core/l10n/category_display.dart';
 import '../../../core/theme/tokens.dart';
+import '../../../core/widgets/app_popover.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../core/widgets/category_label.dart';
 import '../../../core/widgets/focus_ring.dart';
@@ -30,42 +31,10 @@ Future<void> showCategoryPicker(
   WidgetRef ref, {
   required Transaction transaction,
 }) async {
-  final anchor = anchorContext.findRenderObject()! as RenderBox;
-  final overlay =
-      Navigator.of(anchorContext).overlay!.context.findRenderObject()!
-          as RenderBox;
-  final topLeft = anchor.localToGlobal(
-    Offset(0, anchor.size.height + AppSpacing.xs),
-    ancestor: overlay,
-  );
-  final position = RelativeRect.fromRect(
-    topLeft & const Size(AppTransactions.pickerWidth, 0),
-    Offset.zero & overlay.size,
-  );
-  final colors = anchorContext.colors;
-
-  await showMenu<void>(
-    context: anchorContext,
-    position: position,
-    color: colors.surface,
-    surfaceTintColor: Colors.transparent,
-    shadowColor: colors.shadow.first.color,
-    elevation: AppShadows.popoverElevation,
-    menuPadding: const EdgeInsets.all(AppSpacing.xs),
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(AppRadii.container),
-      side: BorderSide(color: colors.lineStrong),
-    ),
-    constraints: const BoxConstraints.tightFor(
-      width: AppTransactions.pickerWidth,
-    ),
-    items: [
-      PopupMenuItem<void>(
-        enabled: false,
-        padding: EdgeInsets.zero,
-        child: _CategoryPickerBody(transaction: transaction),
-      ),
-    ],
+  await showAppPopover<void>(
+    anchorContext: anchorContext,
+    width: AppTransactions.pickerWidth,
+    builder: (_) => _CategoryPickerBody(transaction: transaction),
   );
 }
 

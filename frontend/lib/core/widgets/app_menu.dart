@@ -243,23 +243,15 @@ class _MenuPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    const radius = BorderRadius.all(Radius.circular(AppRadii.container));
     return Material(
       type: MaterialType.transparency,
       child: Container(
         key: const Key('appMenuPanel'),
         constraints: BoxConstraints(maxHeight: maxHeight),
-        decoration: BoxDecoration(
-          color: colors.surface,
-          borderRadius: radius,
-          boxShadow: colors.shadow,
-        ),
+        decoration: AppPopover.ground(colors),
         // Drawn over the edge rather than inside it, so the rows sit 4 px in
         // and a row as wide as the anchor less 8 px lines up with it.
-        foregroundDecoration: BoxDecoration(
-          borderRadius: radius,
-          border: Border.all(color: colors.lineStrong),
-        ),
+        foregroundDecoration: AppPopover.edge(colors),
         clipBehavior: Clip.antiAlias,
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(AppSpacing.xs),
