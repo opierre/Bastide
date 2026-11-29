@@ -124,9 +124,6 @@ def _drawn_panel(client: TestClient, tmp_path: Path) -> tuple[Owner, str]:
     return owner, account_id
 
 
-# --- monthly normalisation ------------------------------------------------------------------
-
-
 # --- the drawn panel ------------------------------------------------------------------------
 
 
