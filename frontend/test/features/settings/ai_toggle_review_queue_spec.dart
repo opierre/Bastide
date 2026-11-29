@@ -1,11 +1,9 @@
 import 'package:bastide/core/api/api_client.dart';
 import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/core/theme/app_theme.dart';
-import 'package:bastide/features/accounts/application/accounts_controller.dart';
 import 'package:bastide/features/accounts/domain/account.dart';
 import 'package:bastide/features/categories/domain/category.dart';
 import 'package:bastide/features/settings/presentation/ai_settings_group.dart';
-import 'package:bastide/features/transactions/application/transactions_controller.dart';
 import 'package:bastide/features/transactions/domain/transaction.dart';
 import 'package:bastide/features/transactions/presentation/review_queue.dart';
 import 'package:bastide/l10n/app_localizations.dart';
@@ -15,8 +13,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../support/desktop_surface.dart';
-import '../../support/fake_accounts_controller.dart';
-import '../../support/fake_transactions_controller.dart';
+import '../../support/accounts_api.dart';
+import '../../support/transactions_api.dart';
 
 class MockApiClient extends Mock implements ApiClient {}
 
@@ -115,6 +113,15 @@ void main() {
         },
       );
       when(
+        () => apiClient.get('/transactions', query: any(named: 'query')),
+      ).thenAnswer((_) async => transactionsPageJson([_row]));
+      when(
+        () => apiClient.get('/categories'),
+      ).thenAnswer((_) async => [for (final c in _catalog) categoryJson(c)]);
+      when(
+        () => apiClient.get('/accounts'),
+      ).thenAnswer((_) async => [accountJson(_account)]);
+      when(
         () => apiClient.patch('/settings', body: any(named: 'body')),
       ).thenAnswer((invocation) async {
         final body = invocation.namedArguments[#body] as Map<String, Object?>;
@@ -124,23 +131,7 @@ void main() {
 
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [
-            apiClientProvider.overrideWithValue(apiClient),
-            transactionsControllerProvider.overrideWith(
-              () => FakeTransactionsController(
-                initialPage: TransactionsPage(
-                  items: [_row],
-                  page: 1,
-                  pageSize: 50,
-                  total: 1,
-                ),
-              ),
-            ),
-            transactionCategoriesProvider.overrideWith((ref) async => _catalog),
-            accountsControllerProvider.overrideWith(
-              () => FakeAccountsController(initialAccounts: [_account]),
-            ),
-          ],
+          overrides: [apiClientProvider.overrideWithValue(apiClient)],
           child: MaterialApp(
             locale: const Locale('fr'),
             theme: AppTheme.dark,

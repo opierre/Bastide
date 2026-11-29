@@ -2,7 +2,6 @@ import 'package:bastide/core/api/api_client.dart';
 import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/features/rules/application/rule_preview_controller.dart';
-import 'package:bastide/features/transactions/application/transactions_controller.dart';
 import 'package:bastide/features/transactions/domain/transaction.dart';
 import 'package:bastide/features/transactions/presentation/always_categorize_modal.dart';
 import 'package:bastide/l10n/app_localizations.dart';
@@ -11,7 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
-import '../../support/fake_transactions_controller.dart';
+import '../../support/transactions_api.dart';
 
 class MockApiClient extends Mock implements ApiClient {}
 
@@ -74,20 +73,14 @@ Map<String, dynamic> _ruleJson() => {
 
 void main() {
   late MockApiClient apiClient;
-  late FakeTransactionsController transactions;
 
   setUpAll(() => registerFallbackValue(<String, dynamic>{}));
 
   setUp(() {
     apiClient = MockApiClient();
-    transactions = FakeTransactionsController(
-      initialPage: TransactionsPage(
-        items: [_transaction],
-        page: 1,
-        pageSize: 50,
-        total: 1,
-      ),
-    );
+    when(
+      () => apiClient.get('/transactions', query: any(named: 'query')),
+    ).thenAnswer((_) async => transactionsPageJson([_transaction]));
 
     when(() => apiClient.get('/rules')).thenAnswer((_) async => <dynamic>[]);
     when(
@@ -111,10 +104,7 @@ void main() {
   });
 
   Widget wrap({Locale locale = const Locale('fr')}) => ProviderScope(
-    overrides: [
-      apiClientProvider.overrideWithValue(apiClient),
-      transactionsControllerProvider.overrideWith(() => transactions),
-    ],
+    overrides: [apiClientProvider.overrideWithValue(apiClient)],
     child: MaterialApp(
       locale: locale,
       theme: AppTheme.dark,

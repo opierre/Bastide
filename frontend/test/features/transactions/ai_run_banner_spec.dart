@@ -1,19 +1,21 @@
+import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/core/theme/app_theme.dart';
-import 'package:bastide/features/accounts/application/accounts_controller.dart';
 import 'package:bastide/features/accounts/domain/account.dart';
-import 'package:bastide/features/categories/domain/category.dart';
-import 'package:bastide/features/categorization/application/run_controller.dart';
-import 'package:bastide/features/categorization/domain/categorization_run.dart';
-import 'package:bastide/features/transactions/application/transactions_controller.dart';
+import 'package:bastide/core/runs/run_event.dart';
+import 'package:bastide/core/runs/run_progress_provider.dart';
 import 'package:bastide/features/transactions/domain/transaction.dart';
 import 'package:bastide/features/transactions/presentation/review_queue.dart';
 import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
 
-import '../../support/fake_accounts_controller.dart';
-import '../../support/fake_transactions_controller.dart';
+import '../../support/accounts_api.dart';
+import '../../support/fake_api.dart';
+import '../../support/pack_import_runs.dart';
+import '../../support/settings_api.dart';
+import '../../support/transactions_api.dart';
 
 final _account = Account(
   id: 'a1',
@@ -49,93 +51,57 @@ Transaction _row(String id) => Transaction(
   updatedAt: DateTime.utc(2026, 5, 12),
 );
 
-CategorizationRun _run({
-  required RunStatus status,
+/// A categorization run as `/categorization/runs` sends it.
+Map<String, dynamic> _run({
+  required String status,
   int total = 213,
   int processed = 84,
   int assigned = 61,
   int deferred = 23,
   int failed = 0,
-}) => CategorizationRun(
-  id: 'run-1',
-  accountId: null,
-  importBatchId: null,
-  trigger: RunTrigger.manual,
-  status: status,
-  modelTag: 'gemma-4-e4b',
-  totalCount: total,
-  processedCount: processed,
-  assignedCount: assigned,
-  deferredCount: deferred,
-  failedCount: failed,
-  errorMessage: null,
-  startedAt: DateTime.utc(2026, 5, 14, 10),
-  finishedAt: null,
-  createdAt: DateTime.utc(2026, 5, 14, 10),
-);
+}) => {
+  'id': 'run-1',
+  'account_id': null,
+  'import_batch_id': null,
+  'trigger': 'manual',
+  'status': status,
+  'model_tag': 'gemma-4-e4b',
+  'total_count': total,
+  'processed_count': processed,
+  'assigned_count': assigned,
+  'deferred_count': deferred,
+  'failed_count': failed,
+  'error_message': null,
+  'started_at': '2026-05-14T10:00:00Z',
+  'finished_at': null,
+  'created_at': '2026-05-14T10:00:00Z',
+};
 
-/// A run controller that never talks to a sidecar: it holds whatever state the
-/// test seeded and records the calls the banner makes.
-class FakeRunController extends RunController {
-  FakeRunController(this.initial);
-
-  final RunState initial;
-
-  int cancelCalls = 0;
-  int startCalls = 0;
-  String? lastAccountId;
-  bool? lastIncludeLinkedCards;
-
-  @override
-  RunState build() => initial;
-
-  @override
-  Future<void> start({
-    String? accountId,
-    bool includeLinkedCards = false,
-    RunScope scope = RunScope.pending,
-  }) async {
-    startCalls++;
-    lastAccountId = accountId;
-    lastIncludeLinkedCards = includeLinkedCards;
-  }
-
-  @override
-  Future<void> cancel() async {
-    cancelCalls++;
-    state = state.copyWith(run: _run(status: RunStatus.cancelled));
-  }
-
-  @override
-  void dismissBanner() => state = state.copyWith(isBannerDismissed: true);
+/// The review queue over two rows, AI on unless [aiEnabled] is false. A run
+/// starts `running`; once its socket resyncs, the backend reads it [ended].
+FakeApi _api({bool aiEnabled = true, Map<String, dynamic>? ended}) {
+  final api = FakeApi()
+    ..reply('POST', '/categorization/runs', _run(status: 'running'))
+    ..reply(
+      'GET',
+      '/categorization/runs/run-1',
+      ended ?? _run(status: 'running'),
+    );
+  TransactionsApi(api, items: [_row('t1'), _row('t2')]);
+  AccountsApi(api, accounts: [_account]);
+  serveSettings(api, aiEnabled: aiEnabled);
+  return api;
 }
 
-const _catalog = <AppCategory>[];
-const _aiOn = AiAvailability(enabled: true, reachable: true);
-
-Widget _wrap({
-  required FakeRunController run,
-  AiAvailability availability = _aiOn,
-  Locale locale = const Locale('fr'),
-}) {
-  final controller = FakeTransactionsController(
-    initialPage: TransactionsPage(
-      items: [_row('t1'), _row('t2')],
-      page: 1,
-      pageSize: 50,
-      total: 2,
-    ),
-  );
-
+Widget _wrap(FakeApi api, {Locale locale = const Locale('fr')}) {
+  final progress = MockRunProgressClient();
+  when(
+    () => progress.watch(any()),
+  ).thenAnswer((_) => Stream<RunUpdate>.value(const RunResync(null)));
   return ProviderScope(
     overrides: [
-      transactionsControllerProvider.overrideWith(() => controller),
-      transactionCategoriesProvider.overrideWith((ref) async => _catalog),
-      accountsControllerProvider.overrideWith(
-        () => FakeAccountsController(initialAccounts: [_account]),
-      ),
-      aiAvailabilityProvider.overrideWith((ref) async => availability),
-      runControllerProvider.overrideWith(() => run),
+      apiClientProvider.overrideWithValue(api),
+      runProgressClientProvider.overrideWithValue(progress),
     ],
     child: MaterialApp(
       locale: locale,
@@ -155,35 +121,38 @@ void _useDesktopSurface(WidgetTester tester) {
   addTearDown(tester.view.reset);
 }
 
+Future<void> _startRun(WidgetTester tester, FakeApi api) async {
+  _useDesktopSurface(tester);
+  await tester.pumpWidget(_wrap(api));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const Key('reviewQueueRunButton')));
+  // A run still going spins for as long as it runs: pump frames, not settle.
+  for (var i = 0; i < 5; i++) {
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+}
+
 void main() {
   testWidgets('the start action asks for a run over the whole queue', (
     tester,
   ) async {
-    _useDesktopSurface(tester);
-    final run = FakeRunController(const RunState());
-    await tester.pumpWidget(_wrap(run: run));
-    await tester.pumpAndSettle();
+    final api = _api();
+    await _startRun(tester, api);
 
-    await tester.tap(find.byKey(const Key('reviewQueueRunButton')));
-    await tester.pumpAndSettle();
-
-    expect(run.startCalls, 1);
     // No account picked: nothing to widen.
-    expect(run.lastAccountId, isNull);
-    expect(run.lastIncludeLinkedCards, isFalse);
+    expect(api.lastBody('POST', '/categorization/runs'), {
+      'account_id': null,
+      'scope': 'pending',
+    });
   });
 
   testWidgets('a partial run reports what it could not analyse, dismissibly', (
     tester,
   ) async {
-    _useDesktopSurface(tester);
-    final run = FakeRunController(
-      RunState(
-        run: _run(status: RunStatus.partial, processed: 213, failed: 12),
-      ),
+    await _startRun(
+      tester,
+      _api(ended: _run(status: 'partial', processed: 213, failed: 12)),
     );
-    await tester.pumpWidget(_wrap(run: run));
-    await tester.pump();
 
     expect(
       find.text(
@@ -204,12 +173,10 @@ void main() {
   testWidgets('a failed run reports plainly and blocks nothing', (
     tester,
   ) async {
-    _useDesktopSurface(tester);
-    final run = FakeRunController(
-      RunState(run: _run(status: RunStatus.failed, processed: 0, assigned: 0)),
+    await _startRun(
+      tester,
+      _api(ended: _run(status: 'failed', processed: 0, assigned: 0)),
     );
-    await tester.pumpWidget(_wrap(run: run));
-    await tester.pump();
 
     expect(find.byKey(const Key('aiRunFailedBanner')), findsOneWidget);
     expect(
@@ -221,12 +188,7 @@ void main() {
 
   testWidgets('with AI off there is no run control at all', (tester) async {
     _useDesktopSurface(tester);
-    await tester.pumpWidget(
-      _wrap(
-        run: FakeRunController(const RunState()),
-        availability: AiAvailability.unavailable,
-      ),
-    );
+    await tester.pumpWidget(_wrap(_api(aiEnabled: false)));
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('reviewQueueRunButton')), findsNothing);

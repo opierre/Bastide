@@ -1,11 +1,9 @@
+import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/widgets/app_button.dart';
-import 'package:bastide/features/accounts/application/accounts_controller.dart';
 import 'package:bastide/features/accounts/domain/account.dart';
 import 'package:bastide/features/categories/domain/category.dart';
-import 'package:bastide/features/categorization/application/run_controller.dart';
 import 'package:bastide/features/categorization/domain/categorization_run.dart';
-import 'package:bastide/features/transactions/application/transactions_controller.dart';
 import 'package:bastide/features/transactions/domain/transaction.dart';
 import 'package:bastide/features/transactions/presentation/review_queue.dart';
 import 'package:bastide/l10n/app_localizations.dart';
@@ -13,8 +11,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../support/fake_accounts_controller.dart';
-import '../../support/fake_transactions_controller.dart';
+import '../../support/accounts_api.dart';
+import '../../support/fake_api.dart';
+import '../../support/settings_api.dart';
+import '../../support/transactions_api.dart';
 
 final _account = Account(
   id: 'a1',
@@ -97,41 +97,34 @@ Transaction _unproposed({String id = 't-none'}) => Transaction(
 );
 
 Widget _wrap({
-  required FakeTransactionsController controller,
+  required List<Transaction> items,
+  required TransactionsApi backend,
   required AiAvailability availability,
   required int total,
   Locale locale = const Locale('fr'),
 }) {
+  AccountsApi(backend.api, accounts: [_account]);
+  serveSettings(
+    backend.api,
+    aiEnabled: availability.enabled,
+    reachable: availability.reachable,
+  );
   return ProviderScope(
-    overrides: [
-      transactionsControllerProvider.overrideWith(() => controller),
-      transactionCategoriesProvider.overrideWith((ref) async => _catalog),
-      accountsControllerProvider.overrideWith(
-        () => FakeAccountsController(initialAccounts: [_account]),
-      ),
-      aiAvailabilityProvider.overrideWith((ref) async => availability),
-    ],
+    overrides: [apiClientProvider.overrideWithValue(backend.api)],
     child: MaterialApp(
       locale: locale,
       theme: AppTheme.dark,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: Scaffold(
-        body: ReviewQueue(items: controller.initialPage.items, total: total),
+        body: ReviewQueue(items: items, total: total),
       ),
     ),
   );
 }
 
-FakeTransactionsController _controller(List<Transaction> items) =>
-    FakeTransactionsController(
-      initialPage: TransactionsPage(
-        items: items,
-        page: 1,
-        pageSize: 50,
-        total: items.length,
-      ),
-    );
+TransactionsApi _backend(List<Transaction> items) =>
+    TransactionsApi(FakeApi(), items: items, categories: _catalog);
 
 void _useDesktopSurface(WidgetTester tester) {
   tester.view.physicalSize = const Size(1440, 900);
@@ -146,9 +139,10 @@ void main() {
     tester,
   ) async {
     _useDesktopSurface(tester);
-    final controller = _controller([_proposed()]);
+    final items = [_proposed()];
+    final backend = _backend(items);
     await tester.pumpWidget(
-      _wrap(controller: controller, availability: _aiOn, total: 1),
+      _wrap(items: items, backend: backend, availability: _aiOn, total: 1),
     );
     await tester.pumpAndSettle();
 
@@ -165,28 +159,30 @@ void main() {
 
   testWidgets('Confirmer assigns the proposed category', (tester) async {
     _useDesktopSurface(tester);
-    final controller = _controller([_proposed()]);
+    final items = [_proposed()];
+    final backend = _backend(items);
     await tester.pumpWidget(
-      _wrap(controller: controller, availability: _aiOn, total: 1),
+      _wrap(items: items, backend: backend, availability: _aiOn, total: 1),
     );
     await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const Key('reviewRowConfirmButton')));
     await tester.pumpAndSettle();
 
-    expect(controller.updateCategoryCalls, [
-      (transactionId: 't-proposed', categoryId: 'c-electronics'),
-    ]);
+    expect(backend.patched.single.$1, 't-proposed');
+    expect(backend.patched.single.$2, {'category_id': 'c-electronics'});
   });
 
   testWidgets(
     'with AI off rows say « Aucune proposition » and one Note invites',
     (tester) async {
       _useDesktopSurface(tester);
-      final controller = _controller([_proposed(), _unproposed()]);
+      final items = [_proposed(), _unproposed()];
+      final backend = _backend(items);
       await tester.pumpWidget(
         _wrap(
-          controller: controller,
+          items: items,
+          backend: backend,
           availability: AiAvailability.unavailable,
           total: 2,
         ),
@@ -216,7 +212,12 @@ void main() {
   testWidgets('an empty queue says so, with no button', (tester) async {
     _useDesktopSurface(tester);
     await tester.pumpWidget(
-      _wrap(controller: _controller([]), availability: _aiOn, total: 0),
+      _wrap(
+        items: const [],
+        backend: _backend(const []),
+        availability: _aiOn,
+        total: 0,
+      ),
     );
     await tester.pumpAndSettle();
 
@@ -236,10 +237,12 @@ void main() {
 
   testWidgets('renders under en with no leftover French', (tester) async {
     _useDesktopSurface(tester);
-    final controller = _controller([_proposed(), _unproposed()]);
+    final items = [_proposed(), _unproposed()];
+    final backend = _backend(items);
     await tester.pumpWidget(
       _wrap(
-        controller: controller,
+        items: items,
+        backend: backend,
         availability: _aiOn,
         total: 2,
         locale: const Locale('en'),

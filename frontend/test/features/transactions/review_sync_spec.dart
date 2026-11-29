@@ -1,20 +1,18 @@
+import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/core/theme/app_theme.dart';
-import 'package:bastide/features/accounts/application/accounts_controller.dart';
 import 'package:bastide/features/accounts/domain/account.dart';
-import 'package:bastide/features/categories/domain/category.dart';
-import 'package:bastide/features/categorization/application/run_controller.dart';
-import 'package:bastide/features/categorization/domain/categorization_run.dart';
 import 'package:bastide/features/transactions/application/transactions_controller.dart';
-import 'package:bastide/features/transactions/data/transactions_repository.dart';
 import 'package:bastide/features/transactions/domain/transaction.dart';
 import 'package:bastide/features/transactions/presentation/transactions_screen.dart';
 import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mocktail/mocktail.dart';
 
-import '../../support/fake_accounts_controller.dart';
+import '../../support/accounts_api.dart';
+import '../../support/fake_api.dart';
+import '../../support/settings_api.dart';
+import '../../support/transactions_api.dart';
 
 // Every name, amount and date below is invented.
 
@@ -60,52 +58,14 @@ Transaction _proposed(int index) => Transaction(
   updatedAt: DateTime.utc(2026, 3, 10),
 );
 
-/// The sidecar's side of the queue, in memory: a patch files the row, and
-/// the next read of the queue no longer lists it.
-class _QueueRepository extends Mock implements TransactionsRepository {
-  _QueueRepository(List<Transaction> rows)
-    : _rows = {for (final r in rows) r.id: r};
-
-  final Map<String, Transaction> _rows;
-
-  @override
-  Future<TransactionsPage> list({
-    String? accountId,
-    DateTime? dateFrom,
-    DateTime? dateTo,
-    String? categoryId,
-    bool? needsReview,
-    String? importBatchId,
-    String? q,
-    int page = 1,
-    bool includeLinkedCards = false,
-  }) async {
-    final items = [
-      for (final row in _rows.values)
-        if (needsReview != true || row.needsReview) row,
-    ];
-    return TransactionsPage(
-      items: items,
-      page: page,
-      pageSize: 50,
-      total: items.length,
-    );
-  }
-
-  @override
-  Future<Transaction> update(
-    String id, {
-    String? categoryId,
-    String? descriptionClean,
-    String? merchant,
-  }) async {
-    final filed = _rows[id]!.copyWith(
-      categorizationSource: CategorizationSource.user,
-      needsReview: false,
-    );
-    _rows[id] = filed;
-    return filed;
-  }
+/// The backend's side of the queue: a patch files the row, and the next read
+/// of the queue no longer lists it.
+FakeApi _api() {
+  final api = FakeApi();
+  TransactionsApi(api, items: [for (var i = 1; i <= 4; i++) _proposed(i)]);
+  AccountsApi(api, accounts: [_account]);
+  serveSettings(api, aiEnabled: true);
+  return api;
 }
 
 class _ReviewFilters extends TransactionFiltersNotifier {
@@ -124,19 +84,8 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          transactionsRepositoryProvider.overrideWithValue(
-            _QueueRepository([for (var i = 1; i <= 4; i++) _proposed(i)]),
-          ),
+          apiClientProvider.overrideWithValue(_api()),
           transactionFiltersProvider.overrideWith(_ReviewFilters.new),
-          transactionCategoriesProvider.overrideWith(
-            (ref) async => const <AppCategory>[],
-          ),
-          accountsControllerProvider.overrideWith(
-            () => FakeAccountsController(initialAccounts: [_account]),
-          ),
-          aiAvailabilityProvider.overrideWith(
-            (ref) async => const AiAvailability(enabled: true, reachable: true),
-          ),
         ],
         child: MaterialApp(
           locale: const Locale('fr'),
