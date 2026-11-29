@@ -158,11 +158,18 @@ class SubscriptionsController extends AsyncNotifier<SubscriptionsState> {
   @override
   Future<SubscriptionsState> build() {
     // A series row shows its merchant's logo, and which charges it holds.
-    ref.reloadOn(const {
-      DataChange.labels,
-    }, refresh: (_) => unawaited(refreshQuietly()));
+    ref.reloadOn(
+      const {DataChange.labels},
+      refresh: (_) {
+        if (!_reporting) unawaited(refreshQuietly());
+      },
+    );
     return _load(null);
   }
+
+  /// Whether this controller is reporting its own archive, which it reloads
+  /// for itself: the quiet refresh would only read the same list twice.
+  bool _reporting = false;
 
   /// [showArchived] and [sort] are carried over by every reload: they are view
   /// choices, not facts about the data, and a reload behind an archive must
@@ -267,7 +274,17 @@ class SubscriptionsController extends AsyncNotifier<SubscriptionsState> {
       }
       return false;
     }
-    if (seriesId != null) ref.invalidate(seriesDetailProvider(seriesId));
+    if (seriesId != null) {
+      ref.invalidate(seriesDetailProvider(seriesId));
+      // An archived series leaves the dashboard's « À venir », and comes back
+      // to it when unarchived.
+      _reporting = true;
+      try {
+        ref.reportChange(DataChange.labels);
+      } finally {
+        _reporting = false;
+      }
+    }
     if (current == null) {
       ref.invalidateSelf();
       return true;

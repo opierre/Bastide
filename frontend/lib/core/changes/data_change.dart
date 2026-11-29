@@ -20,7 +20,8 @@ enum DataChange {
 
   /// What existing rows are labelled with: their category (a manual edit,
   /// « Confirmer », a rules run, a settlement rule), the merchant logo the
-  /// rules give them, or the recurring series they belong to.
+  /// rules give them, or the recurring series they belong to (and whether
+  /// that series is archived).
   labels,
 
   /// Balances or holdings outside the ledger: an account created, edited,
