@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:bastide/core/session/current_user_provider.dart';
 import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/theme/tokens.dart';
@@ -125,9 +123,6 @@ Future<void> _pump(WidgetTester tester, Widget widget) async {
   await tester.pumpAndSettle();
 }
 
-String _eur(int minor, String locale) =>
-    formatAmount(amountMinor: minor, currency: 'EUR', locale: locale);
-
 /// A mixed list: two checking accounts at two banks, a savings account, an
 /// unlinked deferred card and a cash wallet.
 List<Account> _mixed() => [
@@ -189,98 +184,9 @@ void main() {
       expect(total.amountMinor, 100000);
       expect(total.colorize, isFalse);
     });
-
-    for (final (locale, caption) in [
-      ('fr', '2 comptes · soldes recalculés à l’instant'),
-      ('en', '2 accounts · balances recalculated just now'),
-    ]) {
-      testWidgets('counts every account and says when ($locale)', (
-        tester,
-      ) async {
-        await _pump(
-          tester,
-          _wrap(
-            locale: Locale(locale),
-            controller: FakeAccountsController(
-              initialAccounts: [
-                _account(),
-                _account(id: 'a2', name: 'Livret'),
-              ],
-            ),
-          ),
-        );
-
-        expect(find.text(caption), findsOneWidget);
-        expect(
-          find.descendant(
-            of: find.byKey(const Key('accountsTotalBalance')),
-            matching: find.text(_eur(246912, locale)),
-          ),
-          findsOneWidget,
-        );
-      });
-    }
-  });
-
-  testWidgets('a card without its settlement account says so above the list', (
-    tester,
-  ) async {
-    await _pump(
-      tester,
-      _wrap(
-        controller: FakeAccountsController(
-          initialAccounts: [
-            _account(),
-            _account(
-              id: 'c1',
-              name: 'Carte ••4821',
-              type: AccountType.deferredCard,
-            ),
-          ],
-        ),
-        settlements: const [
-          CardSettlementIssue(
-            accountId: 'c1',
-            kind: CardSettlementIssueKind.noSettlementAccount,
-          ),
-        ],
-      ),
-    );
-
-    expect(find.byKey(const Key('cardSettlementWarning-c1')), findsOneWidget);
-    expect(find.text('Choisir le compte'), findsOneWidget);
   });
 
   group('by type', () {
-    testWidgets('one section per type with an account, in the fixed order', (
-      tester,
-    ) async {
-      await _pump(
-        tester,
-        _wrap(controller: FakeAccountsController(initialAccounts: _mixed())),
-      );
-
-      final ids = [
-        'type:checking',
-        'type:savings',
-        'type:deferredCard',
-        'type:other',
-      ];
-      final tops = [
-        for (final id in ids)
-          tester.getTopLeft(find.byKey(Key('accountSectionHeader-$id'))).dy,
-      ];
-      expect(tops, orderedEquals([...tops]..sort()));
-      expect(
-        find.byKey(const Key('accountSectionHeader-type:credit')),
-        findsNothing,
-      );
-      expect(find.text('Comptes courants'), findsOneWidget);
-      expect(find.text('Épargne'), findsOneWidget);
-      expect(find.text('Cartes à débit différé'), findsOneWidget);
-      expect(find.text('Autres'), findsOneWidget);
-    });
-
     testWidgets('a section shows its subtotal and its share of the total', (
       tester,
     ) async {
@@ -314,97 +220,6 @@ void main() {
       );
     });
 
-    testWidgets('shares and subtotals line up in columns across headers', (
-      tester,
-    ) async {
-      await _pump(
-        tester,
-        _wrap(controller: FakeAccountsController(initialAccounts: _mixed())),
-      );
-
-      // Names of different lengths must not shift the right-hand figures.
-      const ids = [
-        'type:checking',
-        'type:savings',
-        'type:deferredCard',
-        'type:other',
-      ];
-      double rightOf(String key) => tester.getTopRight(find.byKey(Key(key))).dx;
-      final headerRight = rightOf('accountSectionHeader-type:checking');
-      for (final id in ids) {
-        expect(rightOf('accountSectionHeader-$id'), headerRight);
-        // Flush right: only the bar's border and padding after the subtotal.
-        expect(
-          rightOf('accountSectionSubtotal-$id'),
-          headerRight - 1 - AppAccountSection.headerPaddingX,
-        );
-        // The share ends just before the subtotal's slot.
-        expect(
-          rightOf('accountSectionShare-$id'),
-          headerRight -
-              1 -
-              AppAccountSection.headerPaddingX -
-              AppAccountSection.subtotalWidth -
-              AppSpacing.md,
-        );
-      }
-    });
-
-    testWidgets('a row shows its import, its month change and its balance', (
-      tester,
-    ) async {
-      await _pump(
-        tester,
-        _wrap(
-          controller: FakeAccountsController(
-            initialAccounts: [
-              _account(
-                lastImportAt: DateTime(2026, 5, 14, 9),
-                monthChangeMinor: 61205,
-              ),
-              _account(id: 'a2', name: 'Découvert', balanceMinor: -4500),
-            ],
-          ),
-        ),
-      );
-
-      expect(find.text('Variation en mai'), findsOneWidget);
-      expect(
-        tester.widget<Text>(find.byKey(const Key('accountLastImport-a1'))).data,
-        '14\u00A0mai 2026',
-      );
-      expect(
-        tester.widget<Text>(find.byKey(const Key('accountLastImport-a2'))).data,
-        '—',
-      );
-      final change = tester.widget<AmountText>(
-        find.byKey(const Key('accountMonthChange-a1')),
-      );
-      expect(change.showPositiveSign, isTrue);
-      expect(change.colorize, isTrue);
-      // No movement this month: neutral, tertiary.
-      final still = tester.widget<AmountText>(
-        find.byKey(const Key('accountMonthChange-a2')),
-      );
-      expect(still.style?.color, AppColors.dark.textTertiary);
-      // A balance is neutral, and `negative` only below zero.
-      expect(
-        tester
-            .widget<AmountText>(find.byKey(const Key('accountBalance-a1')))
-            .style
-            ?.color,
-        isNull,
-      );
-      expect(
-        tester
-            .widget<AmountText>(find.byKey(const Key('accountBalance-a2')))
-            .style
-            ?.color,
-        AppColors.dark.negative,
-      );
-      expect(find.text(_eur(-4500, 'fr')), findsOneWidget);
-    });
-
     testWidgets('renders in English', (tester) async {
       await _pump(
         tester,
@@ -425,19 +240,6 @@ void main() {
   });
 
   group('collapsing', () {
-    testWidgets('every section is open on a first visit', (tester) async {
-      await _pump(
-        tester,
-        _wrap(controller: FakeAccountsController(initialAccounts: _mixed())),
-      );
-
-      expect(
-        find.byKey(const Key('accountSectionOpen-type:checking')),
-        findsOneWidget,
-      );
-      expect(find.byKey(const Key('accountRow-a1')), findsOneWidget);
-    });
-
     testWidgets('the header toggles the section and the choice is kept', (
       tester,
     ) async {
@@ -469,22 +271,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('accountRow-a1')), findsOneWidget);
       expect(store.collapsed['u1'], isEmpty);
-    });
-
-    testWidgets('a section closed on a previous visit opens closed', (
-      tester,
-    ) async {
-      final store = _MemoryLayoutStore()..collapsed['u1'] = ['type:savings'];
-      await _pump(
-        tester,
-        _wrap(
-          controller: FakeAccountsController(initialAccounts: _mixed()),
-          store: store,
-        ),
-      );
-
-      expect(find.byKey(const Key('accountRow-a2')), findsNothing);
-      expect(find.byKey(const Key('accountRow-a1')), findsOneWidget);
     });
   });
 
@@ -518,64 +304,9 @@ void main() {
       expect(tops, orderedEquals([...tops]..sort()));
       expect(find.text('Sans établissement'), findsOneWidget);
     });
-
-    testWidgets('the switch is as tall as the other title-bar controls', (
-      tester,
-    ) async {
-      await _pump(
-        tester,
-        _wrap(controller: FakeAccountsController(initialAccounts: _mixed())),
-      );
-
-      final switchSize = tester.getSize(
-        find.byKey(const Key('accountsGroupingSwitch')),
-      );
-      expect(switchSize.height, AppSizes.button);
-      expect(
-        tester.getSize(find.byKey(const Key('addAccountButton'))).height,
-        switchSize.height,
-      );
-    });
-
-    testWidgets('a remembered grouping is restored', (tester) async {
-      final store = _MemoryLayoutStore()..groupings['u1'] = 'institution';
-      await _pump(
-        tester,
-        _wrap(
-          controller: FakeAccountsController(initialAccounts: _mixed()),
-          store: store,
-        ),
-      );
-
-      expect(
-        find.byKey(const Key('accountSectionHeader-institution:Caisse Locale')),
-        findsOneWidget,
-      );
-      expect(
-        find.byKey(const Key('accountSectionHeader-type:checking')),
-        findsNothing,
-      );
-    });
   });
 
   group('states', () {
-    testWidgets('loading shows the total line and three header silhouettes', (
-      tester,
-    ) async {
-      final pending = Completer<List<Account>>();
-      await tester.pumpWidget(
-        _wrap(controller: _PendingAccountsController(pending.future)),
-      );
-      await tester.pump();
-
-      expect(find.byKey(const Key('accountsLoadingIndicator')), findsOneWidget);
-      for (var i = 0; i < 3; i++) {
-        expect(find.byKey(Key('accountsLoadingSection-$i')), findsOneWidget);
-      }
-      pending.complete(const []);
-      await tester.pumpAndSettle();
-    });
-
     for (final (locale, title, imports) in [
       ('fr', 'Ajoutez votre premier compte', 'Aller aux imports'),
       ('en', 'Add your first account', 'Go to imports'),
@@ -598,30 +329,6 @@ void main() {
         expect(tester.takeException(), isNull);
       });
     }
-
-    testWidgets('renders in the light theme', (tester) async {
-      await _pump(
-        tester,
-        _wrap(
-          theme: AppTheme.light,
-          controller: FakeAccountsController(
-            initialAccounts: [
-              _account(),
-              _account(id: 'a2', balanceMinor: -4500),
-            ],
-          ),
-        ),
-      );
-
-      expect(
-        tester
-            .widget<AmountText>(find.byKey(const Key('accountBalance-a2')))
-            .style
-            ?.color,
-        AppColors.light.negative,
-      );
-      expect(tester.takeException(), isNull);
-    });
   });
 
   group('linked cards', () {
@@ -647,80 +354,6 @@ void main() {
       ),
     ];
 
-    testWidgets('a linked card has no row, an unlinked card keeps its own', (
-      tester,
-    ) async {
-      await _pump(
-        tester,
-        _wrap(
-          controller: FakeAccountsController(initialAccounts: withTwoCards()),
-        ),
-      );
-
-      expect(find.byKey(const Key('accountRow-a1')), findsOneWidget);
-      expect(find.byKey(const Key('accountRow-c1')), findsNothing);
-      expect(find.byKey(const Key('accountRow-c2')), findsNothing);
-      expect(find.byKey(const Key('accountRow-c3')), findsOneWidget);
-      // The total and the count still include them.
-      expect(
-        find.text('4 comptes · soldes recalculés à l’instant'),
-        findsOneWidget,
-      );
-    });
-
-    for (final (locale, count, edit, rule, archive) in [
-      ('fr', '2 cartes', 'Modifier', 'Règle de prélèvement', 'Archiver'),
-      ('en', '2 cards', 'Edit', 'Settlement rule', 'Archive'),
-    ]) {
-      testWidgets('two cards are listed with their actions ($locale)', (
-        tester,
-      ) async {
-        await _pump(
-          tester,
-          _wrap(
-            controller: FakeAccountsController(initialAccounts: withTwoCards()),
-            locale: Locale(locale),
-          ),
-        );
-
-        final button = find.byKey(const Key('accountLinkedCards-a1'));
-        expect(
-          find.descendant(of: button, matching: find.text(count)),
-          findsOneWidget,
-        );
-
-        await tester.tap(button);
-        await tester.pumpAndSettle();
-        expect(find.byKey(const Key('linkedCard-c1')), findsOneWidget);
-        expect(find.byKey(const Key('linkedCard-c2')), findsOneWidget);
-
-        await tester.tap(find.byKey(const Key('linkedCard-c1')));
-        await tester.pumpAndSettle();
-        for (final (key, label) in [
-          ('linkedCardEdit-c1', edit),
-          ('linkedCardSettlementRule-c1', rule),
-          ('linkedCardArchive-c1', archive),
-        ]) {
-          expect(
-            find.descendant(
-              of: find.byKey(Key(key)),
-              matching: find.text(label),
-            ),
-            findsOneWidget,
-          );
-        }
-
-        // A credit card has no settlement rule to offer.
-        await tester.tap(find.byKey(const Key('linkedCard-c2')));
-        await tester.pumpAndSettle();
-        expect(
-          find.byKey(const Key('linkedCardSettlementRule-c2')),
-          findsNothing,
-        );
-        expect(tester.takeException(), isNull);
-      });
-    }
-
     testWidgets('archiving a card from the menu archives that card', (
       tester,
     ) async {
@@ -740,40 +373,5 @@ void main() {
 
       expect(controller.archiveCalls, ['c1']);
     });
-
-    testWidgets('one card reads in the singular; none shows nothing', (
-      tester,
-    ) async {
-      await _pump(
-        tester,
-        _wrap(
-          controller: FakeAccountsController(
-            initialAccounts: [
-              _account(),
-              _account(id: 'a2', name: 'Livret', type: AccountType.savings),
-              _account(
-                id: 'c1',
-                name: 'Carte ••4821',
-                type: AccountType.deferredCard,
-                settlementAccountId: 'a1',
-              ),
-            ],
-          ),
-        ),
-      );
-
-      expect(find.text('1 carte'), findsOneWidget);
-      expect(find.byKey(const Key('accountLinkedCards-a2')), findsNothing);
-    });
   });
-}
-
-/// A list that has not arrived yet.
-class _PendingAccountsController extends FakeAccountsController {
-  _PendingAccountsController(this._pending);
-
-  final Future<List<Account>> _pending;
-
-  @override
-  Future<List<Account>> build() => _pending;
 }

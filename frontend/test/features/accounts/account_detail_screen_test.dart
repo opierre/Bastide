@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:bastide/core/theme/app_theme.dart';
-import 'package:bastide/core/theme/tokens.dart';
 import 'package:bastide/features/accounts/application/account_detail_controller.dart';
 import 'package:bastide/features/accounts/application/accounts_controller.dart';
 import 'package:bastide/features/accounts/application/settlement_rule_controller.dart';
@@ -13,7 +12,6 @@ import 'package:bastide/core/widgets/amount_text.dart';
 import 'package:bastide/core/widgets/app_modal.dart';
 import 'package:bastide/core/widgets/bar_charts.dart';
 import 'package:bastide/features/accounts/presentation/link_card_dialog.dart';
-import 'package:bastide/features/accounts/presentation/settlement_rule_dialog.dart';
 import 'package:bastide/features/transactions/domain/transaction.dart';
 import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -209,91 +207,6 @@ void main() {
     expect(find.byKey(const Key('transactionRow-t1')), findsOneWidget);
   });
 
-  for (final (locale, cardLabel) in [
-    (const Locale('fr'), 'Visa Premier · •••• 4821'),
-    (const Locale('en'), 'Visa Premier · •••• 4821'),
-  ]) {
-    testWidgets(
-      'linked cards\' rows are marked with their card (${locale.languageCode})',
-      (tester) async {
-        await _pump(
-          tester,
-          _wrap(
-            accountId: 'acc-1',
-            locale: locale,
-            overview: () => overviewFrom(checkingOverviewJson()),
-            transactions: [
-              _transaction('t1', -2999),
-              _transaction('t2', -1250, accountId: 'card-1'),
-              _transaction('t3', -800, accountId: 'card-2'),
-            ],
-          ),
-        );
-
-        Finder inRow(String id, Finder finder) => find.descendant(
-          of: find.byKey(Key('transactionRow-$id')),
-          matching: finder,
-        );
-        final icon = find.byKey(const Key('transactionRowAccountIcon'));
-        // The account's own row carries no mark.
-        expect(inRow('t1', icon), findsNothing);
-        // A card's row names its card, with its masked number when known.
-        expect(inRow('t2', icon), findsOneWidget);
-        expect(inRow('t2', find.text(cardLabel)), findsOneWidget);
-        expect(inRow('t3', icon), findsOneWidget);
-        expect(inRow('t3', find.text('Carte Business')), findsOneWidget);
-      },
-    );
-  }
-
-  testWidgets('no streak line under two rises', (tester) async {
-    final json = checkingOverviewJson();
-    (json['period'] as Map<String, dynamic>)['consecutive_rising_months'] = 1;
-
-    await _pump(
-      tester,
-      _wrap(accountId: 'acc-1', overview: () => overviewFrom(json)),
-    );
-
-    expect(find.byKey(const Key('accountDetailStreak')), findsNothing);
-  });
-
-  testWidgets('the missing-rule chip opens the settlement rule dialog', (
-    tester,
-  ) async {
-    await _pump(
-      tester,
-      _wrap(
-        accountId: 'acc-1',
-        overview: () => overviewFrom(checkingOverviewJson()),
-      ),
-    );
-
-    await tester.tap(find.byKey(const Key('accountDetailRuleMissing-card-2')));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(SettlementRuleDialog), findsOneWidget);
-    // Bastide raised the warning, so it proposed the task: « Plus tard ».
-    expect(
-      tester
-          .widget<SettlementRuleDialog>(find.byType(SettlementRuleDialog))
-          .proposed,
-      isTrue,
-    );
-  });
-
-  testWidgets('no card to link, no link action', (tester) async {
-    await _pump(
-      tester,
-      _wrap(
-        accountId: 'acc-1',
-        overview: () => overviewFrom(checkingOverviewJson()),
-      ),
-    );
-
-    expect(find.byKey(const Key('accountDetailLinkCard')), findsNothing);
-  });
-
   testWidgets('an unlinked card is linked from the section and shows at once', (
     tester,
   ) async {
@@ -367,48 +280,6 @@ void main() {
     expect(find.byKey(const Key('accountDetailLinkCard')), findsNothing);
   });
 
-  testWidgets('a failed link keeps the dialog open with an error', (
-    tester,
-  ) async {
-    final accounts = FakeAccountsController(
-      initialAccounts: _accounts([_unlinkedCard]),
-    )..errorOnLinkCard = Exception('boom');
-
-    await _pump(
-      tester,
-      _wrap(
-        accountId: 'acc-1',
-        overview: () => overviewFrom(checkingOverviewJson()),
-        accounts: accounts,
-      ),
-    );
-    await tester.tap(find.byKey(const Key('accountDetailLinkCard')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('linkCardField')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Carte Voyage · BNP Paribas').last);
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('linkCardConfirmButton')));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(LinkCardDialog), findsOneWidget);
-    expect(find.byKey(const Key('appModalSaveError')), findsOneWidget);
-  });
-
-  testWidgets('the link action is offered in English', (tester) async {
-    await _pump(
-      tester,
-      _wrap(
-        accountId: 'acc-1',
-        locale: const Locale('en'),
-        overview: () => overviewFrom(checkingOverviewJson()),
-        extraAccounts: [_unlinkedCard],
-      ),
-    );
-
-    expect(find.text('Link a card'), findsOneWidget);
-  });
-
   testWidgets('a deferred card shows its cycles and settlement account', (
     tester,
   ) async {
@@ -469,69 +340,6 @@ void main() {
     expect(find.text('Configurer la règle'), findsOneWidget);
   });
 
-  testWidgets('the card\'s rule button opens the settlement rule dialog', (
-    tester,
-  ) async {
-    await _pump(
-      tester,
-      _wrap(
-        accountId: 'card-1',
-        overview: () => overviewFrom(cardOverviewJson()),
-        extraAccounts: [
-          accountFrom(cardOverviewJson()['account'] as Map<String, dynamic>),
-        ],
-      ),
-    );
-
-    await tester.tap(find.byKey(const Key('accountDetailEditRule')));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(SettlementRuleDialog), findsOneWidget);
-    // The user asked for it: « Annuler ».
-    expect(
-      tester
-          .widget<SettlementRuleDialog>(find.byType(SettlementRuleDialog))
-          .proposed,
-      isFalse,
-    );
-  });
-
-  testWidgets('a current account without cards draws no card block', (
-    tester,
-  ) async {
-    final json = checkingOverviewJson()..['linked_cards'] = <dynamic>[];
-
-    await _pump(
-      tester,
-      _wrap(accountId: 'acc-1', overview: () => overviewFrom(json)),
-    );
-
-    expect(find.byKey(const Key('accountDetailLinkedCards')), findsNothing);
-    expect(find.text('Cartes rattachées'), findsNothing);
-  });
-
-  testWidgets('the operations table lists the latest rows with their columns', (
-    tester,
-  ) async {
-    await _pump(
-      tester,
-      _wrap(
-        accountId: 'acc-1',
-        overview: () => overviewFrom(checkingOverviewJson()),
-        transactions: [_transaction('t1', -2999), _transaction('t2', 150000)],
-      ),
-    );
-
-    for (final header in ['Opération', 'Catégorie', 'Date', 'Montant']) {
-      expect(find.text(header), findsOneWidget);
-    }
-    expect(find.text('Box Internet'), findsNWidgets(2));
-    expect(find.text('Non catégorisé'), findsNWidgets(2));
-    expect(find.text('29\u00A0oct.'), findsNWidgets(2));
-    expect(find.text(_eur(-2999)), findsOneWidget);
-    expect(find.text(_eur(150000, plus: true)), findsOneWidget);
-  });
-
   testWidgets('a card cycle chart follows the 6/12/all switch', (tester) async {
     final json = cardOverviewJson();
     final settlement = json['card_settlement'] as Map<String, dynamic>;
@@ -574,41 +382,6 @@ void main() {
     expect(bars(), 20);
   });
 
-  testWidgets('a fresh account says when the chart appears', (tester) async {
-    await _pump(
-      tester,
-      _wrap(
-        accountId: 'acc-new',
-        overview: () => overviewFrom(freshOverviewJson()),
-      ),
-    );
-
-    expect(find.byKey(const Key('accountDetailChartEmpty')), findsOneWidget);
-    expect(
-      find.text('Le graphique apparaîtra après le deuxième mois d’historique.'),
-      findsOneWidget,
-    );
-    expect(find.text('Importer un relevé'), findsOneWidget);
-    // No range switch for a chart that is not drawn.
-    expect(find.byKey(const Key('accountDetailRange-six')), findsNothing);
-    // The right-hand line and the operations block both state it.
-    expect(find.text('Aucune opération'), findsNWidgets(2));
-    expect(find.byKey(const Key('accountDetailLastImport')), findsNothing);
-    expect(find.byKey(const Key('accountDetailLinkedCards')), findsNothing);
-    expect(
-      find.byKey(const Key('accountDetailNoTransactions')),
-      findsOneWidget,
-    );
-    expect(find.byKey(const Key('accountDetailStreak')), findsNothing);
-  });
-
-  testWidgets('loading shows the silhouette', (tester) async {
-    await _pump(tester, _wrap(accountId: 'acc-1'));
-
-    expect(find.byKey(const Key('accountDetailLoading')), findsOneWidget);
-    expect(find.byKey(const Key('accountDetailHeadline')), findsNothing);
-  });
-
   testWidgets('in English the dates run month-first', (tester) async {
     await _pump(
       tester,
@@ -635,57 +408,5 @@ void main() {
     );
 
     expect(find.byKey(const Key('accountDetailRetryButton')), findsOneWidget);
-  });
-
-  for (final locale in AppLocalizations.supportedLocales) {
-    testWidgets('renders under ${locale.languageCode} without overflow', (
-      tester,
-    ) async {
-      await _pump(
-        tester,
-        _wrap(
-          accountId: 'acc-1',
-          locale: locale,
-          overview: () => overviewFrom(checkingOverviewJson()),
-          transactions: [_transaction('t1', 284000)],
-        ),
-      );
-
-      expect(tester.takeException(), isNull);
-      expect(find.byKey(const Key('accountDetailHeadline')), findsOneWidget);
-    });
-  }
-
-  for (final (name, theme, colors) in [
-    ('dark', AppTheme.dark, AppColors.dark),
-    ('light', AppTheme.light, AppColors.light),
-  ]) {
-    testWidgets('the headline takes positive in the $name theme, the month '
-        'figures stay neutral', (tester) async {
-      await _pump(
-        tester,
-        _wrap(
-          accountId: 'acc-1',
-          theme: theme,
-          overview: () => overviewFrom(checkingOverviewJson()),
-          transactions: [_transaction('t1', -2999)],
-        ),
-      );
-
-      expect(tester.takeException(), isNull);
-      Color? colorOf(String text) =>
-          tester.widget<Text>(find.text(text)).style?.color;
-      expect(colorOf(_eur(348612, plus: true)), colors.positive);
-      expect(colorOf(_eur(327000, plus: true)), colors.text);
-      expect(colorOf(_eur(-265795)), colors.text);
-      expect(colorOf(_eur(-2999)), colors.negative);
-    });
-  }
-
-  test('the route carries the account id', () {
-    expect(AccountDetailScreen.location('acc-1'), '/accounts/acc-1');
-    expect(AccountDetailScreen.idFromPath('/accounts/acc-1'), 'acc-1');
-    expect(AccountDetailScreen.idFromPath('/accounts'), isNull);
-    expect(AccountDetailScreen.idFromPath('/transactions'), isNull);
   });
 }

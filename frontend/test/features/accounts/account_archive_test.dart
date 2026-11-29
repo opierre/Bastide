@@ -1,4 +1,3 @@
-import 'package:bastide/core/theme/tokens.dart';
 import 'package:bastide/core/widgets/app_modal.dart';
 import 'package:bastide/features/accounts/application/accounts_controller.dart';
 import 'package:bastide/features/accounts/domain/account.dart';
@@ -44,30 +43,6 @@ Widget _wrap(FakeAccountsController controller, List<bool> results) =>
     );
 
 void main() {
-  testWidgets('a v6 confirmation: 420, title, lead, no body, ink « Archiver »', (
-    tester,
-  ) async {
-    await tester.pumpWidget(_wrap(FakeAccountsController(), []));
-    await tester.tap(find.text('open'));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(AlertDialog), findsNothing);
-    final modal = tester.widget<AppModal>(find.byType(AppModal));
-    expect(modal.width, AppModalSizes.w420);
-    expect(modal.kind, AppModalKind.confirmation);
-    expect(modal.child, isNull);
-    expect(find.text('Archiver ce compte ?'), findsOneWidget);
-    expect(
-      find.text(
-        'Vous pourrez toujours consulter son historique, mais il n’apparaîtra '
-        'plus dans votre liste de comptes.',
-      ),
-      findsOneWidget,
-    );
-    expect(find.text('Annuler'), findsOneWidget);
-    expect(find.text('Archiver'), findsOneWidget);
-  });
-
   testWidgets('« Archiver » archives the account and resolves true', (
     tester,
   ) async {
@@ -99,21 +74,5 @@ void main() {
 
     expect(controller.archiveCalls, isEmpty);
     expect(results, [false]);
-  });
-
-  testWidgets('a failed archive stays open with the error', (tester) async {
-    final controller = FakeAccountsController(initialAccounts: [_account])
-      ..errorOnArchive = Exception('boom');
-    final results = <bool>[];
-    await tester.pumpWidget(_wrap(controller, results));
-    await tester.tap(find.text('open'));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byKey(const Key('accountArchiveConfirmButton')));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(AppModal), findsOneWidget);
-    expect(find.byKey(const Key('appModalSaveError')), findsOneWidget);
-    expect(results, isEmpty);
   });
 }

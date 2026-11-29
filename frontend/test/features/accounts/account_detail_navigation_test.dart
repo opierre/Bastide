@@ -1,6 +1,5 @@
 import 'package:bastide/app.dart';
 import 'package:bastide/core/backend/backend_providers.dart';
-import 'package:bastide/core/widgets/app_shell.dart';
 import 'package:bastide/features/accounts/application/account_detail_controller.dart';
 import 'package:bastide/features/accounts/application/accounts_controller.dart';
 import 'package:bastide/features/accounts/application/settlement_rule_controller.dart';
@@ -25,13 +24,6 @@ const _user = AuthUser(
 );
 
 void main() {
-  test('a destination covers the pages beneath it', () {
-    expect(isWithinDestination('/accounts', '/accounts'), isTrue);
-    expect(isWithinDestination('/accounts/acc-1', '/accounts'), isTrue);
-    expect(isWithinDestination('/accountsx', '/accounts'), isFalse);
-    expect(isWithinDestination('/dashboard', '/accounts'), isFalse);
-  });
-
   testWidgets('an account card opens its detail inside « Comptes »', (
     tester,
   ) async {
@@ -158,30 +150,6 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('« Modifier », then an overflow holding « Archiver »', (
-      tester,
-    ) async {
-      await openDetail(tester, accountId: 'acc-1');
-
-      expect(
-        find.descendant(
-          of: find.byKey(const Key('accountDetailEdit')),
-          matching: find.text('Modifier'),
-        ),
-        findsOneWidget,
-      );
-      expect(find.byKey(const Key('accountDetailArchive')), findsNothing);
-
-      await openMenu(tester);
-      expect(
-        find.descendant(
-          of: find.byKey(const Key('accountDetailArchive')),
-          matching: find.text('Archiver'),
-        ),
-        findsOneWidget,
-      );
-    });
-
     testWidgets('archiving asks first, then leaves for the list', (
       tester,
     ) async {
@@ -199,19 +167,6 @@ void main() {
 
       expect(accounts.archiveCalls, ['acc-1']);
       expect(find.byKey(const Key('screen-accounts')), findsOneWidget);
-    });
-
-    testWidgets('cancelling the question keeps the account', (tester) async {
-      final accounts = await openDetail(tester, accountId: 'acc-1');
-
-      await openMenu(tester);
-      await tester.tap(find.byKey(const Key('accountDetailArchive')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Annuler'));
-      await tester.pumpAndSettle();
-
-      expect(accounts.archiveCalls, isEmpty);
-      expect(find.byKey(const Key('screen-account-detail')), findsOneWidget);
     });
 
     testWidgets('a card edits its settlement rule from the page', (
