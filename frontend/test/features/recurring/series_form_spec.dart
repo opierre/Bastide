@@ -1,6 +1,5 @@
-import 'package:bastide/core/api/api_client.dart';
 import 'package:bastide/core/theme/app_theme.dart';
-import 'package:bastide/features/recurring/application/subscriptions_controller.dart';
+import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/features/recurring/domain/recurring_series.dart';
 import 'package:bastide/features/recurring/presentation/series_form_modal.dart';
 import 'package:bastide/l10n/app_localizations.dart';
@@ -8,6 +7,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/fake_api.dart';
+import '../../support/recurring_api.dart';
 import '../../support/recurring_fixtures.dart';
 
 const _account = SeriesAccount(
@@ -17,16 +18,16 @@ const _account = SeriesAccount(
   currency: 'EUR',
 );
 
-Widget _wrap({
-  required FakeSubscriptionsController controller,
-  RecurringSeries? initial,
-}) {
+/// The series the form edits, and the account it is shown on.
+RecurringApi _backend() => RecurringApi(
+  FakeApi(),
+  series: [testSeries(id: 's1', label: 'Netflix')],
+  accounts: const [_account],
+);
+
+Widget _wrap({required RecurringApi controller, RecurringSeries? initial}) {
   return ProviderScope(
-    overrides: [
-      subscriptionsControllerProvider.overrideWith(() => controller),
-      subscriptionAccountsProvider.overrideWith((ref) => const [_account]),
-      subscriptionCategoriesProvider.overrideWith((ref) => []),
-    ],
+    overrides: [apiClientProvider.overrideWithValue(controller.api)],
     child: MaterialApp(
       locale: const Locale('fr'),
       theme: AppTheme.dark,
@@ -43,7 +44,7 @@ Widget _wrap({
 
 void main() {
   testWidgets('saving stores the amount as a signed outflow', (tester) async {
-    final controller = FakeSubscriptionsController();
+    final controller = _backend();
     await tester.pumpWidget(_wrap(controller: controller));
     await tester.pumpAndSettle();
 
@@ -57,14 +58,14 @@ void main() {
     await tester.tap(find.byKey(const Key('seriesFormSubmit')));
     await tester.pumpAndSettle();
 
-    final (seriesId, label, amount) = controller.updateCalls.single;
+    final (seriesId, body) = controller.patched.single;
     expect(seriesId, 's1');
-    expect(label, 'Basic-Fit');
-    expect(amount, -2999);
+    expect(body['label'], 'Basic-Fit');
+    expect(body['expected_amount_minor'], -2999);
   });
 
   testWidgets('a name and a positive amount are both required', (tester) async {
-    final controller = FakeSubscriptionsController();
+    final controller = _backend();
     await tester.pumpWidget(_wrap(controller: controller));
     await tester.pumpAndSettle();
 
@@ -75,17 +76,19 @@ void main() {
 
     expect(find.text('Donnez un nom à ce paiement.'), findsOneWidget);
     expect(find.text('Saisissez un montant supérieur à zéro.'), findsOneWidget);
-    expect(controller.updateCalls, isEmpty);
+    expect(controller.patched, isEmpty);
   });
 
   testWidgets('a refused save is stated inline and leaves the form open', (
     tester,
   ) async {
-    final controller = FakeSubscriptionsController()
-      ..errorOnUpdate = const ApiFailure(
-        code: 'RECURRING_SERIES_NOT_FOUND',
-        message: 'gone',
-      );
+    final controller = _backend();
+    controller.api.fail(
+      'PATCH',
+      '/recurring/:id',
+      code: 'RECURRING_SERIES_NOT_FOUND',
+      message: 'gone',
+    );
     await tester.pumpWidget(_wrap(controller: controller));
     await tester.pumpAndSettle();
 

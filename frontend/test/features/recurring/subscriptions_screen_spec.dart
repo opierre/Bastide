@@ -1,12 +1,9 @@
-import 'dart:async';
-
 import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/widgets/amount_text.dart';
 import 'package:bastide/core/widgets/app_button.dart';
 import 'package:bastide/core/widgets/inline_banner.dart';
 import 'package:bastide/core/widgets/status_text.dart';
-import 'package:bastide/features/categories/domain/category.dart';
-import 'package:bastide/features/recurring/application/subscriptions_controller.dart';
+import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/features/recurring/domain/recurring_series.dart';
 import 'package:bastide/features/recurring/domain/recurring_summary.dart';
 import 'package:bastide/features/recurring/presentation/subscriptions_screen.dart';
@@ -16,6 +13,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
+import '../../support/fake_api.dart';
+import '../../support/recurring_api.dart';
 import '../../support/recurring_fixtures.dart';
 
 /// The panel's own money formatting, so the expectations can't drift from the
@@ -24,19 +23,13 @@ String _money(int amountMinor, {String locale = 'fr'}) =>
     formatAmount(amountMinor: amountMinor, currency: 'EUR', locale: locale);
 
 Widget _wrap({
-  required FakeSubscriptionsController controller,
+  required RecurringApi controller,
   Locale locale = const Locale('fr'),
-  List<AppCategory> categories = const [],
-  List<SeriesAccount> accounts = const [],
   bool withTopBar = false,
   ThemeData? theme,
 }) {
   return ProviderScope(
-    overrides: [
-      subscriptionsControllerProvider.overrideWith(() => controller),
-      subscriptionCategoriesProvider.overrideWith((ref) => categories),
-      subscriptionAccountsProvider.overrideWith((ref) => accounts),
-    ],
+    overrides: [apiClientProvider.overrideWithValue(controller.api)],
     child: MaterialApp(
       locale: locale,
       theme: theme ?? AppTheme.dark,
@@ -67,8 +60,9 @@ void main() {
       _useDesktopSurface(tester);
       await tester.pumpWidget(
         _wrap(
-          controller: FakeSubscriptionsController(
-            initialSeries: [testSeries()],
+          controller: RecurringApi(
+            FakeApi(),
+            series: [testSeries()],
             summary: testSummary(),
           ),
         ),
@@ -96,8 +90,9 @@ void main() {
     tester,
   ) async {
     _useDesktopSurface(tester);
-    final controller = FakeSubscriptionsController(
-      initialSeries: [testSeries()],
+    final controller = RecurringApi(
+      FakeApi(),
+      series: [testSeries()],
       summary: testSummary(),
     );
     await tester.pumpWidget(_wrap(controller: controller));
@@ -108,7 +103,8 @@ void main() {
     await tester.tap(find.byKey(const Key('seriesActionConfirm-s1')));
     await tester.pumpAndSettle();
 
-    expect(controller.statusCalls, [('s1', SeriesStatus.confirmed)]);
+    expect(controller.patched.single.$1, 's1');
+    expect(controller.patched.single.$2, {'status': 'confirmed'});
   });
 
   group('archive', () {
@@ -116,8 +112,9 @@ void main() {
       tester,
     ) async {
       _useDesktopSurface(tester);
-      final controller = FakeSubscriptionsController(
-        initialSeries: [
+      final controller = RecurringApi(
+        FakeApi(),
+        series: [
           testSeries(),
           testSeries(id: 's2', label: 'Gymfit Club'),
         ],
@@ -137,7 +134,7 @@ void main() {
       await tester.tap(find.byKey(const Key('seriesActionArchive-s2')));
       await tester.pumpAndSettle();
 
-      expect(controller.archiveCalls, ['s2']);
+      expect(controller.archivedIds, ['s2']);
       expect(find.byKey(const Key('seriesRow-s2')), findsNothing);
       expect(find.text('Afficher les paiements archivés (1)'), findsOneWidget);
 
@@ -160,7 +157,7 @@ void main() {
       await tester.tap(find.byKey(const Key('seriesActionUnarchive-s2')));
       await tester.pumpAndSettle();
 
-      expect(controller.unarchiveCalls, ['s2']);
+      expect(controller.unarchivedIds, ['s2']);
       expect(find.byKey(const Key('seriesRow-s2')), findsOneWidget);
       expect(
         find.byKey(const Key('subscriptionsArchivedSection')),
@@ -177,15 +174,15 @@ void main() {
     'the empty state button runs the top bar detection, toast included',
     (tester) async {
       _useDesktopSurface(tester);
-      final controller = FakeSubscriptionsController()
-        ..detectGate = Completer<void>();
+      final controller = RecurringApi(FakeApi());
+      final detection = controller.api.hold('POST', '/recurring/detect');
       await tester.pumpWidget(_wrap(controller: controller, withTopBar: true));
       await tester.pumpAndSettle();
 
       await tester.tap(find.byKey(const Key('subscriptionsEmptyDetectButton')));
       await tester.pump();
 
-      expect(controller.detectCalls, 1);
+      expect(controller.api.callsTo('POST', '/recurring/detect'), hasLength(1));
       // One running state for both buttons: the top bar's spins too.
       expect(find.byKey(const Key('appButtonSpinner')), findsNWidgets(2));
       final topBar = tester.widget<AppButton>(
@@ -193,7 +190,7 @@ void main() {
       );
       expect(topBar.isLoading, isTrue);
 
-      controller.detectGate!.complete();
+      detection.complete({'created_count': 2, 'updated_count': 1});
       await tester.pump();
       await tester.pump();
 
@@ -216,8 +213,9 @@ void main() {
     await tester.pumpWidget(
       _wrap(
         locale: const Locale('en'),
-        controller: FakeSubscriptionsController(
-          initialSeries: [
+        controller: RecurringApi(
+          FakeApi(),
+          series: [
             testSeries(),
             testSeries(
               id: 's2',
@@ -264,16 +262,12 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          subscriptionsControllerProvider.overrideWith(
-            () => FakeSubscriptionsController(
-              initialSeries: [series],
+          apiClientProvider.overrideWithValue(
+            RecurringApi(
+              FakeApi(),
+              series: [series],
               summary: testSummary(),
-            ),
-          ),
-          subscriptionCategoriesProvider.overrideWith((ref) => []),
-          subscriptionAccountsProvider.overrideWith((ref) => []),
-          seriesDetailProvider.overrideWith(
-            (ref, id) => SeriesDetail(series: series, occurrences: const []),
+            ).api,
           ),
         ],
         child: MaterialApp(
@@ -330,8 +324,9 @@ void main() {
     ) async {
       _useDesktopSurface(tester);
       final pair = suggestion();
-      final controller = FakeSubscriptionsController(
-        initialSeries: [pair.source, pair.target],
+      final controller = RecurringApi(
+        FakeApi(),
+        series: [pair.source, pair.target],
         summary: testSummary(),
         mergeSuggestions: [pair],
       );
@@ -355,7 +350,8 @@ void main() {
       await tester.tap(find.byKey(const Key('subscriptionsMergeAction')));
       await tester.pumpAndSettle();
 
-      expect(controller.mergeCalls, [pair]);
+      expect(controller.merged.single.$1, pair.target.id);
+      expect(controller.merged.single.$2, {'source_id': pair.source.id});
       expect(find.byKey(const Key('subscriptionsMergeBanner')), findsNothing);
       expect(find.text('Abonnements fusionnés'), findsOneWidget);
       // Let the toast withdraw before the test tears down.
@@ -367,8 +363,9 @@ void main() {
     ) async {
       _useDesktopSurface(tester);
       final pair = suggestion();
-      final controller = FakeSubscriptionsController(
-        initialSeries: [pair.source, pair.target],
+      final controller = RecurringApi(
+        FakeApi(),
+        series: [pair.source, pair.target],
         summary: testSummary(),
         mergeSuggestions: [pair],
       );
@@ -378,8 +375,10 @@ void main() {
       await tester.tap(find.byKey(const Key('subscriptionsMergeKeepApart')));
       await tester.pumpAndSettle();
 
-      expect(controller.keepApartCalls, [pair]);
-      expect(controller.mergeCalls, isEmpty);
+      expect(controller.keptApart, [
+        {'target_id': pair.target.id, 'source_id': pair.source.id},
+      ]);
+      expect(controller.merged, isEmpty);
       expect(find.byKey(const Key('subscriptionsMergeBanner')), findsNothing);
     });
   });

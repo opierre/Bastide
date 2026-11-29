@@ -1,6 +1,5 @@
 import 'package:bastide/core/theme/app_theme.dart';
-import 'package:bastide/features/recurring/application/subscriptions_controller.dart';
-import 'package:bastide/features/recurring/data/recurring_repository.dart';
+import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/features/recurring/domain/recurring_series.dart';
 import 'package:bastide/features/recurring/domain/series_preview.dart';
 import 'package:bastide/features/recurring/presentation/add_charges_dialog.dart';
@@ -9,11 +8,10 @@ import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mocktail/mocktail.dart';
 
+import '../../support/fake_api.dart';
+import '../../support/recurring_api.dart';
 import '../../support/recurring_fixtures.dart';
-
-class MockRecurringRepository extends Mock implements RecurringRepository {}
 
 PreviewTransaction _charge(
   String id,
@@ -40,45 +38,50 @@ CandidatePage _page(
   total: total ?? items.length,
 );
 
+/// The series' endpoints: its detail, the accounts, and the candidates the
+/// picker pages through — [candidates] answers each `(query, page)`.
+RecurringApi _backend({
+  RecurringSeries? series,
+  required CandidatePage Function(String? query, int page) candidates,
+}) {
+  final shown = series ?? testSeries(id: 's1', label: 'Streamco');
+  return RecurringApi(
+      FakeApi(),
+      series: [shown],
+      accounts: const [
+        SeriesAccount(
+          id: 'a1',
+          name: 'Compte courant',
+          institution: 'BNP',
+          currency: 'EUR',
+        ),
+        SeriesAccount(
+          id: 'a2',
+          name: 'Compte joint',
+          institution: 'Revolut',
+          currency: 'EUR',
+        ),
+      ],
+      details: {shown.id: SeriesDetail(series: shown, occurrences: const [])},
+    )
+    ..api.on(
+      'GET',
+      '/recurring/s1/candidates',
+      (call) => candidatePageJson(
+        candidates(call.query?['q'], int.parse(call.query?['page'] ?? '1')),
+      ),
+    );
+}
+
 Future<void> _pumpDetail(
   WidgetTester tester, {
-  required MockRecurringRepository repository,
-  FakeSubscriptionsController? controller,
-  RecurringSeries? series,
+  required RecurringApi backend,
   Locale locale = const Locale('fr'),
 }) async {
   await tester.pumpWidget(
     ProviderScope(
       retry: (_, _) => null,
-      overrides: [
-        recurringRepositoryProvider.overrideWithValue(repository),
-        subscriptionsControllerProvider.overrideWith(
-          () => controller ?? FakeSubscriptionsController(),
-        ),
-        seriesDetailProvider.overrideWith(
-          (ref, id) => SeriesDetail(
-            series: series ?? testSeries(id: 's1', label: 'Streamco'),
-            occurrences: const [],
-          ),
-        ),
-        subscriptionAccountsProvider.overrideWith(
-          (ref) => const [
-            SeriesAccount(
-              id: 'a1',
-              name: 'Compte courant',
-              institution: 'BNP',
-              currency: 'EUR',
-            ),
-            SeriesAccount(
-              id: 'a2',
-              name: 'Compte joint',
-              institution: 'Revolut',
-              currency: 'EUR',
-            ),
-          ],
-        ),
-        subscriptionCategoriesProvider.overrideWith((ref) => []),
-      ],
+      overrides: [apiClientProvider.overrideWithValue(backend.api)],
       child: MaterialApp(
         locale: locale,
         theme: AppTheme.dark,
@@ -104,31 +107,18 @@ Future<void> _openPicker(WidgetTester tester) async {
 }
 
 void main() {
-  late MockRecurringRepository repository;
-
-  setUp(() {
-    repository = MockRecurringRepository();
-    when(
-      () => repository.candidates(
-        's1',
-        query: any(named: 'query'),
-        page: any(named: 'page'),
-      ),
-    ).thenAnswer(
-      (_) async => _page([
-        _charge('c3', 5),
-        _charge('c1', 3),
-        _charge('c2', 4, label: 'CB BOULANGERIE DU PORT', accountId: 'a2'),
-      ]),
-    );
-  });
+  final threeCharges = _page([
+    _charge('c3', 5),
+    _charge('c1', 3),
+    _charge('c2', 4, label: 'CB BOULANGERIE DU PORT', accountId: 'a2'),
+  ]);
 
   testWidgets('the picker adds the selected charges and closes', (
     tester,
   ) async {
-    final controller = FakeSubscriptionsController();
+    final backend = _backend(candidates: (_, _) => threeCharges);
 
-    await _pumpDetail(tester, repository: repository, controller: controller);
+    await _pumpDetail(tester, backend: backend);
     await _openPicker(tester);
 
     expect(find.text('Ajouter à « Streamco »'), findsOneWidget);
@@ -155,30 +145,30 @@ void main() {
     await tester.tap(find.byKey(const Key('chargePickerSave')));
     await tester.pumpAndSettle();
 
-    final (seriesId, ids) = controller.attachCalls.single;
+    final (seriesId, body) = backend.attached.single;
     expect(seriesId, 's1');
     // Oldest first, whatever order they were ticked in.
-    expect(ids, ['c1', 'c3']);
+    expect(body['transaction_ids'], ['c1', 'c3']);
     expect(find.byType(AddChargesDialog), findsNothing);
   });
 
   testWidgets('the search asks the server, and keeps the ticks', (
     tester,
   ) async {
-    when(
-      () => repository.candidates(
-        's1',
-        query: 'boul',
-        page: any(named: 'page'),
-      ),
-    ).thenAnswer(
-      (_) async => _page([
-        _charge('c2', 4, label: 'CB BOULANGERIE DU PORT', accountId: 'a2'),
-      ]),
+    final backend = _backend(
+      candidates: (query, _) => query == 'boul'
+          ? _page([
+              _charge(
+                'c2',
+                4,
+                label: 'CB BOULANGERIE DU PORT',
+                accountId: 'a2',
+              ),
+            ])
+          : threeCharges,
     );
-    final controller = FakeSubscriptionsController();
 
-    await _pumpDetail(tester, repository: repository, controller: controller);
+    await _pumpDetail(tester, backend: backend);
     await _openPicker(tester);
     await tester.tap(find.byKey(const Key('chargePickerTick-c3')));
     await tester.enterText(find.byKey(const Key('chargePickerSearch')), 'boul');
@@ -192,18 +182,17 @@ void main() {
     await tester.tap(find.byKey(const Key('chargePickerSave')));
     await tester.pumpAndSettle();
 
-    expect(controller.attachCalls.single.$2, ['c2', 'c3']);
+    expect(backend.attached.single.$2['transaction_ids'], ['c2', 'c3']);
   });
 
   testWidgets('« Afficher plus » appends the next page', (tester) async {
-    when(
-      () => repository.candidates('s1', query: any(named: 'query'), page: 1),
-    ).thenAnswer((_) async => _page([_charge('c3', 5)], total: 2));
-    when(
-      () => repository.candidates('s1', query: any(named: 'query'), page: 2),
-    ).thenAnswer((_) async => _page([_charge('c1', 3)], total: 2, page: 2));
+    final backend = _backend(
+      candidates: (_, page) => page == 1
+          ? _page([_charge('c3', 5)], total: 2)
+          : _page([_charge('c1', 3)], total: 2, page: 2),
+    );
 
-    await _pumpDetail(tester, repository: repository);
+    await _pumpDetail(tester, backend: backend);
     await _openPicker(tester);
     await tester.tap(find.byKey(const Key('chargePickerLoadMore')));
     await tester.pumpAndSettle();

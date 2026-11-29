@@ -3,7 +3,7 @@ import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/widgets/inline_banner.dart';
 import 'package:bastide/core/widgets/primary_button.dart';
 import 'package:bastide/features/recurring/application/subscriptions_controller.dart';
-import 'package:bastide/features/recurring/data/recurring_repository.dart';
+import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/features/recurring/domain/recurring_series.dart';
 import 'package:bastide/features/recurring/domain/series_preview.dart';
 import 'package:bastide/features/recurring/presentation/mark_recurring_dialog.dart';
@@ -13,11 +13,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:mocktail/mocktail.dart';
 
+import '../../support/fake_api.dart';
+import '../../support/recurring_api.dart';
 import '../../support/recurring_fixtures.dart';
-
-class MockRecurringRepository extends Mock implements RecurringRepository {}
 
 PreviewTransaction _transaction(String id, int day, {int amount = -999}) =>
     PreviewTransaction(
@@ -51,20 +50,14 @@ SeriesPreview _preview(
 /// navigation run the way they do from a transaction row.
 Future<ProviderContainer> _open(
   WidgetTester tester, {
-  required MockRecurringRepository repository,
-  FakeSubscriptionsController? controller,
+  required RecurringApi backend,
   Locale locale = const Locale('fr'),
   bool settle = true,
 }) async {
   final container = ProviderContainer(
     // Riverpod's automatic retry would hide the failed-preview state.
     retry: (_, _) => null,
-    overrides: [
-      recurringRepositoryProvider.overrideWithValue(repository),
-      subscriptionsControllerProvider.overrideWith(
-        () => controller ?? FakeSubscriptionsController(),
-      ),
-    ],
+    overrides: [apiClientProvider.overrideWithValue(backend.api)],
   );
   addTearDown(container.dispose);
   final router = GoRouter(
@@ -112,29 +105,31 @@ Future<ProviderContainer> _open(
 }
 
 void main() {
-  late MockRecurringRepository repository;
+  late RecurringApi backend;
 
-  setUp(() {
-    repository = MockRecurringRepository();
-  });
+  setUp(() => backend = RecurringApi(FakeApi()));
 
   testWidgets('a high-confidence preview lists every match, all ticked', (
     tester,
   ) async {
-    when(() => repository.preview('t3')).thenAnswer(
-      (_) async => Proposal(
-        _preview(
-          PreviewConfidence.high,
-          reasons: const [
-            PreviewReason.occurrences,
-            PreviewReason.cadenceMonthly,
-            PreviewReason.amountStable,
-          ],
+    backend.api.reply(
+      'POST',
+      '/recurring/preview',
+      previewJson(
+        Proposal(
+          _preview(
+            PreviewConfidence.high,
+            reasons: const [
+              PreviewReason.occurrences,
+              PreviewReason.cadenceMonthly,
+              PreviewReason.amountStable,
+            ],
+          ),
         ),
       ),
     );
 
-    await _open(tester, repository: repository);
+    await _open(tester, backend: backend);
 
     expect(
       find.text(
@@ -166,12 +161,13 @@ void main() {
   });
 
   testWidgets('saving links only the ticked transactions', (tester) async {
-    when(
-      () => repository.preview('t3'),
-    ).thenAnswer((_) async => Proposal(_preview(PreviewConfidence.high)));
-    final controller = FakeSubscriptionsController();
+    backend.api.reply(
+      'POST',
+      '/recurring/preview',
+      previewJson(Proposal(_preview(PreviewConfidence.high))),
+    );
 
-    await _open(tester, repository: repository, controller: controller);
+    await _open(tester, backend: backend);
     await tester.tap(find.byKey(const Key('markRecurringTick-t2')));
     await tester.pumpAndSettle();
 
@@ -180,21 +176,23 @@ void main() {
     await tester.tap(find.byKey(const Key('markRecurringSave')));
     await tester.pumpAndSettle();
 
-    expect(controller.createTransactionIds.single, ['t1', 't3']);
-    final created = controller.createCalls.single;
-    expect(created.label, 'STREAMCO');
-    expect(created.accountId, 'a1');
-    expect(created.expectedAmountMinor, -999);
+    final created = backend.created.single;
+    expect(created['transaction_ids'], ['t1', 't3']);
+    expect(created['label'], 'STREAMCO');
+    expect(created['account_id'], 'a1');
+    expect(created['expected_amount_minor'], -999);
   });
 
   testWidgets('a transaction already in a series opens that series', (
     tester,
   ) async {
-    when(
-      () => repository.preview('t3'),
-    ).thenAnswer((_) async => AlreadyInSeries(testSeries(id: 's9')));
+    backend.api.reply(
+      'POST',
+      '/recurring/preview',
+      previewJson(AlreadyInSeries(testSeries(id: 's9'))),
+    );
 
-    final container = await _open(tester, repository: repository);
+    final container = await _open(tester, backend: backend);
 
     expect(find.byType(MarkRecurringDialog), findsNothing);
     expect(find.text('subscriptions'), findsOneWidget);
@@ -204,15 +202,18 @@ void main() {
   testWidgets('a merchant already tracked offers to add the missing charges', (
     tester,
   ) async {
-    when(() => repository.preview('t3')).thenAnswer(
-      (_) async => AlreadyInSeries(
-        testSeries(id: 's9', label: 'Streamco'),
-        addable: [_transaction('t2', 2), _transaction('t3', 3)],
+    backend.api.reply(
+      'POST',
+      '/recurring/preview',
+      previewJson(
+        AlreadyInSeries(
+          testSeries(id: 's9', label: 'Streamco'),
+          addable: [_transaction('t2', 2), _transaction('t3', 3)],
+        ),
       ),
     );
-    final controller = FakeSubscriptionsController();
 
-    await _open(tester, repository: repository, controller: controller);
+    await _open(tester, backend: backend);
 
     expect(find.byKey(const Key('markRecurringExisting')), findsOneWidget);
     expect(
@@ -230,20 +231,22 @@ void main() {
     await tester.tap(find.text('Ajouter à cette série'));
     await tester.pumpAndSettle();
 
-    final (seriesId, ids) = controller.attachCalls.single;
+    final (seriesId, body) = backend.attached.single;
     expect(seriesId, 's9');
-    expect(ids, ['t3']);
-    expect(controller.createCalls, isEmpty);
+    expect(body['transaction_ids'], ['t3']);
+    expect(backend.created, isEmpty);
     expect(find.byType(MarkRecurringDialog), findsNothing);
   });
 
   group('add to an existing series', () {
     setUp(() {
-      when(
-        () => repository.preview('t3'),
-      ).thenAnswer((_) async => Proposal(_preview(PreviewConfidence.medium)));
-      when(() => repository.listAccounts()).thenAnswer(
-        (_) async => const [
+      backend.api.reply(
+        'POST',
+        '/recurring/preview',
+        previewJson(Proposal(_preview(PreviewConfidence.medium))),
+      );
+      backend.api.reply('GET', '/accounts', [
+        for (final account in const <SeriesAccount>[
           SeriesAccount(
             id: 'a1',
             name: 'Compte courant',
@@ -256,10 +259,16 @@ void main() {
             institution: 'Revolut',
             currency: 'EUR',
           ),
-        ],
-      );
-      when(() => repository.list()).thenAnswer(
-        (_) async => [
+        ])
+          {
+            'id': account.id,
+            'name': account.name,
+            'institution': account.institution,
+            'currency': account.currency,
+          },
+      ]);
+      backend.series.addAll([
+        for (final series in <RecurringSeries>[
           testSeries(id: 's1', label: 'Streamco', accountId: 'a1'),
           testSeries(
             id: 's2',
@@ -274,8 +283,9 @@ void main() {
             expectedAmountMinor: -9999,
             status: SeriesStatus.cancelled,
           ),
-        ],
-      );
+        ])
+          seriesJson(series),
+      ]);
     });
 
     Future<void> openPicker(WidgetTester tester) async {
@@ -292,9 +302,7 @@ void main() {
     testWidgets('selecting a series only marks it; « Confirmer » adds it', (
       tester,
     ) async {
-      final controller = FakeSubscriptionsController();
-
-      await _open(tester, repository: repository, controller: controller);
+      await _open(tester, backend: backend);
       await openPicker(tester);
 
       expect(confirmButton(tester).onPressed, isNull);
@@ -302,7 +310,7 @@ void main() {
       await tester.tap(find.byKey(const Key('seriesPickerRow-s3')));
       await tester.pumpAndSettle();
 
-      expect(controller.attachCalls, isEmpty);
+      expect(backend.attached, isEmpty);
       expect(find.byType(MarkRecurringDialog), findsOneWidget);
       expect(
         find.descendant(
@@ -317,16 +325,16 @@ void main() {
       await tester.tap(find.byKey(const Key('seriesPickerRow-s1')));
       await tester.pumpAndSettle();
 
-      expect(controller.attachCalls, isEmpty);
+      expect(backend.attached, isEmpty);
       expect(find.byKey(const Key('seriesPickerSelected')), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('seriesPickerConfirm')));
       await tester.pumpAndSettle();
 
-      final (seriesId, ids) = controller.attachCalls.single;
+      final (seriesId, body) = backend.attached.single;
       expect(seriesId, 's1');
-      expect(ids, ['t3']);
-      expect(controller.createCalls, isEmpty);
+      expect(body['transaction_ids'], ['t3']);
+      expect(backend.created, isEmpty);
       expect(find.byType(MarkRecurringDialog), findsNothing);
     });
   });

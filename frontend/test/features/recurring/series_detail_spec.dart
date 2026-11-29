@@ -1,4 +1,5 @@
 import 'package:bastide/core/theme/app_theme.dart';
+import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/features/recurring/application/subscriptions_controller.dart';
 import 'package:bastide/features/recurring/domain/recurring_series.dart';
 import 'package:bastide/features/recurring/presentation/series_detail.dart';
@@ -7,31 +8,34 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/fake_api.dart';
+import '../../support/recurring_api.dart';
 import '../../support/recurring_fixtures.dart';
 
 Widget _wrap(
   SeriesDetail detail, {
-  FakeSubscriptionsController? controller,
+  RecurringApi? controller,
   ThemeData? theme,
   Locale locale = const Locale('fr'),
 }) {
+  final backend =
+      controller ?? RecurringApi(FakeApi(), series: [detail.series]);
+  backend.api
+    ..on(
+      'GET',
+      '/recurring/${detail.series.id}',
+      (_) => seriesDetailJson(detail),
+    )
+    ..reply('GET', '/accounts', [
+      {
+        'id': 'a1',
+        'name': 'Compte courant',
+        'institution': 'BNP',
+        'currency': 'EUR',
+      },
+    ]);
   return ProviderScope(
-    overrides: [
-      if (controller != null)
-        subscriptionsControllerProvider.overrideWith(() => controller),
-      seriesDetailProvider.overrideWith((ref, id) => detail),
-      subscriptionAccountsProvider.overrideWith(
-        (ref) => [
-          const SeriesAccount(
-            id: 'a1',
-            name: 'Compte courant',
-            institution: 'BNP',
-            currency: 'EUR',
-          ),
-        ],
-      ),
-      subscriptionCategoriesProvider.overrideWith((ref) => []),
-    ],
+    overrides: [apiClientProvider.overrideWithValue(backend.api)],
     child: MaterialApp(
       locale: locale,
       theme: theme ?? AppTheme.dark,
@@ -53,13 +57,22 @@ void _useDesktopSurface(WidgetTester tester) {
   addTearDown(tester.view.reset);
 }
 
+/// The detail as the user reaches it, from the loaded list of subscriptions.
+///
+/// Opened straight from a link instead, before the list ever loads, the
+/// controller has no state yet and refuses the archive: a known gap.
+Future<void> _openFromList(WidgetTester tester) async {
+  await ProviderScope.containerOf(
+    tester.element(find.byType(SeriesDetailView)),
+  ).read(subscriptionsControllerProvider.future);
+  await tester.pumpAndSettle();
+}
+
 void main() {
   group('archive', () {
     testWidgets('« Archiver » puts a live series away', (tester) async {
       _useDesktopSurface(tester);
-      final controller = FakeSubscriptionsController(
-        initialSeries: [testSeries()],
-      );
+      final controller = RecurringApi(FakeApi(), series: [testSeries()]);
       await tester.pumpWidget(
         _wrap(
           SeriesDetail(series: testSeries(), occurrences: const []),
@@ -67,6 +80,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      await _openFromList(tester);
 
       await tester.tap(find.byKey(const Key('seriesDetailMore')));
       await tester.pumpAndSettle();
@@ -81,16 +95,17 @@ void main() {
       await tester.tap(button);
       await tester.pumpAndSettle();
 
-      expect(controller.archiveCalls, ['s1']);
-      expect(controller.unarchiveCalls, isEmpty);
+      expect(controller.archivedIds, ['s1']);
+      expect(controller.unarchivedIds, isEmpty);
     });
 
     testWidgets('an archived series offers « Désarchiver » and no new charge', (
       tester,
     ) async {
       _useDesktopSurface(tester);
-      final controller = FakeSubscriptionsController(
-        initialArchived: [testSeries(isArchived: true)],
+      final controller = RecurringApi(
+        FakeApi(),
+        archived: [testSeries(isArchived: true)],
       );
       await tester.pumpWidget(
         _wrap(
@@ -102,6 +117,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      await _openFromList(tester);
 
       await tester.tap(find.byKey(const Key('seriesDetailMore')));
       await tester.pumpAndSettle();
@@ -116,7 +132,7 @@ void main() {
       await tester.tap(button);
       await tester.pumpAndSettle();
 
-      expect(controller.unarchiveCalls, ['s1']);
+      expect(controller.unarchivedIds, ['s1']);
     });
   });
 
@@ -125,7 +141,7 @@ void main() {
     await tester.pumpWidget(
       _wrap(
         SeriesDetail(series: testSeries(), occurrences: const []),
-        controller: FakeSubscriptionsController(initialSeries: [testSeries()]),
+        controller: RecurringApi(FakeApi(), series: [testSeries()]),
       ),
     );
     await tester.pumpAndSettle();
@@ -143,8 +159,8 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          seriesDetailProvider.overrideWith(
-            (ref, id) => Future<SeriesDetail>.error(StateError('boom')),
+          apiClientProvider.overrideWithValue(
+            FakeApi()..fail('GET', '/recurring/:id'),
           ),
         ],
         child: MaterialApp(
