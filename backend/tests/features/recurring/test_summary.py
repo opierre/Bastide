@@ -14,10 +14,10 @@ from fastapi.testclient import TestClient
 from app.features.recurring.schemas import RecurringSummary
 from tests.api import RegisteredUser as Owner
 from tests.api import register_user as register
+from tests.factories import insert_transaction
 from tests.features.recurring.factories import (
     create_account,
     insert_series,
-    insert_transaction,
     pinned_today,
 )
 
@@ -313,7 +313,7 @@ def test_a_missed_charge_disappears_once_its_transaction_is_imported(
         account_id,
         booked_date=date(2026, 5, 6),
         amount_minor=-2999,
-        description="PRLV SEPA BASIC-FIT",
+        description_clean="PRLV SEPA BASIC-FIT",
     )
 
     assert _summary(client, owner).missed == []
@@ -326,7 +326,7 @@ def test_an_inflow_never_clears_a_missed_charge(client: TestClient, tmp_path: Pa
         account_id,
         booked_date=date(2026, 5, 6),
         amount_minor=2999,
-        description="PRLV SEPA BASIC-FIT",
+        description_clean="PRLV SEPA BASIC-FIT",
     )
 
     assert len(_summary(client, owner).missed) == 1

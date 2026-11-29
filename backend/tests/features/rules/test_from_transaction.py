@@ -5,12 +5,10 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+from tests.factories import create_account, create_category, insert_transaction
 from tests.features.rules.test_rules import (
-    _create_account,
-    _create_category,
     _create_rule,
     _fetch_transaction,
-    _insert_transaction,
     _register,
 )
 
@@ -61,7 +59,9 @@ def test_the_suggestion_keeps_the_label_words_that_name_the_payee(
     client: TestClient, tmp_path: Path, label: str, pattern: str
 ) -> None:
     headers, user_id = _register(client)
-    transaction_id = _insert_transaction(tmp_path, user_id, _create_account(client, headers), label)
+    transaction_id = insert_transaction(
+        tmp_path, create_account(client, headers), description_clean=label
+    )
 
     response = _suggestion(client, headers, transaction_id)
 
@@ -77,15 +77,18 @@ def test_the_suggestion_prefers_the_merchant_and_matches_its_own_row(
     client: TestClient, tmp_path: Path
 ) -> None:
     headers, user_id = _register(client)
-    account_id = _create_account(client, headers)
-    with_merchant = _insert_transaction(tmp_path, user_id, account_id, "CB CARREFOUR CITY")
+    account_id = create_account(client, headers)
+    with_merchant = insert_transaction(tmp_path, account_id, description_clean="CB CARREFOUR CITY")
     client.patch(
         f"/api/v1/transactions/{with_merchant}",
         json={"merchant": "CARREFOUR CITY"},
         headers=headers,
     )
-    noisy = _insert_transaction(
-        tmp_path, user_id, account_id, "PAIEMENT CB 12/05 MONOPRIX PARIS 11 REF 998877", -2000
+    noisy = insert_transaction(
+        tmp_path,
+        account_id,
+        description_clean="PAIEMENT CB 12/05 MONOPRIX PARIS 11 REF 998877",
+        amount_minor=-2000,
     )
 
     assert _suggestion(client, headers, with_merchant).json() == {
@@ -106,10 +109,12 @@ def test_a_correction_becomes_the_last_rule_and_files_the_source_row(
     client: TestClient, tmp_path: Path
 ) -> None:
     headers, user_id = _register(client)
-    account_id = _create_account(client, headers)
-    category_id = _create_category(client, headers)
-    first_id = _insert_transaction(tmp_path, user_id, account_id, "PRLV CARREFOUR BANQUE")
-    other_id = _insert_transaction(tmp_path, user_id, account_id, "CB CARREFOUR CITY", -2500)
+    account_id = create_account(client, headers)
+    category_id = create_category(client, headers)
+    first_id = insert_transaction(tmp_path, account_id, description_clean="PRLV CARREFOUR BANQUE")
+    other_id = insert_transaction(
+        tmp_path, account_id, description_clean="CB CARREFOUR CITY", amount_minor=-2500
+    )
 
     first = _from_transaction(client, headers, first_id, category_id, apply_now=False)
 
@@ -132,7 +137,9 @@ def test_a_correction_becomes_the_last_rule_and_files_the_source_row(
     system = next(
         c for c in client.get("/api/v1/categories", headers=headers).json() if c["is_system"]
     )
-    edf_id = _insert_transaction(tmp_path, user_id, account_id, "PRLV EDF", -6000)
+    edf_id = insert_transaction(
+        tmp_path, account_id, description_clean="PRLV EDF", amount_minor=-6000
+    )
     learned = _from_transaction(
         client, headers, edf_id, system["id"], pattern="PRLV", apply_now=False
     )
@@ -145,18 +152,21 @@ def test_apply_now_files_the_other_matches_but_never_a_hand_picked_row(
     client: TestClient, tmp_path: Path
 ) -> None:
     headers, user_id = _register(client)
-    account_id = _create_account(client, headers)
-    category_id = _create_category(client, headers)
-    kept_category_id = _create_category(client, headers)
-    source_id = _insert_transaction(tmp_path, user_id, account_id, "PRLV CARREFOUR BANQUE")
-    other_id = _insert_transaction(tmp_path, user_id, account_id, "CB CARREFOUR CITY", -2500)
-    untouched_id = _insert_transaction(tmp_path, user_id, account_id, "SNCF CONNECT", -4500)
-    protected_id = _insert_transaction(
+    account_id = create_account(client, headers)
+    category_id = create_category(client, headers)
+    kept_category_id = create_category(client, headers)
+    source_id = insert_transaction(tmp_path, account_id, description_clean="PRLV CARREFOUR BANQUE")
+    other_id = insert_transaction(
+        tmp_path, account_id, description_clean="CB CARREFOUR CITY", amount_minor=-2500
+    )
+    untouched_id = insert_transaction(
+        tmp_path, account_id, description_clean="SNCF CONNECT", amount_minor=-4500
+    )
+    protected_id = insert_transaction(
         tmp_path,
-        user_id,
         account_id,
-        "CARREFOUR DRIVE",
-        -3500,
+        description_clean="CARREFOUR DRIVE",
+        amount_minor=-3500,
         category_id=kept_category_id,
         categorization_source="user",
         needs_review=False,
@@ -176,14 +186,17 @@ def test_a_refused_correction_creates_nothing_and_files_nothing(
     client: TestClient, tmp_path: Path
 ) -> None:
     headers_a, user_id_a = _register(client, "amelie@example.com")
-    category_id = _create_category(client, headers_a)
-    transaction_id = _insert_transaction(
-        tmp_path, user_id_a, _create_account(client, headers_a), "PRLV CARREFOUR BANQUE"
+    category_id = create_category(client, headers_a)
+    transaction_id = insert_transaction(
+        tmp_path, create_account(client, headers_a), description_clean="PRLV CARREFOUR BANQUE"
     )
     headers_b, user_id_b = _register(client, "bruno@example.com")
-    foreign_category = _create_category(client, headers_b)
-    foreign_transaction = _insert_transaction(
-        tmp_path, user_id_b, _create_account(client, headers_b), "CARREFOUR", -100
+    foreign_category = create_category(client, headers_b)
+    foreign_transaction = insert_transaction(
+        tmp_path,
+        create_account(client, headers_b),
+        description_clean="CARREFOUR",
+        amount_minor=-100,
     )
 
     for response, status, code in [

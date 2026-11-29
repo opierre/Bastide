@@ -17,12 +17,11 @@ from sqlalchemy.orm import Session
 
 from app.features.accounts.models import Account
 from app.features.categories.models import Category
-from app.features.imports.models import ImportBatch
 from app.features.mortgages.router import get_today
 from app.features.settings.models import UserSettings
-from app.features.transactions.models import Transaction
 from tests.api import register
 from tests.db import open_session
+from tests.factories import create_account, insert_transaction
 
 TODAY = date(2026, 5, 15)
 
@@ -89,21 +88,6 @@ def declare_income(tmp_path: Path, user_id: str, amount_minor: int) -> None:
         session.commit()
 
 
-def create_account(client: TestClient, headers: dict[str, str]) -> str:
-    response = client.post(
-        "/api/v1/accounts",
-        json={
-            "name": "Compte courant",
-            "type": "checking",
-            "institution": "BNP Paribas",
-            "opening_balance_minor": 100_000,
-        },
-        headers=headers,
-    )
-    assert response.status_code == 201, response.json()
-    return str(response.json()["id"])
-
-
 def category_of_kind(tmp_path: Path, kind: str) -> str:
     with db(tmp_path) as session:
         category_id = session.scalar(
@@ -116,42 +100,17 @@ def category_of_kind(tmp_path: Path, kind: str) -> str:
 def book(
     tmp_path: Path, account_id: str, booked_on: date, amount_minor: int, category_id: str | None
 ) -> None:
-    """Insert one ledger row straight into the client's database (no import pipeline here)."""
-    with db(tmp_path) as session:
-        account = session.get(Account, account_id)
-        assert account is not None
-        unique = f"{account_id}-{booked_on.isoformat()}-{amount_minor}-{category_id}"
-        batch = ImportBatch(
-            user_id=account.user_id,
-            account_id=account_id,
-            source_format="ofx",
-            file_name="test.ofx",
-            file_hash=f"hash-{unique}",
-            period_start=booked_on,
-            period_end=booked_on,
-            transaction_count=1,
-            new_count=1,
-            duplicate_count=0,
-            status="success",
-        )
-        session.add(batch)
-        session.flush()
-        session.add(
-            Transaction(
-                account_id=account_id,
-                import_batch_id=batch.id,
-                booked_date=booked_on,
-                amount_minor=amount_minor,
-                currency="EUR",
-                description_raw="VIREMENT",
-                description_clean="VIREMENT",
-                category_id=category_id,
-                categorization_source="user",
-                needs_review=False,
-                dedup_hash=f"dedup-{unique}",
-            )
-        )
-        session.commit()
+    """Book one ledger row, filed by the user under ``category_id``."""
+    insert_transaction(
+        tmp_path,
+        account_id,
+        booked_date=booked_on,
+        amount_minor=amount_minor,
+        description_clean="VIREMENT",
+        category_id=category_id,
+        categorization_source="user",
+        needs_review=False,
+    )
 
 
 def book_salaries(

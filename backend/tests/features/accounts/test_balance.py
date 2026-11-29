@@ -17,7 +17,7 @@ from app.features.accounts.router import today
 from app.features.networth.router import get_today
 from tests.api import register
 from tests.db import open_session
-from tests.features.recurring.factories import insert_transaction
+from tests.factories import insert_transaction
 
 TODAY = date(2026, 5, 15)
 
@@ -55,7 +55,7 @@ def _seed(tmp_path: Path, account_id: str, snapshots: Rows, rows: Rows) -> None:
             account_id,
             booked_date=booked,
             amount_minor=amount,
-            description=f"VIREMENT {number}",
+            description_clean=f"VIREMENT {number}",
         )
     session = open_session(tmp_path / "test.db")
     session.add_all(

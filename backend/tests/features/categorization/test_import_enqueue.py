@@ -12,6 +12,7 @@ from fastapi.testclient import TestClient
 from app.core.db import SessionFactory
 from app.features.inference.client import InferenceUnavailable
 from tests.api import register as _register
+from tests.factories import create_account
 from tests.features.categorization.conftest import (
     GROCERIES_ID,
     RunLauncherSpy,
@@ -22,17 +23,6 @@ from tests.features.categorization.conftest import (
 
 FIXTURES = Path(__file__).resolve().parent.parent.parent / "fixtures" / "imports"
 RUNS = "/api/v1/categorization/runs"
-
-ACCOUNT_PAYLOAD = {
-    "name": "Compte courant",
-    "type": "checking",
-    "institution": "BNP Paribas",
-    "opening_balance_minor": 100_000,
-}
-
-
-def _create_account(client: TestClient, headers: dict[str, str]) -> str:
-    return client.post("/api/v1/accounts", json=ACCOUNT_PAYLOAD, headers=headers).json()["id"]
 
 
 def _enable_ai(client: TestClient, headers: dict[str, str]) -> None:
@@ -67,7 +57,7 @@ def test_ai_disabled_creates_no_run_and_leaves_the_import_response_unchanged(
     client: TestClient, launcher: RunLauncherSpy, runtime: StubRuntime
 ) -> None:
     headers = _register(client)
-    account_id = _create_account(client, headers)
+    account_id = create_account(client, headers)
 
     response = _upload(client, headers, account_id)
 
@@ -87,7 +77,7 @@ def test_the_enqueued_run_categorizes_the_rows_the_import_left_for_review(
     runtime: StubRuntime,
 ) -> None:
     headers = _register(client)
-    account_id = _create_account(client, headers)
+    account_id = create_account(client, headers)
     _enable_ai(client, headers)
     seed_categories(api_session_factory)
     imported = _upload(client, headers, account_id)
@@ -118,7 +108,7 @@ def test_an_import_still_succeeds_when_the_runtime_is_down_and_the_run_ends_fail
     runtime: StubRuntime,
 ) -> None:
     headers = _register(client)
-    account_id = _create_account(client, headers)
+    account_id = create_account(client, headers)
     _enable_ai(client, headers)
     runtime.default = InferenceUnavailable("nothing is listening on 11434")
 
@@ -144,7 +134,7 @@ def test_an_import_with_nothing_new_or_a_run_in_flight_enqueues_nothing(
     client: TestClient, launcher: RunLauncherSpy, runtime: StubRuntime
 ) -> None:
     headers = _register(client)
-    account_id = _create_account(client, headers)
+    account_id = create_account(client, headers)
     _enable_ai(client, headers)
     first = _upload(client, headers, account_id)
 

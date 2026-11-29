@@ -13,10 +13,10 @@ from fastapi.testclient import TestClient
 from app.features.recurring.service import LEGAL_TRANSITIONS, NOMINAL_INTERVAL_DAYS
 from tests.api import RegisteredUser as Owner
 from tests.api import register_user as register
+from tests.factories import insert_transaction
 from tests.features.recurring.factories import (
     create_account,
     insert_series,
-    insert_transaction,
     link_occurrence,
     read_series,
 )
@@ -104,14 +104,14 @@ def test_detail_returns_the_occurrences_with_their_transactions(
         account_id,
         booked_date=TODAY - timedelta(days=59),
         amount_minor=-1349,
-        description="PRLV SEPA NETFLIX.COM",
+        description_clean="PRLV SEPA NETFLIX.COM",
     )
     newer = insert_transaction(
         tmp_path,
         account_id,
         booked_date=TODAY - timedelta(days=29),
         amount_minor=-1549,
-        description="PRLV SEPA NETFLIX.COM",
+        description_clean="PRLV SEPA NETFLIX.COM",
     )
     link_occurrence(tmp_path, series_id, older)
     link_occurrence(tmp_path, series_id, newer)
@@ -222,7 +222,7 @@ def _charge(
         account_id,
         booked_date=TODAY - timedelta(days=days_ago),
         amount_minor=-2999,
-        description=description,
+        description_clean=description,
     )
 
 
@@ -447,7 +447,7 @@ def test_a_dismissed_series_stays_dismissed_across_a_detection_re_run(
             account_id,
             booked_date=start + timedelta(days=offset),
             amount_minor=-1549,
-            description=f"PRLV SEPA NETFLIX.COM REF {offset}0114887",
+            description_clean=f"PRLV SEPA NETFLIX.COM REF {offset}0114887",
         )
     assert client.post("/api/v1/recurring/detect", json={}, headers=owner.headers).json() == {
         "created_count": 1,

@@ -16,30 +16,18 @@ from unittest.mock import patch
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
-from app.features.imports.models import ImportBatch
 from app.features.recurring import router as recurring_router
 from app.features.recurring.models import RecurringOccurrence, RecurringSeries
 from app.features.recurring.normalize import normalize_label
 from app.features.recurring.service import NOMINAL_INTERVAL_DAYS
-from app.features.transactions.models import Transaction
+from tests import factories
 from tests.api import RegisteredUser as Owner
 from tests.db import open_session as open_db_session
-
-ACCOUNT_PAYLOAD = {
-    "name": "Compte courant",
-    "type": "checking",
-    "institution": "BNP Paribas",
-    "opening_balance_minor": 100_000,
-}
 
 
 def create_account(client: TestClient, owner: Owner, name: str = "Compte courant") -> str:
     """Open an account for ``owner`` and return its id."""
-    response = client.post(
-        "/api/v1/accounts", json={**ACCOUNT_PAYLOAD, "name": name}, headers=owner.headers
-    )
-    assert response.status_code == 201, response.json()
-    return str(response.json()["id"])
+    return factories.create_account(client, owner.headers, name=name)
 
 
 def open_session(tmp_path: Path) -> Session:
@@ -94,50 +82,6 @@ def insert_series(
     series_id = series.id
     session.close()
     return series_id
-
-
-def insert_transaction(
-    tmp_path: Path,
-    account_id: str,
-    *,
-    booked_date: date,
-    amount_minor: int,
-    description: str,
-) -> str:
-    """Insert one transaction and return its id."""
-    session = open_session(tmp_path)
-    batch = ImportBatch(
-        user_id="unused",
-        account_id=account_id,
-        source_format="ofx",
-        file_name="test.ofx",
-        file_hash=f"hash-{account_id}-{description}-{booked_date}",
-        period_start=booked_date,
-        period_end=booked_date,
-        transaction_count=1,
-        new_count=1,
-        duplicate_count=0,
-        status="success",
-    )
-    session.add(batch)
-    session.flush()
-    transaction = Transaction(
-        account_id=account_id,
-        import_batch_id=batch.id,
-        booked_date=booked_date,
-        amount_minor=amount_minor,
-        currency="EUR",
-        description_raw=description,
-        description_clean=description,
-        categorization_source="uncategorized",
-        needs_review=True,
-        dedup_hash=f"dedup-{account_id}-{description}-{booked_date}",
-    )
-    session.add(transaction)
-    session.commit()
-    transaction_id = transaction.id
-    session.close()
-    return transaction_id
 
 
 def link_occurrence(tmp_path: Path, series_id: str, transaction_id: str) -> None:

@@ -4,6 +4,7 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
+from tests.factories import create_account, create_category, insert_transaction
 from tests.features.rules.packs.helpers import (
     GROCERIES,
     SALARY,
@@ -15,10 +16,7 @@ from tests.features.rules.packs.helpers import (
     pack,
 )
 from tests.features.rules.test_rules import (
-    _create_account,
-    _create_category,
     _create_rule,
-    _insert_transaction,
     _register,
 )
 
@@ -80,7 +78,7 @@ def test_regex_and_own_category_rules_are_omitted_so_the_pack_reimports(
 ) -> None:
     headers, _ = _register(client)
     groceries = category_id_for_key(client, headers, GROCERIES)
-    own_category = _create_category(client, headers)
+    own_category = create_category(client, headers)
     _create_rule(client, headers, groceries, priority=1, pattern="CARREFOUR")
     regex = _create_rule(
         client, headers, groceries, priority=2, match_type="regex", pattern=r"SNCF \d+"
@@ -129,9 +127,11 @@ def test_export_round_trips_to_the_same_categorization_on_a_second_user(
     labels = ("PAIEMENT CARREFOUR MARKET", "SNCF CONNECT", "VIREMENT SALAIRE", "MYSTERE")
 
     headers_a, user_id_a = _register(client, "amelie@example.com")
-    account_a = _create_account(client, headers_a)
+    account_a = create_account(client, headers_a)
     for index, label in enumerate(labels):
-        _insert_transaction(tmp_path, user_id_a, account_a, label, amount_minor=-100 * (index + 1))
+        insert_transaction(
+            tmp_path, account_a, description_clean=label, amount_minor=-100 * (index + 1)
+        )
     import_pack(
         client,
         headers_a,
@@ -146,9 +146,11 @@ def test_export_round_trips_to_the_same_categorization_on_a_second_user(
     exported = export_pack(client, headers_a)
 
     headers_b, user_id_b = _register(client, "bruno@example.com")
-    account_b = _create_account(client, headers_b)
+    account_b = create_account(client, headers_b)
     for index, label in enumerate(labels):
-        _insert_transaction(tmp_path, user_id_b, account_b, label, amount_minor=-100 * (index + 1))
+        insert_transaction(
+            tmp_path, account_b, description_clean=label, amount_minor=-100 * (index + 1)
+        )
     import_pack(client, headers_b, pack=exported["pack"], apply_now=True)
 
     assert _categorized_labels(client, headers_b) == _categorized_labels(client, headers_a)

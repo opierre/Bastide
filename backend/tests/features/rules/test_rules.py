@@ -1,31 +1,14 @@
 """Categorization rules: CRUD, apply, the rows each rule classed, and the preview."""
 
-from datetime import date
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
-from app.features.imports.models import ImportBatch
-from app.features.transactions.models import Transaction
 from tests.api import register_user
-from tests.db import open_session
+from tests.factories import create_account, create_category, insert_transaction
 
 FIXTURES = Path(__file__).resolve().parent.parent.parent / "fixtures" / "imports"
-
-ACCOUNT_PAYLOAD = {
-    "name": "Compte courant",
-    "type": "checking",
-    "institution": "BNP Paribas",
-    "opening_balance_minor": 100_000,
-}
-
-CATEGORY_PAYLOAD = {
-    "name": "Courses",
-    "kind": "expense",
-    "icon": "shopping_cart",
-    "color": "cat3",
-}
 
 RULE_PAYLOAD = {
     "priority": 1,
@@ -41,69 +24,12 @@ def _register(client: TestClient, email: str = "amelie@example.com") -> tuple[di
     return user.headers, user.user_id
 
 
-def _create_account(client: TestClient, headers: dict[str, str]) -> str:
-    response = client.post("/api/v1/accounts", json=ACCOUNT_PAYLOAD, headers=headers)
-    return response.json()["id"]
-
-
-def _create_category(client: TestClient, headers: dict[str, str]) -> str:
-    response = client.post("/api/v1/categories", json=CATEGORY_PAYLOAD, headers=headers)
-    return response.json()["id"]
-
-
 def _create_rule(
     client: TestClient, headers: dict[str, str], category_id: str, **overrides: object
 ) -> dict:
     payload = {**RULE_PAYLOAD, "category_id": category_id, **overrides}
     response = client.post("/api/v1/rules", json=payload, headers=headers)
     return response.json()
-
-
-def _insert_transaction(
-    tmp_path: Path,
-    user_id: str,
-    account_id: str,
-    description_clean: str,
-    amount_minor: int = -1000,
-    category_id: str | None = None,
-    categorization_source: str = "uncategorized",
-    needs_review: bool = True,
-) -> str:
-    """Insert a transaction straight into the client's SQLite file (no transactions API yet)."""
-    session = open_session(tmp_path / "test.db")
-    batch = ImportBatch(
-        user_id=user_id,
-        account_id=account_id,
-        source_format="ofx",
-        file_name="test.ofx",
-        file_hash=f"hash-{description_clean}-{amount_minor}",
-        period_start=date(2026, 1, 1),
-        period_end=date(2026, 1, 1),
-        transaction_count=1,
-        new_count=1,
-        duplicate_count=0,
-        status="success",
-    )
-    session.add(batch)
-    session.flush()
-    transaction = Transaction(
-        account_id=account_id,
-        import_batch_id=batch.id,
-        booked_date=date(2026, 1, 15),
-        amount_minor=amount_minor,
-        currency="EUR",
-        description_raw=description_clean,
-        description_clean=description_clean,
-        category_id=category_id,
-        categorization_source=categorization_source,
-        needs_review=needs_review,
-        dedup_hash=f"dedup-{description_clean}-{amount_minor}",
-    )
-    session.add(transaction)
-    session.commit()
-    transaction_id = transaction.id
-    session.close()
-    return transaction_id
 
 
 def _fetch_transaction(client: TestClient, headers: dict[str, str], transaction_id: str) -> dict:
@@ -139,7 +65,7 @@ def _preview(client: TestClient, headers: dict[str, str], **overrides: object):
 
 def test_a_user_creates_lists_edits_and_deletes_rules(client: TestClient) -> None:
     headers, _ = _register(client)
-    category_id = _create_category(client, headers)
+    category_id = create_category(client, headers)
 
     rule = _create_rule(client, headers, category_id, priority=2)
     assert {k: rule[k] for k in RULE_PAYLOAD} == {**RULE_PAYLOAD, "priority": 2}
@@ -164,7 +90,7 @@ def test_a_user_creates_lists_edits_and_deletes_rules(client: TestClient) -> Non
 
 def test_another_users_rule_is_a_404(client: TestClient) -> None:
     headers_a, _ = _register(client, "amelie@example.com")
-    rule = _create_rule(client, headers_a, _create_category(client, headers_a))
+    rule = _create_rule(client, headers_a, create_category(client, headers_a))
     headers_b, _ = _register(client, "bruno@example.com")
 
     for response in (
@@ -177,10 +103,10 @@ def test_another_users_rule_is_a_404(client: TestClient) -> None:
 
 def test_a_rule_with_a_bad_regex_or_a_foreign_category_is_refused(client: TestClient) -> None:
     headers_a, _ = _register(client, "amelie@example.com")
-    category_id = _create_category(client, headers_a)
+    category_id = create_category(client, headers_a)
     rule = _create_rule(client, headers_a, category_id, pattern="CARREFOUR(")
     headers_b, _ = _register(client, "bruno@example.com")
-    foreign_id = _create_category(client, headers_b)
+    foreign_id = create_category(client, headers_b)
     url = f"/api/v1/rules/{rule['id']}"
 
     for response, code in [
@@ -228,8 +154,8 @@ def test_a_rule_with_a_bad_regex_or_a_foreign_category_is_refused(client: TestCl
 
 def test_apply_files_the_matching_rows_first_match_wins(client: TestClient, tmp_path: Path) -> None:
     headers, user_id = _register(client)
-    account_id = _create_account(client, headers)
-    groceries = _create_category(client, headers)
+    account_id = create_account(client, headers)
+    groceries = create_category(client, headers)
     other = client.post(
         "/api/v1/categories",
         json={"name": "Marchés", "kind": "expense", "icon": "store", "color": "cat2"},
@@ -238,15 +164,18 @@ def test_apply_files_the_matching_rows_first_match_wins(client: TestClient, tmp_
     broad = _create_rule(client, headers, groceries, priority=2, pattern="CB")
     narrow = _create_rule(client, headers, other, priority=3, pattern="CARREFOUR")
     disabled = _create_rule(client, headers, other, priority=1, pattern="CITY", enabled=False)
-    city = _insert_transaction(tmp_path, user_id, account_id, "CB CARREFOUR CITY")
-    market = _insert_transaction(tmp_path, user_id, account_id, "CARREFOUR MARKET", -2500)
-    cafe = _insert_transaction(tmp_path, user_id, account_id, "CAFE DU PORT", -350)
-    picked = _insert_transaction(
+    city = insert_transaction(tmp_path, account_id, description_clean="CB CARREFOUR CITY")
+    market = insert_transaction(
+        tmp_path, account_id, description_clean="CARREFOUR MARKET", amount_minor=-2500
+    )
+    cafe = insert_transaction(
+        tmp_path, account_id, description_clean="CAFE DU PORT", amount_minor=-350
+    )
+    picked = insert_transaction(
         tmp_path,
-        user_id,
         account_id,
-        "CB BOULANGERIE",
-        -450,
+        description_clean="CB BOULANGERIE",
+        amount_minor=-450,
         category_id=other,
         categorization_source="user",
         needs_review=False,
@@ -271,16 +200,19 @@ def test_apply_keeps_to_the_given_account_and_the_users_own_rows(
     client: TestClient, tmp_path: Path
 ) -> None:
     headers, user_id = _register(client)
-    account_a = _create_account(client, headers)
-    account_b = client.post(
-        "/api/v1/accounts", json={**ACCOUNT_PAYLOAD, "name": "Livret A"}, headers=headers
-    ).json()["id"]
-    _create_rule(client, headers, _create_category(client, headers))
-    _insert_transaction(tmp_path, user_id, account_a, "PAIEMENT CARREFOUR MARKET")
-    _insert_transaction(tmp_path, user_id, account_b, "PAIEMENT CARREFOUR MARKET", -2000)
+    account_a = create_account(client, headers)
+    account_b = create_account(client, headers, name="Livret A")
+    _create_rule(client, headers, create_category(client, headers))
+    insert_transaction(tmp_path, account_a, description_clean="PAIEMENT CARREFOUR MARKET")
+    insert_transaction(
+        tmp_path, account_b, description_clean="PAIEMENT CARREFOUR MARKET", amount_minor=-2000
+    )
     other_headers, other_id = _register(client, "bruno@example.com")
-    _insert_transaction(
-        tmp_path, other_id, _create_account(client, other_headers), "CARREFOUR", -3000
+    insert_transaction(
+        tmp_path,
+        create_account(client, other_headers),
+        description_clean="CARREFOUR",
+        amount_minor=-3000,
     )
 
     assert _apply(client, headers, account_id=account_a) == 1
@@ -296,11 +228,13 @@ def test_a_rule_keeps_its_rows_until_another_rule_or_the_user_takes_them(
     client: TestClient, tmp_path: Path
 ) -> None:
     headers, user_id = _register(client)
-    account_id = _create_account(client, headers)
-    category_id = _create_category(client, headers)
+    account_id = create_account(client, headers)
+    category_id = create_category(client, headers)
     broad = _create_rule(client, headers, category_id, priority=2, pattern="CARREFOUR")
-    city = _insert_transaction(tmp_path, user_id, account_id, "CB CARREFOUR CITY")
-    market = _insert_transaction(tmp_path, user_id, account_id, "CARREFOUR MARKET", -2500)
+    city = insert_transaction(tmp_path, account_id, description_clean="CB CARREFOUR CITY")
+    market = insert_transaction(
+        tmp_path, account_id, description_clean="CARREFOUR MARKET", amount_minor=-2500
+    )
     _apply(client, headers)
 
     # Disabled, the rule still holds the rows it classed.
@@ -329,8 +263,8 @@ def test_a_rule_keeps_its_rows_until_another_rule_or_the_user_takes_them(
 
 def test_an_import_records_the_rule_that_classed_each_new_row(client: TestClient) -> None:
     headers, _ = _register(client)
-    account_id = _create_account(client, headers)
-    rule = _create_rule(client, headers, _create_category(client, headers), pattern="SUPERMARCHE")
+    account_id = create_account(client, headers)
+    rule = _create_rule(client, headers, create_category(client, headers), pattern="SUPERMARCHE")
 
     response = client.post(
         "/api/v1/imports",
@@ -376,9 +310,9 @@ def test_the_preview_counts_what_the_rule_would_file(
     client: TestClient, tmp_path: Path, rows: list[tuple[str, int]], rule: dict, expected: int
 ) -> None:
     headers, user_id = _register(client)
-    account_id = _create_account(client, headers)
+    account_id = create_account(client, headers)
     for description, amount in rows:
-        _insert_transaction(tmp_path, user_id, account_id, description, amount)
+        insert_transaction(tmp_path, account_id, description_clean=description, amount_minor=amount)
 
     preview = _preview(client, headers, **rule)
 
@@ -387,7 +321,7 @@ def test_the_preview_counts_what_the_rule_would_file(
     # The preview saved nothing.
     assert client.get("/api/v1/rules", headers=headers).json() == []
     # And applying the same rule for real changes as many rows.
-    _create_rule(client, headers, _create_category(client, headers), **rule)
+    _create_rule(client, headers, create_category(client, headers), **rule)
     assert _apply(client, headers) == expected
 
 
@@ -395,16 +329,24 @@ def test_the_preview_shows_three_samples_of_the_users_rows(
     client: TestClient, tmp_path: Path
 ) -> None:
     headers, user_id = _register(client)
-    account_a = _create_account(client, headers)
-    account_b = client.post(
-        "/api/v1/accounts", json={**ACCOUNT_PAYLOAD, "name": "Livret A"}, headers=headers
-    ).json()["id"]
+    account_a = create_account(client, headers)
+    account_b = create_account(client, headers, name="Livret A")
     for index in range(4):
-        _insert_transaction(tmp_path, user_id, account_a, "CB CARREFOUR CITY", -100 * (index + 1))
-    _insert_transaction(tmp_path, user_id, account_b, "CB CARREFOUR CITY", -2500)
+        insert_transaction(
+            tmp_path,
+            account_a,
+            description_clean="CB CARREFOUR CITY",
+            amount_minor=-100 * (index + 1),
+        )
+    insert_transaction(
+        tmp_path, account_b, description_clean="CB CARREFOUR CITY", amount_minor=-2500
+    )
     other_headers, other_id = _register(client, "bruno@example.com")
-    _insert_transaction(
-        tmp_path, other_id, _create_account(client, other_headers), "CARREFOUR", -10
+    insert_transaction(
+        tmp_path,
+        create_account(client, other_headers),
+        description_clean="CARREFOUR",
+        amount_minor=-10,
     )
 
     every = _preview(client, headers).json()

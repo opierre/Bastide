@@ -20,8 +20,8 @@ from app.core.db import get_db
 from app.features.accounts.models import AccountBalanceSnapshot
 from app.features.mortgages.engine import RepaymentType, build_schedule
 from tests.api import register
+from tests.factories import insert_transaction
 from tests.features.networth.conftest import TODAY
-from tests.features.recurring.factories import insert_transaction
 
 LOAN_PAYLOAD = {
     "label": "Appartement Lyon 3e",
@@ -291,7 +291,7 @@ def test_an_active_subscription_is_not_counted(client: TestClient, tmp_path: Pat
         account["id"],
         booked_date=TODAY,
         amount_minor=-1_799,
-        description="PRLV SEPA NETFLIX.COM",
+        description_clean="PRLV SEPA NETFLIX.COM",
     )
     before = summary(client, headers)
     post(

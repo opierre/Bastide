@@ -12,10 +12,10 @@ from fastapi.testclient import TestClient
 
 from tests.api import RegisteredUser as Owner
 from tests.api import register_user as register
+from tests.factories import insert_transaction
 from tests.features.recurring.factories import (
     create_account,
     insert_series,
-    insert_transaction,
     link_occurrence,
 )
 
@@ -35,7 +35,7 @@ def _charges(
             account_id,
             booked_date=START + timedelta(days=offset),
             amount_minor=amount,
-            description=description,
+            description_clean=description,
         )
         for offset, amount in zip(offsets, amounts, strict=True)
     ]
