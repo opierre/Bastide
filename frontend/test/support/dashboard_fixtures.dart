@@ -195,8 +195,6 @@ Map<String, dynamic> dashboardMonthJson({
 }) => {
   'month': month,
   'has_data': hasData,
-  'in_progress': false,
-  'days_elapsed': null,
   'summary': {
     'income_minor': 0,
     'expense_minor': 0,

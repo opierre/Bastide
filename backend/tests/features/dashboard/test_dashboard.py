@@ -628,8 +628,6 @@ def test_month_view_opens_on_the_latest_month_with_data(client: TestClient, tmp_
 
     assert view.month == "2026-03"
     assert view.has_data is True
-    assert view.in_progress is False
-    assert view.days_elapsed is None
     assert view.summary.expense_minor == 1_200
     assert view.savings.series[-1].month == "2026-03"
     assert view.currency == "EUR"
@@ -643,8 +641,6 @@ def test_month_view_opens_on_today_without_data(client: TestClient, tmp_path: Pa
 
     assert view.month == "2026-05"
     assert view.has_data is False
-    assert view.in_progress is True
-    assert view.days_elapsed == 20
     assert view.summary.income_minor == 0
     assert view.savings.average_minor == 0
 
@@ -659,12 +655,8 @@ def test_month_view_marks_the_month_in_progress_on_the_server_clock(
     current = _month_view(client, headers, tmp_path, date(2026, 5, 1), month="2026-05")
     past = _month_view(client, headers, tmp_path, date(2026, 5, 1), month="2026-04")
 
-    assert current.in_progress is True
-    assert current.days_elapsed == 1
     # Only today's month is provisional on the savings chart.
     assert [point.in_progress for point in current.savings.series] == [False] * 11 + [True]
-    assert past.in_progress is False
-    assert past.days_elapsed is None
     assert not any(point.in_progress for point in past.savings.series)
     # The data flag doesn't depend on the month shown.
     assert current.has_data is True
@@ -816,8 +808,6 @@ def test_month_endpoint_honours_the_month_parameter(client: TestClient) -> None:
     assert response.status_code == 200
     body = response.json()
     assert body["month"] == "2020-01"
-    assert body["in_progress"] is False
-    assert body["days_elapsed"] is None
     assert body["savings"]["series"][0]["month"] == "2019-02"
     assert body["savings"]["series"][-1]["month"] == "2020-01"
     assert body["summary"]["currency"] == "EUR"

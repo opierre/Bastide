@@ -64,8 +64,6 @@ class DashboardService:
         return DashboardMonth(
             month=month_key(current),
             has_data=latest is not None,
-            in_progress=current == month_index(self._today),
-            days_elapsed=self._days_elapsed(current),
             summary=self._summary(user_id, currency, current),
             savings=self._savings(user_id, current),
             currency=currency,

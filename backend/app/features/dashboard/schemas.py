@@ -135,11 +135,6 @@ class DashboardMonth(BaseModel):
     #: shows its empty state.
     has_data: bool
 
-    #: Whether `month` is the month in progress on the server's clock.
-    in_progress: bool
-
-    #: Days of `month` passed, today counted, when it is in progress; `null` otherwise.
-    days_elapsed: int | None
     summary: DashboardSummary
     savings: DashboardSavings
     currency: str

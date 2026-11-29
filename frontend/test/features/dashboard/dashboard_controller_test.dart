@@ -16,8 +16,6 @@ Map<String, dynamic> _monthJson({
 }) => {
   'month': month,
   'has_data': hasData,
-  'in_progress': true,
-  'days_elapsed': 20,
   'summary': {
     'income_minor': 285000,
     'expense_minor': 221435,
