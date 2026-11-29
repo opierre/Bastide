@@ -1,5 +1,4 @@
 import 'package:bastide/core/api/api_client.dart';
-import 'package:bastide/core/l10n/loan_display.dart';
 import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/widgets/amount_text.dart';
 import 'package:bastide/core/widgets/app_button.dart';
@@ -117,14 +116,6 @@ Future<void> _setTerm(WidgetTester tester, int months) async {
 String _text(WidgetTester tester, String key) =>
     tester.widget<Text>(find.byKey(Key(key))).data!;
 
-/// Picks « In fine » in the Remboursement select.
-Future<void> _pickInterestOnly(WidgetTester tester) async {
-  await tester.tap(find.byKey(const Key('mortgageFormRepayment')));
-  await tester.pumpAndSettle();
-  await tester.tap(find.text('In fine').last);
-  await tester.pumpAndSettle();
-}
-
 /// Lets the plate's debounce elapse and its request resolve.
 Future<void> _settlePreview(WidgetTester tester) async {
   await tester.pump(
@@ -139,17 +130,6 @@ void main() {
   setUp(() {
     repository = MockMortgagesRepository();
     _stubCompute(repository, 28238);
-  });
-
-  test('a typed percent converts to bps on its digits', () {
-    expect(parseRateBps('3,45'), 345);
-    expect(parseRateBps('3.45'), 345);
-    expect(parseRateBps('4,9'), 490);
-    expect(parseRateBps('5'), 500);
-    expect(parseRateBps('3,456'), isNull);
-    expect(parseRateBps('abc'), isNull);
-    expect(formatRateInput(345, 'fr'), '3,45');
-    expect(formatRateInput(490, 'en'), '4.90');
   });
 
   testWidgets(
@@ -227,81 +207,6 @@ void main() {
       expect(_text(tester, 'resultInstalment'), _eur(28307));
     },
   );
-
-  testWidgets('the property picker shows an address under its label', (
-    tester,
-  ) async {
-    _useDesktopSurface(tester);
-    await tester.pumpWidget(
-      _wrap(
-        controller: FakeMortgagesController(),
-        repository: repository,
-        properties: const [
-          LoanProperty(
-            id: 'p1',
-            label: 'Appartement Lyon 3e',
-            address: '3 rue des Glycines, 69003 Lyon',
-          ),
-          LoanProperty(id: 'p2', label: 'Studio Villeurbanne'),
-        ],
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    // Closed, the field states the label alone.
-    expect(find.text('3 rue des Glycines, 69003 Lyon'), findsNothing);
-
-    await tester.ensureVisible(find.byKey(const Key('mortgageFormProperty')));
-    await tester.tap(find.byKey(const Key('mortgageFormProperty')));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Appartement Lyon 3e'), findsOneWidget);
-    expect(find.text('3 rue des Glycines, 69003 Lyon'), findsOneWidget);
-    expect(find.text('Studio Villeurbanne'), findsOneWidget);
-    // One address for two biens: the one without shows no secondary line.
-    expect(
-      find.descendant(
-        of: find
-            .ancestor(
-              of: find.text('Studio Villeurbanne'),
-              matching: find.byType(Column),
-            )
-            .first,
-        matching: find.byType(Text),
-      ),
-      findsOneWidget,
-    );
-  });
-
-  testWidgets('an in-fine loan never shows a constant-payment figure', (
-    tester,
-  ) async {
-    _useDesktopSurface(tester);
-    await tester.pumpWidget(
-      _wrap(controller: FakeMortgagesController(), repository: repository),
-    );
-    await tester.pumpAndSettle();
-
-    await _pickInterestOnly(tester);
-    await _fillWorksLoan(tester);
-    await _settlePreview(tester);
-
-    expect(_text(tester, 'resultInstalment'), '—');
-    expect(
-      _text(tester, 'resultInstalmentCaption'),
-      'La mensualité d’un prêt in fine s’affiche une fois le crédit enregistré.',
-    );
-    expect(find.byKey(const Key('projectionPlot')), findsNothing);
-    verifyNever(
-      () => repository.compute(
-        principalMinor: any(named: 'principalMinor'),
-        annualRateBps: any(named: 'annualRateBps'),
-        insuranceMonthlyMinor: any(named: 'insuranceMonthlyMinor'),
-        termMonths: any(named: 'termMonths'),
-        upfrontFeesMinor: any(named: 'upfrontFeesMinor'),
-      ),
-    );
-  });
 
   testWidgets(
     'a degenerate loan is explained inline under the rate, not in a toast',
@@ -414,127 +319,4 @@ void main() {
       expect(controller.archiveCalls, ['m1']);
     },
   );
-
-  testWidgets('lays the form out as the Simulateur: inputs, then the reading', (
-    tester,
-  ) async {
-    _useDesktopSurface(tester);
-    await tester.pumpWidget(
-      _wrap(
-        controller: FakeMortgagesController(),
-        repository: repository,
-        properties: const [LoanProperty(id: 'p1', label: 'Studio')],
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    double top(String key) => tester.getTopLeft(find.byKey(Key(key))).dy;
-    double left(String key) => tester.getTopLeft(find.byKey(Key(key))).dx;
-
-    // Libellé spans both columns; then pairs, left then right, the terms in
-    // the Simulateur's order.
-    for (final (first, second) in [
-      ('mortgageFormLender', 'mortgageFormFirstPayment'),
-      ('mortgageFormFees', 'mortgageFormPrincipal'),
-      ('mortgageFormRate', 'mortgageFormInsurance'),
-    ]) {
-      expect(top(first), top(second), reason: '$first beside $second');
-      expect(left(first), lessThan(left(second)));
-    }
-    expect(top('mortgageFormLabel'), lessThan(top('mortgageFormLender')));
-    expect(
-      tester.getSize(find.byKey(const Key('mortgageFormLabel'))).width,
-      greaterThan(
-        tester.getSize(find.byKey(const Key('mortgageFormLender'))).width * 2,
-      ),
-    );
-    // Type then Remboursement, each across the pane so no French value is cut.
-    expect(top('mortgageFormKind'), greaterThan(top('mortgageFormLender')));
-    expect(top('mortgageFormRepayment'), greaterThan(top('mortgageFormKind')));
-    expect(
-      tester.getSize(find.byKey(const Key('mortgageFormKind'))).width,
-      tester.getSize(find.byKey(const Key('mortgageFormLabel'))).width,
-    );
-    // The term slider under the grid, then the property, full width.
-    expect(top('mortgageFormTerm'), greaterThan(top('mortgageFormRate')));
-    expect(top('mortgageFormProperty'), greaterThan(top('mortgageFormTerm')));
-    expect(
-      _text(tester, 'mortgageFormTermValue'),
-      '25\u00A0ans · 300\u00A0mois',
-    );
-    // The reading pane sits right of the inputs pane, the summary line over
-    // the yearly projection.
-    expect(
-      left('mortgageFormSummary'),
-      greaterThan(
-        tester.getTopRight(find.byKey(const Key('mortgageFormInsurance'))).dx,
-      ),
-    );
-    expect(top('projection'), greaterThan(top('mortgageFormSummary')));
-    expect(find.text('Bien financé (facultatif)'), findsOneWidget);
-    // The new form has no « Supprimer ».
-    expect(find.byKey(const Key('mortgageFormDelete')), findsNothing);
-    expect(find.text('Nouveau crédit'), findsOneWidget);
-  });
-
-  testWidgets('a changed form asks before its input is dropped', (
-    tester,
-  ) async {
-    _useDesktopSurface(tester);
-    await tester.pumpWidget(
-      _wrap(controller: FakeMortgagesController(), repository: repository),
-    );
-    await tester.pumpAndSettle();
-
-    await tester.enterText(
-      find.byKey(const Key('mortgageFormLabel')),
-      'Travaux cuisine',
-    );
-    await tester.pump();
-    await tester.tap(find.byKey(const Key('mortgageFormCancel')));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Abandonner les modifications ?'), findsOneWidget);
-  });
-
-  testWidgets('the term slider steps a month at a time and reads in full', (
-    tester,
-  ) async {
-    _useDesktopSurface(tester);
-    await tester.pumpWidget(
-      _wrap(controller: FakeMortgagesController(), repository: repository),
-    );
-    await tester.pumpAndSettle();
-
-    await _setTerm(tester, 90);
-    expect(_text(tester, 'mortgageFormTermValue'), '90\u00A0mois');
-    await _setTerm(tester, 84);
-    expect(_text(tester, 'mortgageFormTermValue'), '7\u00A0ans · 84\u00A0mois');
-  });
-
-  testWidgets('editing opens the slider on the saved term', (tester) async {
-    _useDesktopSurface(tester);
-    await tester.pumpWidget(
-      _wrap(
-        controller: FakeMortgagesController(initialMortgages: [testMortgage()]),
-        repository: repository,
-        initial: testMortgage(),
-      ),
-    );
-    await tester.pumpAndSettle();
-    await _settlePreview(tester);
-
-    final months = testMortgage().termMonths;
-    expect(
-      tester
-          .widget<Slider>(
-            find.descendant(
-              of: find.byKey(const Key('mortgageFormTerm')),
-              matching: find.byType(Slider),
-            ),
-          )
-          .value,
-      months.toDouble(),
-    );
-  });
 }

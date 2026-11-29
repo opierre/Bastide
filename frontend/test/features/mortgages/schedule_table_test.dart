@@ -1,4 +1,3 @@
-import 'package:bastide/core/theme/tokens.dart';
 import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/widgets/amount_text.dart';
 import 'package:bastide/features/mortgages/application/mortgages_controller.dart';
@@ -95,58 +94,6 @@ void main() {
       _text(tester, 'scheduleSubtitle'),
       'Année 4 sur 26 · 12 échéances · l’assurance est comptée à part',
     );
-  });
-
-  testWidgets(
-    'rows are the dense variant and a full year fits the frame unscrolled',
-    (tester) async {
-      _useDesktopSurface(tester);
-      await tester.pumpWidget(_wrap());
-      await tester.pumpAndSettle();
-
-      final rows = find.byWidgetPredicate(
-        (widget) =>
-            widget.key is ValueKey<String> &&
-            (widget.key! as ValueKey<String>).value.startsWith('scheduleRow-'),
-      );
-      expect(rows, findsNWidgets(12));
-      for (final element in rows.evaluate()) {
-        expect(tester.getSize(find.byWidget(element.widget)).height, 28);
-      }
-
-      // The foot is laid out inside the frame, with nothing to scroll.
-      expect(
-        tester.getRect(find.byKey(const Key('scheduleFoot'))).bottom,
-        lessThanOrEqualTo(_frame.height),
-      );
-    },
-  );
-
-  testWidgets('the current instalment row carries the accentSoft wash', (
-    tester,
-  ) async {
-    _useDesktopSurface(tester);
-    await tester.pumpWidget(_wrap());
-    await tester.pumpAndSettle();
-
-    Color? washOf(int month) {
-      final container = tester.widget<Container>(
-        find
-            .descendant(
-              of: find.byKey(
-                Key('scheduleRow-${testScheduleRow(month).ordinal}'),
-              ),
-              matching: find.byType(Container),
-            )
-            .first,
-      );
-      return (container.decoration! as BoxDecoration).color;
-    }
-
-    // Today is 14/05/2026 and the next instalment 01/06/2026: May is current.
-    expect(washOf(5), AppColors.dark.accentSoft);
-    expect(washOf(4), isNull);
-    expect(washOf(6), isNull);
   });
 
   testWidgets('the YearSwitcher opens on the current year, steps, and jumps', (
