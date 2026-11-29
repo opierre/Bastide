@@ -46,6 +46,7 @@ class LineChartTooltip extends StatelessWidget {
     this.marks,
     this.leftBound = 0,
     this.bottomInset = 0,
+    this.bottomInsetOf,
     this.cardKey,
   });
 
@@ -75,6 +76,11 @@ class LineChartTooltip extends StatelessWidget {
   /// Height at the bottom of the box the card never covers — a month axis drawn inside it.
   final double bottomInset;
 
+  /// [bottomInset] for a box of the given size, when the band it keeps clear
+  /// of grows with the box (an axis whose labels turn on end); wins over
+  /// [bottomInset].
+  final double Function(Size size)? bottomInsetOf;
+
   @override
   Widget build(BuildContext context) => IgnorePointer(
     child: CustomSingleChildLayout(
@@ -100,7 +106,14 @@ class _LineChartTooltipLayout extends SingleChildLayoutDelegate {
     return placeChartTooltip(
       area:
           Offset.zero &
-          Size(size.width, math.max(0, size.height - tooltip.bottomInset)),
+          Size(
+            size.width,
+            math.max(
+              0,
+              size.height -
+                  (tooltip.bottomInsetOf?.call(size) ?? tooltip.bottomInset),
+            ),
+          ),
       points: points,
       hovered: tooltip.hovered,
       tooltip: childSize,

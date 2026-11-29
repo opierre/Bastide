@@ -38,11 +38,13 @@ class LineAreaChart extends StatelessWidget {
 
     return ChartFrame(
       scaleValues: values,
-      labels: labels,
+      axis: ChartAxis.periods(labels.length),
+      axisLabels: ChartAxisLabels.slots(labels),
       valueLabel: valueLabel,
       tooltips: tooltips,
       minStep: minStep,
-      joinsLine: true,
+      line: ChartLine.straight,
+      hover: ChartHover.nearest,
       slotKeyPrefix: 'lineAreaSlot',
       tooltipKey: const Key('lineAreaTooltip'),
       anchors: (g) => [

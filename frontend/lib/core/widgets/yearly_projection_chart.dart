@@ -286,7 +286,7 @@ Rect _barRect(Size size, List<int> capital, List<int> interest, int index) {
   final center = ChartGeometry(
     plot: plot,
     scale: scale,
-    count: capital.length,
+    axis: ChartAxis.periods(capital.length),
   ).x(index);
   final top = scale.y(capital[index] + interest[index], plot);
   return Rect.fromLTRB(
@@ -357,7 +357,7 @@ class _StackedBarsPainter extends CustomPainter {
     final geometry = ChartGeometry(
       plot: plot,
       scale: scale,
-      count: years.length,
+      axis: ChartAxis.periods(years.length),
     );
 
     for (var index = 0; index < years.length; index++) {
