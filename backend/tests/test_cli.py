@@ -1,6 +1,5 @@
 """Tests for the `bastide-backend` command line."""
 
-
 import pytest
 
 from app import cli

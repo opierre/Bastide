@@ -52,14 +52,14 @@ def _seed(
     headers: dict[str, str],
     row_count: int = 3,
     rows: list[tuple[str, str, bool]] | None = None,
-    **options: object,
+    model_tag: str | None = "stub-model",
 ) -> Ledger:
     """Give a registered user an account with uncategorised transactions (or ``rows``)."""
     return seed_ledger(
         api_session_factory,
         rows or [(f"CARREFOUR {index}", *UNCATEGORIZED) for index in range(row_count)],
         user_id=_me(client, headers),
-        **options,
+        model_tag=model_tag,
     )
 
 

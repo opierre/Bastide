@@ -135,13 +135,13 @@ def ledger(client: TestClient, tmp_path: Path) -> dict[str, str]:
     ids["courses"] = _create_category(client, headers)
     ids["maison"] = _create_category(client, headers, name="Maison")
     ids["travaux"] = _create_category(client, headers, name="Travaux", parent_id=ids["maison"])
-    filed = {"categorization_source": "user", "needs_review": False}
     ids["market"] = _insert_transaction(
         tmp_path,
         ids["checking"],
         description_clean="PAIEMENT CARREFOUR MARKET",
         category_id=ids["courses"],
-        **filed,
+        categorization_source="user",
+        needs_review=False,
     )
     ids["drive"] = _insert_transaction(
         tmp_path, ids["checking"], description_clean="PAIEMENT CARREFOUR DRIVE", amount_minor=-4_250
@@ -153,7 +153,8 @@ def ledger(client: TestClient, tmp_path: Path) -> dict[str, str]:
         merchant="ACME Corp",
         booked_date=date(2026, 2, 5),
         amount_minor=250_000,
-        **filed,
+        categorization_source="user",
+        needs_review=False,
     )
     ids["works"] = _insert_transaction(
         tmp_path,
@@ -161,7 +162,8 @@ def ledger(client: TestClient, tmp_path: Path) -> dict[str, str]:
         description_clean="BRICOLAGE",
         category_id=ids["travaux"],
         amount_minor=-1_890,
-        **filed,
+        categorization_source="user",
+        needs_review=False,
     )
     ids["house"] = _insert_transaction(
         tmp_path,
@@ -169,7 +171,8 @@ def ledger(client: TestClient, tmp_path: Path) -> dict[str, str]:
         description_clean="ASSURANCE HABITATION",
         category_id=ids["maison"],
         amount_minor=-500,
-        **filed,
+        categorization_source="user",
+        needs_review=False,
     )
     other_headers, _ = _register(client, "bruno@example.com")
     ids["foreign"] = _insert_transaction(tmp_path, _create_account(client, other_headers))
