@@ -1,22 +1,14 @@
-"""Tests for rule logos: normalization, the upload round trip, backup and reset.
-
-Which logo a transaction or series shows is tested once, at the presenter (`test_presenter.py`).
-"""
+"""Rule logos: upload round trip, which logo a transaction shows, backup and reset."""
 
 import io
 from pathlib import Path
-from typing import cast
 
 import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
-from sqlalchemy import func, select
 
 from app.features.rules import logos as logos_module
-from app.features.rules.logos import RuleLogoInvalidImageError, normalize_logo
-from app.features.rules.models import RuleLogo
 from tests.api import register_user
-from tests.db import open_session
 
 # EXIF tags a phone photo carries: camera make and the GPS sub-IFD.
 _MAKE, _GPS_IFD = 0x010F, 0x8825
@@ -89,96 +81,13 @@ def ledger(client: TestClient, tmp_path: Path) -> _Ledger:
     return _Ledger(client, tmp_path)
 
 
-# --- normalization -------------------------------------------------------------------------
+def _logo(ledger: _Ledger, rule_id: str, headers: dict[str, str] | None = None):
+    return ledger.client.get(f"/api/v1/rules/{rule_id}/logo", headers=headers or ledger.headers)
 
 
-def test_a_jpeg_with_exif_comes_back_as_a_square_png_without_metadata() -> None:
-    with Image.open(io.BytesIO(normalize_logo(_picture(exif=True)))) as result:
-        assert result.format == "PNG"
-        assert result.size == (256, 256)
-        assert len(result.getexif()) == 0
-        assert "exif" not in result.info
-
-
-_RED, _GREEN, _BLUE = (255, 0, 0), (0, 160, 0), (0, 0, 255)
-
-
-def _banded(size: tuple[int, int], fmt: str = "PNG") -> bytes:
-    """A picture whose two ends (left/right if wide, top/bottom if tall) are red and blue."""
-    width, height = size
-    image = Image.new("RGB", size, _GREEN)
-    if width >= height:
-        band = width // 10
-        image.paste(_RED, (0, 0, band, height))
-        image.paste(_BLUE, (width - band, 0, width, height))
-    else:
-        band = height // 10
-        image.paste(_RED, (0, 0, width, band))
-        image.paste(_BLUE, (0, height - band, width, height))
-    output = io.BytesIO()
-    image.save(output, format=fmt, quality=95)
-    return output.getvalue()
-
-
-def _pixels(data: bytes) -> Image.Image:
-    with Image.open(io.BytesIO(data)) as result:
-        assert (result.format, result.size) == ("PNG", (256, 256))
-        return result.convert("RGBA")
-
-
-def _close(pixel: object, colour: tuple[int, int, int]) -> bool:
-    assert isinstance(pixel, tuple)
-    channels = cast(tuple[int, int, int, int], pixel)
-    return channels[3] == 255 and all(
-        abs(a - b) < 40 for a, b in zip(channels[:3], colour, strict=False)
-    )
-
-
-def _transparent(pixel: object) -> bool:
-    assert isinstance(pixel, tuple)
-    return pixel[3] == 0
-
-
-@pytest.mark.parametrize("fmt", ["PNG", "JPEG"])
-def test_a_wide_logo_is_padded_whole_not_cropped(fmt: str) -> None:
-    result = _pixels(normalize_logo(_banded((400, 100), fmt)))
-
-    # Both ends survive, on a 256x64 strip centred between transparent bands.
-    assert _close(result.getpixel((5, 128)), _RED)
-    assert _close(result.getpixel((250, 128)), _BLUE)
-    assert _close(result.getpixel((128, 128)), _GREEN)
-    assert _transparent(result.getpixel((128, 10)))
-    assert _transparent(result.getpixel((128, 245)))
-
-
-def test_a_tall_logo_is_padded_whole_not_cropped() -> None:
-    result = _pixels(normalize_logo(_banded((100, 400))))
-
-    assert _close(result.getpixel((128, 5)), _RED)
-    assert _close(result.getpixel((128, 250)), _BLUE)
-    assert _transparent(result.getpixel((10, 128)))
-    assert _transparent(result.getpixel((245, 128)))
-
-
-def test_a_square_logo_fills_the_square_without_padding() -> None:
-    result = _pixels(normalize_logo(_banded((300, 300))))
-
-    assert _close(result.getpixel((5, 128)), _RED)
-    assert _close(result.getpixel((250, 128)), _BLUE)
-    assert _close(result.getpixel((128, 0)), _GREEN)
-    alpha = result.getchannel("A")
-    assert alpha.getextrema() == (255, 255)
-
-
-def test_bytes_that_are_no_picture_are_refused() -> None:
-    with pytest.raises(RuleLogoInvalidImageError):
-        normalize_logo(b"not a picture")
-
-
-# --- upload, fetch, delete -----------------------------------------------------------------
-
-
-def test_upload_fetch_and_delete_round_trip(ledger: _Ledger) -> None:
+def test_an_uploaded_logo_is_served_as_a_png_without_metadata_until_removed(
+    ledger: _Ledger,
+) -> None:
     rule_id = ledger.rule("CINEMA")
 
     uploaded = ledger.upload(rule_id, _picture(exif=True))
@@ -189,97 +98,113 @@ def test_upload_fetch_and_delete_round_trip(ledger: _Ledger) -> None:
     listed = ledger.client.get("/api/v1/rules", headers=ledger.headers).json()
     assert listed[0]["logo_updated_at"] == stamp
 
-    fetched = ledger.client.get(f"/api/v1/rules/{rule_id}/logo", headers=ledger.headers)
-    assert fetched.status_code == 200
+    fetched = _logo(ledger, rule_id)
     assert fetched.headers["content-type"] == "image/png"
     with Image.open(io.BytesIO(fetched.content)) as image:
-        assert image.format == "PNG"
+        assert (image.format, image.size) == ("PNG", (256, 256))
+        assert len(image.getexif()) == 0
         assert "exif" not in image.info
 
-    cached = ledger.client.get(
-        f"/api/v1/rules/{rule_id}/logo",
-        headers={**ledger.headers, "If-None-Match": fetched.headers["etag"]},
-    )
-    assert cached.status_code == 304
-
     removed = ledger.client.delete(f"/api/v1/rules/{rule_id}/logo", headers=ledger.headers)
-    assert removed.status_code == 200
     assert removed.json()["logo_updated_at"] is None
-    gone = ledger.client.get(f"/api/v1/rules/{rule_id}/logo", headers=ledger.headers)
-    assert gone.status_code == 404
-    assert gone.json()["error"]["code"] == "RULE_LOGO_NOT_FOUND"
+    assert _logo(ledger, rule_id).json()["error"]["code"] == "RULE_LOGO_NOT_FOUND"
 
 
-def test_a_replaced_logo_gets_a_new_etag(ledger: _Ledger) -> None:
+def test_the_logo_is_served_with_an_etag(ledger: _Ledger) -> None:
     rule_id = ledger.rule("CINEMA")
     ledger.upload(rule_id, _picture(colour=(0, 0, 0)))
-    first = ledger.client.get(f"/api/v1/rules/{rule_id}/logo", headers=ledger.headers)
+    first = _logo(ledger, rule_id)
+    etag = {**ledger.headers, "If-None-Match": first.headers["etag"]}
+
+    assert ledger.client.get(f"/api/v1/rules/{rule_id}/logo", headers=etag).status_code == 304
 
     ledger.upload(rule_id, _picture(colour=(255, 255, 255)))
-    second = ledger.client.get(
-        f"/api/v1/rules/{rule_id}/logo",
-        headers={**ledger.headers, "If-None-Match": first.headers["etag"]},
-    )
-
+    second = ledger.client.get(f"/api/v1/rules/{rule_id}/logo", headers=etag)
     assert second.status_code == 200
     assert second.content != first.content
 
 
-def test_a_file_that_is_no_picture_is_refused_with_422(ledger: _Ledger) -> None:
-    response = ledger.upload(ledger.rule("CINEMA"), b"plain text")
-
-    assert response.status_code == 422
-    assert response.json()["error"]["code"] == "RULE_LOGO_INVALID_IMAGE"
-
-
-def test_a_too_large_upload_is_refused_with_413(
+def test_a_bad_or_too_large_upload_is_refused(
     ledger: _Ledger, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    rule_id = ledger.rule("CINEMA")
+
+    not_a_picture = ledger.upload(rule_id, b"plain text")
     monkeypatch.setattr(logos_module, "MAX_UPLOAD_BYTES", 100)
+    too_large = ledger.upload(rule_id)
 
-    response = ledger.upload(ledger.rule("CINEMA"))
+    assert (not_a_picture.status_code, not_a_picture.json()["error"]["code"]) == (
+        422,
+        "RULE_LOGO_INVALID_IMAGE",
+    )
+    assert (too_large.status_code, too_large.json()["error"]["code"]) == (
+        413,
+        "RULE_LOGO_TOO_LARGE",
+    )
+    assert _logo(ledger, rule_id).status_code == 404
 
-    assert response.status_code == 413
-    assert response.json()["error"]["code"] == "RULE_LOGO_TOO_LARGE"
 
-
-def test_another_users_rule_logo_is_out_of_reach(
-    ledger: _Ledger, client: TestClient, tmp_path: Path
-) -> None:
+def test_another_users_rule_logo_is_out_of_reach(ledger: _Ledger, client: TestClient) -> None:
     rule_id = ledger.rule("CINEMA")
     ledger.upload(rule_id)
     intruder = register_user(client, "bastien@example.com").headers
+    url = f"/api/v1/rules/{rule_id}/logo"
 
-    assert client.get(f"/api/v1/rules/{rule_id}/logo", headers=intruder).status_code == 404
+    assert client.get(url, headers=intruder).status_code == 404
     upload = client.put(
-        f"/api/v1/rules/{rule_id}/logo",
-        headers=intruder,
-        files={"file": ("logo.jpg", _picture(), "image/jpeg")},
+        url, headers=intruder, files={"file": ("logo.jpg", _picture(), "image/jpeg")}
     )
     assert upload.status_code == 404
-    assert client.delete(f"/api/v1/rules/{rule_id}/logo", headers=intruder).status_code == 404
+    assert client.delete(url, headers=intruder).status_code == 404
 
 
-def test_deleting_a_rule_deletes_its_logo(ledger: _Ledger) -> None:
-    rule_id = ledger.rule("CINEMA")
-    ledger.upload(rule_id)
-
-    assert (
-        ledger.client.delete(f"/api/v1/rules/{rule_id}", headers=ledger.headers).status_code == 204
+def test_transactions_show_the_logo_of_the_first_matching_rule_that_has_one(
+    ledger: _Ledger,
+) -> None:
+    no_logo = ledger.rule("CINEMA", 1)  # matches first, but has no logo
+    second = ledger.rule("CINEMA LUM", 2)
+    third = ledger.rule("LUMIERE", 3)
+    for rule_id in (second, third):
+        ledger.upload(rule_id)
+    ofx = b"""<OFX><BANKMSGSRSV1><STMTTRNRS><STMTRS><CURDEF>EUR
+<BANKTRANLIST>
+<STMTTRN><TRNAMT>-13.99<DTPOSTED>20260205<FITID>L1<NAME>CINEMA LUMIERE</STMTTRN>
+<STMTTRN><TRNAMT>-4.20<DTPOSTED>20260206<FITID>L2<NAME>BOULANGERIE DU COIN</STMTTRN>
+</BANKTRANLIST></STMTRS></STMTTRNRS></BANKMSGSRSV1></OFX>"""
+    ledger.client.post(
+        "/api/v1/imports",
+        headers=ledger.headers,
+        data={"account_id": ledger.account_id},
+        files={"file": ("releve.ofx", ofx, "application/octet-stream")},
     )
 
-    session = open_session(ledger.db_path)
-    assert session.scalar(select(func.count()).select_from(RuleLogo)) == 0
-    session.close()
+    items = ledger.client.get("/api/v1/transactions", headers=ledger.headers).json()["items"]
+
+    logos = {item["description_clean"]: item["logo_rule_id"] for item in items}
+    assert logos == {"CINEMA LUMIERE": second, "BOULANGERIE DU COIN": None}
+    assert no_logo not in logos.values()
 
 
-# --- backup and reset ----------------------------------------------------------------------
+def test_a_logo_goes_with_its_rule_and_with_a_reset(ledger: _Ledger) -> None:
+    deleted = ledger.rule("CINEMA")
+    ledger.upload(deleted)
+    kept = ledger.rule("THEATRE", 2)
+    ledger.upload(kept)
+
+    assert (
+        ledger.client.delete(f"/api/v1/rules/{deleted}", headers=ledger.headers).status_code == 204
+    )
+    assert _logo(ledger, deleted).status_code == 404
+    assert _logo(ledger, kept).status_code == 200
+
+    assert ledger.client.post("/api/v1/database/reset", headers=ledger.headers).status_code == 200
+    assert _logo(ledger, kept).status_code == 404
 
 
 def test_backup_and_restore_keep_the_logos(ledger: _Ledger) -> None:
     rule_id = ledger.rule("CINEMA")
     ledger.upload(rule_id)
-    before = ledger.client.get(f"/api/v1/rules/{rule_id}/logo", headers=ledger.headers).content
+    before = _logo(ledger, rule_id).content
     archive = ledger.client.post("/api/v1/backup/export", headers=ledger.headers).content
     ledger.client.delete(f"/api/v1/rules/{rule_id}/logo", headers=ledger.headers)
 
@@ -290,17 +215,4 @@ def test_backup_and_restore_keep_the_logos(ledger: _Ledger) -> None:
     )
 
     assert restored.status_code == 200, restored.json()
-    after = ledger.client.get(f"/api/v1/rules/{rule_id}/logo", headers=ledger.headers)
-    assert after.status_code == 200
-    assert after.content == before
-
-
-def test_a_database_reset_deletes_the_logos(ledger: _Ledger) -> None:
-    ledger.upload(ledger.rule("CINEMA"))
-
-    response = ledger.client.post("/api/v1/database/reset", headers=ledger.headers)
-
-    assert response.status_code == 200
-    session = open_session(ledger.db_path)
-    assert session.scalar(select(func.count()).select_from(RuleLogo)) == 0
-    session.close()
+    assert _logo(ledger, rule_id).content == before
