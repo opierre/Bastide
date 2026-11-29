@@ -4,29 +4,54 @@ import 'package:bastide/core/widgets/amount_text.dart';
 import 'package:bastide/core/widgets/repere_meter.dart';
 import 'package:bastide/features/settings/presentation/settings_screen.dart';
 import 'package:bastide/features/simulator/application/simulator_controller.dart';
-import 'package:bastide/features/simulator/data/simulations_repository.dart';
+import 'package:bastide/core/api/api_client_provider.dart';
+import 'package:flutter/foundation.dart';
 import 'package:bastide/features/simulator/presentation/simulator_screen.dart';
 import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:mocktail/mocktail.dart';
 
+import '../../support/fake_api.dart';
 import '../../support/simulator_fixtures.dart';
 
-class MockSimulationsRepository extends Mock implements SimulationsRepository {}
+/// What reaches `POST /simulations/compute` for the frame's terms.
+const _frameBody = {
+  'principal_minor': 28450000,
+  'annual_rate_bps': 325,
+  'insurance_monthly_minor': 3200,
+  'term_months': 300,
+  'upfront_fees_minor': 450000,
+  'property_price_minor': 32000000,
+  'down_payment_minor': 4000000,
+  'include_existing_loans': false,
+};
+
+/// The frame's over-reference reading: existing loans counted.
+Map<String, dynamic> _overLimitJson() => resultJson(
+  debtRatioBps: 6358,
+  withinRatio: false,
+  maxBorrowableMinor: 2080983,
+  availableInstalmentMinor: 10375,
+);
+
+/// The computations sent for exactly the frame's terms.
+int _frameComputes(FakeApi api) => api
+    .callsTo('POST', '/simulations/compute')
+    .where((call) => mapEquals(call.json, _frameBody))
+    .length;
 
 String _money(int amountMinor, {String locale = 'fr'}) =>
     formatAmount(amountMinor: amountMinor, currency: 'EUR', locale: locale);
 
 Widget _wrap(
-  MockSimulationsRepository repository, {
+  FakeApi api, {
   Locale locale = const Locale('fr'),
   ThemeData? theme,
 }) {
   return ProviderScope(
-    overrides: [simulationsRepositoryProvider.overrideWithValue(repository)],
+    overrides: [apiClientProvider.overrideWithValue(api)],
     child: MaterialApp.router(
       locale: locale,
       theme: theme ?? AppTheme.dark,
@@ -102,33 +127,20 @@ RepereTone _tone(WidgetTester tester, String key) =>
     tester.widget<RepereMeter>(find.byKey(Key(key))).tone;
 
 void main() {
-  late MockSimulationsRepository repository;
-
-  setUpAll(() => registerFallbackValue(testTerms));
+  late FakeApi api;
 
   setUp(() {
-    repository = MockSimulationsRepository();
-    when(() => repository.household()).thenAnswer((_) async => testHousehold());
-    when(() => repository.list()).thenAnswer((_) async => []);
-    when(
-      () => repository.compute(
-        any(),
-        includeExistingLoans: any(named: 'includeExistingLoans'),
-      ),
-    ).thenAnswer((_) async => testResult());
+    api = FakeApi()
+      ..reply('GET', '/mortgages/summary', householdJson())
+      ..reply('GET', '/simulations', <Object>[])
+      ..reply('POST', '/simulations/compute', resultJson());
   });
 
   void stubCompute(Object Function(bool include) answer) {
-    when(
-      () => repository.compute(
-        any(),
-        includeExistingLoans: any(named: 'includeExistingLoans'),
-      ),
-    ).thenAnswer((invocation) async {
-      final include = invocation.namedArguments[#includeExistingLoans] as bool;
-      final value = answer(include);
-      if (value is Exception) throw value;
-      return value as dynamic;
+    api.on('POST', '/simulations/compute', (call) {
+      final value = answer(call.json['include_existing_loans'] as bool);
+      if (value is ApiFailure) throw value;
+      return value;
     });
   }
 
@@ -136,17 +148,15 @@ void main() {
     tester,
   ) async {
     _useDesktopSurface(tester);
-    await tester.pumpWidget(_wrap(repository));
+    await tester.pumpWidget(_wrap(api));
     await _load(tester);
 
     await _typeFrame(tester);
 
     // The comma-typed rate reached the engine as 325 bps, and the borrowed
     // amount as its price + fees − down payment default.
-    verify(
-      () => repository.compute(testTerms, includeExistingLoans: false),
-    ).called(1);
-    verifyNever(() => repository.create(any(), any()));
+    expect(_frameComputes(api), 1);
+    expect(api.callsTo('POST', '/simulations'), isEmpty);
     expect(_text(tester, 'resultInstalment'), _money(141841));
     expect(_text(tester, 'resultCost'), _money(14552300));
     expect(find.text('calculé : prix − apport + frais'), findsOneWidget);
@@ -156,8 +166,8 @@ void main() {
   testWidgets('over the reference only the ratio repère and the status text '
       'change, and nothing is blocked', (tester) async {
     _useDesktopSurface(tester);
-    stubCompute((include) => include ? testOverLimitResult() : testResult());
-    await tester.pumpWidget(_wrap(repository));
+    stubCompute((include) => include ? _overLimitJson() : resultJson());
+    await tester.pumpWidget(_wrap(api));
     await _load(tester);
     await _typeFrame(tester);
 
@@ -211,7 +221,7 @@ void main() {
     stubCompute(
       (_) => const ApiFailure(code: 'MORTGAGE_NON_AMORTIZING', message: 'no'),
     );
-    await tester.pumpWidget(_wrap(repository));
+    await tester.pumpWidget(_wrap(api));
     await _load(tester);
     await _typeFrame(tester, rate: '99');
 
@@ -229,13 +239,13 @@ void main() {
   testWidgets('a failed load offers a retry', (tester) async {
     _useDesktopSurface(tester);
     var offline = true;
-    when(() => repository.household()).thenAnswer((_) async {
+    api.on('GET', '/mortgages/summary', (_) {
       if (offline) {
         throw const ApiFailure(code: 'UNKNOWN_ERROR', message: 'boom');
       }
-      return testHousehold();
+      return householdJson();
     });
-    await tester.pumpWidget(_wrap(repository));
+    await tester.pumpWidget(_wrap(api));
     // Riverpod retries a failed build with a backoff before settling on the
     // error; let those retries run out.
     for (var frame = 0; frame < 20; frame++) {
@@ -255,13 +265,11 @@ void main() {
 
   testWidgets('prints the same simulation in English', (tester) async {
     _useDesktopSurface(tester);
-    await tester.pumpWidget(_wrap(repository, locale: const Locale('en')));
+    await tester.pumpWidget(_wrap(api, locale: const Locale('en')));
     await _load(tester);
     await _typeFrame(tester, rate: '3.25');
 
-    verify(
-      () => repository.compute(testTerms, includeExistingLoans: false),
-    ).called(1);
+    expect(_frameComputes(api), 1);
     expect(_text(tester, 'resultInstalment'), _money(141841, locale: 'en'));
     expect(_text(tester, 'resultInstalment'), '€1,418.41');
     expect(_text(tester, 'resultTaeg'), '3.67%');
