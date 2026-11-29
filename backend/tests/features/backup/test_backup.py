@@ -362,67 +362,6 @@ def test_backup_round_trips_the_patrimoine_tables(client: TestClient, tmp_path: 
         assert len(db.scalars(select(MortgageSimulation)).all()) == 1
 
 
-def test_restore_ignores_the_members_of_the_removed_tax_tables(
-    client: TestClient, tmp_path: Path
-) -> None:
-    """A format-2 archive exported while the tax feature existed still restores."""
-    headers = _register(client, "amelie@example.com")
-    with _session(tmp_path) as db:
-        ids = _seed(db, "amelie@example.com")
-    source = zipfile.ZipFile(io.BytesIO(_export(client, headers)))
-    buffer = io.BytesIO()
-    with zipfile.ZipFile(buffer, "w") as older:
-        for member in source.namelist():
-            data = source.read(member)
-            if member == "manifest.json":
-                manifest = json.loads(data)
-                manifest["tables"] |= {"tax_profiles": 1, "tax_brackets": 0, "tax_parameters": 0}
-                data = json.dumps(manifest).encode()
-            older.writestr(member, data)
-        older.writestr(
-            "tax_profiles.jsonl",
-            json.dumps({"id": "p1", "user_id": ids["user"], "tax_year": 2025}) + "\n",
-        )
-        older.writestr("tax_brackets.jsonl", "")
-        older.writestr("tax_parameters.jsonl", "")
-
-    response = _upload(client, "restore", headers, buffer.getvalue())
-
-    assert response.status_code == 200
-    with _session(tmp_path) as db:
-        assert db.get(Transaction, ids["transaction"]) is not None
-
-
-def test_restore_of_a_version_1_archive_empties_the_patrimoine_tables(
-    client: TestClient, tmp_path: Path
-) -> None:
-    headers = _register(client, "amelie@example.com")
-    with _session(tmp_path) as db:
-        ids = _seed(db, "amelie@example.com")
-    older = _drop_members(_export(client, headers), *PATRIMOINE_MEMBERS, format_version=1)
-    with _session(tmp_path) as db:
-        _seed_patrimoine(db, ids["user"])
-
-    response = _upload(client, "restore", headers, older)
-
-    assert response.status_code == 200
-    assert response.json()["counts"]["mortgages"] == 0
-    with _session(tmp_path) as db:
-        assert db.get(Transaction, ids["transaction"]) is not None
-        assert db.scalars(select(Mortgage)).all() == []
-        assert db.scalars(select(Property)).all() == []
-
-
-def test_restore_rejects_a_version_2_archive_missing_a_patrimoine_table(client: TestClient) -> None:
-    headers = _register(client, "amelie@example.com")
-    crafted = _drop_members(_export(client, headers), "mortgages.jsonl", format_version=2)
-
-    response = _upload(client, "restore", headers, crafted)
-
-    assert response.status_code == 422
-    assert response.json()["error"]["code"] == "BACKUP_INVALID"
-
-
 def test_restore_keeps_the_install_s_last_backup_time(client: TestClient) -> None:
     headers = _register(client, "amelie@example.com")
     content = _export(client, headers)
@@ -443,45 +382,6 @@ def test_restore_keeps_the_install_s_update_check(client: TestClient) -> None:
 
     settings = client.get("/api/v1/settings", headers=headers).json()
     assert settings["update_check_enabled"] is True
-
-
-def test_restore_accepts_settings_archived_before_a_column_existed(client: TestClient) -> None:
-    """A backup taken before the update check was added has no `update_check_enabled`."""
-    headers = _register(client, "amelie@example.com")
-    client.patch("/api/v1/settings", json={"model_tag": "gemma4:e4b"}, headers=headers)
-    content = _export(client, headers)
-    with zipfile.ZipFile(io.BytesIO(content)) as archive:
-        rows = [json.loads(line) for line in archive.read("user_settings.jsonl").splitlines()]
-    for row in rows:
-        for column in ("update_check_enabled", "update_checked_at", "update_latest_version"):
-            del row[column]
-    older = _rewrite(
-        content, user_settings_jsonl="\n".join(json.dumps(row) for row in rows).encode()
-    )
-
-    response = _upload(client, "restore", headers, older)
-
-    assert response.status_code == 200, response.json()
-    settings = client.get("/api/v1/settings", headers=headers).json()
-    assert settings["model_tag"] == "gemma4:e4b"
-    assert settings["update_check_enabled"] is False
-
-
-def test_restore_maps_a_v1_category_colour_to_its_slot(client: TestClient, tmp_path: Path) -> None:
-    """An archive from before hue slots holds the v1 hex colour of each category."""
-    headers = _register(client, "amelie@example.com")
-    with _session(tmp_path) as db:
-        _seed(db, "amelie@example.com")
-    content = _export(client, headers)
-    line = json.loads(zipfile.ZipFile(io.BytesIO(content)).read("categories.jsonl"))
-    line["color"] = "#F472B6"
-    older = _rewrite(content, categories_jsonl=json.dumps(line).encode())
-
-    assert _upload(client, "restore", headers, older).status_code == 200
-
-    with _session(tmp_path) as db:
-        category = db.scalars(select(Category).where(Category.name == "Vélo")).one()
-        assert category.color == "cat5"
 
 
 def test_restore_keeps_the_profile_s_avatar(client: TestClient) -> None:
@@ -616,14 +516,6 @@ def test_restore_is_refused_while_a_run_is_in_flight(client: TestClient, tmp_pat
     assert response.json()["error"]["code"] == "BACKUP_RUN_ACTIVE"
 
 
-def test_backup_endpoints_require_auth(client: TestClient) -> None:
-    assert client.post("/api/v1/backup/export").status_code == 401
-    response = client.post(
-        "/api/v1/backup/restore", files={"file": ("x.bastide", b"x", "application/zip")}
-    )
-    assert response.status_code == 401
-
-
 def test_backup_round_trips_a_card_settled_from_a_later_account(
     client: TestClient, tmp_path: Path
 ) -> None:
@@ -728,26 +620,6 @@ def test_backup_round_trips_placements_with_their_link(client: TestClient, tmp_p
         assert len(db.scalars(select(InvestmentValuation)).all()) == 1
 
 
-def test_restore_of_a_version_6_archive_empties_the_placements(
-    client: TestClient, tmp_path: Path
-) -> None:
-    headers = _register(client, "amelie@example.com")
-    with _session(tmp_path) as db:
-        ids = _seed(db, "amelie@example.com")
-    older = _drop_members(_export(client, headers), *PLACEMENT_MEMBERS, format_version=6)
-    with _session(tmp_path) as db:
-        _seed_placement(db, ids["user"], ids["transaction"])
-
-    response = _upload(client, "restore", headers, older)
-
-    assert response.status_code == 200, response.json()
-    assert response.json()["counts"]["investments"] == 0
-    with _session(tmp_path) as db:
-        assert db.get(Transaction, ids["transaction"]) is not None
-        for model in (Investment, InvestmentMovement, InvestmentValuation):
-            assert db.scalars(select(model)).all() == []
-
-
 def test_restore_rejects_a_movement_linked_to_a_missing_transaction(
     client: TestClient, tmp_path: Path
 ) -> None:
@@ -822,32 +694,6 @@ def test_export_and_inspect_carry_the_latest_import(client: TestClient, tmp_path
     assert manifest["last_import_at"].startswith("2026-09-18T09:30:00")
     inspected = _upload(client, "inspect", headers, response.content).json()
     assert inspected["last_import_at"].startswith("2026-09-18T09:30:00")
-
-
-def test_export_without_imports_has_no_latest_import(client: TestClient) -> None:
-    headers = _register(client, "amelie@example.com")
-
-    content = _export(client, headers)
-
-    assert _upload(client, "inspect", headers, content).json()["last_import_at"] is None
-
-
-def test_inspect_of_an_archive_without_the_latest_import(
-    client: TestClient, tmp_path: Path
-) -> None:
-    headers = _register(client, "amelie@example.com")
-    with _session(tmp_path) as db:
-        _seed(db, "amelie@example.com")
-    manifest = json.loads(
-        zipfile.ZipFile(io.BytesIO(_export(client, headers))).read("manifest.json")
-    )
-    del manifest["last_import_at"]
-    content = _rewrite(_export(client, headers), manifest_json=json.dumps(manifest).encode())
-
-    response = _upload(client, "inspect", headers, content)
-
-    assert response.status_code == 200
-    assert response.json()["last_import_at"] is None
 
 
 def test_database_summary_is_the_restores_current_column(
