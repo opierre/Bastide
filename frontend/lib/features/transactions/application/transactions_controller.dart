@@ -220,7 +220,8 @@ class TransactionFiltersNotifier extends Notifier<TransactionFilters> {
         page: 1,
       );
 
-  void clearImport() => state = state._copyWith(clearImportBatch: true, page: 1);
+  void clearImport() =>
+      state = state._copyWith(clearImportBatch: true, page: 1);
 
   /// « Effacer les filtres »: lifts every filter of « Toutes » and the search,
   /// staying on the tab.
