@@ -14,7 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../support/desktop_surface.dart';
-import '../../support/fake_auth_controller.dart';
+import '../../support/auth_api.dart';
 
 class _MockApiClient extends Mock implements ApiClient {}
 
@@ -76,17 +76,21 @@ void main() {
     ).thenAnswer((_) async => {'enabled': false, 'current_version': '0.1.0'});
   });
 
-  Widget wrap({AuthUser user = _user, Locale locale = const Locale('fr')}) =>
-      ProviderScope(
-        overrides: [
-          authControllerProvider.overrideWith(
-            () => FakeAuthController(initialUser: user),
-          ),
-          apiClientProvider.overrideWithValue(apiClient),
-          appVersionProvider.overrideWith((ref) async => '0.1.0'),
-        ],
-        child: _Harness(locale: locale),
-      );
+  Widget wrap({AuthUser user = _user, Locale locale = const Locale('fr')}) {
+    when(
+      () => apiClient.get('/auth/me'),
+    ).thenAnswer((_) async => {'user': userJson(user)});
+    return ProviderScope(
+      overrides: [
+        tokenStoreProvider.overrideWithValue(
+          MemoryTokenStore()..token = 'tok-1',
+        ),
+        apiClientProvider.overrideWithValue(apiClient),
+        appVersionProvider.overrideWith((ref) async => '0.1.0'),
+      ],
+      child: _Harness(locale: locale),
+    );
+  }
 
   /// How large a 13 px body text is drawn on the settings screen.
   double body(WidgetTester tester) => MediaQuery.textScalerOf(

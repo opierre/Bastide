@@ -16,7 +16,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
-import '../../support/fake_auth_controller.dart';
+import '../../support/auth_api.dart';
 
 class _MockApiClient extends Mock implements ApiClient {}
 
@@ -80,14 +80,17 @@ void main() {
     imaging = _MockPictureImaging();
   });
 
-  List<Override> overrides(AuthUser user) => [
-    authControllerProvider.overrideWith(
-      () => FakeAuthController(initialUser: user),
-    ),
-    apiClientProvider.overrideWithValue(api),
-    pictureFilesProvider.overrideWithValue(files),
-    pictureImagingProvider.overrideWithValue(imaging),
-  ];
+  List<Override> overrides(AuthUser user) {
+    when(
+      () => api.get('/auth/me'),
+    ).thenAnswer((_) async => {'user': userJson(user)});
+    return [
+      tokenStoreProvider.overrideWithValue(MemoryTokenStore()..token = 'tok-1'),
+      apiClientProvider.overrideWithValue(api),
+      pictureFilesProvider.overrideWithValue(files),
+      pictureImagingProvider.overrideWithValue(imaging),
+    ];
+  }
 
   group('AvatarPicker with a picture', () {
     Widget wrap(AuthUser user, {Locale locale = const Locale('fr')}) =>

@@ -12,7 +12,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
-import '../../support/fake_auth_controller.dart';
+import '../../support/auth_api.dart';
 
 class _MockApiClient extends Mock implements ApiClient {}
 
@@ -42,22 +42,26 @@ void main() {
 
     setUp(() => apiClient = _MockApiClient());
 
-    Widget wrap({AuthUser user = _user, Locale locale = const Locale('fr')}) =>
-        ProviderScope(
-          overrides: [
-            authControllerProvider.overrideWith(
-              () => FakeAuthController(initialUser: user),
-            ),
-            apiClientProvider.overrideWithValue(apiClient),
-          ],
-          child: MaterialApp(
-            locale: locale,
-            theme: AppTheme.dark,
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            home: const Scaffold(body: AvatarPicker()),
+    Widget wrap({AuthUser user = _user, Locale locale = const Locale('fr')}) {
+      when(
+        () => apiClient.get('/auth/me'),
+      ).thenAnswer((_) async => {'user': userJson(user)});
+      return ProviderScope(
+        overrides: [
+          tokenStoreProvider.overrideWithValue(
+            MemoryTokenStore()..token = 'tok-1',
           ),
-        );
+          apiClientProvider.overrideWithValue(apiClient),
+        ],
+        child: MaterialApp(
+          locale: locale,
+          theme: AppTheme.dark,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const Scaffold(body: AvatarPicker()),
+        ),
+      );
+    }
 
     Finder preview() => find.descendant(
       of: find.byKey(const Key('settingsAvatarPreview')),

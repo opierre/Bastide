@@ -1,22 +1,40 @@
-import 'package:bastide/core/api/api_client.dart';
+import 'package:bastide/core/api/api_client_provider.dart';
+import 'package:bastide/features/auth/application/auth_controller.dart';
 import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/theme/tokens.dart';
-import 'package:bastide/features/auth/application/auth_form_controllers.dart';
 import 'package:bastide/features/auth/presentation/login_screen.dart';
 import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../support/fake_auth_forms.dart';
+import '../../support/auth_api.dart';
+import '../../support/fake_api.dart';
+
+/// The login endpoint answers a session, or [rejected] the pair.
+FakeApi _api({bool rejected = false}) {
+  final api = FakeApi()..reply('POST', '/auth/login', sessionJson());
+  if (rejected) {
+    api.fail(
+      'POST',
+      '/auth/login',
+      code: 'INVALID_CREDENTIALS',
+      message: 'invalid credentials',
+    );
+  }
+  return api;
+}
 
 Widget _wrap({
-  required FakeLoginController controller,
+  required FakeApi api,
   Locale locale = const Locale('fr'),
   ThemeData? theme,
 }) {
   return ProviderScope(
-    overrides: [loginControllerProvider.overrideWith(() => controller)],
+    overrides: [
+      apiClientProvider.overrideWithValue(api),
+      tokenStoreProvider.overrideWithValue(MemoryTokenStore()),
+    ],
     child: MaterialApp(
       locale: locale,
       theme: theme ?? AppTheme.dark,
@@ -51,13 +69,7 @@ void main() {
   testWidgets(
     'a rejected pair reddens both fields and says so once, under the password',
     (tester) async {
-      final controller = FakeLoginController(
-        error: const ApiFailure(
-          code: 'INVALID_CREDENTIALS',
-          message: 'invalid credentials',
-        ),
-      );
-      await tester.pumpWidget(_wrap(controller: controller));
+      await tester.pumpWidget(_wrap(api: _api(rejected: true)));
       await tester.pumpAndSettle();
       final negative = AppColors.dark.negative;
 
@@ -84,14 +96,8 @@ void main() {
   );
 
   testWidgets('a rejected pair is reported in English too', (tester) async {
-    final controller = FakeLoginController(
-      error: const ApiFailure(
-        code: 'INVALID_CREDENTIALS',
-        message: 'invalid credentials',
-      ),
-    );
     await tester.pumpWidget(
-      _wrap(controller: controller, locale: const Locale('en')),
+      _wrap(api: _api(rejected: true), locale: const Locale('en')),
     );
     await tester.pumpAndSettle();
 
@@ -102,19 +108,18 @@ void main() {
     expect(find.text('Wrong email, username or password.'), findsOneWidget);
   });
 
-  testWidgets('submitting calls the controller with the typed credentials', (
-    tester,
-  ) async {
-    final controller = FakeLoginController();
-    await tester.pumpWidget(_wrap(controller: controller));
+  testWidgets('submitting sends the typed credentials', (tester) async {
+    final api = _api();
+    await tester.pumpWidget(_wrap(api: api));
     await tester.pumpAndSettle();
 
     await _type(tester, 'ada@example.com', 'secret123');
     await tester.tap(find.byKey(const Key('loginSubmitButton')));
     await tester.pumpAndSettle();
 
-    expect(controller.calls, hasLength(1));
-    expect(controller.calls.single.identifier, 'ada@example.com');
-    expect(controller.calls.single.password, 'secret123');
+    expect(api.lastBody('POST', '/auth/login'), {
+      'identifier': 'ada@example.com',
+      'password': 'secret123',
+    });
   });
 }

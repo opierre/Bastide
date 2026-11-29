@@ -1,38 +1,30 @@
-import 'package:bastide/core/api/api_client.dart';
 import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/core/l10n/locale_provider.dart';
 import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/widgets/primary_button.dart';
+import 'package:bastide/features/auth/application/auth_controller.dart';
 import 'package:bastide/features/auth/application/auth_form_controllers.dart';
 import 'package:bastide/features/auth/presentation/register_screen.dart';
 import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mocktail/mocktail.dart';
 
-import '../../support/fake_auth_forms.dart';
+import '../../support/auth_api.dart';
+import '../../support/fake_api.dart';
 
 /// The app's own wiring: the locale comes from [localeProvider], so the
-/// language segment switches the screen like it does in the app.
-/// The availability checks answer at once from [availability] unless
-/// [apiClient] is given: then the real, debounced controller asks it.
+/// language segment switches the screen like it does in the app. The real,
+/// debounced availability check asks [api].
 Widget _wrap({
-  required FakeRegisterController controller,
+  required FakeApi api,
   Locale locale = const Locale('fr'),
   ThemeData? theme,
-  FakeRegisterAvailabilityController? availability,
-  ApiClient? apiClient,
 }) {
   return ProviderScope(
     overrides: [
-      registerControllerProvider.overrideWith(() => controller),
-      if (apiClient != null)
-        apiClientProvider.overrideWithValue(apiClient)
-      else
-        registerAvailabilityProvider.overrideWith(
-          () => availability ?? FakeRegisterAvailabilityController(),
-        ),
+      apiClientProvider.overrideWithValue(api),
+      tokenStoreProvider.overrideWithValue(MemoryTokenStore()),
       localeProvider.overrideWith(() => _FixedLocale(locale)),
     ],
     child: Consumer(
@@ -46,8 +38,6 @@ Widget _wrap({
     ),
   );
 }
-
-class _MockApiClient extends Mock implements ApiClient {}
 
 class _FixedLocale extends LocaleController {
   _FixedLocale(this.initial);
@@ -81,30 +71,27 @@ Future<void> _fillValidForm(WidgetTester tester) async {
 const _emailTaken = 'Cet e-mail a déjà un compte. Connectez-vous.';
 const _nameTaken = "Ce nom d’utilisateur est déjà pris.";
 
-/// Answers `/auth/availability` from [takenEmails] and [takenNames], or
-/// fails with [failure].
-_MockApiClient _availabilityApi({
+/// Answers `/auth/availability` from [takenEmails] and [takenNames], and
+/// registers anyone else.
+FakeApi _api({
   Set<String> takenEmails = const {},
   Set<String> takenNames = const {},
-  Object? failure,
-}) {
-  final apiClient = _MockApiClient();
-  when(
-    () => apiClient.post('/auth/availability', body: any(named: 'body')),
-  ).thenAnswer((invocation) async {
-    if (failure != null) throw failure;
-    final body = invocation.namedArguments[#body] as Map<String, dynamic>;
-    final email = body['email'] as String?;
-    final name = body['display_name'] as String?;
+}) => FakeApi()
+  ..on('POST', '/auth/availability', (call) {
+    final email = call.json['email'] as String?;
+    final name = call.json['display_name'] as String?;
     return {
       'email_available': email == null ? null : !takenEmails.contains(email),
       'display_name_available': name == null
           ? null
           : !takenNames.contains(name),
     };
-  });
-  return apiClient;
-}
+  })
+  ..reply('POST', '/auth/register', sessionJson());
+
+List<Map<String, dynamic>> _registered(FakeApi api) => [
+  for (final call in api.callsTo('POST', '/auth/register')) call.json,
+];
 
 Future<void> _tapSubmit(WidgetTester tester) async {
   await tester.ensureVisible(find.byKey(const Key('registerSubmitButton')));
@@ -120,22 +107,15 @@ bool _submitEnabled(WidgetTester tester) =>
     null;
 
 void main() {
-  setUpAll(() => registerFallbackValue(<String, dynamic>{}));
-
   group('#320: availability checked while typing', () {
     testWidgets(
       'a taken name and a taken e-mail show together, before any submit',
       (tester) async {
-        final controller = FakeRegisterController();
-        await tester.pumpWidget(
-          _wrap(
-            controller: controller,
-            apiClient: _availabilityApi(
-              takenEmails: {'ada@example.com'},
-              takenNames: {'ada.lovelace'},
-            ),
-          ),
+        final api = _api(
+          takenEmails: {'ada@example.com'},
+          takenNames: {'ada.lovelace'},
         );
+        await tester.pumpWidget(_wrap(api: api));
         await tester.pumpAndSettle();
 
         await _fillValidForm(tester);
@@ -143,17 +123,15 @@ void main() {
         expect(find.text(_emailTaken), findsOneWidget);
         expect(find.text(_nameTaken), findsOneWidget);
         expect(_submitEnabled(tester), isFalse);
-        expect(controller.calls, isEmpty);
+        expect(_registered(api), isEmpty);
       },
     );
 
     testWidgets('submit waits for the check, then one tap registers', (
       tester,
     ) async {
-      final controller = FakeRegisterController();
-      await tester.pumpWidget(
-        _wrap(controller: controller, apiClient: _availabilityApi()),
-      );
+      final api = _api();
+      await tester.pumpWidget(_wrap(api: api));
       await tester.pumpAndSettle();
 
       await tester.enterText(
@@ -177,12 +155,12 @@ void main() {
       expect(_submitEnabled(tester), isTrue);
 
       await _tapSubmit(tester);
-      expect(controller.calls, hasLength(1));
+      expect(_registered(api), hasLength(1));
     });
   });
 
   testWidgets('choosing English switches the screen at once', (tester) async {
-    await tester.pumpWidget(_wrap(controller: FakeRegisterController()));
+    await tester.pumpWidget(_wrap(api: _api()));
     await tester.pumpAndSettle();
 
     await tester.ensureVisible(
@@ -197,45 +175,44 @@ void main() {
     expect(find.text('Create account'), findsOneWidget);
   });
 
-  testWidgets(
-    'submitting calls the controller with the chosen locale and currency',
-    (tester) async {
-      final controller = FakeRegisterController();
-      await tester.pumpWidget(_wrap(controller: controller));
-      await tester.pumpAndSettle();
+  testWidgets('submitting registers with the chosen locale and currency', (
+    tester,
+  ) async {
+    final api = _api();
+    await tester.pumpWidget(_wrap(api: api));
+    await tester.pumpAndSettle();
 
-      await _fillValidForm(tester);
+    await _fillValidForm(tester);
 
-      await tester.ensureVisible(
-        find.byKey(const Key('registerLocaleEnglishOption')),
-      );
-      await tester.tap(find.byKey(const Key('registerLocaleEnglishOption')));
-      await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(const Key('registerLocaleEnglishOption')),
+    );
+    await tester.tap(find.byKey(const Key('registerLocaleEnglishOption')));
+    await tester.pumpAndSettle();
 
-      await tester.ensureVisible(
-        find.byKey(const Key('registerCurrencyField')),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('registerCurrencyField')));
-      await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('registerCurrencyField')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('registerCurrencyField')));
+    await tester.pumpAndSettle();
 
-      await tester.tap(
-        find.ancestor(
-          of: find.text('USD, US dollar'),
-          matching: find.byType(MenuItemButton),
-        ),
-      );
-      await tester.pumpAndSettle();
+    await tester.tap(
+      find.ancestor(
+        of: find.text('USD, US dollar'),
+        matching: find.byType(MenuItemButton),
+      ),
+    );
+    await tester.pumpAndSettle();
 
-      await _tapSubmit(tester);
+    await _tapSubmit(tester);
 
-      expect(controller.calls, hasLength(1));
-      final call = controller.calls.single;
-      expect(call.email, 'ada@example.com');
-      expect(call.password, _validPassword);
-      expect(call.displayName, 'ada.lovelace');
-      expect(call.locale, 'en');
-      expect(call.currency, 'USD');
-    },
-  );
+    expect(_registered(api), [
+      {
+        'email': 'ada@example.com',
+        'password': _validPassword,
+        'display_name': 'ada.lovelace',
+        'locale': 'en',
+        'currency': 'USD',
+      },
+    ]);
+  });
 }

@@ -14,7 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../support/desktop_surface.dart';
-import '../../support/fake_auth_controller.dart';
+import '../../support/auth_api.dart';
 
 class _MockApiClient extends Mock implements ApiClient {}
 
@@ -72,16 +72,21 @@ void main() {
     ).thenAnswer((_) async => {'enabled': false, 'current_version': '0.1.0'});
   });
 
-  Widget wrap({AuthUser user = _user}) => ProviderScope(
-    overrides: [
-      authControllerProvider.overrideWith(
-        () => FakeAuthController(initialUser: user),
-      ),
-      apiClientProvider.overrideWithValue(apiClient),
-      appVersionProvider.overrideWith((ref) async => '0.1.0'),
-    ],
-    child: const _Harness(),
-  );
+  Widget wrap({AuthUser user = _user}) {
+    when(
+      () => apiClient.get('/auth/me'),
+    ).thenAnswer((_) async => {'user': userJson(user)});
+    return ProviderScope(
+      overrides: [
+        tokenStoreProvider.overrideWithValue(
+          MemoryTokenStore()..token = 'tok-1',
+        ),
+        apiClientProvider.overrideWithValue(apiClient),
+        appVersionProvider.overrideWith((ref) async => '0.1.0'),
+      ],
+      child: const _Harness(),
+    );
+  }
 
   Color ground(WidgetTester tester) => Theme.of(
     tester.element(find.byType(SettingsScreen)),
