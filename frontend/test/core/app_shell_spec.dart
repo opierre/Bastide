@@ -11,7 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../support/fake_dashboard_controller.dart';
+import '../support/fake_sidebar.dart';
 import '../support/fake_ui_preferences.dart';
 
 const _user = AuthUser(

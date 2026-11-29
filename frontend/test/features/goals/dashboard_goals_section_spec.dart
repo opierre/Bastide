@@ -1,8 +1,6 @@
 import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/widgets/amount_text.dart';
 import 'package:bastide/features/dashboard/application/dashboard_controller.dart';
-import 'package:bastide/features/dashboard/application/dashboard_habits_provider.dart';
-import 'package:bastide/features/dashboard/application/upcoming_charges_provider.dart';
 import 'package:bastide/features/dashboard/domain/upcoming_charges.dart';
 import 'package:bastide/features/dashboard/presentation/dashboard_screen.dart';
 import 'package:bastide/features/goals/application/goals_controller.dart';
@@ -11,13 +9,33 @@ import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:bastide/core/api/api_client_provider.dart';
+import 'package:bastide/features/dashboard/domain/dashboard_habits.dart';
+import '../../support/dashboard_api.dart';
+import '../../support/fake_api.dart';
 
 import '../../support/dashboard_fixtures.dart';
-import '../../support/fake_dashboard_controller.dart';
 import '../../support/goals_fixtures.dart';
 
 String _money(int amountMinor, {String locale = 'fr'}) =>
     formatAmount(amountMinor: amountMinor, currency: 'EUR', locale: locale);
+
+FakeApi _api({
+  required DashboardState state,
+  DashboardHabits? habits,
+  UpcomingCharges? upcoming,
+  List<Goal> goals = const [],
+}) {
+  final api = FakeApi();
+  serveDashboard(
+    api,
+    state: state,
+    habits: habits,
+    upcoming: upcoming,
+    goals: goals,
+  );
+  return api;
+}
 
 Widget _wrap({
   required List<Goal> goals,
@@ -26,22 +44,18 @@ Widget _wrap({
 }) {
   return ProviderScope(
     overrides: [
-      dashboardControllerProvider.overrideWith(
-        () => FakeDashboardController(
-          initialState: DashboardState(
+      apiClientProvider.overrideWithValue(
+        _api(
+          state: DashboardState(
             month: DateTime(2026, 5),
             summary: specSummary(),
             trends: specTrends(),
             hasTransactions: true,
           ),
+          habits: specHabits(),
+          upcoming: upcoming,
+          goals: goals,
         ),
-      ),
-      dashboardHabitsProvider.overrideWith((ref) async => specHabits()),
-      goalsControllerProvider.overrideWith(
-        () => FakeGoalsController(initialGoals: goals),
-      ),
-      upcomingChargesProvider.overrideWith(
-        (ref) async => upcoming ?? (throw StateError('offline')),
       ),
     ],
     child: MaterialApp(

@@ -1,12 +1,12 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:bastide/core/api/api_client.dart';
+import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/widgets/amount_text.dart';
 import 'package:bastide/core/widgets/app_table.dart';
 import 'package:bastide/core/widgets/repere_meter.dart';
-import 'package:bastide/features/goals/application/goals_controller.dart';
-import 'package:bastide/features/goals/data/goals_repository.dart';
 import 'package:bastide/features/goals/domain/goal.dart';
 import 'package:bastide/features/goals/domain/goal_allocation.dart';
 import 'package:bastide/features/goals/presentation/goals_screen.dart';
@@ -15,6 +15,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/fake_api.dart';
+import '../../support/goals_api.dart';
 import '../../support/goals_fixtures.dart';
 
 /// A 1 × 1 PNG: a picture the banner can show.
@@ -28,20 +30,25 @@ String _money(int amountMinor, {String locale = 'fr'}) =>
     formatAmount(amountMinor: amountMinor, currency: 'EUR', locale: locale);
 
 Widget _wrap({
-  required FakeGoalsController controller,
+  required GoalsApi goals,
   Locale locale = const Locale('fr'),
   ThemeData? theme,
   List<GoalAllocation> allocations = const [],
   Uint8List? imageBytes,
 }) {
+  goals.api
+    ..on(
+      'GET',
+      '/goals/:id/allocations',
+      (_) => [for (final allocation in allocations) allocationJson(allocation)],
+    )
+    ..on(
+      'GET',
+      '/goals/:id/image',
+      (_) => ApiBytesResponse(bytes: imageBytes ?? _pngPixel, headers: {}),
+    );
   return ProviderScope(
-    overrides: [
-      goalsControllerProvider.overrideWith(() => controller),
-      goalAllocationsProvider.overrideWith((ref, goalId) async => allocations),
-      goalImageProvider.overrideWith(
-        (ref, image) async => imageBytes ?? _pngPixel,
-      ),
-    ],
+    overrides: [apiClientProvider.overrideWithValue(goals.api)],
     child: MaterialApp(
       locale: locale,
       theme: theme ?? AppTheme.dark,
@@ -71,7 +78,7 @@ void main() {
     _useDesktopSurface(tester);
     await tester.pumpWidget(
       _wrap(
-        controller: FakeGoalsController(initialGoals: specGoals()),
+        goals: GoalsApi(FakeApi(), goals: specGoals()),
         allocations: [
           testAllocation(goalId: 'g3', amountMinor: 50000),
           testAllocation(
@@ -113,14 +120,15 @@ void main() {
     tester,
   ) async {
     _useDesktopSurface(tester);
-    final controller = FakeGoalsController(
-      initialGoals: [testGoal()],
-      archivedGoals: [
+    final goals = GoalsApi(
+      FakeApi(),
+      goals: [testGoal()],
+      archived: [
         testGoal(id: 'g8', name: 'Vieux projet', status: GoalStatus.archived),
         testGoal(id: 'g9', name: 'Ancien voyage', status: GoalStatus.archived),
       ],
     );
-    await tester.pumpWidget(_wrap(controller: controller));
+    await tester.pumpWidget(_wrap(goals: goals));
     await tester.pumpAndSettle();
 
     expect(find.text('2 objectifs archivés'), findsOneWidget);
@@ -147,17 +155,14 @@ void main() {
 
     await tester.tap(find.byKey(const Key('goalUnarchive')));
     await tester.pumpAndSettle();
-    expect(controller.restoreCalls, ['g8']);
+    expect(goals.restoredIds, ['g8']);
   });
 
   testWidgets('an allocation row deletes after a confirmation', (tester) async {
     _useDesktopSurface(tester);
-    final controller = FakeGoalsController(initialGoals: specGoals());
+    final goals = GoalsApi(FakeApi(), goals: specGoals());
     await tester.pumpWidget(
-      _wrap(
-        controller: controller,
-        allocations: [testAllocation(amountMinor: 30000)],
-      ),
+      _wrap(goals: goals, allocations: [testAllocation(amountMinor: 30000)]),
     );
     await tester.pumpAndSettle();
 
@@ -189,14 +194,14 @@ void main() {
     await tester.tap(find.byKey(const Key('goalAllocationDeleteSubmit')));
     await tester.pumpAndSettle();
 
-    expect(controller.deleteAllocationCalls, [('g1', 'al1')]);
+    expect(goals.deletedAllocations, [('g1', 'al1')]);
     expect(find.byKey(const Key('goalAllocationDeleteModal')), findsNothing);
   });
 
   testWidgets('deleting a goal asks for a confirmation first', (tester) async {
     _useDesktopSurface(tester);
-    final controller = FakeGoalsController(initialGoals: specGoals());
-    await tester.pumpWidget(_wrap(controller: controller));
+    final goals = GoalsApi(FakeApi(), goals: specGoals());
+    await tester.pumpWidget(_wrap(goals: goals));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const Key('goalDelete')));
@@ -221,7 +226,7 @@ void main() {
 
     await tester.tap(find.byKey(const Key('goalDeleteCancel')));
     await tester.pumpAndSettle();
-    expect(controller.deleteCalls, isEmpty);
+    expect(goals.deletedIds, isEmpty);
     expect(find.byKey(const Key('goalDeleteModal')), findsNothing);
 
     await tester.tap(find.byKey(const Key('goalDelete')));
@@ -229,7 +234,7 @@ void main() {
     await tester.tap(find.byKey(const Key('goalDeleteSubmit')));
     await tester.pumpAndSettle();
 
-    expect(controller.deleteCalls, ['g1']);
+    expect(goals.deletedIds, ['g1']);
     expect(find.byKey(const Key('goalDeleteModal')), findsNothing);
   });
 
@@ -237,7 +242,7 @@ void main() {
     _useDesktopSurface(tester);
     await tester.pumpWidget(
       _wrap(
-        controller: FakeGoalsController(initialGoals: specGoals()),
+        goals: GoalsApi(FakeApi(), goals: specGoals()),
         locale: const Locale('en'),
       ),
     );
@@ -251,9 +256,7 @@ void main() {
 
   testWidgets('a failed load says so and offers a retry', (tester) async {
     _useDesktopSurface(tester);
-    await tester.pumpWidget(
-      _wrap(controller: FakeGoalsController(loadError: Exception('down'))),
-    );
+    await tester.pumpWidget(_wrap(goals: GoalsApi(FakeApi(), failLoad: true)));
     await tester.pumpAndSettle();
 
     expect(

@@ -4,9 +4,6 @@ import 'package:bastide/core/widgets/app_card.dart';
 import 'package:bastide/core/widgets/primary_button.dart';
 import 'package:bastide/core/widgets/state_views.dart';
 import 'package:bastide/features/dashboard/application/dashboard_controller.dart';
-import 'package:bastide/features/dashboard/application/dashboard_habits_provider.dart';
-import 'package:bastide/features/dashboard/application/upcoming_charges_provider.dart';
-import 'package:bastide/features/goals/application/goals_controller.dart';
 import 'package:bastide/features/transactions/application/transactions_controller.dart';
 import 'package:bastide/features/dashboard/domain/dashboard_summary.dart';
 import 'package:bastide/features/dashboard/domain/dashboard_trends.dart';
@@ -17,11 +14,15 @@ import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:bastide/core/api/api_client_provider.dart';
+import 'package:bastide/features/dashboard/domain/dashboard_habits.dart';
+import 'package:bastide/features/dashboard/domain/upcoming_charges.dart';
+import 'package:bastide/features/goals/domain/goal.dart';
+import '../../support/dashboard_api.dart';
+import '../../support/fake_api.dart';
 
 import '../../support/route_probe.dart';
 import '../../support/dashboard_fixtures.dart';
-import '../../support/fake_dashboard_controller.dart';
-import '../../support/goals_fixtures.dart';
 
 DashboardState _state({
   DashboardSummary? summary,
@@ -34,27 +35,36 @@ DashboardState _state({
   hasTransactions: hasTransactions,
 );
 
+FakeApi _api({
+  required DashboardState state,
+  DashboardHabits? habits,
+  UpcomingCharges? upcoming,
+  List<Goal> goals = const [],
+}) {
+  final api = FakeApi();
+  serveDashboard(
+    api,
+    state: state,
+    habits: habits,
+    upcoming: upcoming,
+    goals: goals,
+  );
+  return api;
+}
+
 Widget _wrap({
   required DashboardState state,
   Locale locale = const Locale('fr'),
   ThemeData? theme,
   bool routed = false,
-  DashboardController Function()? controller,
 }) {
   return ProviderScope(
     overrides: [
-      dashboardControllerProvider.overrideWith(
-        controller ?? () => FakeDashboardController(initialState: state),
+      apiClientProvider.overrideWithValue(
+        _api(state: state, habits: specHabits(), goals: const []),
       ),
-      dashboardHabitsProvider.overrideWith((ref) async => specHabits()),
       // No side block: the band's layouts are covered in
       // `dashboard_band_test.dart`.
-      goalsControllerProvider.overrideWith(
-        () => FakeGoalsController(initialGoals: const []),
-      ),
-      upcomingChargesProvider.overrideWith(
-        (ref) async => throw StateError('offline'),
-      ),
     ],
     child: routed
         ? MaterialApp.router(

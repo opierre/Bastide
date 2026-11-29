@@ -1,20 +1,19 @@
-import 'package:bastide/core/api/api_client.dart';
+import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/theme/tokens.dart';
 import 'package:bastide/core/widgets/amount_text.dart';
 import 'package:bastide/core/widgets/state_views.dart';
-import 'package:bastide/features/dashboard/application/dashboard_habits_provider.dart';
+import 'package:bastide/features/dashboard/application/dashboard_controller.dart';
 import 'package:bastide/features/dashboard/domain/dashboard_habits.dart';
 import 'package:bastide/features/dashboard/presentation/category_habits.dart';
 import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mocktail/mocktail.dart';
 
+import '../../support/dashboard_api.dart';
 import '../../support/dashboard_fixtures.dart';
-
-class MockApiClient extends Mock implements ApiClient {}
+import '../../support/fake_api.dart';
 
 String _money(int minor, {String locale = 'fr'}) =>
     formatAmount(amountMinor: minor, currency: 'EUR', locale: locale);
@@ -35,6 +34,24 @@ Iterable<String> _rowIds(WidgetTester tester) => tester
       ),
     );
 
+/// The dashboard on [habits]' month, serving them; [fails] answers the
+/// habits read with an error instead.
+FakeApi _api(DashboardHabits habits, {bool fails = false}) {
+  final api = FakeApi();
+  serveDashboard(
+    api,
+    state: DashboardState(
+      month: habits.month,
+      summary: specSummary(),
+      trends: specTrends(),
+      hasTransactions: true,
+    ),
+    habits: habits,
+  );
+  if (fails) api.fail('GET', '/dashboard/habits');
+  return api;
+}
+
 Future<void> _pump(
   WidgetTester tester,
   DashboardHabits habits, {
@@ -42,26 +59,31 @@ Future<void> _pump(
   ThemeData? theme,
   double height = 420,
   ValueChanged<String?>? onTap,
+  bool fails = false,
 }) async {
   tester.view.physicalSize = const Size(1440, 900);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
-    MaterialApp(
-      locale: locale,
-      theme: theme ?? AppTheme.dark,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: Scaffold(
-        body: Align(
-          alignment: Alignment.topLeft,
-          child: SizedBox(
-            // Half the content width of the 1440 px frame.
-            width: 556,
-            height: height,
-            child: CategoryHabits(
-              habits: habits,
-              onCategoryTap: onTap ?? (_) {},
+    ProviderScope(
+      overrides: [
+        apiClientProvider.overrideWithValue(_api(habits, fails: fails)),
+      ],
+      child: MaterialApp(
+        locale: locale,
+        theme: theme ?? AppTheme.dark,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              // Half the content width of the 1440 px frame.
+              width: 556,
+              height: height,
+              child: DashboardHabitsBlock(
+                onCategoryTap: (categoryId, _) => onTap?.call(categoryId),
+              ),
             ),
           ),
         ),
@@ -144,41 +166,10 @@ void main() {
   });
 
   group('DashboardHabitsBlock', () {
-    Future<void> pumpBlock(
-      WidgetTester tester,
-      Future<DashboardHabits> Function() load,
-    ) async {
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [dashboardHabitsProvider.overrideWith((ref) => load())],
-          child: MaterialApp(
-            locale: const Locale('fr'),
-            theme: AppTheme.dark,
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            home: Scaffold(
-              body: SizedBox(
-                width: 556,
-                height: 300,
-                child: DashboardHabitsBlock(onCategoryTap: (_, _) {}),
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-
     testWidgets('a failure stays in the block, with « Réessayer »', (
       tester,
     ) async {
-      await pumpBlock(
-        tester,
-        () => Future<DashboardHabits>.error(
-          const ApiFailure(code: 'INTERNAL', message: 'boom'),
-        ),
-      );
-      await tester.pump();
-      await tester.pump();
+      await _pump(tester, specHabits(), fails: true);
 
       expect(find.byType(ErrorStateView), findsOneWidget);
       expect(_byKey('dashboardHabitsRetryButton'), findsOneWidget);
