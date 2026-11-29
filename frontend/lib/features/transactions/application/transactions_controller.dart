@@ -196,26 +196,30 @@ class TransactionFiltersNotifier extends Notifier<TransactionFilters> {
   void showImport(ImportBatchFilter batch, {required String accountId}) =>
       state = TransactionFilters(accountId: accountId, importBatch: batch);
 
-  /// Opens the list on [accountId], from that account's « Voir tout ». An
+  /// Opens « Toutes » on [accountId], from that account's « Voir tout ». An
   /// import filter or a deep-linked operation is dropped; the period, the
-  /// category and the search stay.
+  /// category and the search stay. « À vérifier » would hide the account
+  /// filter, so the tab switches.
   void showAccount(String accountId) => state = state._copyWith(
     accountId: accountId,
+    clearNeedsReview: true,
     clearImportBatch: true,
     clearOperation: true,
     page: 1,
   );
 
-  /// Points the list at what a « Dépenses par catégorie » row stands for:
+  /// Opens « Toutes » on what a « Dépenses par catégorie » row stands for:
   /// [categoryId] over the whole of [month]. The « Autres » fold has no single
   /// category, so a null [categoryId] lifts the category and keeps the month.
-  /// An import filter or a deep-linked operation is dropped.
+  /// An import filter or a deep-linked operation is dropped, and « À vérifier »,
+  /// which would hide the filters, gives way to « Toutes ».
   void focusCategoryMonth(String? categoryId, DateTime month) =>
       state = state._copyWith(
         categoryId: categoryId,
         clearCategoryId: categoryId == null,
         dateFrom: DateTime(month.year, month.month),
         dateTo: DateTime(month.year, month.month + 1, 0),
+        clearNeedsReview: true,
         clearImportBatch: true,
         clearOperation: true,
         page: 1,
