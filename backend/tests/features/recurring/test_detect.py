@@ -188,25 +188,6 @@ def test_each_merchant_and_each_account_is_its_own_series(
 # --- re-running -------------------------------------------------------------------------------
 
 
-def test_a_card_settlement_is_never_taken_for_a_subscription(
-    client: TestClient, tmp_path: Path
-) -> None:
-    # Three near-equal monthly debits, filed as the card's settlement: a transfer, not a charge.
-    headers = _register(client)
-    account_id = create_account(client, headers)
-    ids = _insert_subscription(tmp_path, account_id, label="PRLV MENSUEL VISA PREMIER")
-    categories = client.get("/api/v1/categories", headers=headers).json()
-    settlement = next(c for c in categories if c["name"] == "category.finance.card_settlement")
-    for transaction_id in ids:
-        client.patch(
-            f"/api/v1/transactions/{transaction_id}",
-            json={"category_id": settlement["id"]},
-            headers=headers,
-        )
-
-    assert _detect(client, headers) == {"created_count": 0, "updated_count": 0}
-
-
 def test_re_running_updates_in_place_and_a_new_charge_refreshes_the_series(
     client: TestClient, tmp_path: Path
 ) -> None:

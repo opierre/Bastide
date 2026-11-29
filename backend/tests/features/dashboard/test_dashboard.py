@@ -98,33 +98,6 @@ def test_summary_carries_the_users_savings_goal(client: TestClient) -> None:
 # --- month-over-month deltas -------------------------------------------------------------------
 
 
-def test_transfers_excluded_from_income_and_expense(client: TestClient, tmp_path: Path) -> None:
-    headers = _register(client)
-    account_id = create_account(client, headers)
-    transfer_category = create_category(client, headers, kind="transfer", name="Virement")
-    expense_category = create_category(client, headers, kind="expense")
-
-    insert_transaction(
-        tmp_path,
-        account_id,
-        amount_minor=-50_000,
-        booked_date=date(2026, 3, 5),
-        category_id=transfer_category,
-    )
-    insert_transaction(
-        tmp_path,
-        account_id,
-        amount_minor=-2_000,
-        booked_date=date(2026, 3, 6),
-        category_id=expense_category,
-    )
-
-    body = _summary(client, headers, "2026-03")
-
-    assert body["expense_minor"] == 2_000
-    assert body["income_minor"] == 0
-
-
 def test_mom_deltas_computed_against_previous_month(client: TestClient, tmp_path: Path) -> None:
     headers = _register(client)
     account_id = create_account(client, headers)
@@ -595,25 +568,6 @@ def test_savings_average_rounds_halves_away_from_zero(client: TestClient, tmp_pa
     assert _month_view(client, falls, tmp_path, today, "2026-05").savings.average_minor == -3
 
 
-def test_savings_series_excludes_transfers(client: TestClient, tmp_path: Path) -> None:
-    headers = _register(client)
-    account_id = create_account(client, headers)
-    transfer_category = create_category(client, headers, kind="transfer", name="Virement")
-
-    insert_transaction(
-        tmp_path,
-        account_id,
-        amount_minor=-50_000,
-        booked_date=date(2026, 5, 5),
-        category_id=transfer_category,
-    )
-
-    view = _month_view(client, headers, tmp_path, date(2026, 5, 20), "2026-05")
-
-    assert view.savings.series[-1].saved_minor == 0
-    assert view.savings.average_minor == 0
-
-
 def test_month_view_is_user_scoped(client: TestClient, tmp_path: Path) -> None:
     headers_a = _register(client, "amelie@example.com")
     account_id_a = create_account(client, headers_a)
@@ -763,23 +717,6 @@ def test_habits_first_month_of_data_has_no_averages_and_no_total(
     assert body["months_counted"] == 0
     assert _row(body, groceries)["average_minor"] is None
     assert body["total_gap_minor"] is None
-
-
-def test_habits_excludes_transfers(client: TestClient, tmp_path: Path) -> None:
-    headers = _register(client)
-    account_id = create_account(client, headers)
-    groceries = create_category(client, headers, kind="expense", name="Courses")
-    transfer = create_category(client, headers, kind="transfer", name="Virement")
-    _spend(tmp_path, account_id, 50_000, date(2026, 4, 1), transfer)
-    _spend(tmp_path, account_id, 3_000, date(2026, 4, 9), groceries)
-    _spend(tmp_path, account_id, 70_000, date(2026, 5, 1), transfer)
-    _spend(tmp_path, account_id, 3_000, date(2026, 5, 9), groceries)
-
-    body = _habits(client, headers, "2026-05")
-
-    assert [row["category_id"] for row in body["rows"]] == [groceries]
-    assert _row(body, groceries)["average_minor"] == 3_000
-    assert body["total_gap_minor"] == 0
 
 
 def test_habits_month_with_no_spending_has_no_rows(client: TestClient, tmp_path: Path) -> None:

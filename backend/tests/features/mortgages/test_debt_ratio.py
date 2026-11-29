@@ -15,7 +15,6 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.features.accounts.models import Account
 from app.features.categories.models import Category
 from app.features.mortgages.router import get_today
 from app.features.settings.models import UserSettings
@@ -173,29 +172,14 @@ def test_the_median_sums_each_month_before_ranking(client: TestClient, tmp_path:
     assert summary(client, headers)["monthly_income_minor"] == 250_000
 
 
-def test_only_complete_months_of_income_on_live_accounts_count(
-    client: TestClient, tmp_path: Path
-) -> None:
+def test_only_complete_months_of_the_last_twelve_count(client: TestClient, tmp_path: Path) -> None:
+    # Which rows count as income (category kind, live accounts) is tested with the ledger filters.
     headers = register(client)
     account_id = create_account(client, headers)
-    archived_account = create_account(client, headers)
     salary = category_of_kind(tmp_path, "income")
     book_salaries(tmp_path, account_id, salary, [300_000] * 3, COMPLETE_MONTHS[-3:])
-    noise = [
-        (account_id, TODAY, 9_000_000, salary),  # the current, incomplete month
-        (account_id, date(2025, 4, 30), 9_000_000, salary),  # thirteen months back
-        (account_id, date(2026, 4, 10), 9_000_000, category_of_kind(tmp_path, "transfer")),
-        (account_id, date(2026, 4, 11), -50_000, category_of_kind(tmp_path, "expense")),
-        (account_id, date(2026, 4, 12), 9_000_000, None),  # uncategorised
-        (archived_account, date(2026, 4, 13), 9_000_000, salary),
-    ]
-    for row in noise:
-        book(tmp_path, *row)
-    with db(tmp_path) as session:
-        account = session.get(Account, archived_account)
-        assert account is not None
-        account.archived = True
-        session.commit()
+    book(tmp_path, account_id, TODAY, 9_000_000, salary)  # the current, incomplete month
+    book(tmp_path, account_id, date(2025, 4, 30), 9_000_000, salary)  # thirteen months back
 
     body = summary(client, headers)
 
