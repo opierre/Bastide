@@ -1,8 +1,7 @@
 import 'package:bastide/core/theme/app_theme.dart';
-import 'package:bastide/features/categories/application/categories_controller.dart';
+import 'package:bastide/core/api/api_client_provider.dart';
+import 'package:bastide/features/categories/domain/category.dart';
 import 'package:bastide/features/categories/presentation/categories_screen.dart';
-import 'package:bastide/features/rules/application/rule_match_counts.dart';
-import 'package:bastide/features/rules/application/rules_controller.dart';
 import 'package:bastide/features/rules/domain/rule.dart';
 import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/gestures.dart';
@@ -10,23 +9,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../support/fake_categories_controller.dart';
-import '../../support/fake_rules_controller.dart';
+import '../../support/fake_api.dart';
+import '../../support/categories_fixtures.dart';
+import '../../support/rules_fixtures.dart';
+import '../../support/rules_api.dart';
 
 Widget _wrap({
-  required FakeCategoriesController controller,
+  required RulesApi backend,
   List<Rule> rules = const [],
   Locale locale = const Locale('fr'),
   ThemeData? theme,
 }) {
+  backend.rules.addAll([for (final rule in rules) ruleJson(rule)]);
   return ProviderScope(
-    overrides: [
-      categoriesControllerProvider.overrideWith(() => controller),
-      rulesControllerProvider.overrideWith(
-        () => FakeRulesController(initialRules: rules),
-      ),
-      ruleMatchCountsProvider.overrideWith((ref) async => const {}),
-    ],
+    overrides: [apiClientProvider.overrideWithValue(backend.api)],
     child: MaterialApp(
       locale: locale,
       theme: theme ?? AppTheme.dark,
@@ -36,6 +32,9 @@ Widget _wrap({
     ),
   );
 }
+
+RulesApi _backend(List<AppCategory> categories, {bool fails = false}) =>
+    RulesApi(FakeApi(), categories: categories, failCategories: fails);
 
 /// The panel is drawn for the 1440×900 desktop frame the design targets.
 void _useDesktopSurface(WidgetTester tester) {
@@ -78,13 +77,11 @@ void main() {
       _useDesktopSurface(tester);
       await tester.pumpWidget(
         _wrap(
-          controller: FakeCategoriesController(
-            initialCategories: [
-              _food,
-              _groceries,
-              testCategory(id: 'transport', name: 'category.transport'),
-            ],
-          ),
+          backend: _backend([
+            _food,
+            _groceries,
+            testCategory(id: 'transport', name: 'category.transport'),
+          ]),
           rules: [
             testRule(id: 'r1', categoryId: 'groceries'),
             testRule(
@@ -132,8 +129,8 @@ void main() {
     'deleting a custom category asks first, then calls the controller',
     (tester) async {
       _useDesktopSurface(tester);
-      final controller = FakeCategoriesController(initialCategories: [_own]);
-      await tester.pumpWidget(_wrap(controller: controller));
+      final backend = _backend([_own]);
+      await tester.pumpWidget(_wrap(backend: backend));
       await tester.pumpAndSettle();
 
       await _hover(tester, find.byKey(const Key('categoryTreeItem-own')));
@@ -141,11 +138,11 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('categoryDelete-own')));
       await tester.pumpAndSettle();
-      expect(controller.deleteCalls, isEmpty);
+      expect(backend.ids('DELETE', '/categories/:id'), isEmpty);
 
       await tester.tap(find.byKey(const Key('categoryDeleteConfirmButton')));
       await tester.pumpAndSettle();
-      expect(controller.deleteCalls, ['own']);
+      expect(backend.ids('DELETE', '/categories/:id'), ['own']);
     },
   );
 
@@ -162,10 +159,7 @@ void main() {
   testWidgets('the delete confirmation in English', (tester) async {
     _useDesktopSurface(tester);
     await tester.pumpWidget(
-      _wrap(
-        controller: FakeCategoriesController(initialCategories: [_own]),
-        locale: const Locale('en'),
-      ),
+      _wrap(backend: _backend([_own]), locale: const Locale('en')),
     );
     await tester.pumpAndSettle();
     await openOwnDelete(tester);
@@ -179,8 +173,8 @@ void main() {
     tester,
   ) async {
     _useDesktopSurface(tester);
-    final controller = FakeCategoriesController(initialCategories: [_food]);
-    await tester.pumpWidget(_wrap(controller: controller));
+    final backend = _backend([_food]);
+    await tester.pumpWidget(_wrap(backend: backend));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('addCategoryButton')));
     await tester.pumpAndSettle();
@@ -196,13 +190,13 @@ void main() {
     await tester.tap(find.byKey(const Key('categoryFormSubmit')));
     await tester.pumpAndSettle();
 
-    expect(controller.createCalls, [
+    expect(backend.bodiesOf('POST', '/categories'), [
       {
         'name': 'Projets',
         'kind': 'income',
         'icon': 'star',
         'color': 'cat3',
-        'parentId': null,
+        'parent_id': null,
       },
     ]);
     expect(find.byKey(const Key('categoryFormModal')), findsNothing);
@@ -212,9 +206,8 @@ void main() {
     tester,
   ) async {
     _useDesktopSurface(tester);
-    final controller = FakeCategoriesController(initialCategories: [_food])
-      ..errorOnCreate = Exception('refused');
-    await tester.pumpWidget(_wrap(controller: controller));
+    final backend = _backend([_food])..api.fail('POST', '/categories');
+    await tester.pumpWidget(_wrap(backend: backend));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('addCategoryButton')));
     await tester.pumpAndSettle();
@@ -240,9 +233,7 @@ void main() {
     tester,
   ) async {
     _useDesktopSurface(tester);
-    await tester.pumpWidget(
-      _wrap(controller: FakeCategoriesController(loadError: Exception('boom'))),
-    );
+    await tester.pumpWidget(_wrap(backend: _backend(const [], fails: true)));
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('categoriesErrorText')), findsOneWidget);

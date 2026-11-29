@@ -5,18 +5,18 @@ import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/core/runs/run_progress_client.dart';
 import 'package:bastide/core/runs/run_progress_provider.dart';
 import 'package:bastide/core/theme/app_theme.dart';
-import 'package:bastide/features/categories/application/categories_controller.dart';
 import 'package:bastide/features/categories/presentation/categories_screen.dart';
 import 'package:bastide/features/rules/application/rule_packs_controller.dart';
-import 'package:bastide/features/rules/application/rules_controller.dart';
 import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:bastide/features/categories/domain/category.dart';
+import 'package:bastide/features/rules/domain/rule.dart';
 import 'package:mocktail/mocktail.dart';
 
-import '../../support/fake_categories_controller.dart';
-import '../../support/fake_rules_controller.dart';
+import '../../support/rules_api.dart';
+import '../../support/transactions_api.dart' show categoryJson;
 import '../../support/pack_import_runs.dart';
 
 class MockApiClient extends Mock implements ApiClient {}
@@ -131,6 +131,14 @@ Widget _wrap(
   required Locale locale,
   RunProgressClient? progress,
 }) {
+  when(
+    () => apiClient.get('/rules'),
+  ).thenAnswer((_) async => [for (final rule in <Rule>[]) ruleJson(rule)]);
+  when(() => apiClient.get('/categories')).thenAnswer(
+    (_) async => [
+      for (final category in <AppCategory>[]) categoryJson(category),
+    ],
+  );
   return ProviderScope(
     overrides: [
       apiClientProvider.overrideWithValue(apiClient),
@@ -138,10 +146,6 @@ Widget _wrap(
         progress ?? MockRunProgressClient(),
       ),
       rulePackFilesProvider.overrideWithValue(files),
-      rulesControllerProvider.overrideWith(() => FakeRulesController()),
-      categoriesControllerProvider.overrideWith(
-        () => FakeCategoriesController(),
-      ),
     ],
     child: MaterialApp(
       locale: locale,

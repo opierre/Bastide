@@ -1,46 +1,44 @@
 import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/theme/tokens.dart';
-import 'package:bastide/features/categories/application/categories_controller.dart';
+import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/features/categories/presentation/categories_screen.dart';
 import 'package:bastide/features/categories/presentation/categories_top_bar_actions.dart';
-import 'package:bastide/features/rules/application/rule_match_counts.dart';
-import 'package:bastide/features/rules/application/rules_controller.dart';
+import 'package:bastide/features/rules/domain/rule.dart';
 import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../support/fake_categories_controller.dart';
-import '../../support/fake_rules_controller.dart';
+import '../../support/categories_fixtures.dart';
+import '../../support/fake_api.dart';
+import '../../support/rules_fixtures.dart';
+import '../../support/rules_api.dart';
 
 /// The panel with its title-bar controls above it, as the shell lays it out.
+RulesApi _backend(List<Rule> rules, {int applyCount = 0, bool fails = false}) =>
+    RulesApi(
+      FakeApi(),
+      rules: rules,
+      applyCount: applyCount,
+      failRules: fails,
+      categories: [
+        testCategory(id: 'food', name: 'category.food'),
+        testCategory(
+          id: 'groceries',
+          parentId: 'food',
+          name: 'category.food.groceries',
+        ),
+      ],
+    );
+
 Widget _wrap({
-  required FakeRulesController rules,
-  FakeCategoriesController? categories,
-  Map<String, int> matchCounts = const {},
+  required RulesApi rules,
   Locale locale = const Locale('fr'),
   ThemeData? theme,
 }) {
   return ProviderScope(
-    overrides: [
-      rulesControllerProvider.overrideWith(() => rules),
-      categoriesControllerProvider.overrideWith(
-        () =>
-            categories ??
-            FakeCategoriesController(
-              initialCategories: [
-                testCategory(id: 'food', name: 'category.food'),
-                testCategory(
-                  id: 'groceries',
-                  parentId: 'food',
-                  name: 'category.food.groceries',
-                ),
-              ],
-            ),
-      ),
-      ruleMatchCountsProvider.overrideWith((ref) async => matchCounts),
-    ],
+    overrides: [apiClientProvider.overrideWithValue(rules.api)],
     child: MaterialApp(
       locale: locale,
       theme: theme ?? AppTheme.dark,
@@ -71,9 +69,7 @@ void _useDesktopSurface(WidgetTester tester) {
 void main() {
   testWidgets('a row opens the rule editor', (tester) async {
     _useDesktopSurface(tester);
-    await tester.pumpWidget(
-      _wrap(rules: FakeRulesController(initialRules: [testRule()])),
-    );
+    await tester.pumpWidget(_wrap(rules: _backend([testRule()])));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('CARREFOUR'));
@@ -86,13 +82,11 @@ void main() {
     tester,
   ) async {
     _useDesktopSurface(tester);
-    final rules = FakeRulesController(
-      initialRules: [
-        testRule(),
-        testRule(id: 'r2', priority: 2, pattern: 'SNCF'),
-        testRule(id: 'r3', priority: 3, pattern: 'FNAC'),
-      ],
-    );
+    final rules = _backend([
+      testRule(),
+      testRule(id: 'r2', priority: 2, pattern: 'SNCF'),
+      testRule(id: 'r3', priority: 3, pattern: 'FNAC'),
+    ]);
     await tester.pumpWidget(_wrap(rules: rules));
     await tester.pumpAndSettle();
 
@@ -105,25 +99,27 @@ void main() {
     await drag.up();
     await tester.pumpAndSettle();
 
-    expect(rules.reorderCalls, hasLength(1));
-    expect(rules.reorderCalls.single.oldIndex, 0);
+    // Only the rules whose place changed are renumbered: r1 leaves the top.
+    final moved = {
+      for (final (id, body) in rules.withIds('PATCH', '/rules/:id'))
+        id: body['priority'],
+    };
+    expect(moved['r1'], isNot(1));
+    expect(moved.keys, isNot(contains('r3')));
   });
 
   testWidgets('« Exécuter les règles » shows the count and the reassurance', (
     tester,
   ) async {
     _useDesktopSurface(tester);
-    final rules = FakeRulesController(
-      initialRules: [testRule()],
-      applyCount: 48,
-    );
+    final rules = _backend([testRule()], applyCount: 48);
     await tester.pumpWidget(_wrap(rules: rules));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const Key('applyRulesButton')));
     await tester.pumpAndSettle();
 
-    expect(rules.applyCalls, 1);
+    expect(rules.api.callsTo('POST', '/rules/apply'), hasLength(1));
     expect(find.byKey(const Key('appToast')), findsOneWidget);
     expect(find.text('48 opérations recatégorisées'), findsOneWidget);
     expect(
@@ -136,9 +132,7 @@ void main() {
     tester,
   ) async {
     _useDesktopSurface(tester);
-    await tester.pumpWidget(
-      _wrap(rules: FakeRulesController(loadError: Exception('boom'))),
-    );
+    await tester.pumpWidget(_wrap(rules: _backend(const [], fails: true)));
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('rulesErrorText')), findsOneWidget);

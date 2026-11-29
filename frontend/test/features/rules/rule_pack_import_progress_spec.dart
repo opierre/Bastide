@@ -7,7 +7,6 @@ import 'package:bastide/core/runs/run_progress_provider.dart';
 import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/widgets/app_button.dart';
 import 'package:bastide/features/rules/application/rule_packs_controller.dart';
-import 'package:bastide/features/rules/application/rules_controller.dart';
 import 'package:bastide/features/rules/domain/rule_pack.dart';
 import 'package:bastide/features/rules/presentation/rule_pack_import_sheet.dart';
 import 'package:bastide/l10n/app_localizations.dart';
@@ -15,9 +14,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:bastide/features/categories/domain/category.dart';
+import 'package:bastide/features/rules/domain/rule.dart';
 import 'package:mocktail/mocktail.dart';
 
-import '../../support/fake_rules_controller.dart';
+import '../../support/rules_api.dart';
+import '../../support/transactions_api.dart' show categoryJson;
 import '../../support/pack_import_runs.dart';
 
 class MockApiClient extends Mock implements ApiClient {}
@@ -72,11 +74,20 @@ void main() {
     () => apiClient.get('/rules/packs/import-runs/$packImportRunId'),
   ).thenAnswer((_) async => json);
 
-  List<Override> overrides() => [
-    apiClientProvider.overrideWithValue(apiClient),
-    runProgressClientProvider.overrideWithValue(progress),
-    rulesControllerProvider.overrideWith(() => FakeRulesController()),
-  ];
+  List<Override> overrides() {
+    when(
+      () => apiClient.get('/rules'),
+    ).thenAnswer((_) async => [for (final rule in <Rule>[]) ruleJson(rule)]);
+    when(() => apiClient.get('/categories')).thenAnswer(
+      (_) async => [
+        for (final category in <AppCategory>[]) categoryJson(category),
+      ],
+    );
+    return [
+      apiClientProvider.overrideWithValue(apiClient),
+      runProgressClientProvider.overrideWithValue(progress),
+    ];
+  }
 
   for (final locale in const [Locale('fr'), Locale('en')]) {
     final l10n = lookupAppLocalizations(locale);

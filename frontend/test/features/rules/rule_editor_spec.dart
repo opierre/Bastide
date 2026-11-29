@@ -1,19 +1,19 @@
 import 'package:bastide/core/api/api_client.dart';
 import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/core/theme/app_theme.dart';
-import 'package:bastide/features/categories/application/categories_controller.dart';
 import 'package:bastide/features/rules/application/rule_preview_controller.dart';
-import 'package:bastide/features/rules/application/rules_controller.dart';
 import 'package:bastide/features/rules/domain/rule.dart';
 import 'package:bastide/features/rules/presentation/rule_editor_modal.dart';
 import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:bastide/features/categories/domain/category.dart';
 import 'package:mocktail/mocktail.dart';
 
-import '../../support/fake_categories_controller.dart';
-import '../../support/fake_rules_controller.dart';
+import '../../support/categories_fixtures.dart';
+import '../../support/rules_api.dart';
+import '../../support/transactions_api.dart' show categoryJson;
 
 class MockApiClient extends Mock implements ApiClient {}
 
@@ -30,30 +30,25 @@ Map<String, dynamic> _previewJson({int count = 7, bool withSample = true}) => {
       : <dynamic>[],
 };
 
-Widget _wrap(
-  MockApiClient apiClient, {
-  FakeRulesController? rules,
-  Rule? initial,
-}) {
-  return ProviderScope(
-    overrides: [
-      apiClientProvider.overrideWithValue(apiClient),
-      rulesControllerProvider.overrideWith(
-        () => rules ?? FakeRulesController(),
-      ),
-      categoriesControllerProvider.overrideWith(
-        () => FakeCategoriesController(
-          initialCategories: [
-            testCategory(id: 'food', name: 'category.food'),
-            testCategory(
-              id: 'groceries',
-              parentId: 'food',
-              name: 'category.food.groceries',
-            ),
-          ],
+Widget _wrap(MockApiClient apiClient, {Rule? initial}) {
+  when(
+    () => apiClient.get('/rules'),
+  ).thenAnswer((_) async => [for (final rule in <Rule>[]) ruleJson(rule)]);
+  when(() => apiClient.get('/categories')).thenAnswer(
+    (_) async => [
+      for (final category in <AppCategory>[
+        testCategory(id: 'food', name: 'category.food'),
+        testCategory(
+          id: 'groceries',
+          parentId: 'food',
+          name: 'category.food.groceries',
         ),
-      ),
+      ])
+        categoryJson(category),
     ],
+  );
+  return ProviderScope(
+    overrides: [apiClientProvider.overrideWithValue(apiClient)],
     child: MaterialApp(
       locale: const Locale('fr'),
       theme: AppTheme.dark,
