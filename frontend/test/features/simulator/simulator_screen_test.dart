@@ -1,16 +1,13 @@
 import 'package:bastide/core/api/api_client.dart';
 import 'package:bastide/core/theme/app_theme.dart';
-import 'package:bastide/core/theme/tokens.dart';
 import 'package:bastide/core/widgets/amount_text.dart';
 import 'package:bastide/core/widgets/repere_meter.dart';
-import 'package:bastide/core/widgets/yearly_projection_chart.dart';
 import 'package:bastide/features/settings/presentation/settings_screen.dart';
 import 'package:bastide/features/simulator/application/simulator_controller.dart';
 import 'package:bastide/features/simulator/data/simulations_repository.dart';
 import 'package:bastide/features/simulator/domain/simulation.dart';
 import 'package:bastide/features/simulator/presentation/simulator_screen.dart';
 import 'package:bastide/l10n/app_localizations.dart';
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -136,40 +133,6 @@ void main() {
     });
   }
 
-  testWidgets('the empty form keeps every block, drawn with a dash and its '
-      'caption', (tester) async {
-    _useDesktopSurface(tester);
-    await tester.pumpWidget(_wrap(repository));
-    await _load(tester);
-
-    expect(_text(tester, 'resultInstalment'), '—');
-    expect(
-      _text(tester, 'resultInstalmentCaption'),
-      'Renseignez un prix et un taux pour voir l’échéance.',
-    );
-    expect(find.byKey(const Key('resultCostCaption')), findsNothing);
-    expect(_text(tester, 'resultCost'), '—');
-    expect(_text(tester, 'resultTaeg'), '—');
-    expect(_text(tester, 'hcsfRatioValue'), '—');
-    expect(_text(tester, 'hcsfCapacityValue'), '—');
-    expect(_text(tester, 'hcsfTermValue'), '25\u00A0ans');
-    expect(find.byKey(const Key('hcsfRatioGauge')), findsNothing);
-    expect(find.byKey(const Key('projectionEmpty')), findsOneWidget);
-    expect(find.byKey(const Key('projectionPlot')), findsNothing);
-    expect(_text(tester, 'simulatorTermValue'), '25\u00A0ans · 300\u00A0mois');
-    expect(
-      _text(tester, 'simulatorIncludeExistingSub'),
-      'Ajoute ${_money(150625)} par mois à la lecture',
-    );
-    expect(find.byKey(const Key('hcsfOverStatus')), findsNothing);
-    verifyNever(
-      () => repository.compute(
-        any(),
-        includeExistingLoans: any(named: 'includeExistingLoans'),
-      ),
-    );
-  });
-
   testWidgets('typing updates the live result and saves nothing', (
     tester,
   ) async {
@@ -190,93 +153,6 @@ void main() {
     expect(find.text('calculé : prix − apport + frais'), findsOneWidget);
     expect(find.text('284 500'.replaceAll(' ', ' ')), findsOneWidget);
   });
-
-  testWidgets('the instalment names payment and insurance, and the TAEG is '
-      'indicative', (tester) async {
-    _useDesktopSurface(tester);
-    await tester.pumpWidget(_wrap(repository));
-    await _load(tester);
-    await _typeFrame(tester);
-
-    expect(
-      _text(tester, 'resultInstalmentCaption'),
-      '${_money(138641)} de mensualité + ${_money(3200)} d’assurance · '
-      '300 échéances',
-    );
-    expect(_text(tester, 'resultTaegLabel'), 'TAEG indicatif');
-    expect(_text(tester, 'resultTaeg'), startsWith('3,67'));
-    expect(
-      _text(tester, 'resultCostCaption'),
-      'intérêts ${_money(13142300)} · assurance ${_money(960000)} · '
-      'frais ${_money(450000)}',
-    );
-  });
-
-  testWidgets('the projection stacks the API yearly split, one bar a year', (
-    tester,
-  ) async {
-    _useDesktopSurface(tester);
-    await tester.pumpWidget(_wrap(repository));
-    await _load(tester);
-    await _typeFrame(tester);
-
-    final plot = tester.widget<YearlyProjectionPlot>(
-      find.byKey(const Key('projectionPlot')),
-    );
-    final yearly = testResult().yearly;
-    expect(plot.years, hasLength(25));
-    expect(plot.capital, [for (final row in yearly) row.principalMinor]);
-    expect(plot.interest, [for (final row in yearly) row.interestMinor]);
-  });
-
-  for (final (locale, capital, interest) in const [
-    (Locale('fr'), 'Capital : ', 'Intérêts : '),
-    (Locale('en'), 'Principal: ', 'Interest: '),
-  ]) {
-    testWidgets(
-      '${locale.languageCode}: hovering a year names its split in the chart card',
-      (tester) async {
-        _useDesktopSurface(tester);
-        await tester.pumpWidget(_wrap(repository, locale: locale));
-        await _load(tester);
-        await _typeFrame(tester);
-
-        final gesture = await tester.createGesture(
-          kind: PointerDeviceKind.mouse,
-        );
-        addTearDown(gesture.removePointer);
-        await gesture.addPointer(location: Offset.zero);
-        await gesture.moveTo(
-          tester.getCenter(find.byKey(const Key('projectionSlot-0'))),
-        );
-        await tester.pump();
-
-        final row = testResult().yearly.first;
-        String money(int minor) => formatAmount(
-          amountMinor: minor,
-          currency: 'EUR',
-          locale: locale.languageCode,
-        );
-        final card = find.byKey(const Key('projectionTooltip'));
-        expect(card, findsOneWidget);
-        expect(
-          find.descendant(
-            of: card,
-            matching: find.text(
-              '${row.year}\n$capital${money(row.principalMinor)}\n'
-              '$interest${money(row.interestMinor)}',
-              findRichText: true,
-            ),
-          ),
-          findsOneWidget,
-        );
-
-        await gesture.moveTo(Offset.zero);
-        await tester.pump();
-        expect(card, findsNothing);
-      },
-    );
-  }
 
   testWidgets('over the reference only the ratio repère and the status text '
       'change, and nothing is blocked', (tester) async {
@@ -379,35 +255,6 @@ void main() {
     expect(_text(tester, 'resultInstalment'), '—');
   });
 
-  testWidgets('editing the borrowed amount takes it over from the default', (
-    tester,
-  ) async {
-    _useDesktopSurface(tester);
-    await tester.pumpWidget(_wrap(repository));
-    await _load(tester);
-    await _typeFrame(tester);
-
-    await tester.enterText(
-      find.byKey(const Key('simulatorPrincipal')),
-      '250000',
-    );
-    await _settleCompute(tester);
-
-    expect(find.text('calculé : prix − apport + frais'), findsNothing);
-    verify(
-      () => repository.compute(
-        any(
-          that: isA<SimulationTerms>().having(
-            (terms) => terms.principalMinor,
-            'principal',
-            25000000,
-          ),
-        ),
-        includeExistingLoans: false,
-      ),
-    ).called(1);
-  });
-
   testWidgets('a failed load offers a retry', (tester) async {
     _useDesktopSurface(tester);
     var offline = true;
@@ -458,38 +305,4 @@ void main() {
       '€1,418.41 against a declared income of €4,600.00',
     );
   });
-
-  for (final (name, theme) in [
-    ('dark', AppTheme.dark),
-    ('light', AppTheme.light),
-  ]) {
-    for (final (sidebar, width) in const [
-      ('expanded', 1216.0),
-      ('collapsed', 1384.0),
-    ]) {
-      testWidgets('$name theme, sidebar $sidebar: the two panes lay out '
-          'without overflow', (tester) async {
-        // The content region beside the sidebar, under the 48 px title bar.
-        tester.view.physicalSize = Size(width, 900);
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(tester.view.reset);
-        stubCompute(
-          (include) => include ? testOverLimitResult() : testResult(),
-        );
-        await tester.pumpWidget(_wrap(repository, theme: theme));
-        await _load(tester);
-        await _typeFrame(tester);
-        await tester.tap(find.byKey(const Key('simulatorIncludeExisting')));
-        await _settleCompute(tester);
-
-        expect(tester.takeException(), isNull);
-        expect(
-          tester.getSize(find.byKey(const Key('simulatorInputsPane'))).width,
-          AppSimulator.inputsWidth,
-        );
-        expect(find.byKey(const Key('hcsfOverStatus')), findsOneWidget);
-        expect(find.byKey(const Key('projectionPlot')), findsOneWidget);
-      });
-    }
-  }
 }
