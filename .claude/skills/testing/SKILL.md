@@ -53,9 +53,10 @@ code's shape.
 
 ## Frontend (flutter_test + mocktail)
 
-- One story file per feature: `test/features/<feature>/<feature>_stories_test.dart`. Each
-  `testWidgets` is named after the story ("imports an OFX file and sees the new rows").
-- Mock the api client with `mocktail`; the real controllers and providers run.
+- One test file per screen or flow under `test/features/<feature>/`. Each `testWidgets` is
+  named after the story ("an OFX file imports in one step and confirms with a toast").
+- Mock at the edge of the feature: the api client with `mocktail`, or a fake controller from
+  `test/support/`. Assert what the user sees and what reaches that edge.
 - Cover the error path a user sees (error state + retry) once per screen.
 - Run each screen once under **en** (fr is the default) to catch hard-coded strings.
 - No widget test hits a real network or sidecar. `flutter test --concurrency=1`.
