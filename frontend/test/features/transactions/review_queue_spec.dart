@@ -175,6 +175,34 @@ void main() {
   });
 
   testWidgets(
+    'a Confirmer that fails keeps the row, ready again, and says why',
+    (tester) async {
+      _useDesktopSurface(tester);
+      final backend = _backend([_proposed()]);
+      backend.api.fail(
+        'PATCH',
+        '/transactions/:id',
+        code: 'TRANSACTION_NOT_FOUND',
+      );
+      await tester.pumpWidget(_wrap(backend: backend, availability: _aiOn));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('reviewRowConfirmButton')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Transaction introuvable.'), findsOneWidget);
+      expect(find.byKey(const Key('reviewRow-t-proposed')), findsOneWidget);
+      expect(find.text('0 sur 1 classées'), findsOneWidget);
+      expect(
+        tester
+            .widget<AppButton>(find.byKey(const Key('reviewRowConfirmButton')))
+            .isLoading,
+        isFalse,
+      );
+    },
+  );
+
+  testWidgets(
     'with AI off rows say « Aucune proposition » and one Note invites',
     (tester) async {
       _useDesktopSurface(tester);
