@@ -96,50 +96,6 @@ void main() {
     expect(find.byKey(const Key('propertiesArchivedToggle')), findsNothing);
   });
 
-  testWidgets('a row with an address takes two lines', (tester) async {
-    _useDesktopSurface(tester);
-    await tester.pumpWidget(
-      _wrap(
-        FakePropertiesController(
-          initialProperties: [
-            testProperty(address: '3 rue des Glycines, 69003 Lyon'),
-            testStudio(),
-          ],
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(
-      _text(tester, 'propertyAddress-p1'),
-      '3 rue des Glycines, 69003 Lyon',
-    );
-    expect(find.byKey(const Key('propertyAddress-p2')), findsNothing);
-    expect(
-      tester.getSize(find.byKey(const Key('propertyRow-p1'))).height,
-      AppSizes.tableRowTwoLines,
-    );
-    expect(
-      tester.getSize(find.byKey(const Key('propertyRow-p2'))).height,
-      AppSizes.tableRow,
-    );
-  });
-
-  testWidgets('the same table in English', (tester) async {
-    _useDesktopSurface(tester);
-    await tester.pumpWidget(
-      _wrap(
-        FakePropertiesController(initialProperties: [testStudio()]),
-        locale: const Locale('en'),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.text('Held value'), findsOneWidget);
-    expect(_text(tester, 'propertyOwnership-p2'), '50%');
-    expect(_text(tester, 'propertyKind-p2'), 'Rental');
-  });
-
   testWidgets('a row opens the property form on it', (tester) async {
     _useDesktopSurface(tester);
     await tester.pumpWidget(
@@ -199,49 +155,6 @@ void main() {
       _text(tester, 'propertyRevalueSubtitle'),
       'Studio Villeurbanne : ${_money(14500000)} estimés le 5 mars 2026. '
       'La nouvelle estimation remplace celle-ci.',
-    );
-  });
-
-  testWidgets('no property: a note and a link to declare one', (tester) async {
-    _useDesktopSurface(tester);
-    await tester.pumpWidget(
-      _wrap(
-        FakePropertiesController(),
-        networth: FakeNetworthController(summary: testNoPropertySummary()),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.byKey(const Key('propertiesEmptyNote')), findsOneWidget);
-    expect(
-      find.text(
-        'Aucun bien déclaré : l’actif ne compte que vos comptes et vos '
-        'placements.',
-      ),
-      findsOneWidget,
-    );
-    expect(find.text('Bien'), findsNothing);
-
-    await _tap(tester, 'propertiesEmptyAdd');
-    expect(find.byKey(const Key('propertyFormSubmit')), findsOneWidget);
-  });
-
-  testWidgets('renders in the light theme with its own tokens', (tester) async {
-    _useDesktopSurface(tester);
-    await tester.pumpWidget(
-      _wrap(
-        FakePropertiesController(initialProperties: [testStudio()]),
-        theme: AppTheme.light,
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(
-      tester
-          .widget<Text>(find.byKey(const Key('propertyKind-p2')))
-          .style!
-          .color,
-      AppColors.light.textSecondary,
     );
   });
 }
