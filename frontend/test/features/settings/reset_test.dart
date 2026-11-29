@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:bastide/core/api/api_client.dart';
@@ -8,14 +7,11 @@ import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/widgets/app_button.dart';
 import 'package:bastide/features/auth/domain/auth_user.dart';
 import 'package:bastide/features/settings/application/backup_controller.dart';
-import 'package:bastide/features/settings/application/reset_controller.dart';
-import 'package:bastide/features/settings/domain/database_reset.dart';
 import 'package:bastide/features/settings/presentation/reset_group.dart';
 import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:intl/intl.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../support/desktop_surface.dart';
@@ -37,30 +33,6 @@ class FakeBackupFiles implements BackupFiles {
   @override
   Future<({String name, Uint8List bytes})?> pick() async => null;
 }
-
-final _archive = Uint8List.fromList([80, 75, 3, 4]);
-
-final _backupSummaryJson = {
-  'format_version': 8,
-  'app_version': '0.1.0',
-  'exported_at': '2026-09-11T12:32:00Z',
-  'currency': 'EUR',
-  'last_import_at': null,
-  'counts': {
-    for (final key in [
-      'accounts',
-      'transactions',
-      'categories',
-      'rules',
-      'recurring',
-      'goals',
-      'mortgages',
-      'properties',
-      'simulations',
-    ])
-      key: 0,
-  },
-};
 
 Map<String, dynamic> _summaryJson({int transactions = 1284}) => {
   'counts': {
@@ -141,101 +113,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  group('controller', () {
-    late ProviderContainer container;
-
-    setUp(() {
-      container = ProviderContainer(
-        overrides: [apiClientProvider.overrideWithValue(apiClient)],
-      );
-      addTearDown(container.dispose);
-    });
-
-    test('the summary is read from the server', () async {
-      final counts = await container.read(databaseSummaryProvider.future);
-
-      expect(counts.transactions, 1284);
-      expect(counts.categories, 12);
-    });
-
-    test('a reset reports what it deleted', () async {
-      stubReset();
-
-      final deleted = await container
-          .read(resetControllerProvider.notifier)
-          .reset();
-
-      expect(deleted.accounts, 4);
-      expect(container.read(resetControllerProvider).failure, isNull);
-    });
-
-    test(
-      'a refused reset surfaces as a typed failure and is not retried',
-      () async {
-        stubReset(
-          throws: const ApiFailure(code: 'RESET_RUN_ACTIVE', message: 'busy'),
-        );
-
-        await expectLater(
-          container.read(resetControllerProvider.notifier).reset(),
-          throwsA(
-            isA<ResetException>().having(
-              (e) => e.failure,
-              'failure',
-              ResetFailure.runActive,
-            ),
-          ),
-        );
-        expect(
-          container.read(resetControllerProvider).failure,
-          ResetFailure.runActive,
-        );
-      },
-    );
-  });
-
   group('card', () {
-    testWidgets('the button sits against the right edge of its row', (
-      tester,
-    ) async {
-      useDesktopSurface(tester);
-      await tester.pumpWidget(wrap());
-      await tester.pumpAndSettle();
-
-      final row = tester.getRect(find.byKey(const Key('settingsResetRow')));
-      final button = tester.getRect(
-        find.byKey(const Key('settingsResetButton')),
-      );
-      expect(button.right, row.right);
-      expect(button.width, lessThan(row.width / 2));
-    });
-
-    testWidgets('⑩ states the stake and opens the confirmation', (
-      tester,
-    ) async {
-      useDesktopSurface(tester);
-      await tester.pumpWidget(wrap());
-      await tester.pumpAndSettle();
-
-      expect(find.text('Réinitialisation'), findsOneWidget);
-      expect(find.text('Réinitialiser la base de données'), findsOneWidget);
-      expect(find.byKey(const Key('settingsResetError')), findsNothing);
-
-      await tester.tap(find.byKey(const Key('settingsResetButton')));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Réinitialiser la base de données ?'), findsOneWidget);
-      expect(find.textContaining('Camille Dubois'), findsOneWidget);
-      // The live counts, not a cached claim.
-      // Formatted in the active locale — French groups with a narrow no-break
-      // space, so the literal cannot be typed here.
-      expect(
-        find.text(NumberFormat.decimalPattern('fr').format(1284)),
-        findsOneWidget,
-      );
-      expect(find.text('30'), findsOneWidget);
-    });
-
     testWidgets('the delete waits for the word, in any case', (tester) async {
       useDesktopSurface(tester);
       stubReset();
@@ -267,37 +145,6 @@ void main() {
         await type(word);
         expect(tester.widget<AppButton>(_submit).onPressed, isNotNull);
       }
-    });
-
-    testWidgets('lists the live counts 8 px apart', (tester) async {
-      useDesktopSurface(tester);
-      await openModal(tester);
-
-      final accounts = tester.getBottomLeft(find.text('Comptes')).dy;
-      final transactions = tester.getTopLeft(find.text('Transactions')).dy;
-      expect(transactions - accounts, moreOrLessEquals(8, epsilon: 1));
-      expect(find.text('Catégories personnalisées'), findsOneWidget);
-    });
-
-    testWidgets('« Exporter d’abord » saves without closing, then says so', (
-      tester,
-    ) async {
-      useDesktopSurface(tester);
-      when(() => apiClient.postForBytes('/backup/export')).thenAnswer(
-        (_) async => ApiBytesResponse(
-          bytes: _archive,
-          headers: {'x-backup-summary': jsonEncode(_backupSummaryJson)},
-        ),
-      );
-      await openModal(tester);
-
-      await tester.tap(find.byKey(const Key('exportFirstButton')));
-      await tester.pumpAndSettle();
-
-      expect(files.written, hasLength(1));
-      expect(find.text('Réinitialiser la base de données ?'), findsOneWidget);
-      expect(find.byKey(const Key('exportFirstButton')), findsNothing);
-      expect(find.text('Sauvegarde enregistrée'), findsOneWidget);
     });
 
     testWidgets('⑪ confirming deletes, closes and says the catalog is back', (

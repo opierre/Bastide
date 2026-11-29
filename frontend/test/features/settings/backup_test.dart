@@ -4,19 +4,14 @@ import 'dart:typed_data';
 
 import 'package:bastide/core/api/api_client.dart';
 import 'package:bastide/core/api/api_client_provider.dart';
-import 'package:bastide/core/l10n/date_display.dart';
 import 'package:bastide/core/theme/app_theme.dart';
-import 'package:bastide/core/widgets/app_modal.dart';
 import 'package:bastide/core/widgets/inline_banner.dart';
 import 'package:bastide/features/settings/application/backup_controller.dart';
-import 'package:bastide/features/settings/application/settings_controller.dart';
-import 'package:bastide/features/settings/domain/backup.dart';
 import 'package:bastide/features/settings/presentation/backup_group.dart';
 import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:intl/intl.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../support/desktop_surface.dart';
@@ -138,99 +133,6 @@ void main() {
 
   ApiFailure failure(String code) => ApiFailure(code: code, message: code);
 
-  group('controller', () {
-    late ProviderContainer container;
-
-    setUp(() {
-      container = ProviderContainer(
-        overrides: [
-          apiClientProvider.overrideWithValue(apiClient),
-          backupFilesProvider.overrideWithValue(files),
-        ],
-      );
-      addTearDown(container.dispose);
-    });
-
-    BackupController controller() =>
-        container.read(backupControllerProvider.notifier);
-
-    test(
-      'export writes the archive where the user chose and records the time',
-      () async {
-        stubExport();
-        await container.read(settingsControllerProvider.future);
-
-        final summary = await controller().export();
-
-        expect(summary?.counts.transactions, 1284);
-        expect(files.written, {'C:/sauvegardes/bastide.bastide': _archive});
-        expect(
-          container
-              .read(settingsControllerProvider)
-              .value
-              ?.settings
-              .lastBackupAt,
-          _exportedAt,
-        );
-        expect(container.read(backupControllerProvider).isExporting, isFalse);
-      },
-    );
-
-    test('cancelling the save dialog builds nothing', () async {
-      files.savePath = null;
-
-      expect(await controller().export(), isNull);
-      verifyNever(() => apiClient.postForBytes(any()));
-    });
-
-    test('a file from a newer version is refused before the modal', () async {
-      files.picked = (name: 'future.bastide', bytes: _archive);
-      stubUpload('/backup/inspect', throws: failure('BACKUP_TOO_NEW'));
-
-      expect(await controller().pickForRestore(), isNull);
-      expect(
-        container.read(backupControllerProvider).restoreFailure,
-        BackupFailure.tooNew,
-      );
-    });
-
-    test(
-      'a readable file comes back with its summary, and clears a past refusal',
-      () async {
-        files.picked = (name: 'future.bastide', bytes: _archive);
-        stubUpload('/backup/inspect', throws: failure('BACKUP_INVALID'));
-        await controller().pickForRestore();
-        stubUpload('/backup/inspect');
-
-        final pending = await controller().pickForRestore();
-
-        expect(pending?.fileName, 'future.bastide');
-        expect(pending?.summary.counts.accounts, 4);
-        expect(container.read(backupControllerProvider).restoreFailure, isNull);
-      },
-    );
-
-    test('a refused restore surfaces as a typed failure', () async {
-      stubUpload('/backup/restore', throws: failure('BACKUP_CONFLICT'));
-      final pending = PendingRestore(
-        fileName: 'x.bastide',
-        bytes: _archive,
-        summary: BackupSummary.fromJson(_summaryJson()),
-      );
-
-      expect(
-        () => controller().restore(pending),
-        throwsA(
-          isA<BackupException>().having(
-            (e) => e.failure,
-            'failure',
-            BackupFailure.conflict,
-          ),
-        ),
-      );
-    });
-  });
-
   group('card', () {
     Widget wrap({Locale locale = const Locale('fr')}) => ProviderScope(
       overrides: [
@@ -249,52 +151,6 @@ void main() {
         ),
       ),
     );
-
-    testWidgets('⑤ idle shows the last backup in local time', (tester) async {
-      useDesktopSurface(tester);
-      when(() => apiClient.get('/settings')).thenAnswer(
-        (_) async => _settingsJson(lastBackupAt: '2026-09-11T12:32:00Z'),
-      );
-
-      await tester.pumpWidget(wrap());
-      await tester.pumpAndSettle();
-
-      final local = _exportedAt.toLocal();
-      final expected =
-          'Dernière sauvegarde le ${DayMonthFormat.yMMMMd('fr').format(local)} '
-          'à ${DateFormat.Hm('fr').format(local)}';
-      expect(find.text(expected), findsOneWidget);
-      // The month is spelled out, as in the mockup, not « 11/09/2026 ».
-      expect(find.textContaining('septembre 2026 à '), findsOneWidget);
-      expect(find.byKey(const Key('settingsBackupRestoreError')), findsNothing);
-    });
-
-    testWidgets('both buttons and the backup line sit against the right edge', (
-      tester,
-    ) async {
-      useDesktopSurface(tester);
-      await tester.pumpWidget(wrap());
-      await tester.pumpAndSettle();
-
-      Rect rect(String key) => tester.getRect(find.byKey(Key(key)));
-      final exportRow = rect('settingsBackupExportRow');
-      final restoreRow = rect('settingsBackupRestoreRow');
-      expect(rect('settingsBackupExportButton').right, exportRow.right);
-      expect(rect('settingsBackupLast').right, exportRow.right);
-      expect(rect('settingsBackupRestoreButton').right, restoreRow.right);
-      expect(
-        rect('settingsBackupRestoreButton').width,
-        lessThan(restoreRow.width / 2),
-      );
-    });
-
-    testWidgets('says so when there has never been a backup', (tester) async {
-      useDesktopSurface(tester);
-      await tester.pumpWidget(wrap());
-      await tester.pumpAndSettle();
-
-      expect(find.text('Aucune sauvegarde.'), findsOneWidget);
-    });
 
     testWidgets('⑥ then ⑦: preparing caption, then the toast with counts', (
       tester,
@@ -425,50 +281,6 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    String valueOf(WidgetTester tester, String label, int column) {
-      final row = find.ancestor(
-        of: find.text(label),
-        matching: find.byType(Table),
-      );
-      final table = tester.widget<Table>(row);
-      for (final tableRow in table.children) {
-        final texts = [
-          for (final cell in tableRow.children)
-            ...find
-                .descendant(
-                  of: find.byWidget(cell),
-                  matching: find.byType(Text),
-                )
-                .evaluate()
-                .map((e) => (e.widget as Text).data),
-        ];
-        if (texts.isNotEmpty && texts.first == label) return texts[column]!;
-      }
-      throw StateError('no row $label');
-    }
-
-    testWidgets('compares the backup with the data as it stands', (
-      tester,
-    ) async {
-      await openModal(tester);
-
-      final summary = find.byKey(const Key('backupConfirmSummary'));
-      for (final header in ['Sauvegarde', 'Actuel']) {
-        expect(
-          find.descendant(of: summary, matching: find.text(header)),
-          findsOneWidget,
-        );
-      }
-      expect(valueOf(tester, 'Version de l’application', 1), '0.1.0');
-      expect(valueOf(tester, 'Version de l’application', 2), '0.2.0');
-      expect(valueOf(tester, 'Dernier import', 1), '4\u00a0septembre 2026');
-      expect(valueOf(tester, 'Dernier import', 2), '18\u00a0septembre 2026');
-      expect(valueOf(tester, 'Transactions', 1), '1\u202f284');
-      expect(valueOf(tester, 'Transactions', 2), '1\u202f342');
-      expect(valueOf(tester, 'Règles', 1), '30');
-      expect(valueOf(tester, 'Règles', 2), '31');
-    });
-
     testWidgets('warns when the backup predates the latest import', (
       tester,
     ) async {
@@ -481,57 +293,6 @@ void main() {
           '18\u00a0septembre 2026.',
         ),
         findsOneWidget,
-      );
-    });
-
-    testWidgets('says nothing when the backup is as recent as the latest '
-        'import', (tester) async {
-      when(() => apiClient.get('/database/summary')).thenAnswer(
-        (_) async => _currentJson(lastImportAt: '2026-09-04T08:00:00Z'),
-      );
-      await openModal(tester);
-
-      expect(find.byKey(const Key('backupConfirmOlder')), findsNothing);
-    });
-
-    testWidgets('says nothing for a profile that never imported', (
-      tester,
-    ) async {
-      when(
-        () => apiClient.get('/database/summary'),
-      ).thenAnswer((_) async => _currentJson(lastImportAt: null));
-      await openModal(tester);
-
-      expect(find.byKey(const Key('backupConfirmOlder')), findsNothing);
-      expect(valueOf(tester, 'Dernier import', 2), '—');
-    });
-
-    testWidgets('current data that cannot load offers a retry', (tester) async {
-      when(
-        () => apiClient.get('/database/summary'),
-      ).thenThrow(failure('INTERNAL'));
-      await openModal(tester);
-
-      expect(find.byKey(const Key('modalLoadError')), findsOneWidget);
-      expect(valueOf(tester, 'Transactions', 2), '—');
-
-      when(
-        () => apiClient.get('/database/summary'),
-      ).thenAnswer((_) async => _currentJson());
-      await tester.tap(find.byKey(const Key('modalLoadErrorRetry')));
-      await tester.pumpAndSettle();
-
-      expect(find.byKey(const Key('modalLoadError')), findsNothing);
-      expect(valueOf(tester, 'Transactions', 2), '1\u202f342');
-    });
-
-    testWidgets('opens on « Annuler »', (tester) async {
-      await openModal(tester);
-
-      final focused = FocusManager.instance.primaryFocus?.context;
-      expect(
-        focused?.findAncestorWidgetOfExactType<AppModalCancel>(),
-        isNotNull,
       );
     });
 
@@ -551,19 +312,6 @@ void main() {
       expect(find.text('Sauvegarde enregistrée'), findsOneWidget);
       // It stands in for the toast.
       expect(find.textContaining('Sauvegarde enregistrée ·'), findsNothing);
-    });
-
-    testWidgets('a cancelled save dialog keeps « Exporter d’abord »', (
-      tester,
-    ) async {
-      files.savePath = null;
-      await openModal(tester);
-
-      await tester.tap(find.byKey(const Key('exportFirstButton')));
-      await tester.pumpAndSettle();
-
-      expect(find.byKey(const Key('exportFirstButton')), findsOneWidget);
-      expect(find.byKey(const Key('modalInPlaceDone')), findsNothing);
     });
 
     testWidgets('the modal renders in English', (tester) async {

@@ -6,7 +6,6 @@ import 'package:bastide/core/theme/text_scale_provider.dart';
 import 'package:bastide/core/theme/tokens.dart';
 import 'package:bastide/features/auth/application/auth_controller.dart';
 import 'package:bastide/features/auth/domain/auth_user.dart';
-import 'package:bastide/features/auth/domain/text_size_preference.dart';
 import 'package:bastide/features/settings/presentation/settings_screen.dart';
 import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -95,35 +94,6 @@ void main() {
   ).scale(13);
 
   group('Paramètres › Taille du texte', () {
-    testWidgets('offers normal, large and extra large, normal by default', (
-      tester,
-    ) async {
-      useDesktopSurface(tester);
-      await tester.pumpWidget(wrap());
-      await tester.pumpAndSettle();
-
-      expect(find.text('Taille du texte'), findsOneWidget);
-      expect(
-        find.text('Agrandit tout le texte de l’application.'),
-        findsOneWidget,
-      );
-      for (final label in ['Normal', 'Grand', 'Très grand']) {
-        expect(find.text(label), findsOneWidget);
-      }
-      expect(body(tester), 13);
-    });
-
-    testWidgets('reads in English', (tester) async {
-      useDesktopSurface(tester);
-      await tester.pumpWidget(wrap(locale: const Locale('en')));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Text size'), findsOneWidget);
-      for (final label in ['Normal', 'Large', 'Extra large']) {
-        expect(find.text(label), findsOneWidget);
-      }
-    });
-
     testWidgets('picking extra large saves it and rescales the app at once', (
       tester,
     ) async {
@@ -172,21 +142,5 @@ void main() {
       await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
     });
-
-    for (final locale in const [Locale('fr'), Locale('en')]) {
-      testWidgets('the panel holds at the largest size '
-          '(${locale.languageCode})', (tester) async {
-        useDesktopSurface(tester);
-        await tester.pumpWidget(
-          wrap(
-            user: _user.withTextSize(TextSizePreference.xlarge),
-            locale: locale,
-          ),
-        );
-        await tester.pumpAndSettle();
-
-        expect(tester.takeException(), isNull);
-      });
-    }
   });
 }

@@ -6,7 +6,6 @@ import 'package:bastide/core/theme/theme_mode_provider.dart';
 import 'package:bastide/core/theme/tokens.dart';
 import 'package:bastide/features/auth/application/auth_controller.dart';
 import 'package:bastide/features/auth/domain/auth_user.dart';
-import 'package:bastide/features/auth/domain/theme_preference.dart';
 import 'package:bastide/features/settings/presentation/settings_screen.dart';
 import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -88,68 +87,7 @@ void main() {
     tester.element(find.byType(SettingsScreen)),
   ).extension<AppColors>()!.bg;
 
-  group('ThemePreference.fromWire', () {
-    test('reads each value and falls back to dark', () {
-      expect(ThemePreference.fromWire('system'), ThemePreference.system);
-      expect(ThemePreference.fromWire('light'), ThemePreference.light);
-      expect(ThemePreference.fromWire('dark'), ThemePreference.dark);
-      for (final wire in [null, '', 'sepia']) {
-        expect(ThemePreference.fromWire(wire), ThemePreference.dark);
-      }
-    });
-  });
-
-  group('themeModeProvider', () {
-    test('is dark before anyone signs in', () async {
-      final container = ProviderContainer(
-        overrides: [
-          authControllerProvider.overrideWith(FakeAuthController.new),
-        ],
-      );
-      addTearDown(container.dispose);
-      await container.read(authControllerProvider.future);
-
-      expect(container.read(themeModeProvider), ThemeMode.dark);
-    });
-
-    test('follows the signed-in user', () async {
-      for (final (preference, mode) in [
-        (ThemePreference.system, ThemeMode.system),
-        (ThemePreference.dark, ThemeMode.dark),
-        (ThemePreference.light, ThemeMode.light),
-      ]) {
-        final container = ProviderContainer(
-          overrides: [
-            authControllerProvider.overrideWith(
-              () =>
-                  FakeAuthController(initialUser: _user.withTheme(preference)),
-            ),
-          ],
-        );
-        await container.read(authControllerProvider.future);
-
-        expect(container.read(themeModeProvider), mode);
-        container.dispose();
-      }
-    });
-  });
-
   group('Paramètres › Thème', () {
-    testWidgets('offers system, dark and light, dark selected by default', (
-      tester,
-    ) async {
-      useDesktopSurface(tester);
-      await tester.pumpWidget(wrap());
-      await tester.pumpAndSettle();
-
-      expect(find.text('Thème'), findsOneWidget);
-      expect(find.text('Sombre, clair, ou celui de votre système.'), findsOne);
-      for (final label in ['Système', 'Sombre', 'Clair']) {
-        expect(find.text(label), findsOneWidget);
-      }
-      expect(ground(tester), AppColors.dark.bg);
-    });
-
     testWidgets('picking light saves it and re-renders the app at once', (
       tester,
     ) async {

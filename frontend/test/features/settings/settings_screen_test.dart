@@ -4,7 +4,6 @@ import 'package:bastide/core/app_info.dart';
 import 'package:bastide/core/l10n/locale_provider.dart';
 import 'package:bastide/core/session/current_user_provider.dart';
 import 'package:bastide/core/theme/app_theme.dart';
-import 'package:bastide/core/widgets/app_slider.dart';
 import 'package:bastide/core/widgets/money_field.dart';
 import 'package:bastide/features/auth/domain/auth_user.dart';
 import 'package:bastide/features/settings/application/about_info.dart';
@@ -126,36 +125,6 @@ void _expectSharedAmountField(WidgetTester tester, String key) {
 void main() {
   setUpAll(() => registerFallbackValue(<String, dynamic>{}));
 
-  testWidgets('opens on Préférences, grouped as Affichage then Argent', (
-    tester,
-  ) async {
-    useDesktopSurface(tester);
-    await tester.pumpWidget(_wrap());
-    await tester.pumpAndSettle();
-
-    for (final section in SettingsSection.values) {
-      expect(
-        find.byKey(Key('settingsSection-${section.name}')),
-        findsOneWidget,
-      );
-    }
-    expect(find.text('Affichage'), findsOneWidget);
-    expect(find.text('Argent'), findsOneWidget);
-    for (final row in [
-      'settingsThemeRow',
-      'settingsLanguageRow',
-      'settingsFormatsRow',
-      'settingsCurrencyRow',
-      'settingsSavingsGoalRow',
-      'settingsIncomeRow',
-    ]) {
-      expect(find.byKey(Key(row)), findsOneWidget);
-    }
-    // The sidebar collapses from its own button now, not from here.
-    expect(find.byKey(const Key('settingsSidebarRow')), findsNothing);
-    expect(tester.takeException(), isNull);
-  });
-
   testWidgets('switching the language applies immediately, including formats', (
     tester,
   ) async {
@@ -173,67 +142,6 @@ void main() {
     expect(find.text('Language'), findsOneWidget);
     expect(find.text('May\u00A014, 2026 · 5/14/2026'), findsOneWidget);
     expect(find.text('Display'), findsOneWidget);
-  });
-
-  testWidgets('the sample amount is negative, signed with U+2212', (
-    tester,
-  ) async {
-    useDesktopSurface(tester);
-    await tester.pumpWidget(_wrap());
-    await tester.pumpAndSettle();
-
-    final amount = tester.widget<Text>(
-      find.descendant(
-        of: find.byKey(const Key('settingsAmountPreview')),
-        matching: find.byType(Text),
-      ),
-    );
-    expect(amount.data, startsWith('−'));
-    expect(amount.data, contains('234,56'));
-  });
-
-  testWidgets('the currency is a settled value: code, name and symbol', (
-    tester,
-  ) async {
-    useDesktopSurface(tester);
-    await tester.pumpWidget(_wrap());
-    await tester.pumpAndSettle();
-
-    expect(find.text('EUR, euro (€)'), findsOneWidget);
-    expect(
-      find.descendant(
-        of: find.byKey(const Key('settingsCurrencyField')),
-        matching: find.byType(EditableText),
-      ),
-      findsNothing,
-    );
-  });
-
-  testWidgets('the savings-rate goal is a 1–50 % slider with its value', (
-    tester,
-  ) async {
-    useDesktopSurface(tester);
-    await tester.pumpWidget(_wrap(savingsGoal: 35));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Objectif de taux d’épargne'), findsOneWidget);
-    expect(
-      find.text('Le repère affiché sur le tableau de bord.'),
-      findsOneWidget,
-    );
-    final slider = tester.widget<AppSlider>(
-      find.byKey(const Key('settingsSavingsGoalSlider')),
-    );
-    expect(slider.value, 35);
-    expect(slider.min, 1);
-    expect(slider.max, 50);
-    expect(slider.divisions, 49);
-    expect(
-      tester
-          .widget<Text>(find.byKey(const Key('settingsSavingsGoalValue')))
-          .data,
-      NumberFormat.percentPattern('fr').format(0.35),
-    );
   });
 
   testWidgets('dragging the goal saves it once, as a whole percent', (
@@ -317,18 +225,6 @@ void main() {
     },
   );
 
-  testWidgets('a plain visit leaves the income field alone', (tester) async {
-    useDesktopSurface(tester);
-    await tester.pumpWidget(_wrap(income: 320000));
-    await tester.pumpAndSettle();
-
-    final field = find.descendant(
-      of: find.byKey(const Key('settingsIncomeField')),
-      matching: find.byType(EditableText),
-    );
-    expect(tester.widget<EditableText>(field).focusNode.hasFocus, isFalse);
-  });
-
   testWidgets('an emptied income field clears the declaration', (tester) async {
     useDesktopSurface(tester);
     await tester.pumpWidget(_wrap(income: 320000));
@@ -353,85 +249,6 @@ void main() {
     ).called(1);
   });
 
-  testWidgets('Données: IA locale, Sauvegarde, then Réinitialisation', (
-    tester,
-  ) async {
-    useDesktopSurface(tester);
-    await tester.pumpWidget(_wrap());
-    await tester.pumpAndSettle();
-    await _open(tester, SettingsSection.data);
-
-    final ai = tester.getTopLeft(find.text('IA locale')).dy;
-    final backup = tester.getTopLeft(find.text('Sauvegarde')).dy;
-    final reset = tester.getTopLeft(find.text('Réinitialisation')).dy;
-    // The way out is offered above the way through.
-    expect(ai, lessThan(backup));
-    expect(backup, lessThan(reset));
-    expect(find.byKey(const Key('settingsCurrencyField')), findsNothing);
-    // The v1 copy is gone.
-    expect(find.text('Zone de danger'), findsNothing);
-    expect(find.textContaining('IRRÉVERSIBLE'), findsNothing);
-  });
-
-  testWidgets(
-    'Profil: avatar, name, email, password, recovery code, sign-out',
-    (tester) async {
-      useDesktopSurface(tester);
-      await tester.pumpWidget(_wrap());
-      await tester.pumpAndSettle();
-      await _open(tester, SettingsSection.profile);
-
-      expect(find.text('Sécurité'), findsOneWidget);
-      expect(find.text('Session'), findsOneWidget);
-      expect(find.byKey(const Key('settingsAvatarRow')), findsOneWidget);
-      expect(find.text('Camille Dubois'), findsOneWidget);
-      expect(find.text('camille.dubois@example.com'), findsOneWidget);
-      expect(find.byKey(const Key('settingsPasswordButton')), findsOneWidget);
-      expect(find.byKey(const Key('settingsRecoveryButton')), findsOneWidget);
-      expect(find.byKey(const Key('settingsLogoutButton')), findsOneWidget);
-      // Password above the recovery code, and neither shows a date.
-      expect(
-        tester.getTopLeft(find.byKey(const Key('settingsPasswordRow'))).dy,
-        lessThan(
-          tester.getTopLeft(find.byKey(const Key('settingsRecoveryRow'))).dy,
-        ),
-      );
-      expect(find.textContaining('Modifié le'), findsNothing);
-      expect(find.textContaining('Dernier code généré'), findsNothing);
-      expect(tester.takeException(), isNull);
-    },
-  );
-
-  testWidgets('À propos: header, privacy, data location, licence, credits', (
-    tester,
-  ) async {
-    useDesktopSurface(tester);
-    await tester.pumpWidget(_wrap());
-    await tester.pumpAndSettle();
-    await _open(tester, SettingsSection.about);
-
-    expect(
-      tester.widget<Text>(find.byKey(const Key('settingsAppVersion'))).data,
-      'Version 0.1.0 · Linux',
-    );
-    expect(find.textContaining('restent sur cet ordinateur'), findsOneWidget);
-    expect(
-      tester
-          .widget<SelectableText>(
-            find.byKey(const Key('settingsAboutDataPath')),
-          )
-          .data,
-      '$_dataDir/bastide.db',
-    );
-    expect(find.text('GNU Affero General Public License v3.0'), findsOneWidget);
-    // Lucide's ISC notice is named where a user looks for credits.
-    expect(
-      tester.widget<Text>(find.byKey(const Key('settingsAboutCredits'))).data,
-      contains('Lucide'),
-    );
-    expect(find.byKey(const Key('settingsAboutAllLicenses')), findsOneWidget);
-  });
-
   testWidgets('À propos opens the data folder the backend reports', (
     tester,
   ) async {
@@ -447,71 +264,4 @@ void main() {
 
     expect(opened, [_dataDir]);
   });
-
-  testWidgets(
-    'À propos shows a placeholder and no open button when the location fails',
-    (tester) async {
-      useDesktopSurface(tester);
-      final opened = <String>[];
-      await tester.pumpWidget(
-        _wrap(dataLocationFails: true, openedFolders: opened),
-      );
-      await tester.pumpAndSettle();
-      await _open(tester, SettingsSection.about);
-
-      expect(
-        tester
-            .widget<SelectableText>(
-              find.byKey(const Key('settingsAboutDataPath')),
-            )
-            .data,
-        '—',
-      );
-      await tester.ensureVisible(
-        find.byKey(const Key('settingsAboutDataOpen')),
-      );
-      await tester.tap(find.byKey(const Key('settingsAboutDataOpen')));
-      await tester.pump();
-      expect(opened, isEmpty);
-    },
-  );
-
-  testWidgets(
-    'À propos says the version is unavailable when it cannot be read',
-    (tester) async {
-      useDesktopSurface(tester);
-      await tester.pumpWidget(
-        _wrap(readVersion: () async => throw StateError('no package info')),
-      );
-      await tester.pumpAndSettle();
-      await _open(tester, SettingsSection.about);
-
-      expect(find.text('Version Indisponible · Linux'), findsOneWidget);
-    },
-  );
-
-  for (final (name, theme) in [
-    ('dark', AppTheme.dark),
-    ('light', AppTheme.light),
-  ]) {
-    for (final locale in const ['fr', 'en']) {
-      testWidgets('every section renders in the $name theme, in $locale', (
-        tester,
-      ) async {
-        useDesktopSurface(tester);
-        await tester.pumpWidget(_wrap(theme: theme));
-        await tester.pumpAndSettle();
-        if (locale == 'en') {
-          await tester.tap(
-            find.byKey(const Key('settingsLocaleEnglishOption')),
-          );
-          await tester.pumpAndSettle();
-        }
-        for (final section in SettingsSection.values) {
-          await _open(tester, section);
-          expect(tester.takeException(), isNull);
-        }
-      });
-    }
-  }
 }

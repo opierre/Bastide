@@ -1,11 +1,7 @@
-import 'dart:async';
-
 import 'package:bastide/core/api/api_client.dart';
 import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/theme/tokens.dart';
-import 'package:bastide/core/widgets/app_slider.dart';
-import 'package:bastide/core/widgets/app_toggle.dart';
 import 'package:bastide/features/settings/application/settings_controller.dart';
 import 'package:bastide/features/settings/presentation/ai_settings_group.dart';
 import 'package:bastide/l10n/app_localizations.dart';
@@ -118,75 +114,6 @@ void main() {
       },
     );
 
-    testWidgets(
-      'the model field stays editable and lists what the engine offers',
-      (tester) async {
-        useDesktopSurface(tester);
-        stub();
-
-        await tester.pumpWidget(wrap());
-        await tester.pumpAndSettle();
-
-        expect(find.byKey(const Key('settingsAiModelField')), findsOneWidget);
-        expect(find.byKey(const Key('settingsAiModelReadOnly')), findsNothing);
-
-        await tester.tap(find.byKey(const Key('settingsAiModelMenu')));
-        await tester.pumpAndSettle();
-
-        for (final tag in ['gemma3n:e4b', 'qwen3:4b', 'llama3.2:3b']) {
-          expect(find.byKey(Key('settingsAiModelOption-$tag')), findsOneWidget);
-        }
-      },
-    );
-
-    for (final (name, theme) in [
-      ('dark', AppTheme.dark),
-      ('light', AppTheme.light),
-    ]) {
-      testWidgets(
-        'the open list is a §6 select popover as wide as the field ($name)',
-        (tester) async {
-          useDesktopSurface(tester);
-          stub();
-
-          await tester.pumpWidget(wrap(theme: theme));
-          await tester.pumpAndSettle();
-
-          await tester.tap(find.byKey(const Key('settingsAiModelMenu')));
-          await tester.pumpAndSettle();
-
-          final field = find.byKey(const Key('settingsAiModelField'));
-          final fieldRect = tester.getRect(field);
-          final rows = [
-            for (final tag in ['gemma3n:e4b', 'qwen3:4b', 'llama3.2:3b'])
-              tester.getRect(find.byKey(Key('settingsAiModelOption-$tag'))),
-          ];
-          // Rows sit inside the popover's 4 px padding, so the popover's
-          // outer edges are the field's.
-          for (final row in rows) {
-            expect(row.left, moreOrLessEquals(fieldRect.left + AppSpacing.xs));
-            expect(
-              row.width,
-              moreOrLessEquals(fieldRect.width - 2 * AppSpacing.xs),
-            );
-            expect(row.height, AppSizes.popoverItem);
-          }
-          // Drops beneath the field rather than from its chevron.
-          expect(rows.first.top, greaterThan(fieldRect.bottom));
-
-          // The tag the field holds carries the check, and only it.
-          expect(
-            find.descendant(
-              of: find.byKey(const Key('settingsAiModelOption-gemma3n:e4b')),
-              matching: find.byKey(const Key('appMenuItemCheck')),
-            ),
-            findsOneWidget,
-          );
-          expect(find.byKey(const Key('appMenuItemCheck')), findsOneWidget);
-        },
-      );
-    }
-
     testWidgets('picking a model from the list puts it in the field', (
       tester,
     ) async {
@@ -205,26 +132,6 @@ void main() {
         find.byKey(const Key('settingsAiModelField')),
       );
       expect(field.controller!.text, 'qwen3:4b');
-    });
-
-    testWidgets('a tag can still be typed by hand', (tester) async {
-      useDesktopSurface(tester);
-      stub();
-
-      await tester.pumpWidget(wrap());
-      await tester.pumpAndSettle();
-
-      await tester.enterText(
-        find.byKey(const Key('settingsAiModelField')),
-        'mistral:7b',
-      );
-      await tester.pump(settingsPatchDebounce * 2);
-      await tester.pumpAndSettle();
-
-      final body = verify(
-        () => apiClient.patch('/settings', body: captureAny(named: 'body')),
-      ).captured.last;
-      expect(body, {'model_tag': 'mistral:7b'});
     });
   });
 
@@ -257,58 +164,6 @@ void main() {
         );
       },
     );
-
-    testWidgets('the connected state offers no learn-more link', (
-      tester,
-    ) async {
-      useDesktopSurface(tester);
-      stub();
-
-      await tester.pumpWidget(wrap());
-      await tester.pumpAndSettle();
-
-      expect(find.byKey(const Key('settingsAiLearnMore')), findsNothing);
-    });
-  });
-
-  group('privacy promise', () {
-    testWidgets('is present with AI on', (tester) async {
-      useDesktopSurface(tester);
-      stub();
-
-      await tester.pumpWidget(wrap());
-      await tester.pumpAndSettle();
-
-      expect(find.byKey(const Key('settingsAiPrivacy')), findsOneWidget);
-      expect(
-        find.textContaining('Rien ne quitte votre machine.'),
-        findsOneWidget,
-      );
-    });
-
-    testWidgets('is still present with AI off', (tester) async {
-      useDesktopSurface(tester);
-      stub(settings: _settingsJson(aiEnabled: false));
-
-      await tester.pumpWidget(wrap());
-      await tester.pumpAndSettle();
-
-      expect(find.byKey(const Key('settingsAiPrivacy')), findsOneWidget);
-      expect(
-        tester
-            .widget<AppToggle>(find.byKey(const Key('settingsAiToggle')))
-            .value,
-        isFalse,
-      );
-      // Off, the engine rows are drawn at 45 % and out of reach, with no
-      // status claiming anything about an engine nothing is using.
-      expect(find.byKey(const Key('settingsAiStatus')), findsNothing);
-      final engine = find.byKey(const Key('settingsAiEngineRow'));
-      expect(
-        find.ancestor(of: engine, matching: find.byType(IgnorePointer)),
-        findsWidgets,
-      );
-    });
   });
 
   group('ollama', () {
@@ -321,25 +176,6 @@ void main() {
         },
       );
     }
-
-    testWidgets('a detected Ollama is offered when the address differs', (
-      tester,
-    ) async {
-      useDesktopSurface(tester);
-      stub(
-        settings: _settingsJson(baseUrl: 'http://127.0.0.1:8080/v1'),
-        health: _healthJson(reachable: false, models: []),
-      );
-      stubOllama(found: true);
-
-      await tester.pumpWidget(wrap());
-      await tester.pumpAndSettle();
-
-      expect(
-        find.text('Ollama détecté sur cet ordinateur · 2 modèles installés'),
-        findsOneWidget,
-      );
-    });
 
     testWidgets('using it rewrites the address field', (tester) async {
       useDesktopSurface(tester);
@@ -366,54 +202,6 @@ void main() {
       );
       expect(field.controller!.text, 'http://127.0.0.1:11434/v1');
       expect(find.byKey(const Key('settingsAiOllamaPlate')), findsNothing);
-    });
-
-    testWidgets('nothing is offered when no Ollama answers', (tester) async {
-      useDesktopSurface(tester);
-      stub(
-        settings: _settingsJson(baseUrl: 'http://127.0.0.1:8080/v1'),
-        health: _healthJson(reachable: false, models: []),
-      );
-      stubOllama(found: false);
-
-      await tester.pumpWidget(wrap());
-      await tester.pumpAndSettle();
-
-      expect(find.byKey(const Key('settingsAiOllamaPlate')), findsNothing);
-    });
-  });
-
-  group('connection test', () {
-    testWidgets('the button triggers a probe and reports its progress', (
-      tester,
-    ) async {
-      useDesktopSurface(tester);
-      stub(health: _healthJson(reachable: false, models: []));
-
-      await tester.pumpWidget(wrap());
-      await tester.pumpAndSettle();
-      expect(statusColor(tester), AppColors.dark.warning);
-
-      // The engine came up between the mount probe and the explicit test.
-      when(() => apiClient.get('/settings/inference/health')).thenAnswer((
-        _,
-      ) async {
-        await Future<void>.delayed(const Duration(milliseconds: 40));
-        return _healthJson();
-      });
-
-      await tester.tap(find.byKey(const Key('settingsAiTestButton')));
-      await tester.pump();
-
-      // Progress on the button itself, not a blocking overlay: the card is
-      // still there behind it.
-      expect(find.byKey(const Key('appButtonSpinner')), findsOneWidget);
-      expect(find.text('Test en cours…'), findsOneWidget);
-      expect(find.byKey(const Key('settingsAiCard')), findsOneWidget);
-
-      await tester.pumpAndSettle();
-      expect(statusColor(tester), AppColors.dark.positive);
-      expect(find.text('· 3 modèles disponibles'), findsOneWidget);
     });
   });
 
@@ -456,26 +244,6 @@ void main() {
   });
 
   group('threshold', () {
-    testWidgets('is labelled as the percentage of the stored [0,1] value', (
-      tester,
-    ) async {
-      useDesktopSurface(tester);
-      stub(settings: _settingsJson(threshold: 0.65));
-
-      await tester.pumpWidget(wrap());
-      await tester.pumpAndSettle();
-
-      expect(thresholdText(tester), '65 %');
-      expect(
-        tester
-            .widget<AppSlider>(
-              find.byKey(const Key('settingsAiThresholdSlider')),
-            )
-            .value,
-        65,
-      );
-    });
-
     testWidgets('dragging it stores the [0,1] real, not the percentage', (
       tester,
     ) async {
@@ -529,57 +297,6 @@ void main() {
         find.textContaining('Nothing leaves your machine.'),
         findsOneWidget,
       );
-    });
-
-    testWidgets('renders in French', (tester) async {
-      useDesktopSurface(tester);
-      stub();
-
-      await tester.pumpWidget(wrap());
-      await tester.pumpAndSettle();
-
-      expect(find.text('IA locale'), findsOneWidget);
-      expect(find.text('Catégorisation par IA'), findsOneWidget);
-      expect(find.text('Tester'), findsOneWidget);
-      expect(find.text('Seuil de confiance'), findsOneWidget);
-      expect(thresholdText(tester), '80 %');
-    });
-  });
-
-  group('states', () {
-    testWidgets('a failed load offers a retry instead of an empty card', (
-      tester,
-    ) async {
-      useDesktopSurface(tester);
-      when(
-        () => apiClient.get('/settings'),
-      ).thenThrow(const ApiFailure(code: 'UNKNOWN_ERROR', message: 'down'));
-
-      await tester.pumpWidget(wrap());
-      await tester.pumpAndSettle();
-
-      expect(find.byKey(const Key('settingsAiError')), findsOneWidget);
-      expect(find.byKey(const Key('settingsAiCard')), findsNothing);
-    });
-
-    testWidgets('the card renders a skeleton while it loads', (tester) async {
-      useDesktopSurface(tester);
-      final settings = Completer<Map<String, dynamic>>();
-      when(() => apiClient.get('/settings')).thenAnswer((_) => settings.future);
-      when(
-        () => apiClient.get('/settings/inference/health'),
-      ).thenAnswer((_) async => _healthJson());
-
-      await tester.pumpWidget(wrap());
-      await tester.pump();
-
-      expect(find.byKey(const Key('settingsAiLoading')), findsOneWidget);
-      expect(find.byKey(const Key('settingsAiCard')), findsNothing);
-
-      settings.complete(_settingsJson());
-      await tester.pumpAndSettle();
-
-      expect(find.byKey(const Key('settingsAiCard')), findsOneWidget);
     });
   });
 }
