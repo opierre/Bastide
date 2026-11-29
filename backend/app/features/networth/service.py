@@ -13,11 +13,11 @@ from datetime import date
 
 from app.core.errors import NotFoundError, ValidationError
 from app.core.months import (
-    MONTHS_PER_YEAR,
     first_of_month,
     last_of_month,
     month_index,
     month_key,
+    parse_month,
 )
 from app.features.accounts.models import Account
 from app.features.auth.models import User
@@ -55,12 +55,6 @@ class DeclaredBalanceNotFoundError(NotFoundError):
     """Raised when the caller has no declared total for that month."""
 
     code = "DECLARED_BALANCE_NOT_FOUND"
-
-
-def parse_month(key: str) -> int:
-    """The month index of a `YYYY-MM` key; the route has already checked its shape."""
-    year, month = key.split("-")
-    return int(year) * MONTHS_PER_YEAR + int(month) - 1
 
 
 def shares_bps(amounts: Sequence[int]) -> list[int]:

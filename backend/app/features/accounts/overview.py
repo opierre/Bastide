@@ -5,13 +5,13 @@ draws month-ends, not daily wiggle — summed in one grouped query rather than a
 per month.
 """
 
-import calendar
 from collections.abc import Sequence
 from datetime import date, datetime, timedelta
 
 from sqlalchemy import extract, func, select
 from sqlalchemy.orm import Session
 
+from app.core.months import add_months, month_end
 from app.features.accounts.linked_cards import linked_cards
 from app.features.accounts.models import Account
 from app.features.accounts.schemas import (
@@ -33,19 +33,6 @@ from app.features.transactions.models import Transaction
 
 #: The page's stats window, in months.
 PERIOD_MONTHS = 12
-
-
-def add_months(day: date, months: int) -> date:
-    """``day`` moved by whole months, its day clamped to the target month's length."""
-    index = day.year * 12 + day.month - 1 + months
-    year, month = divmod(index, 12)
-    month += 1
-    return date(year, month, min(day.day, calendar.monthrange(year, month)[1]))
-
-
-def month_end(day: date) -> date:
-    """The last day of ``day``'s month."""
-    return day.replace(day=calendar.monthrange(day.year, day.month)[1])
 
 
 def balance_history(

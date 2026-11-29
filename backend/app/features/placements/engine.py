@@ -4,7 +4,6 @@ No database, no FastAPI: the service and the net-worth series both call into her
 placement's value at a date is defined once. Money is signed integer minor units throughout.
 """
 
-from calendar import monthrange
 from dataclasses import dataclass
 from datetime import date
 
@@ -49,13 +48,6 @@ def ceiling_for(envelope: str, currency: str) -> int | None:
     if currency.upper() != CEILING_CURRENCY:
         return None
     return ENVELOPES[envelope].payment_ceiling_minor
-
-
-def add_months(day: date, months: int) -> date:
-    """`day` moved by `months` calendar months, clamped to the target month's last day."""
-    index = day.year * MONTHS_PER_YEAR + day.month - 1 + months
-    year, month = divmod(index, MONTHS_PER_YEAR)
-    return date(year, month + 1, min(day.day, monthrange(year, month + 1)[1]))
 
 
 def full_months_between(start: date, end: date) -> int:

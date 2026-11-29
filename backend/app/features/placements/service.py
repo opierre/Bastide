@@ -11,13 +11,12 @@ from typing import Any
 from uuid import uuid4
 
 from app.core.errors import ConflictError, NotFoundError, ValidationError
-from app.core.months import last_of_month, month_index, month_key
+from app.core.months import add_months, last_of_month, month_index, month_key
 from app.features.auth.models import User
 from app.features.placements.engine import (
     ENVELOPES,
     STALE_AFTER_MONTHS,
     Holding,
-    add_months,
     ceiling_for,
     full_months_between,
     ratio_bps,

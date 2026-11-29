@@ -4,7 +4,7 @@ from datetime import date
 
 from app.core.errors import ValidationError
 from app.core.money import divide_rounding_half_away
-from app.core.months import first_of_month, month_index, month_key
+from app.core.months import first_of_month, month_index, month_key, parse_month
 from app.features.categories.hues import CategoryHue
 from app.features.dashboard.repository import DashboardRepository
 from app.features.dashboard.schemas import (
@@ -225,11 +225,8 @@ def _parse_month(month: str) -> int:
     Raises:
         DashboardMonthInvalidError: `month` doesn't parse as `YYYY-MM`.
     """
-    parts = month.split("-")
-    if len(parts) != 2:
-        raise DashboardMonthInvalidError(f"Invalid month '{month}', expected YYYY-MM.")
     try:
-        return month_index(date(int(parts[0]), int(parts[1]), 1))
+        return parse_month(month)
     except ValueError as exc:
         raise DashboardMonthInvalidError(f"Invalid month '{month}', expected YYYY-MM.") from exc
 
