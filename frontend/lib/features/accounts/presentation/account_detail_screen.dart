@@ -923,9 +923,9 @@ class _OperationsBlock extends ConsumerWidget {
             key: const Key('accountDetailSeeAll'),
             label: l10n.accountDetailSeeAll,
             onTap: () {
-              ref.read(transactionFiltersProvider.notifier)
-                ..setAccount(accountId)
-                ..clearImport();
+              ref
+                  .read(transactionFiltersProvider.notifier)
+                  .showAccount(accountId);
               context.go(TransactionsScreen.path);
             },
           ),

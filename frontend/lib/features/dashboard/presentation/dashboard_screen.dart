@@ -113,11 +113,9 @@ class _DashboardContent extends ConsumerWidget {
     final summary = state.summary;
 
     void openCategory(String? categoryId, DateTime month) {
-      focusTransactionsOnCategory(
-        ref.read(transactionFiltersProvider.notifier),
-        categoryId: categoryId,
-        month: month,
-      );
+      ref
+          .read(transactionFiltersProvider.notifier)
+          .focusCategoryMonth(categoryId, month);
       context.go(TransactionsScreen.path);
     }
 

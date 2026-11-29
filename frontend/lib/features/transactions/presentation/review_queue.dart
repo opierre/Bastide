@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -20,7 +18,7 @@ import '../../../core/widgets/state_views.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../categorization/application/run_controller.dart';
 import '../../settings/presentation/settings_screen.dart';
-import '../application/transactions_controller.dart';
+import '../application/review_session.dart';
 import '../domain/transaction.dart';
 import '../../../core/widgets/app_tooltip.dart';
 import 'ai_run_banner.dart';
@@ -34,30 +32,10 @@ import 'transaction_labels.dart';
 /// confirm, correct or learn a rule from each proposal. Nothing is filed
 /// without the user's say.
 ///
-/// Stateful for one reason: the progress needs a *baseline* to count against,
-/// and the API only reports what is still unreviewed. The largest queue seen
-/// this session is that baseline, so filing a row moves the repère instead of
-/// shrinking the only number on screen.
-class ReviewQueue extends ConsumerStatefulWidget {
-  const ReviewQueue({super.key, required this.items, required this.total});
-
-  final List<Transaction> items;
-  final int total;
-
-  @override
-  ConsumerState<ReviewQueue> createState() => _ReviewQueueState();
-}
-
-class _ReviewQueueState extends ConsumerState<ReviewQueue> {
-  late int _baseline = widget.total;
-
-  @override
-  void didUpdateWidget(ReviewQueue oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    // Grows when an import or a run adds rows; never shrinks, because a filed
-    // row is progress, not a smaller job.
-    _baseline = math.max(_baseline, widget.total);
-  }
+/// Displays [reviewSessionProvider]: the rows, the progress and the confirms
+/// in flight all live there.
+class ReviewQueue extends ConsumerWidget {
+  const ReviewQueue({super.key});
 
   static List<AppTableColumn> _columns(AppLocalizations l10n) => [
     AppTableColumn(label: l10n.reviewColumnLabel, flex: 4),
@@ -80,8 +58,9 @@ class _ReviewQueueState extends ConsumerState<ReviewQueue> {
   ];
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
+    final session = ref.watch(reviewSessionProvider);
     final aiIsActive =
         ref.watch(aiAvailabilityProvider).value?.isActive ?? false;
     final runState = ref.watch(runControllerProvider);
@@ -117,17 +96,13 @@ class _ReviewQueueState extends ConsumerState<ReviewQueue> {
           child: runState.isRunning
               ? AiRunBanner(run: run!)
               : _ProgressRow(
-                  total: widget.total,
-                  baseline: _baseline,
-                  proposedCount: widget.items
-                      .where((item) => item.hasModelProposal)
-                      .length,
+                  session: session,
                   aiIsActive: aiIsActive,
                   isStarting: runState.isStarting,
                 ),
         ),
         Expanded(
-          child: widget.items.isEmpty
+          child: session.items.isEmpty
               ? EmptyStateView(
                   key: const Key('reviewQueueEmpty'),
                   title: l10n.reviewEmptyTitle,
@@ -137,7 +112,7 @@ class _ReviewQueueState extends ConsumerState<ReviewQueue> {
                   key: const Key('reviewQueueList'),
                   children: [
                     AppTableHeader(columns: columns, inset: edgeTableInset),
-                    for (final transaction in widget.items)
+                    for (final transaction in session.items)
                       _ReviewRow(
                         key: Key('reviewRow-${transaction.id}'),
                         transaction: transaction,
@@ -164,16 +139,12 @@ class _ReviewQueueState extends ConsumerState<ReviewQueue> {
 /// mark. Right, when local AI is on: the Note (`cpu`) and the run's start.
 class _ProgressRow extends ConsumerWidget {
   const _ProgressRow({
-    required this.total,
-    required this.baseline,
-    required this.proposedCount,
+    required this.session,
     required this.aiIsActive,
     required this.isStarting,
   });
 
-  final int total;
-  final int baseline;
-  final int proposedCount;
+  final ReviewSessionState session;
   final bool aiIsActive;
 
   /// A start request is in flight: the button spins rather than the row
@@ -185,8 +156,8 @@ class _ProgressRow extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
-    final done = math.max(0, baseline - total);
-    final fraction = baseline == 0 ? 1.0 : done / baseline;
+    final done = session.done;
+    final baseline = session.baseline;
 
     return Row(
       key: const Key('reviewProgressRow'),
@@ -217,7 +188,7 @@ class _ProgressRow extends ConsumerWidget {
               ),
               const SizedBox(height: AppSpacing.xsPlus),
               RepereMeter(
-                fraction: fraction,
+                fraction: session.fraction,
                 semanticLabel: l10n.reviewProgressCount(done, baseline),
               ),
             ],
@@ -236,7 +207,7 @@ class _ProgressRow extends ConsumerWidget {
               child: NoteLine(
                 key: const Key('reviewAiNote'),
                 icon: LucideIcons300.cpu,
-                text: l10n.reviewAiNote(proposedCount),
+                text: l10n.reviewAiNote(session.proposedCount),
                 singleLine: true,
               ),
             ),
@@ -311,27 +282,20 @@ class _ReviewRow extends ConsumerStatefulWidget {
 class _ReviewRowState extends ConsumerState<_ReviewRow> {
   bool _hovered = false;
   bool _focused = false;
-  bool _isConfirming = false;
 
   Future<void> _confirm() async {
-    if (_isConfirming) return;
-    setState(() => _isConfirming = true);
     final l10n = AppLocalizations.of(context)!;
     final overlay = Overlay.of(context);
     try {
       await ref
-          .read(transactionsControllerProvider.notifier)
-          .confirmProposal(widget.transaction);
+          .read(reviewSessionProvider.notifier)
+          .confirm(widget.transaction);
     } catch (error) {
       showAppToastOn(
         overlay,
         title: localizeTransactionError(l10n, error),
         tone: BannerTone.error,
       );
-    } finally {
-      // A confirmed row leaves the queue at once; one that failed stays, and
-      // a button left spinning would read as a confirm that never landed.
-      if (mounted) setState(() => _isConfirming = false);
     }
   }
 
@@ -357,6 +321,11 @@ class _ReviewRowState extends ConsumerState<_ReviewRow> {
     final transaction = widget.transaction;
     final hot = _hovered || _focused;
     final confidence = transaction.categorizationConfidence;
+    final isConfirming = ref.watch(
+      reviewSessionProvider.select(
+        (session) => session.isConfirming(transaction.id),
+      ),
+    );
 
     return Focus(
       canRequestFocus: false,
@@ -407,7 +376,7 @@ class _ReviewRowState extends ConsumerState<_ReviewRow> {
                       variant: hot
                           ? AppButtonVariant.primary
                           : AppButtonVariant.secondary,
-                      isLoading: _isConfirming,
+                      isLoading: isConfirming,
                       onPressed: _confirm,
                     ),
                     const SizedBox(width: AppSpacing.sm),
@@ -415,7 +384,7 @@ class _ReviewRowState extends ConsumerState<_ReviewRow> {
                       builder: (anchor) => AppButton(
                         key: const Key('reviewRowCorrectButton'),
                         label: l10n.reviewCorrect,
-                        onPressed: _isConfirming
+                        onPressed: isConfirming
                             ? null
                             : () => showCategoryPicker(
                                 anchor,

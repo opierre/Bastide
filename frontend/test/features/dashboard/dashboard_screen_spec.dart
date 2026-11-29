@@ -231,12 +231,16 @@ void main() {
   });
 
   group('par rapport à vos habitudes', () {
-    testWidgets('a row opens Transactions on its category and month', (
+    testWidgets('a row opens « Toutes » on its category and month', (
       tester,
     ) async {
       _useDesktopSurface(tester);
       await tester.pumpWidget(_wrap(state: _state(), routed: true));
       await tester.pumpAndSettle();
+      // Last seen on « À vérifier », which shows none of the list's filters.
+      ProviderScope.containerOf(
+        tester.element(find.byType(DashboardScreen)),
+      ).read(transactionFiltersProvider.notifier).setNeedsReview(true);
 
       await tester.tap(_byKey('dashboardHabitRow-c4'));
       await tester.pumpAndSettle();
@@ -248,6 +252,7 @@ void main() {
       final filters = ProviderScope.containerOf(
         tester.element(_byKey('routeProbe')),
       ).read(transactionFiltersProvider);
+      expect(filters.isReviewTab, isFalse);
       expect(filters.categoryId, 'c4');
       expect(filters.dateFrom, DateTime(2026, 5));
       expect(filters.dateTo, DateTime(2026, 5, 31));

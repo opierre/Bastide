@@ -7,6 +7,7 @@ import '../../../core/changes/data_change.dart';
 import '../data/transactions_repository.dart';
 import '../../categories/domain/category.dart' show AppCategory;
 import '../domain/transaction.dart';
+import 'review_count_provider.dart';
 
 /// Whether [filters] widen their account to the deferred cards settled on it.
 ///
@@ -95,7 +96,9 @@ class TransactionFilters {
       operationId != null ||
       q.trim().isNotEmpty;
 
-  TransactionFilters copyWith({
+  /// Library-private: other features move the filters through the named
+  /// intents of [TransactionFiltersNotifier], never by composing changes.
+  TransactionFilters _copyWith({
     String? accountId,
     bool clearAccountId = false,
     DateTime? dateFrom,
@@ -158,7 +161,7 @@ class TransactionFiltersNotifier extends Notifier<TransactionFilters> {
 
   /// An import belongs to one account, so moving to another account drops
   /// the import filter rather than leaving a list that can only be empty.
-  void setAccount(String? accountId) => state = state.copyWith(
+  void setAccount(String? accountId) => state = state._copyWith(
     accountId: accountId,
     clearAccountId: accountId == null,
     clearImportBatch: accountId != state.accountId,
@@ -166,7 +169,7 @@ class TransactionFiltersNotifier extends Notifier<TransactionFilters> {
     page: 1,
   );
 
-  void setDateRange(DateTime? from, DateTime? to) => state = state.copyWith(
+  void setDateRange(DateTime? from, DateTime? to) => state = state._copyWith(
     dateFrom: from,
     dateTo: to,
     clearDateRange: from == null && to == null,
@@ -174,14 +177,14 @@ class TransactionFiltersNotifier extends Notifier<TransactionFilters> {
     page: 1,
   );
 
-  void setCategory(String? categoryId) => state = state.copyWith(
+  void setCategory(String? categoryId) => state = state._copyWith(
     categoryId: categoryId,
     clearCategoryId: categoryId == null,
     clearOperation: true,
     page: 1,
   );
 
-  void setNeedsReview(bool? value) => state = state.copyWith(
+  void setNeedsReview(bool? value) => state = state._copyWith(
     needsReview: value,
     clearNeedsReview: value == null,
     page: 1,
@@ -193,7 +196,37 @@ class TransactionFiltersNotifier extends Notifier<TransactionFilters> {
   void showImport(ImportBatchFilter batch, {required String accountId}) =>
       state = TransactionFilters(accountId: accountId, importBatch: batch);
 
-  void clearImport() => state = state.copyWith(clearImportBatch: true, page: 1);
+  /// Opens « Toutes » on [accountId], from that account's « Voir tout ». An
+  /// import filter or a deep-linked operation is dropped; the period, the
+  /// category and the search stay. « À vérifier » would hide the account
+  /// filter, so the tab switches.
+  void showAccount(String accountId) => state = state._copyWith(
+    accountId: accountId,
+    clearNeedsReview: true,
+    clearImportBatch: true,
+    clearOperation: true,
+    page: 1,
+  );
+
+  /// Opens « Toutes » on what a « Dépenses par catégorie » row stands for:
+  /// [categoryId] over the whole of [month]. The « Autres » fold has no single
+  /// category, so a null [categoryId] lifts the category and keeps the month.
+  /// An import filter or a deep-linked operation is dropped, and « À vérifier »,
+  /// which would hide the filters, gives way to « Toutes ».
+  void focusCategoryMonth(String? categoryId, DateTime month) =>
+      state = state._copyWith(
+        categoryId: categoryId,
+        clearCategoryId: categoryId == null,
+        dateFrom: DateTime(month.year, month.month),
+        dateTo: DateTime(month.year, month.month + 1, 0),
+        clearNeedsReview: true,
+        clearImportBatch: true,
+        clearOperation: true,
+        page: 1,
+      );
+
+  void clearImport() =>
+      state = state._copyWith(clearImportBatch: true, page: 1);
 
   /// « Effacer les filtres »: lifts every filter of « Toutes » and the search,
   /// staying on the tab.
@@ -205,12 +238,12 @@ class TransactionFiltersNotifier extends Notifier<TransactionFilters> {
   void showOperation(String id) => state = TransactionFilters(operationId: id);
 
   void clearOperation() =>
-      state = state.copyWith(clearOperation: true, page: 1);
+      state = state._copyWith(clearOperation: true, page: 1);
 
   void setQuery(String q) =>
-      state = state.copyWith(q: q, clearOperation: true, page: 1);
+      state = state._copyWith(q: q, clearOperation: true, page: 1);
 
-  void setPage(int page) => state = state.copyWith(page: page);
+  void setPage(int page) => state = state._copyWith(page: page);
 }
 
 final transactionFiltersProvider =
@@ -364,6 +397,23 @@ final transactionsControllerProvider =
     AsyncNotifierProvider<TransactionsController, TransactionsPage>(
       TransactionsController.new,
     );
+
+/// Whether the user has no transaction at all: nothing on « Toutes » with no
+/// filter or search narrowing it, and nothing waiting in the review queue.
+/// The panel then shows its empty state alone, without tabs or filters, and
+/// sends the user to the imports. False while the page loads or failed.
+final transactionsHaveNoneProvider = Provider<bool>((ref) {
+  final filters = ref.watch(transactionFiltersProvider);
+  final reviewCount = ref.watch(reviewCountProvider).value ?? 0;
+  return switch (ref.watch(transactionsControllerProvider)) {
+    AsyncData(:final value) =>
+      value.total == 0 &&
+          !filters.isReviewTab &&
+          !filters.hasListFilter &&
+          reviewCount == 0,
+    _ => false,
+  };
+});
 
 /// The category catalog for the picker (system + the caller's own). Loaded
 /// once per session — categories change rarely enough that a `FutureProvider`

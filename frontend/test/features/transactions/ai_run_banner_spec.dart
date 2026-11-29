@@ -3,6 +3,7 @@ import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/features/accounts/domain/account.dart';
 import 'package:bastide/core/runs/run_event.dart';
 import 'package:bastide/core/runs/run_progress_provider.dart';
+import 'package:bastide/features/transactions/application/transactions_controller.dart';
 import 'package:bastide/features/transactions/domain/transaction.dart';
 import 'package:bastide/features/transactions/presentation/review_queue.dart';
 import 'package:bastide/l10n/app_localizations.dart';
@@ -93,6 +94,11 @@ FakeApi _api({bool aiEnabled = true, Map<String, dynamic>? ended}) {
   return api;
 }
 
+class _ReviewFilters extends TransactionFiltersNotifier {
+  @override
+  TransactionFilters build() => const TransactionFilters(needsReview: true);
+}
+
 Widget _wrap(FakeApi api, {Locale locale = const Locale('fr')}) {
   final progress = MockRunProgressClient();
   when(
@@ -102,15 +108,14 @@ Widget _wrap(FakeApi api, {Locale locale = const Locale('fr')}) {
     overrides: [
       apiClientProvider.overrideWithValue(api),
       runProgressClientProvider.overrideWithValue(progress),
+      transactionFiltersProvider.overrideWith(_ReviewFilters.new),
     ],
     child: MaterialApp(
       locale: locale,
       theme: AppTheme.dark,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      home: Scaffold(
-        body: ReviewQueue(items: [_row('t1'), _row('t2')], total: 2),
-      ),
+      home: const Scaffold(body: ReviewQueue()),
     ),
   );
 }

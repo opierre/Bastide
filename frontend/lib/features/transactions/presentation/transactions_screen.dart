@@ -76,16 +76,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     final filters = ref.watch(transactionFiltersProvider);
     final reviewCount = ref.watch(reviewCountProvider).value ?? 0;
 
-    // No transaction at all: the empty state alone, without tabs or filters.
-    final isEmpty = switch (pageAsync) {
-      AsyncData(:final value) =>
-        value.total == 0 &&
-            !filters.isReviewTab &&
-            !filters.hasListFilter &&
-            reviewCount == 0,
-      _ => false,
-    };
-    if (isEmpty) {
+    if (ref.watch(transactionsHaveNoneProvider)) {
       return Padding(
         key: const Key('screen-transactions'),
         padding: const EdgeInsets.symmetric(
@@ -131,9 +122,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
         Expanded(
           child: switch (pageAsync) {
             AsyncData(:final value) =>
-              filters.isReviewTab
-                  ? ReviewQueue(items: value.items, total: value.total)
-                  : _AllTab(page: value),
+              filters.isReviewTab ? const ReviewQueue() : _AllTab(page: value),
             AsyncError(:final error) => Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: AppSpacing.pageX,

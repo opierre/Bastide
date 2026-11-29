@@ -4,6 +4,7 @@ import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/features/accounts/domain/account.dart';
 import 'package:bastide/features/categories/domain/category.dart';
 import 'package:bastide/features/settings/presentation/ai_settings_group.dart';
+import 'package:bastide/features/transactions/application/transactions_controller.dart';
 import 'package:bastide/features/transactions/domain/transaction.dart';
 import 'package:bastide/features/transactions/presentation/review_queue.dart';
 import 'package:bastide/l10n/app_localizations.dart';
@@ -131,7 +132,10 @@ void main() {
 
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [apiClientProvider.overrideWithValue(apiClient)],
+          overrides: [
+            apiClientProvider.overrideWithValue(apiClient),
+            transactionFiltersProvider.overrideWith(_ReviewFilters.new),
+          ],
           child: MaterialApp(
             locale: const Locale('fr'),
             theme: AppTheme.dark,
@@ -141,7 +145,7 @@ void main() {
               body: Column(
                 children: [
                   SizedBox(width: 900, child: AiSettingsGroup()),
-                  Expanded(child: _Queue()),
+                  Expanded(child: ReviewQueue()),
                 ],
               ),
             ),
@@ -163,11 +167,8 @@ void main() {
   );
 }
 
-/// The queue, built with the one proposed row above. A separate widget only so
-/// the tree above can stay `const`.
-class _Queue extends StatelessWidget {
-  const _Queue();
-
+/// The « À vérifier » tab, where the queue lives.
+class _ReviewFilters extends TransactionFiltersNotifier {
   @override
-  Widget build(BuildContext context) => ReviewQueue(items: [_row], total: 1);
+  TransactionFilters build() => const TransactionFilters(needsReview: true);
 }

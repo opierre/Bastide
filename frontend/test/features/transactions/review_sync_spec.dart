@@ -74,52 +74,57 @@ class _ReviewFilters extends TransactionFiltersNotifier {
 }
 
 void main() {
-  testWidgets('after Confirmer the badge, the progress and the queue agree', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(1216, 852);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.reset);
+  testWidgets(
+    'confirming two of four moves the badge, the progress and the queue together',
+    (tester) async {
+      tester.view.physicalSize = const Size(1216, 852);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
 
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          apiClientProvider.overrideWithValue(_api()),
-          transactionFiltersProvider.overrideWith(_ReviewFilters.new),
-        ],
-        child: MaterialApp(
-          locale: const Locale('fr'),
-          theme: AppTheme.dark,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: const Scaffold(body: TransactionsScreen()),
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            apiClientProvider.overrideWithValue(_api()),
+            transactionFiltersProvider.overrideWith(_ReviewFilters.new),
+          ],
+          child: MaterialApp(
+            locale: const Locale('fr'),
+            theme: AppTheme.dark,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: const Scaffold(body: TransactionsScreen()),
+          ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
+      await tester.pumpAndSettle();
 
-    expect(
-      find.textContaining('À vérifier 4', findRichText: true),
-      findsOneWidget,
-    );
-    expect(find.text('0 sur 4 classées'), findsOneWidget);
+      expect(
+        find.textContaining('À vérifier 4', findRichText: true),
+        findsOneWidget,
+      );
+      expect(find.text('0 sur 4 classées'), findsOneWidget);
 
-    await tester.tap(
-      find.descendant(
-        of: find.byKey(const Key('reviewRow-t-2')),
-        matching: find.byKey(const Key('reviewRowConfirmButton')),
-      ),
-    );
-    await tester.pumpAndSettle();
+      for (final id in ['t-2', 't-4']) {
+        await tester.tap(
+          find.descendant(
+            of: find.byKey(Key('reviewRow-$id')),
+            matching: find.byKey(const Key('reviewRowConfirmButton')),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
 
-    expect(
-      find.textContaining('À vérifier 3', findRichText: true),
-      findsOneWidget,
-    );
-    expect(find.text('1 sur 4 classées'), findsOneWidget);
-    expect(find.byKey(const Key('reviewRow-t-2')), findsNothing);
-    for (final id in ['t-1', 't-3', 't-4']) {
-      expect(find.byKey(Key('reviewRow-$id')), findsOneWidget);
-    }
-  });
+      expect(
+        find.textContaining('À vérifier 2', findRichText: true),
+        findsOneWidget,
+      );
+      expect(find.text('2 sur 4 classées'), findsOneWidget);
+      for (final id in ['t-2', 't-4']) {
+        expect(find.byKey(Key('reviewRow-$id')), findsNothing);
+      }
+      for (final id in ['t-1', 't-3']) {
+        expect(find.byKey(Key('reviewRow-$id')), findsOneWidget);
+      }
+    },
+  );
 }

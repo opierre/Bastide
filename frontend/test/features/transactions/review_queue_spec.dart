@@ -4,6 +4,7 @@ import 'package:bastide/core/widgets/app_button.dart';
 import 'package:bastide/features/accounts/domain/account.dart';
 import 'package:bastide/features/categories/domain/category.dart';
 import 'package:bastide/features/categorization/domain/categorization_run.dart';
+import 'package:bastide/features/transactions/application/transactions_controller.dart';
 import 'package:bastide/features/transactions/domain/transaction.dart';
 import 'package:bastide/features/transactions/presentation/review_queue.dart';
 import 'package:bastide/l10n/app_localizations.dart';
@@ -96,11 +97,14 @@ Transaction _unproposed({String id = 't-none'}) => Transaction(
   updatedAt: DateTime.utc(2026, 5, 9),
 );
 
+class _ReviewFilters extends TransactionFiltersNotifier {
+  @override
+  TransactionFilters build() => const TransactionFilters(needsReview: true);
+}
+
 Widget _wrap({
-  required List<Transaction> items,
   required TransactionsApi backend,
   required AiAvailability availability,
-  required int total,
   Locale locale = const Locale('fr'),
 }) {
   AccountsApi(backend.api, accounts: [_account]);
@@ -110,15 +114,16 @@ Widget _wrap({
     reachable: availability.reachable,
   );
   return ProviderScope(
-    overrides: [apiClientProvider.overrideWithValue(backend.api)],
+    overrides: [
+      apiClientProvider.overrideWithValue(backend.api),
+      transactionFiltersProvider.overrideWith(_ReviewFilters.new),
+    ],
     child: MaterialApp(
       locale: locale,
       theme: AppTheme.dark,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      home: Scaffold(
-        body: ReviewQueue(items: items, total: total),
-      ),
+      home: const Scaffold(body: ReviewQueue()),
     ),
   );
 }
@@ -141,9 +146,7 @@ void main() {
     _useDesktopSurface(tester);
     final items = [_proposed()];
     final backend = _backend(items);
-    await tester.pumpWidget(
-      _wrap(items: items, backend: backend, availability: _aiOn, total: 1),
-    );
+    await tester.pumpWidget(_wrap(backend: backend, availability: _aiOn));
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('reviewRowProposal')), findsOneWidget);
@@ -161,9 +164,7 @@ void main() {
     _useDesktopSurface(tester);
     final items = [_proposed()];
     final backend = _backend(items);
-    await tester.pumpWidget(
-      _wrap(items: items, backend: backend, availability: _aiOn, total: 1),
-    );
+    await tester.pumpWidget(_wrap(backend: backend, availability: _aiOn));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const Key('reviewRowConfirmButton')));
@@ -174,18 +175,41 @@ void main() {
   });
 
   testWidgets(
+    'a Confirmer that fails keeps the row, ready again, and says why',
+    (tester) async {
+      _useDesktopSurface(tester);
+      final backend = _backend([_proposed()]);
+      backend.api.fail(
+        'PATCH',
+        '/transactions/:id',
+        code: 'TRANSACTION_NOT_FOUND',
+      );
+      await tester.pumpWidget(_wrap(backend: backend, availability: _aiOn));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('reviewRowConfirmButton')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Transaction introuvable.'), findsOneWidget);
+      expect(find.byKey(const Key('reviewRow-t-proposed')), findsOneWidget);
+      expect(find.text('0 sur 1 classées'), findsOneWidget);
+      expect(
+        tester
+            .widget<AppButton>(find.byKey(const Key('reviewRowConfirmButton')))
+            .isLoading,
+        isFalse,
+      );
+    },
+  );
+
+  testWidgets(
     'with AI off rows say « Aucune proposition » and one Note invites',
     (tester) async {
       _useDesktopSurface(tester);
       final items = [_proposed(), _unproposed()];
       final backend = _backend(items);
       await tester.pumpWidget(
-        _wrap(
-          items: items,
-          backend: backend,
-          availability: AiAvailability.unavailable,
-          total: 2,
-        ),
+        _wrap(backend: backend, availability: AiAvailability.unavailable),
       );
       await tester.pumpAndSettle();
 
@@ -212,12 +236,7 @@ void main() {
   testWidgets('an empty queue says so, with no button', (tester) async {
     _useDesktopSurface(tester);
     await tester.pumpWidget(
-      _wrap(
-        items: const [],
-        backend: _backend(const []),
-        availability: _aiOn,
-        total: 0,
-      ),
+      _wrap(backend: _backend(const []), availability: _aiOn),
     );
     await tester.pumpAndSettle();
 
@@ -240,13 +259,7 @@ void main() {
     final items = [_proposed(), _unproposed()];
     final backend = _backend(items);
     await tester.pumpWidget(
-      _wrap(
-        items: items,
-        backend: backend,
-        availability: _aiOn,
-        total: 2,
-        locale: const Locale('en'),
-      ),
+      _wrap(backend: backend, availability: _aiOn, locale: const Locale('en')),
     );
     await tester.pumpAndSettle();
 

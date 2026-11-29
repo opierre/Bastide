@@ -4,7 +4,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/changes/data_change.dart';
-import '../../transactions/application/transactions_controller.dart';
 import '../data/dashboard_repository.dart';
 import '../domain/dashboard_summary.dart';
 import '../domain/dashboard_trends.dart';
@@ -79,20 +78,3 @@ final dashboardControllerProvider =
     AsyncNotifierProvider<DashboardController, DashboardState>(
       DashboardController.new,
     );
-
-/// Points the transactions list at what a « Dépenses par catégorie » row
-/// stands for: [categoryId] over the whole of [month]. The « Autres » fold has
-/// no single category, so it clears the category and keeps the month.
-void focusTransactionsOnCategory(
-  TransactionFiltersNotifier filters, {
-  required String? categoryId,
-  required DateTime month,
-}) {
-  filters
-    ..clearImport()
-    ..setCategory(categoryId)
-    ..setDateRange(
-      DateTime(month.year, month.month),
-      DateTime(month.year, month.month + 1, 0),
-    );
-}
