@@ -7,7 +7,7 @@
 - **flutter-frontend** — all Flutter/Dart work: building screens, widgets, Riverpod controllers/providers, API client, DTO mapping, navigation, state wiring.
 - **design-system** — visual work: building screens, styling, theming, layout, icons, brand logos.
 - **i18n-l10n** — user-facing text, date/number/currency formatting, locale handling.
-- **testing** — flutter_test + mocktail conventions, widget tests, unit tests for state/services.
+- **testing** — flutter_test + mocktail conventions; tests are user stories only.
 - **git-conventional-commits** — when committing.
 
 ## Tools
@@ -15,7 +15,7 @@
 - **Flutter** (latest stable) · **Dart** with full type hints.
 - **Riverpod** — state management. Controllers, providers, immutable state.
 - **intl** · **flutter_localizations** — i18n/l10n with ARB files (`l10n/app_fr.arb`, `l10n/app_en.arb`).
-- **flutter_test** · **mocktail** — testing. Widget tests for screens, unit tests for state.
+- **flutter_test** · **mocktail** — testing. User-story widget tests only.
 
 ## Structure
 

@@ -52,5 +52,5 @@ literals. This is part of the project-wide Definition of Done.
 ## Testing
 
 - A test/CI check asserts **ARB key parity** between fr and en (no missing keys either way).
-- Widget tests run under both locales for at least the key screens (dashboard, transactions,
-  auth) to catch hardcoded strings and overflow from longer French labels.
+- Story tests run each screen once under en (fr is the default) to catch hardcoded strings and
+  overflow from longer French labels.
