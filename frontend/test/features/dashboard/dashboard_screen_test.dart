@@ -458,15 +458,19 @@ void main() {
     });
 
     testWidgets('an earlier month hatches nothing', (tester) async {
-      // The window ends on May 2026, but the calendar has moved on to July.
+      // The window ends on May 2026, but the server's calendar has moved on
+      // to July: no point is in progress.
       final trends = specTrends();
       await _pump(
         tester,
         _state(
           trends: DashboardTrends(
-            savingsSeries: trends.savingsSeries,
+            savingsSeries: [
+              for (final point in trends.savingsSeries)
+                SavingsPoint(month: point.month, savedMinor: point.savedMinor),
+            ],
+            averageSavedMinor: trends.averageSavedMinor,
             currency: trends.currency,
-            currentMonth: DateTime(2026, 7),
           ),
         ),
       );
@@ -704,8 +708,8 @@ void main() {
                 ? SavingsPoint(month: point.month, savedMinor: 20000)
                 : point,
         ],
+        averageSavedMinor: specTrends().averageSavedMinor,
         currency: 'EUR',
-        currentMonth: DateTime(2026, 5),
       ),
       hasTransactions: true,
     );

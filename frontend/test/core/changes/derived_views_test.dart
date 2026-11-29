@@ -3,8 +3,7 @@ import 'package:bastide/features/dashboard/application/dashboard_controller.dart
 import 'package:bastide/features/dashboard/application/dashboard_habits_provider.dart';
 import 'package:bastide/features/dashboard/data/dashboard_repository.dart';
 import 'package:bastide/features/dashboard/domain/dashboard_habits.dart';
-import 'package:bastide/features/dashboard/domain/dashboard_summary.dart';
-import 'package:bastide/features/dashboard/domain/dashboard_trends.dart';
+import 'package:bastide/features/dashboard/domain/dashboard_month.dart';
 import 'package:bastide/features/networth/application/networth_controller.dart';
 import 'package:bastide/features/networth/data/networth_repository.dart';
 import 'package:bastide/features/networth/domain/networth_summary.dart';
@@ -27,28 +26,18 @@ void _count(String read) =>
 
 class _Dashboard extends Fake implements DashboardRepository {
   @override
-  Future<DateTime?> latestMonthWithData() async {
-    _count('latestMonth');
-    return DateTime(2026, 5);
+  Future<DashboardMonth> month([DateTime? month]) async {
+    _count('month $month');
+    return DashboardMonth(
+      month: month ?? DateTime(2026, 5),
+      hasData: true,
+      summary: specSummary(),
+      trends: specTrends(),
+    );
   }
 
   @override
-  Future<DashboardSummary> summary(DateTime month) async {
-    _count('summary $month');
-    return specSummary();
-  }
-
-  @override
-  Future<DashboardTrends> trends(
-    DateTime month, {
-    required DateTime currentMonth,
-  }) async => specTrends();
-
-  @override
-  Future<DashboardHabits> habits(
-    DateTime month, {
-    required DateTime today,
-  }) async {
+  Future<DashboardHabits> habits(DateTime month) async {
     _count('habits');
     return specHabits();
   }
@@ -125,7 +114,6 @@ void main() {
         dashboardRepositoryProvider.overrideWithValue(_Dashboard()),
         networthRepositoryProvider.overrideWithValue(_Networth()),
         transactionsRepositoryProvider.overrideWithValue(_Transactions()),
-        dashboardTodayProvider.overrideWithValue(() => DateTime(2026, 5, 20)),
       ],
     );
     addTearDown(container.dispose);
@@ -159,7 +147,7 @@ void main() {
     await report(DataChange.labels);
 
     expect(_reads, {
-      'summary ${DateTime(2026, 3)}': 1,
+      'month ${DateTime(2026, 3)}': 1,
       'habits': 1,
       'reviewCount': 1,
       'transactions': 1,
@@ -172,7 +160,7 @@ void main() {
         .updateCategory(_row, 'groceries');
     await _settle(container);
 
-    expect(_reads['summary ${DateTime(2026, 5)}'], 1);
+    expect(_reads['month ${DateTime(2026, 5)}'], 1);
     expect(_reads['habits'], 1);
     expect(_reads['reviewCount'], 1);
     // The page already holds the patched row: no reload under the user.
@@ -185,7 +173,7 @@ void main() {
     () async {
       await report(DataChange.ledger);
 
-      expect(_reads['latestMonth'], 1);
+      expect(_reads['month null'], 1);
       expect(_reads['habits'], 1);
       expect(_reads['reviewCount'], 1);
       expect(_reads['transactions'], 1);
@@ -202,13 +190,13 @@ void main() {
   test('a preference re-reads the dashboard alone', () async {
     await report(DataChange.preferences);
 
-    expect(_reads, {'summary ${DateTime(2026, 5)}': 1, 'habits': 1});
+    expect(_reads, {'month ${DateTime(2026, 5)}': 1, 'habits': 1});
   });
 
   test('a replaced profile re-reads everything', () async {
     await report(DataChange.profile);
 
-    expect(_reads['latestMonth'], 1);
+    expect(_reads['month null'], 1);
     expect(_reads['habits'], 1);
     expect(_reads['reviewCount'], 1);
     expect(_reads['transactions'], 1);

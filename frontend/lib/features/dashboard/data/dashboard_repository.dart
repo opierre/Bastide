@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_client_provider.dart';
 import '../domain/dashboard_habits.dart';
+import '../domain/dashboard_month.dart';
 import '../domain/dashboard_summary.dart';
 import '../domain/dashboard_trends.dart';
 import '../domain/upcoming_charges.dart';
@@ -11,70 +12,56 @@ import '../../../core/logos/logo_ref.dart';
 
 final _monthParam = DateFormat('yyyy-MM');
 
-/// Calls the `/dashboard/*`, `/recurring/upcoming` and `/transactions` endpoints and maps the
-/// wire JSON to domain models. `/transactions` is read directly (rather than through the
-/// transactions feature) to find the latest month with data — the same pattern the transactions repository itself uses to
-/// call `/categories` and `/rules` — since a feature owns everything it needs rather than
-/// reaching into another feature's Dart internals (see the architecture skill).
+/// Calls the `/dashboard/*` and `/recurring/upcoming` endpoints and maps the wire JSON to
+/// domain models. `/recurring/upcoming` is read directly (rather than through the recurring
+/// feature), since a feature owns everything it needs rather than reaching into another
+/// feature's Dart internals (see the architecture skill).
 class DashboardRepository {
   DashboardRepository(this._apiClient);
 
   final ApiClient _apiClient;
 
-  Future<DashboardSummary> summary(DateTime month) async {
+  /// The dashboard for [month], or for the month the backend opens on when it is `null`
+  /// (the latest month with data, today's for a user with none). One request: the backend
+  /// picks the month, computes the savings average and marks the month in progress on its
+  /// own clock.
+  Future<DashboardMonth> month([DateTime? month]) async {
     final json =
         await _apiClient.get(
-              '/dashboard/summary',
-              query: {'month': _monthParam.format(month)},
+              '/dashboard/month',
+              query: {if (month != null) 'month': _monthParam.format(month)},
             )
             as Map<String, dynamic>;
-    return _parse(json);
-  }
-
-  /// The savings series behind « Épargne mensuelle »: the 12 months ending with [month].
-  ///
-  /// [currentMonth] is the calendar month at the time of the call; the result carries it so
-  /// the chart can hatch the month in progress when the window includes it.
-  Future<DashboardTrends> trends(
-    DateTime month, {
-    required DateTime currentMonth,
-  }) async {
-    final json =
-        await _apiClient.get(
-              '/dashboard/trends',
-              query: {'month': _monthParam.format(month)},
-            )
-            as Map<String, dynamic>;
-    return DashboardTrends(
-      savingsSeries: (json['savings_series'] as List<dynamic>)
-          .map((entry) => _parseSavingsPoint(entry as Map<String, dynamic>))
-          .toList(),
-      currency: json['currency'] as String,
-      currentMonth: DateTime(currentMonth.year, currentMonth.month),
+    final savings = json['savings'] as Map<String, dynamic>;
+    return DashboardMonth(
+      month: _parseMonth(json['month'] as String),
+      hasData: json['has_data'] as bool,
+      summary: _parse(json['summary'] as Map<String, dynamic>),
+      trends: DashboardTrends(
+        savingsSeries: (savings['series'] as List<dynamic>)
+            .map((entry) => _parseSavingsPoint(entry as Map<String, dynamic>))
+            .toList(),
+        averageSavedMinor: savings['average_minor'] as int,
+        currency: json['currency'] as String,
+      ),
     );
   }
 
   /// « Par rapport à vos habitudes » for [month]: each category's spending
   /// against its average over the months before it.
   ///
-  /// [today] is the calendar date at the time of the call: when [month] is the
-  /// month in progress, the result carries how many of its days have passed.
-  Future<DashboardHabits> habits(
-    DateTime month, {
-    required DateTime today,
-  }) async {
+  /// When [month] is the month in progress on the server's clock, the result
+  /// carries how many of its days have passed.
+  Future<DashboardHabits> habits(DateTime month) async {
     final json =
         await _apiClient.get(
               '/dashboard/habits',
               query: {'month': _monthParam.format(month)},
             )
             as Map<String, dynamic>;
-    final parsedMonth = _parseMonth(json['month'] as String);
-    final inProgress =
-        parsedMonth.year == today.year && parsedMonth.month == today.month;
     return DashboardHabits(
-      month: parsedMonth,
-      daysElapsed: inProgress ? today.day : null,
+      month: _parseMonth(json['month'] as String),
+      daysElapsed: json['days_elapsed'] as int?,
       monthsCounted: json['months_counted'] as int,
       rows: (json['rows'] as List<dynamic>)
           .cast<Map<String, dynamic>>()
@@ -96,9 +83,8 @@ class DashboardRepository {
 
   /// The recurring charges still due before the end of the current month, and
   /// the missed ones, for « À venir ». Reads `/recurring/upcoming` directly
-  /// rather than through the recurring feature, as [latestMonthWithData] reads
-  /// `/transactions`. The server picks the month from its own clock: the block
-  /// never follows the month selector.
+  /// rather than through the recurring feature. The server picks the month from
+  /// its own clock: the block never follows the month selector.
   Future<UpcomingCharges> upcoming() async {
     final json =
         await _apiClient.get('/recurring/upcoming') as Map<String, dynamic>;
@@ -132,21 +118,6 @@ class DashboardRepository {
     );
   }
 
-  /// The first-of-month for the most recent transaction, or `null` if the user has none yet —
-  /// used to default the month selector to where the user's data actually is, rather than the
-  /// calendar's current month (which may have no imports).
-  Future<DateTime?> latestMonthWithData() async {
-    final json =
-        await _apiClient.get('/transactions', query: {'page': '1'})
-            as Map<String, dynamic>;
-    final items = json['items'] as List<dynamic>;
-    if (items.isEmpty) return null;
-    final latest = DateTime.parse(
-      (items.first as Map<String, dynamic>)['booked_date'] as String,
-    );
-    return DateTime(latest.year, latest.month);
-  }
-
   DashboardSummary _parse(Map<String, dynamic> json) => DashboardSummary(
     incomeMinor: json['income_minor'] as int,
     expenseMinor: json['expense_minor'] as int,
@@ -167,6 +138,7 @@ class DashboardRepository {
   SavingsPoint _parseSavingsPoint(Map<String, dynamic> json) => SavingsPoint(
     month: _parseMonth(json['month'] as String),
     savedMinor: json['saved_minor'] as int,
+    inProgress: json['in_progress'] as bool,
   );
 
   /// `YYYY-MM` → the first of that month. `DateTime.parse` needs a day component, and the wire

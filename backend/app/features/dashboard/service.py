@@ -1,8 +1,9 @@
-"""Business logic for the monthly dashboard summary."""
+"""Business logic for the dashboard: the month view and the category habits."""
 
 from datetime import date
 
 from app.core.errors import ValidationError
+from app.core.money import divide_rounding_half_away
 from app.core.months import first_of_month, month_index, month_key
 from app.features.categories.hues import CategoryHue
 from app.features.dashboard.repository import DashboardRepository
@@ -10,16 +11,15 @@ from app.features.dashboard.schemas import (
     CategoryBreakdown,
     CategoryHabit,
     DashboardHabits,
+    DashboardMonth,
+    DashboardSavings,
     DashboardSummary,
-    DashboardTrends,
-    MonthlyTotals,
     SavingsPoint,
 )
 from app.features.settings.models import DEFAULT_SAVINGS_RATE_GOAL_PERCENT
 
-#: How many months each trend series covers: the bars end with the current month, the savings
-#: series with the selected one.
-BARS_MONTHS = 4
+#: How many months the savings series covers, ending with the selected one: a year, so a
+#: seasonal month (a bonus, a holiday) is weighed against the rest of the year.
 SAVINGS_MONTHS = 12
 
 #: How many months before the selected one each category's habitual spending averages.
@@ -33,18 +33,44 @@ class DashboardMonthInvalidError(ValidationError):
 
 
 class DashboardService:
-    """Computes the monthly summary: totals, savings rate, MoM deltas, and category breakdown."""
+    """Builds what the dashboard shows for a month, on the server's clock.
 
-    def __init__(self, repository: DashboardRepository) -> None:
+    `today` is injected rather than read from `date.today()` so every rule that depends on it
+    (the month to open on for a user without data, the month in progress, its days elapsed) is
+    testable with a fixed date, and one request sees one clock.
+    """
+
+    def __init__(self, repository: DashboardRepository, today: date) -> None:
         self._repository = repository
+        self._today = today
 
-    def summary(self, user_id: str, currency: str, month: str) -> DashboardSummary:
-        """Build the summary for `month` (`YYYY-MM`), comparing against the previous month.
+    def month_view(self, user_id: str, currency: str, month: str | None = None) -> DashboardMonth:
+        """The dashboard for `month` (`YYYY-MM`), or for the month it opens on.
+
+        Without `month` it opens on the month of the user's latest transaction, so a user whose
+        last import is a few weeks old lands on their data rather than on an empty month; with
+        no transaction at all, on today's month.
 
         Raises:
             DashboardMonthInvalidError: `month` doesn't parse as `YYYY-MM`.
         """
-        current = _parse_month(month)
+        latest = self._repository.last_booked_date(user_id)
+        if month is not None:
+            current = _parse_month(month)
+        elif latest is not None:
+            current = month_index(latest)
+        else:
+            current = month_index(self._today)
+        return DashboardMonth(
+            month=month_key(current),
+            has_data=latest is not None,
+            summary=self._summary(user_id, currency, current),
+            savings=self._savings(user_id, current),
+            currency=currency,
+        )
+
+    def _summary(self, user_id: str, currency: str, current: int) -> DashboardSummary:
+        """Totals, savings rate, MoM deltas and breakdown for the month index `current`."""
         month_start, month_end = first_of_month(current), first_of_month(current + 1)
         prev_start = first_of_month(current - 1)
 
@@ -96,6 +122,7 @@ class DashboardService:
         the month runs and a spike never softens its own gap. Months before the user's first
         transaction are not counted; inside that range a month without spending in a category
         counts as zero. A category with no spending in the months counted has no average.
+        `days_elapsed` is set when `month` is the month in progress on the server's clock.
 
         Raises:
             DashboardMonthInvalidError: `month` doesn't parse as `YYYY-MM`.
@@ -154,59 +181,41 @@ class DashboardService:
             months_counted=months_counted,
             rows=habits,
             total_gap_minor=sum(gaps) if gaps else None,
+            days_elapsed=self._days_elapsed(current),
             currency=currency,
         )
 
-    def trends(
-        self, user_id: str, currency: str, today: date, month: str | None = None
-    ) -> DashboardTrends:
-        """Both trend series: savings over the months ending with `month` (`YYYY-MM`), the
-        monthly bars over the months ending with `today`'s.
+    def _days_elapsed(self, current: int) -> int | None:
+        """Days of the month index `current` passed, today counted; `None` unless in progress."""
+        return self._today.day if current == month_index(self._today) else None
 
-        The savings window follows the dashboard's selected month (default: `today`'s), so
-        paging the month picker back shows the year leading up to that month. The monthly bars
-        stay anchored on the calendar whatever `month` is. `today` is a parameter rather than a
-        `date.today()` call so the series are testable without freezing the clock.
+    def _savings(self, user_id: str, current: int) -> DashboardSavings:
+        """The savings series over the `SAVINGS_MONTHS` months ending with `current`, and its mean.
 
-        Raises:
-            DashboardMonthInvalidError: `month` doesn't parse as `YYYY-MM`.
+        Each point is the month's own net, not a running total. The mean divides by the whole
+        window, months without transactions counted as zero, and keeps the month in progress as
+        it stands, as its bar does.
         """
-        this_month = month_index(today)
-        savings_end = this_month if month is None else _parse_month(month)
-        savings_months = range(savings_end - SAVINGS_MONTHS + 1, savings_end + 1)
-        bars_months = range(this_month - BARS_MONTHS + 1, this_month + 1)
-
-        # One grouped query spanning both windows; a month without rows is absent, i.e. zero.
+        months = range(current - SAVINGS_MONTHS + 1, current + 1)
+        # One grouped query for the window; a month without rows is absent, i.e. zero.
         buckets = self._repository.monthly_totals_by_month(
-            user_id,
-            first_of_month(min(savings_months[0], bars_months[0])),
-            first_of_month(max(savings_end, this_month) + 1),
+            user_id, first_of_month(months[0]), first_of_month(current + 1)
         )
-
-        def totals(index: int) -> tuple[int, int]:
+        this_month = month_index(self._today)
+        series: list[SavingsPoint] = []
+        for index in months:
             month_start = first_of_month(index)
-            return buckets.get((month_start.year, month_start.month), (0, 0))
-
-        savings_series = [
-            SavingsPoint(month=month_key(index), saved_minor=income - expense)
-            for index in savings_months
-            for income, expense in [totals(index)]
-        ]
-        monthly_series = [
-            MonthlyTotals(
-                month=month_key(index),
-                income_minor=income,
-                expense_minor=expense,
-                net_minor=income - expense,
+            income, expense = buckets.get((month_start.year, month_start.month), (0, 0))
+            series.append(
+                SavingsPoint(
+                    month=month_key(index),
+                    saved_minor=income - expense,
+                    in_progress=index == this_month,
+                )
             )
-            for index in bars_months
-            for income, expense in [totals(index)]
-        ]
-
-        return DashboardTrends(
-            monthly_series=monthly_series,
-            savings_series=savings_series,
-            currency=currency,
+        total = sum(point.saved_minor for point in series)
+        return DashboardSavings(
+            series=series, average_minor=divide_rounding_half_away(total, len(series))
         )
 
 
@@ -223,16 +232,6 @@ def _parse_month(month: str) -> int:
         return month_index(date(int(parts[0]), int(parts[1]), 1))
     except ValueError as exc:
         raise DashboardMonthInvalidError(f"Invalid month '{month}', expected YYYY-MM.") from exc
-
-
-def divide_rounding_half_away(numerator: int, denominator: int) -> int:
-    """`numerator / denominator` rounded to the nearest minor unit, halves away from zero.
-
-    Integer arithmetic throughout, the rule of the savings card's `averageSavedMinor`: money
-    stays an integer even when the mean isn't, and no float ever holds the total.
-    """
-    magnitude = (abs(numerator) * 2 + denominator) // (denominator * 2)
-    return -magnitude if numerator < 0 else magnitude
 
 
 def _delta_pct(current: int, previous: int) -> float:

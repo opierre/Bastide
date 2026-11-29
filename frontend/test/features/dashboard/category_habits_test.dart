@@ -426,8 +426,9 @@ void main() {
 
     setUp(() => apiClient = MockApiClient());
 
-    Map<String, dynamic> habitsJson(String month) => {
+    Map<String, dynamic> habitsJson(String month, {int? daysElapsed}) => {
       'month': month,
+      'days_elapsed': daysElapsed,
       'months_counted': 12,
       'rows': [
         {
@@ -458,7 +459,7 @@ void main() {
 
       final habits = await DashboardRepository(
         apiClient,
-      ).habits(DateTime(2026, 5), today: DateTime(2026, 7, 3));
+      ).habits(DateTime(2026, 5));
 
       verify(
         () => apiClient.get('/dashboard/habits', query: {'month': '2026-05'}),
@@ -477,69 +478,38 @@ void main() {
       expect(uncategorized.hasHistory, isFalse);
     });
 
-    test('the month in progress carries the days elapsed', () async {
+    test('the month in progress carries the server\'s days elapsed', () async {
       when(
         () => apiClient.get('/dashboard/habits', query: any(named: 'query')),
-      ).thenAnswer((_) async => habitsJson('2026-05'));
+      ).thenAnswer((_) async => habitsJson('2026-05', daysElapsed: 14));
 
       final habits = await DashboardRepository(
         apiClient,
-      ).habits(DateTime(2026, 5), today: DateTime(2026, 5, 14, 18));
+      ).habits(DateTime(2026, 5));
 
       expect(habits.daysElapsed, 14);
       expect(habits.isInProgress, isTrue);
     });
 
     test('the habits follow the month the dashboard shows', () async {
-      when(
-        () => apiClient.get('/transactions', query: any(named: 'query')),
-      ).thenAnswer(
-        (_) async => {
-          'items': const [],
-          'page': 1,
-          'page_size': 50,
-          'total': 0,
-        },
-      );
       when(() => apiClient.get('/accounts')).thenAnswer((_) async => const []);
       when(
-        () => apiClient.get('/dashboard/summary', query: any(named: 'query')),
-      ).thenAnswer(
-        (_) async => {
-          'income_minor': 0,
-          'expense_minor': 0,
-          'net_minor': 0,
-          'savings_rate': 0,
-          'income_delta_pct': 0,
-          'expense_delta_pct': 0,
-          'net_delta_pct': 0,
-          'savings_rate_delta_pct': 0,
-          'savings_rate_goal_percent': 20,
-          'by_category': const [],
-          'currency': 'EUR',
-        },
-      );
-      when(
-        () => apiClient.get('/dashboard/trends', query: any(named: 'query')),
-      ).thenAnswer(
-        (_) async => {
-          'monthly_series': const [],
-          'savings_series': const [],
-          'currency': 'EUR',
-        },
-      );
+        () => apiClient.get('/dashboard/month', query: any(named: 'query')),
+      ).thenAnswer((invocation) async {
+        final query = invocation.namedArguments[#query] as Map<String, String>;
+        return dashboardMonthJson(month: query['month'] ?? '2026-05');
+      });
       when(
         () => apiClient.get('/dashboard/habits', query: any(named: 'query')),
       ).thenAnswer((invocation) async {
         final query = invocation.namedArguments[#query] as Map<String, String>;
-        return habitsJson(query['month']!);
+        final month = query['month']!;
+        // The server's clock: May is the month in progress.
+        return habitsJson(month, daysElapsed: month == '2026-05' ? 14 : null);
       });
 
       final container = ProviderContainer(
-        overrides: [
-          apiClientProvider.overrideWithValue(apiClient),
-          dashboardTodayProvider.overrideWithValue(() => DateTime(2026, 5, 14)),
-        ],
+        overrides: [apiClientProvider.overrideWithValue(apiClient)],
       );
       addTearDown(container.dispose);
       final subscription = container.listen(dashboardHabitsProvider, (_, _) {});

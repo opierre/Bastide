@@ -331,18 +331,29 @@ class TransactionsController extends AsyncNotifier<TransactionsPage> {
     await updateCategory(transaction, proposed.id);
   }
 
+  /// Puts [updated] in place of its row, except on the « À vérifier » tab
+  /// once the row is filed: there it leaves the page and the page's total,
+  /// so the queue and its progress agree with the tab's count without waiting
+  /// for a reload.
   void _replace(Transaction updated) {
     final current = state.value;
     if (current == null) return;
+    final leavesQueue =
+        ref.read(transactionFiltersProvider).isReviewTab &&
+        !updated.needsReview &&
+        current.items.any((transaction) => transaction.id == updated.id);
     state = AsyncValue.data(
       TransactionsPage(
         items: [
           for (final transaction in current.items)
-            if (transaction.id == updated.id) updated else transaction,
+            if (transaction.id != updated.id)
+              transaction
+            else if (!leavesQueue)
+              updated,
         ],
         page: current.page,
         pageSize: current.pageSize,
-        total: current.total,
+        total: leavesQueue ? current.total - 1 : current.total,
         netMinor: current.netMinor,
       ),
     );

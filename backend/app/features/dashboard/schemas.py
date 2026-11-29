@@ -1,4 +1,4 @@
-"""Response schemas for the dashboard summary endpoint."""
+"""Response schemas for the dashboard endpoints: the month view and the habits."""
 
 from pydantic import BaseModel
 
@@ -44,18 +44,6 @@ class DashboardSummary(BaseModel):
     currency: str
 
 
-class MonthlyTotals(BaseModel):
-    """One month's income and expense, for the income-vs-expense bars."""
-
-    #: `YYYY-MM`.
-    month: str
-    income_minor: int
-
-    #: Positive magnitude, matching `DashboardSummary.expense_minor`.
-    expense_minor: int
-    net_minor: int
-
-
 class SavingsPoint(BaseModel):
     """One month on the savings chart."""
 
@@ -66,6 +54,10 @@ class SavingsPoint(BaseModel):
     #: bar answers "how much did I save that month". Negative when the month spent more than
     #: it earned.
     saved_minor: int
+
+    #: Whether this is the month in progress on the server's clock: its figure is not final
+    #: yet, so the chart draws it as provisional.
+    in_progress: bool
 
 
 class CategoryHabit(BaseModel):
@@ -110,21 +102,39 @@ class DashboardHabits(BaseModel):
     #: The sum of every row's `gap_minor`, the rows without an average left out; `null` when
     #: no row has an average.
     total_gap_minor: int | None
+
+    #: How many days of the month have passed when it is the month in progress on the server's
+    #: clock (today counted), `null` for any other month.
+    days_elapsed: int | None
     currency: str
 
 
-class DashboardTrends(BaseModel):
-    """The dashboard's two trend series.
+class DashboardSavings(BaseModel):
+    """« Épargne mensuelle »: what each month put aside over the year ending with the month."""
 
-    Both windows are anchored on *today*, not on the month the user has selected in the picker:
-    they answer "how am I trending lately", which doesn't change when the user pages back to
-    look at an older month. That is why this is a separate endpoint from the summary rather
-    than more fields on it — there is no `month` parameter for it to honour.
+    #: The 12 months ending with the selected one, oldest first. A month without transactions
+    #: is a zero point, not a missing one.
+    series: list[SavingsPoint]
+
+    #: The mean of `series`, the month in progress counted as it stands: the card's headline
+    #: and the chart's reference line. Rounded to the minor unit, halves away from zero.
+    average_minor: int
+
+
+class DashboardMonth(BaseModel):
+    """Everything the dashboard shows for one month, but the habits and the upcoming charges.
+
+    Without a requested month it opens on the latest month with data, or the current one on the
+    server's clock for a user with none, so the app never has to work out where to start.
     """
 
-    #: The last 4 months ending with the current one, oldest first.
-    monthly_series: list[MonthlyTotals]
+    #: The month shown, `YYYY-MM`: the requested one, or the one the dashboard opens on.
+    month: str
 
-    #: The last 12 months ending with the current one, oldest first.
-    savings_series: list[SavingsPoint]
+    #: Whether the user has any transaction at all, whatever the month. Without one the app
+    #: shows its empty state.
+    has_data: bool
+
+    summary: DashboardSummary
+    savings: DashboardSavings
     currency: str
