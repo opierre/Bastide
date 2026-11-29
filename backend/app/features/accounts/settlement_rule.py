@@ -23,10 +23,8 @@ from app.features.categories.repository import CategoryRepository
 from app.features.rules.engine import matches, matches_condition
 from app.features.rules.models import CategorizationRule
 from app.features.rules.service import validate_pattern
+from app.features.transactions.ledger import CARD_SETTLEMENT_CATEGORY_KEY
 from app.features.transactions.models import Transaction
-
-#: The system category a settlement is filed under (seeded in `app/core/seed.py`).
-CARD_SETTLEMENT_CATEGORY_KEY = "category.finance.card_settlement"
 
 #: Rules for a card's debit match the cleaned label; the other fields name no card.
 SETTLEMENT_MATCH_FIELD = "description_clean"

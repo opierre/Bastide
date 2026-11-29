@@ -23,7 +23,6 @@ from app.core.db import SessionFactory
 from app.core.errors import ConflictError, NotFoundError
 from app.core.progress import ProgressBus, RunReporter
 from app.features.accounts.service import AccountService
-from app.features.accounts.settlement_rule import CARD_SETTLEMENT_CATEGORY_KEY
 from app.features.auth.models import User
 from app.features.categories.repository import CategoryRepository
 from app.features.categorization.models import CategorizationRun
@@ -35,6 +34,7 @@ from app.features.inference.client import InferenceClient, client_from_settings
 from app.features.settings.models import UserSettings
 from app.features.settings.repository import SettingsRepository
 from app.features.settings.service import SettingsService
+from app.features.transactions.ledger import CARD_SETTLEMENT_CATEGORY_KEY
 
 logger = logging.getLogger(__name__)
 
