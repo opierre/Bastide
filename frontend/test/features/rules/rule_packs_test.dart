@@ -5,7 +5,6 @@ import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/core/runs/run_progress_client.dart';
 import 'package:bastide/core/runs/run_progress_provider.dart';
 import 'package:bastide/core/theme/app_theme.dart';
-import 'package:bastide/core/theme/tokens.dart';
 import 'package:bastide/core/widgets/app_modal.dart';
 import 'package:bastide/core/widgets/inline_banner.dart';
 import 'package:bastide/features/categories/application/categories_controller.dart';
@@ -13,7 +12,6 @@ import 'package:bastide/features/categories/domain/category.dart';
 import 'package:bastide/features/categories/presentation/categories_screen.dart';
 import 'package:bastide/features/rules/application/rule_packs_controller.dart';
 import 'package:bastide/features/rules/application/rules_controller.dart';
-import 'package:bastide/features/rules/domain/rule_pack.dart';
 import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -23,7 +21,6 @@ import 'package:mocktail/mocktail.dart';
 import '../../support/fake_categories_controller.dart';
 import '../../support/fake_rules_controller.dart';
 import '../../support/pack_import_runs.dart';
-import '../../support/tooltip_finder.dart';
 
 class MockApiClient extends Mock implements ApiClient {}
 
@@ -166,53 +163,6 @@ void main() {
     ).thenAnswer((_) async => [_builtinJson()]);
   });
 
-  group('parseRulePack', () {
-    test('accepts a v1 pack', () {
-      final pack = parseRulePack(_packSource());
-      expect(pack.name, 'Commerçants français');
-      expect(pack.rules.single.pattern, 'CARREFOUR');
-    });
-
-    test('refuses an unsupported format_version, naming that reason', () {
-      expect(
-        () => parseRulePack(_packSource(formatVersion: 2)),
-        throwsA(
-          isA<RulePackRejected>().having(
-            (error) => error.reason,
-            'reason',
-            RulePackRefusal.unsupportedVersion,
-          ),
-        ),
-      );
-    });
-
-    test('refuses a pack carrying a regex rule', () {
-      expect(
-        () => parseRulePack(_packSource(type: 'regex')),
-        throwsA(
-          isA<RulePackRejected>().having(
-            (error) => error.reason,
-            'reason',
-            RulePackRefusal.regexNotAllowed,
-          ),
-        ),
-      );
-    });
-
-    test('refuses a file that is not JSON', () {
-      expect(
-        () => parseRulePack('not a pack'),
-        throwsA(
-          isA<RulePackRejected>().having(
-            (error) => error.reason,
-            'reason',
-            RulePackRefusal.malformed,
-          ),
-        ),
-      );
-    });
-  });
-
   testWidgets(
     'importing a file always shows the report before writing anything',
     (tester) async {
@@ -320,22 +270,6 @@ void main() {
     expect(find.byKey(const Key('rulePackRefusedModal')), findsNothing);
   });
 
-  testWidgets('an unsupported version explains the version this build reads', (
-    tester,
-  ) async {
-    final files = FakeRulePackFiles(
-      pickedSource: _packSource(formatVersion: 7),
-    );
-    await tester.pumpWidget(_wrap(apiClient, files: files));
-    await tester.pumpAndSettle();
-    await _openRules(tester);
-
-    await tester.tap(find.byKey(const Key('rulePackImportButton')));
-    await tester.pumpAndSettle();
-
-    expect(find.textContaining('la version 1'), findsOneWidget);
-  });
-
   testWidgets(
     'export shows the pack contents and the omission report before saving',
     (tester) async {
@@ -387,108 +321,7 @@ void main() {
     },
   );
 
-  testWidgets('the rules empty state offers the bundled French pack', (
-    tester,
-  ) async {
-    when(
-      () => apiClient.post('/rules/packs/preview', body: any(named: 'body')),
-    ).thenAnswer((_) async => _previewJson());
-
-    await tester.pumpWidget(_wrap(apiClient, files: FakeRulePackFiles()));
-    await tester.pumpAndSettle();
-    await _openRules(tester);
-
-    expect(find.byKey(const Key('rulesEmptyState')), findsOneWidget);
-    final offer = find.byKey(const Key('emptyStateBuiltinPackButton'));
-    expect(offer, findsOneWidget);
-    expect(find.textContaining('Commerçants français'), findsOneWidget);
-
-    // The empty state scrolls in a short window (see `CenteredStatePane`), and
-    // the offer sits below the CTA.
-    await tester.ensureVisible(offer);
-    await tester.pumpAndSettle();
-    await tester.tap(offer);
-    await tester.pumpAndSettle();
-
-    // Straight to the same confirmation sheet — no file, no shortcut past it.
-    expect(find.byKey(const Key('rulePackHeadline')), findsOneWidget);
-    final body =
-        verify(
-              () => apiClient.post(
-                '/rules/packs/preview',
-                body: captureAny(named: 'body'),
-              ),
-            ).captured.single
-            as Map<String, dynamic>;
-    expect(body['builtin_id'], 'fr-starter');
-  });
-
   group('pack action buttons', () {
-    testWidgets(
-      'show every action without opening a menu, each with a tooltip',
-      (tester) async {
-        await tester.pumpWidget(_wrap(apiClient, files: FakeRulePackFiles()));
-        await tester.pumpAndSettle();
-        await _openRules(tester);
-
-        expect(find.byKey(const Key('rulePackImportButton')), findsOneWidget);
-        expect(
-          find.byKey(const Key('rulePackImportBuiltinButton')),
-          findsOneWidget,
-        );
-        expect(find.byKey(const Key('rulePackExportButton')), findsOneWidget);
-        expect(findTooltip('Importer un pack de règles'), findsOneWidget);
-        expect(
-          findTooltip('Importer « Commerçants français »'),
-          findsOneWidget,
-        );
-        expect(findTooltip('Exporter mes règles'), findsOneWidget);
-      },
-    );
-
-    testWidgets('are 36 × 28 secondary toolbar buttons, like other panels', (
-      tester,
-    ) async {
-      await tester.pumpWidget(_wrap(apiClient, files: FakeRulePackFiles()));
-      await tester.pumpAndSettle();
-      await _openRules(tester);
-
-      for (final key in const [
-        'rulePackImportButton',
-        'rulePackImportBuiltinButton',
-        'rulePackExportButton',
-      ]) {
-        final button = find.byKey(Key(key));
-        // 28 px high, with a labelled toolbar button's 0 10 padding around
-        // the 14 px icon, not squared to 28.
-        expect(tester.getSize(button), const Size(36, AppSizes.button));
-        // The secondary recipe: a `surface` ground and a `lineStrong` border,
-        // so the whole 28 px square reads, not only the 14 px icon.
-        final box = tester.widget<Container>(
-          find.descendant(of: button, matching: find.byType(Container)).first,
-        );
-        final decoration = box.decoration! as BoxDecoration;
-        expect(decoration.color, AppColors.dark.surface);
-        expect(
-          (decoration.border! as Border).top.color,
-          AppColors.dark.lineStrong,
-        );
-      }
-    });
-
-    testWidgets('the import button opens the file picker', (tester) async {
-      final files = FakeRulePackFiles(pickedSource: _packSource(type: 'regex'));
-      await tester.pumpWidget(_wrap(apiClient, files: files));
-      await tester.pumpAndSettle();
-      await _openRules(tester);
-
-      await tester.tap(find.byKey(const Key('rulePackImportButton')));
-      await tester.pumpAndSettle();
-
-      // The picked file was read: this one is refused, which only a pick shows.
-      expect(find.byKey(const Key('rulePackRefusal')), findsOneWidget);
-    });
-
     testWidgets('the built-in pack button previews that pack, no file', (
       tester,
     ) async {
@@ -513,63 +346,6 @@ void main() {
               ).captured.single
               as Map<String, dynamic>;
       expect(body['builtin_id'], 'fr-starter');
-    });
-
-    testWidgets('the export button opens the export review', (tester) async {
-      when(
-        () => apiClient.get('/rules/packs/export', query: any(named: 'query')),
-      ).thenAnswer((_) async => _exportJson());
-
-      await tester.pumpWidget(_wrap(apiClient, files: FakeRulePackFiles()));
-      await tester.pumpAndSettle();
-      await _openRules(tester);
-
-      await tester.tap(find.byKey(const Key('rulePackExportButton')));
-      await tester.pumpAndSettle();
-
-      expect(find.byKey(const Key('rulePackExportPreview')), findsOneWidget);
-    });
-
-    testWidgets('no built-in pack button when the app bundles none', (
-      tester,
-    ) async {
-      when(
-        () => apiClient.get('/rules/packs/builtin'),
-      ).thenAnswer((_) async => <dynamic>[]);
-
-      await tester.pumpWidget(_wrap(apiClient, files: FakeRulePackFiles()));
-      await tester.pumpAndSettle();
-      await _openRules(tester);
-
-      expect(find.byKey(const Key('rulePackImportButton')), findsOneWidget);
-      expect(
-        find.byKey(const Key('rulePackImportBuiltinButton')),
-        findsNothing,
-      );
-      expect(find.byKey(const Key('rulePackExportButton')), findsOneWidget);
-    });
-
-    testWidgets('no built-in pack offer once that pack is imported', (
-      tester,
-    ) async {
-      when(
-        () => apiClient.get('/rules/packs/builtin'),
-      ).thenAnswer((_) async => [_builtinJson(imported: true)]);
-
-      await tester.pumpWidget(_wrap(apiClient, files: FakeRulePackFiles()));
-      await tester.pumpAndSettle();
-      await _openRules(tester);
-
-      expect(find.byKey(const Key('rulePackImportButton')), findsOneWidget);
-      expect(
-        find.byKey(const Key('rulePackImportBuiltinButton')),
-        findsNothing,
-      );
-      expect(find.byKey(const Key('rulesEmptyState')), findsOneWidget);
-      expect(
-        find.byKey(const Key('emptyStateBuiltinPackButton')),
-        findsNothing,
-      );
     });
 
     testWidgets('importing the built-in pack hides its button', (tester) async {

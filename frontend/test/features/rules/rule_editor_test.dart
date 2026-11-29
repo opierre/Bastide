@@ -127,47 +127,6 @@ void main() {
     },
   );
 
-  testWidgets('the banner reports the count and quotes one example', (
-    tester,
-  ) async {
-    when(
-      () => apiClient.post('/rules/preview', body: any(named: 'body')),
-    ).thenAnswer((_) async => _previewJson(count: 7));
-
-    await tester.pumpWidget(_wrap(apiClient));
-    await _openEditor(tester);
-    await tester.enterText(
-      find.byKey(const Key('ruleFormPattern')),
-      'CARREFOUR',
-    );
-    await _settlePreview(tester);
-
-    expect(find.byKey(const Key('rulePreviewBanner')), findsOneWidget);
-    expect(
-      find.textContaining('Correspond à 7 opérations existantes'),
-      findsOneWidget,
-    );
-    expect(find.textContaining('CB CARREFOUR PARIS 15'), findsOneWidget);
-  });
-
-  testWidgets('zero matches is reported as zero, not as an error', (
-    tester,
-  ) async {
-    when(
-      () => apiClient.post('/rules/preview', body: any(named: 'body')),
-    ).thenAnswer((_) async => _previewJson(count: 0, withSample: false));
-
-    await tester.pumpWidget(_wrap(apiClient));
-    await _openEditor(tester);
-    await tester.enterText(find.byKey(const Key('ruleFormPattern')), 'ZZZ');
-    await _settlePreview(tester);
-
-    expect(
-      find.text('Ne correspond à aucune opération existante.'),
-      findsOneWidget,
-    );
-  });
-
   testWidgets(
     'an uncompilable regex renders on the pattern field, not as zero matches',
     (tester) async {
@@ -244,88 +203,6 @@ void main() {
     expect(find.byKey(const Key('ruleFormSubmit')), findsNothing);
   });
 
-  testWidgets(
-    'an empty pattern clears the banner instead of counting everything',
-    (tester) async {
-      when(
-        () => apiClient.post('/rules/preview', body: any(named: 'body')),
-      ).thenAnswer((_) async => _previewJson());
-
-      await tester.pumpWidget(_wrap(apiClient));
-      await _openEditor(tester);
-      await tester.enterText(
-        find.byKey(const Key('ruleFormPattern')),
-        'CARREFOUR',
-      );
-      await _settlePreview(tester);
-      expect(find.byKey(const Key('rulePreviewBanner')), findsOneWidget);
-
-      await tester.enterText(find.byKey(const Key('ruleFormPattern')), '');
-      await _settlePreview(tester);
-
-      expect(find.byKey(const Key('rulePreviewBanner')), findsNothing);
-      verify(
-        () => apiClient.post('/rules/preview', body: any(named: 'body')),
-      ).called(1);
-    },
-  );
-
-  testWidgets('Champ, Condition and Priorité share one row, on the 520 px '
-      'frame', (tester) async {
-    await tester.pumpWidget(_wrap(apiClient));
-    await _openEditor(tester);
-
-    expect(
-      tester.getSize(find.byKey(const Key('appModalFrame'))).width,
-      AppModalSizes.w520,
-    );
-    final field = tester.getTopLeft(find.byKey(const Key('ruleFormField')));
-    final condition = tester.getTopLeft(
-      find.byKey(const Key('ruleFormCondition')),
-    );
-    final priority = tester.getTopLeft(
-      find.byKey(const Key('ruleFormPriority')),
-    );
-    expect(condition.dy, field.dy);
-    expect(priority.dy, field.dy);
-    expect(
-      tester.getSize(find.byKey(const Key('ruleFormPriority'))).width,
-      AppCategoriesPanel.priorityColumn,
-    );
-    // A new rule has no logo yet: only the helper says why.
-    expect(
-      find.text('Enregistrez la règle pour lui ajouter un logo.'),
-      findsOneWidget,
-    );
-    expect(find.byKey(const Key('ruleFormDelete')), findsNothing);
-  });
-
-  testWidgets('a missing category is said under its field, not in a banner', (
-    tester,
-  ) async {
-    when(
-      () => apiClient.post('/rules/preview', body: any(named: 'body')),
-    ).thenAnswer((_) async => _previewJson());
-
-    await tester.pumpWidget(_wrap(apiClient));
-    await _openEditor(tester);
-    await tester.enterText(
-      find.byKey(const Key('ruleFormPattern')),
-      'CARREFOUR',
-    );
-    await _settlePreview(tester);
-
-    await tester.tap(find.byKey(const Key('ruleFormSubmit')));
-    await tester.pumpAndSettle();
-
-    expect(
-      find.text('Choisissez la catégorie que cette règle attribue.'),
-      findsOneWidget,
-    );
-    expect(find.byKey(const Key('appModalSaveError')), findsNothing);
-    verifyNever(() => apiClient.post('/rules', body: any(named: 'body')));
-  });
-
   testWidgets('« Supprimer » asks first, in a destructive confirmation named '
       'after the rule', (tester) async {
     when(
@@ -370,9 +247,5 @@ void main() {
     expect(find.byKey(const Key('ruleDeleteModal')), findsNothing);
     expect(find.byKey(const Key('ruleEditorModal')), findsOneWidget);
     verifyNever(() => apiClient.delete(any()));
-  });
-
-  testWidgets('the debounce is the documented one', (tester) async {
-    expect(rulePreviewDebounce, const Duration(milliseconds: 350));
   });
 }

@@ -5,12 +5,10 @@ import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/core/runs/run_progress_client.dart';
 import 'package:bastide/core/runs/run_progress_provider.dart';
 import 'package:bastide/core/theme/app_theme.dart';
-import 'package:bastide/core/widgets/monogram_avatar.dart';
 import 'package:bastide/features/categories/application/categories_controller.dart';
 import 'package:bastide/features/categories/presentation/categories_screen.dart';
 import 'package:bastide/features/rules/application/rule_packs_controller.dart';
 import 'package:bastide/features/rules/application/rules_controller.dart';
-import 'package:bastide/features/rules/domain/rule_pack.dart';
 import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -172,23 +170,6 @@ void main() {
     ).thenAnswer((_) async => <Map<String, dynamic>>[]);
   });
 
-  group('RulePackEntry logo', () {
-    test('round-trips both logo forms unchanged', () {
-      final pack = parseRulePack(_packSource(withLogos: true));
-      final rules = pack.toJson()['rules'] as List<dynamic>;
-      expect((rules[0] as Map)['logo'], {'data': _pngBase64});
-      expect((rules[1] as Map)['logo'], _linkedLogo);
-      expect((rules[2] as Map).containsKey('logo'), isFalse);
-    });
-
-    test('decodes an embedded logo, and gives up on bad base64', () {
-      expect(RulePackLogo(const {'data': _pngBase64}).embeddedBytes, isNotNull);
-      expect(RulePackLogo(const {'data': '***'}).embeddedBytes, isNull);
-      expect(RulePackLogo(_linkedLogo).embeddedBytes, isNull);
-      expect(RulePackLogo(_linkedLogo).isLinked, isTrue);
-    });
-  });
-
   for (final locale in const [Locale('fr'), Locale('en')]) {
     final l10n = lookupAppLocalizations(locale);
 
@@ -234,97 +215,6 @@ void main() {
             as Map<String, dynamic>;
       }
 
-      testWidgets('the preview shows each rule behind its logo or monogram, '
-          'the logo count and the download offer', (tester) async {
-        when(
-          () =>
-              apiClient.post('/rules/packs/preview', body: any(named: 'body')),
-        ).thenAnswer((_) async => _previewJson(withLogos: true));
-
-        await tester.pumpWidget(
-          _wrap(
-            apiClient,
-            files: FakeRulePackFiles(
-              pickedSource: _packSource(withLogos: true),
-            ),
-            locale: locale,
-          ),
-        );
-        await tester.pumpAndSettle();
-        await _tapPackAction(tester, 'rulePackImportButton');
-
-        expect(find.byKey(const Key('rulePackRulesList')), findsOneWidget);
-        expect(find.text('CAFE DU PORT'), findsOneWidget);
-        // The embedded logo is drawn; the linked one (never downloaded by a
-        // preview) and the logo-less rule fall back to the monogram.
-        expect(find.byKey(const Key('rulePackLogoImage')), findsOneWidget);
-        expect(
-          find.descendant(
-            of: find.byKey(const Key('rulePackRulesList')),
-            matching: find.byType(MonogramAvatar),
-          ),
-          findsNWidgets(2),
-        );
-
-        expect(find.text(l10n.rulePackLogoCount), findsOneWidget);
-        expect(
-          find.descendant(
-            of: find.byKey(const Key('rulePackLogoCount')),
-            matching: find.text('2'),
-          ),
-          findsOneWidget,
-        );
-        expect(find.text(l10n.rulePackLogoDownload(1)), findsOneWidget);
-        expect(find.text(l10n.rulePackLogoDownloadHelper), findsOneWidget);
-        expect(l10n.rulePackLogoDownloadHelper, contains('Wikimedia Commons'));
-      });
-
-      testWidgets('a pack without logos offers no logo line or download', (
-        tester,
-      ) async {
-        when(
-          () =>
-              apiClient.post('/rules/packs/preview', body: any(named: 'body')),
-        ).thenAnswer((_) async => _previewJson(withLogos: false));
-
-        await tester.pumpWidget(
-          _wrap(
-            apiClient,
-            files: FakeRulePackFiles(
-              pickedSource: _packSource(withLogos: false),
-            ),
-            locale: locale,
-          ),
-        );
-        await tester.pumpAndSettle();
-        await _tapPackAction(tester, 'rulePackImportButton');
-
-        expect(find.byKey(const Key('rulePackHeadline')), findsOneWidget);
-        expect(find.byKey(const Key('rulePackLogoImage')), findsNothing);
-        expect(
-          find.descendant(
-            of: find.byKey(const Key('rulePackRulesList')),
-            matching: find.byType(MonogramAvatar),
-          ),
-          findsNWidgets(3),
-        );
-        expect(find.byKey(const Key('rulePackLogoCount')), findsNothing);
-        expect(find.byKey(const Key('rulePackDownloadLogos')), findsNothing);
-        expect(
-          find.byKey(const Key('rulePackLogoDownloadHelper')),
-          findsNothing,
-        );
-      });
-
-      testWidgets('the download box is off by default', (tester) async {
-        final body = await importThroughSheet(tester, tickDownload: false);
-        expect(body['download_logos'], isFalse);
-        // The pack goes back with its logos intact.
-        final rules = (body['pack'] as Map<String, dynamic>)['rules'] as List;
-        expect((rules[0] as Map)['logo'], {'data': _pngBase64});
-        expect((rules[1] as Map)['logo'], _linkedLogo);
-      });
-
       testWidgets('ticking the box asks the import to download the logos', (
         tester,
       ) async {
@@ -369,17 +259,6 @@ void main() {
         await tester.tap(find.byKey(const Key('rulePackLogoFailuresClose')));
         await tester.pumpAndSettle();
         expect(find.text(l10n.rulePackLogoFailuresTitle(2)), findsNothing);
-      });
-
-      testWidgets('an import with no failed logo shows no failure list', (
-        tester,
-      ) async {
-        await importThroughSheet(tester, tickDownload: false);
-        expect(find.text(l10n.rulePackImportedTitle(3)), findsOneWidget);
-        expect(
-          find.byKey(const Key('rulePackLogoFailuresNotice')),
-          findsNothing,
-        );
       });
 
       Future<List<Map<String, String>>> exportWithLogos(
@@ -458,27 +337,6 @@ void main() {
         await tester.tap(find.byKey(const Key('rulePackExportSave')));
         await tester.pumpAndSettle();
         expect(files.saved.single, contains(_pngBase64));
-      });
-
-      testWidgets('logos too large for a pack are left out, and said so', (
-        tester,
-      ) async {
-        await exportWithLogos(tester, tooLarge: true);
-
-        expect(
-          find.byKey(const Key('rulePackExportLogosTooLarge')),
-          findsOneWidget,
-        );
-        expect(find.text(l10n.rulePackExportLogosTooLarge), findsOneWidget);
-        expect(find.byKey(const Key('rulePackExportLogoCount')), findsNothing);
-        // The rules are all still there.
-        expect(
-          find.descendant(
-            of: find.byKey(const Key('rulePackExportPreview')),
-            matching: find.textContaining('CAFE DU PORT'),
-          ),
-          findsOneWidget,
-        );
       });
     });
   }

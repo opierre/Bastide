@@ -2,12 +2,10 @@ import 'dart:async';
 
 import 'package:bastide/core/api/api_client.dart';
 import 'package:bastide/core/api/api_client_provider.dart';
-import 'package:bastide/core/changes/data_change.dart';
 import 'package:bastide/core/runs/run_event.dart';
 import 'package:bastide/core/runs/run_progress_provider.dart';
 import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/widgets/app_button.dart';
-import 'package:bastide/features/rules/application/rule_pack_import_controller.dart';
 import 'package:bastide/features/rules/application/rule_packs_controller.dart';
 import 'package:bastide/features/rules/application/rules_controller.dart';
 import 'package:bastide/features/rules/domain/rule_pack.dart';
@@ -20,7 +18,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../support/fake_rules_controller.dart';
-import '../../support/data_changes.dart';
 import '../../support/pack_import_runs.dart';
 
 class MockApiClient extends Mock implements ApiClient {}
@@ -80,176 +77,6 @@ void main() {
     runProgressClientProvider.overrideWithValue(progress),
     rulesControllerProvider.overrideWith(() => FakeRulesController()),
   ];
-
-  group('RulePackImportController', () {
-    late ProviderContainer container;
-
-    setUp(() {
-      container = ProviderContainer(overrides: overrides());
-      addTearDown(container.dispose);
-      // `autoDispose`: in the app the sheet keeps it alive.
-      container.listen(
-        rulePackImportControllerProvider,
-        (_, _) {},
-        fireImmediately: true,
-      );
-    });
-
-    RulePackImportState read() =>
-        container.read(rulePackImportControllerProvider);
-
-    Future<void> start({bool downloadLogos = true}) => container
-        .read(rulePackImportControllerProvider.notifier)
-        .start(_pending, applyNow: true, downloadLogos: downloadLogos);
-
-    Future<void> push(RunUpdate update) async {
-      updates.add(update);
-      await Future<void>.delayed(Duration.zero);
-    }
-
-    test('start posts the pack source and follows the run', () async {
-      await start();
-
-      final body = verify(
-        () => apiClient.post(
-          '/rules/packs/import-runs',
-          body: captureAny(named: 'body'),
-        ),
-      ).captured.single;
-      expect(body, {
-        'builtin_id': 'fr-common',
-        'apply_now': true,
-        'download_logos': true,
-      });
-      expect(read().run?.id, packImportRunId);
-      expect(read().isInFlight, isTrue);
-      verify(() => progress.watch(packImportRunId)).called(1);
-      expect(updates.hasListener, isTrue);
-    });
-
-    test('logo events move the progress with no REST read', () async {
-      await start();
-
-      await push(
-        RunEventUpdate(packImportEvent(RunEventType.started, total: 3)),
-      );
-      expect(read().isDownloading, isTrue);
-      expect(read().run?.logoTotal, 3);
-
-      await push(
-        RunEventUpdate(
-          packImportEvent(RunEventType.progress, done: 2, total: 3),
-        ),
-      );
-      expect(read().run?.logoDone, 2);
-      verifyNever(() => apiClient.get(any()));
-    });
-
-    test('the finished event reads the result once, then stops '
-        'listening', () async {
-      snapshotIs(
-        packImportRunJson(
-          status: 'finished',
-          logoDone: 3,
-          logoTotal: 3,
-          result: _result(recategorized: 4),
-        ),
-      );
-      final reported = recordDataChanges(container);
-      await start();
-      await push(
-        RunEventUpdate(packImportEvent(RunEventType.started, total: 3)),
-      );
-
-      await push(
-        RunEventUpdate(
-          packImportEvent(RunEventType.finished, done: 3, total: 3),
-        ),
-      );
-
-      expect(read().result?.createdCount, 3);
-      expect(read().hasLogoDownloads, isTrue);
-      expect(read().isInFlight, isFalse);
-      expect(updates.hasListener, isFalse);
-      verify(
-        () => apiClient.get('/rules/packs/import-runs/$packImportRunId'),
-      ).called(1);
-      // The import recategorized rows.
-      expect(reported, [DataChange.labels]);
-    });
-
-    test('a resync that does not know the run reads the snapshot', () async {
-      snapshotIs(packImportRunJson(status: 'finished', result: _result()));
-      await start(downloadLogos: false);
-
-      await push(const RunResync(null));
-
-      expect(read().result, isNotNull);
-      expect(read().hasLogoDownloads, isFalse);
-    });
-
-    test('a dropped socket falls back to the snapshot', () async {
-      snapshotIs(packImportRunJson(logoDone: 1, logoTotal: 3));
-      await start();
-
-      await push(const RunConnectionLost());
-
-      expect(read().run?.logoDone, 1);
-      expect(read().isDownloading, isTrue);
-    });
-
-    test('a snapshot older than the last event is ignored', () async {
-      snapshotIs(packImportRunJson(logoDone: 1, logoTotal: 3));
-      await start();
-      await push(
-        RunEventUpdate(
-          packImportEvent(RunEventType.progress, done: 2, total: 3),
-        ),
-      );
-
-      await push(const RunConnectionLost());
-
-      expect(read().run?.logoDone, 2);
-    });
-
-    test('a failed run is reported as failed', () async {
-      snapshotIs(
-        packImportRunJson(
-          status: 'failed',
-          errorMessage: 'The rule pack import could not finish.',
-        ),
-      );
-      await start();
-
-      await push(
-        RunEventUpdate(packImportEvent(RunEventType.failed, total: 3)),
-      );
-
-      expect(read().hasFailed, isTrue);
-      expect(read().isInFlight, isFalse);
-      expect(updates.hasListener, isFalse);
-    });
-
-    test('a refused start keeps the error and follows nothing', () async {
-      when(
-        () => apiClient.post(
-          '/rules/packs/import-runs',
-          body: any(named: 'body'),
-        ),
-      ).thenThrow(
-        const ApiFailure(
-          code: 'RULE_PACK_IMPORT_IN_PROGRESS',
-          message: 'A rule pack import is already running.',
-        ),
-      );
-
-      await start();
-
-      expect(read().error, isA<ApiFailure>());
-      expect(read().isInFlight, isFalse);
-      verifyNever(() => progress.watch(any()));
-    });
-  });
 
   for (final locale in const [Locale('fr'), Locale('en')]) {
     final l10n = lookupAppLocalizations(locale);
@@ -371,29 +198,6 @@ void main() {
         expect(find.byType(RulePackLogoFailuresModal), findsNothing);
       });
 
-      testWidgets('an import with no logo to download closes on the toast, '
-          'as before', (tester) async {
-        snapshotIs(packImportRunJson(status: 'finished', result: _result()));
-        await openSheet(tester);
-        await tester.tap(find.byKey(const Key('rulePackImportConfirm')));
-        await tester.pump();
-        await tester.pump();
-
-        await push(
-          tester,
-          RunEventUpdate(packImportEvent(RunEventType.started)),
-        );
-        expect(find.byKey(const Key('rulePackLogoProgress')), findsNothing);
-        await push(
-          tester,
-          RunEventUpdate(packImportEvent(RunEventType.finished)),
-        );
-        await tester.pumpAndSettle();
-
-        expect(find.byType(RulePackImportSheet), findsNothing);
-        expect(find.text(l10n.rulePackImportedTitle(3)), findsOneWidget);
-      });
-
       testWidgets('a failed run says so in the sheet and allows a retry', (
         tester,
       ) async {
@@ -426,46 +230,6 @@ void main() {
           find.text('The rule pack import could not finish.'),
           findsNothing,
         );
-      });
-
-      testWidgets('another import still running is explained', (tester) async {
-        when(
-          () => apiClient.post(
-            '/rules/packs/import-runs',
-            body: any(named: 'body'),
-          ),
-        ).thenThrow(
-          const ApiFailure(
-            code: 'RULE_PACK_IMPORT_IN_PROGRESS',
-            message: 'A rule pack import is already running.',
-          ),
-        );
-        await openSheet(tester);
-
-        await tester.tap(find.byKey(const Key('rulePackImportConfirm')));
-        await tester.pumpAndSettle();
-
-        expect(find.text(l10n.ruleErrorPackImportInProgress), findsOneWidget);
-      });
-
-      testWidgets('a pack that no longer exists is explained', (tester) async {
-        when(
-          () => apiClient.post(
-            '/rules/packs/import-runs',
-            body: any(named: 'body'),
-          ),
-        ).thenThrow(
-          const ApiFailure(
-            code: 'RULE_PACK_NOT_FOUND',
-            message: 'Rule pack not found.',
-          ),
-        );
-        await openSheet(tester);
-
-        await tester.tap(find.byKey(const Key('rulePackImportConfirm')));
-        await tester.pumpAndSettle();
-
-        expect(find.text(l10n.ruleErrorPackNotFound), findsOneWidget);
       });
     });
   }

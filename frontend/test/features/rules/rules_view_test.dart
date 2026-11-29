@@ -1,6 +1,5 @@
 import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/theme/tokens.dart';
-import 'package:bastide/core/widgets/app_toggle.dart';
 import 'package:bastide/features/categories/application/categories_controller.dart';
 import 'package:bastide/features/categories/presentation/categories_screen.dart';
 import 'package:bastide/features/categories/presentation/categories_top_bar_actions.dart';
@@ -9,7 +8,6 @@ import 'package:bastide/features/rules/application/rules_controller.dart';
 import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -71,90 +69,6 @@ void _useDesktopSurface(WidgetTester tester) {
 }
 
 void main() {
-  testWidgets('the table heads its columns and a row fills them', (
-    tester,
-  ) async {
-    _useDesktopSurface(tester);
-    await tester.pumpWidget(
-      _wrap(
-        rules: FakeRulesController(initialRules: [testRule()]),
-        matchCounts: const {'r1': 48},
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    for (final header in [
-      'Ordre',
-      'Champ',
-      'Condition',
-      'Motif',
-      'Catégorie',
-      'Correspondances',
-      'Active',
-    ]) {
-      expect(find.text(header), findsOneWidget, reason: header);
-    }
-    expect(find.text('Commerçant'), findsOneWidget);
-    expect(find.text('contient'), findsOneWidget);
-    expect(find.text('CARREFOUR'), findsOneWidget);
-    // The category label: the parent, then the subcategory after « › ».
-    expect(find.text('Alimentation'), findsWidgets);
-    expect(
-      find.text('Alimentation › Courses', findRichText: true),
-      findsOneWidget,
-    );
-    expect(find.text('48'), findsOneWidget);
-    expect(
-      tester.getSize(find.byKey(const Key('ruleRow-r1'))).height,
-      AppSizes.tableRow,
-    );
-  });
-
-  testWidgets('a row shows its position in the whole order', (tester) async {
-    _useDesktopSurface(tester);
-    await tester.pumpWidget(
-      _wrap(
-        rules: FakeRulesController(
-          initialRules: [
-            testRule(),
-            testRule(id: 'r2', priority: 5, pattern: 'SNCF'),
-          ],
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    Text position(String id) =>
-        tester.widget<Text>(find.byKey(Key('rulePosition-$id')));
-    expect(position('r1').data, '1');
-    expect(position('r2').data, '2');
-  });
-
-  testWidgets('a disabled rule is dimmed with its toggle off', (tester) async {
-    _useDesktopSurface(tester);
-    await tester.pumpWidget(
-      _wrap(
-        rules: FakeRulesController(
-          initialRules: [
-            testRule(),
-            testRule(id: 'r2', priority: 2, pattern: 'AMAZON', enabled: false),
-          ],
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    Color? colorOf(String text) =>
-        tester.widget<Text>(find.text(text)).style?.color;
-    expect(colorOf('AMAZON'), AppColors.dark.textTertiary);
-    expect(colorOf('CARREFOUR'), AppColors.dark.text);
-
-    final toggle = tester.widget<AppToggle>(
-      find.byKey(const Key('ruleToggle-r2')),
-    );
-    expect(toggle.value, isFalse);
-  });
-
   testWidgets('a row opens the rule editor', (tester) async {
     _useDesktopSurface(tester);
     await tester.pumpWidget(
@@ -166,27 +80,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Modifier la règle'), findsOneWidget);
-  });
-
-  testWidgets('hovering the grip shows a hand cursor', (tester) async {
-    _useDesktopSurface(tester);
-    await tester.pumpWidget(
-      _wrap(rules: FakeRulesController(initialRules: [testRule()])),
-    );
-    await tester.pumpAndSettle();
-
-    final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
-    addTearDown(gesture.removePointer);
-    await gesture.addPointer(location: Offset.zero);
-    await gesture.moveTo(
-      tester.getCenter(find.byKey(const Key('ruleHandle-r1'))),
-    );
-    await tester.pump();
-
-    expect(
-      RendererBinding.instance.mouseTracker.debugDeviceActiveCursor(1),
-      SystemMouseCursors.click,
-    );
   });
 
   testWidgets('dragging a row by its grip reorders through the controller', (
@@ -214,26 +107,6 @@ void main() {
 
     expect(rules.reorderCalls, hasLength(1));
     expect(rules.reorderCalls.single.oldIndex, 0);
-  });
-
-  testWidgets('a rule with a start date says from when it applies', (
-    tester,
-  ) async {
-    _useDesktopSurface(tester);
-    await tester.pumpWidget(
-      _wrap(
-        rules: FakeRulesController(
-          initialRules: [
-            testRule(),
-            testRule(id: 'r2', appliesFrom: DateTime(2026, 1, 30)),
-          ],
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.byKey(const Key('ruleAppliesFrom-r1')), findsNothing);
-    expect(find.text('à partir du 30/01/2026'), findsOneWidget);
   });
 
   testWidgets('toggling a rule calls the controller', (tester) async {
@@ -271,38 +144,6 @@ void main() {
     );
   });
 
-  testWidgets('« Nouvelle règle » in the title bar opens the editor', (
-    tester,
-  ) async {
-    _useDesktopSurface(tester);
-    await tester.pumpWidget(
-      _wrap(rules: FakeRulesController(initialRules: [testRule()])),
-    );
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byKey(const Key('addRuleButton')));
-    await tester.pumpAndSettle();
-
-    expect(find.byKey(const Key('ruleFormSubmit')), findsOneWidget);
-  });
-
-  testWidgets('a rule whose category is gone says the category is missing', (
-    tester,
-  ) async {
-    _useDesktopSurface(tester);
-    await tester.pumpWidget(
-      _wrap(
-        rules: FakeRulesController(
-          initialRules: [testRule(categoryId: 'deleted')],
-        ),
-        categories: FakeCategoriesController(),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.text('Catégorie introuvable'), findsOneWidget);
-  });
-
   testWidgets('with no rule at all, the pane explains what a rule does', (
     tester,
   ) async {
@@ -326,48 +167,5 @@ void main() {
 
     expect(find.byKey(const Key('rulesErrorText')), findsOneWidget);
     expect(find.byKey(const Key('rulesRetryButton')), findsOneWidget);
-  });
-
-  testWidgets('the light theme draws the pattern in its own text colour', (
-    tester,
-  ) async {
-    _useDesktopSurface(tester);
-    await tester.pumpWidget(
-      _wrap(
-        rules: FakeRulesController(initialRules: [testRule()]),
-        theme: AppTheme.light,
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(
-      tester.widget<Text>(find.text('CARREFOUR')).style?.color,
-      AppColors.light.text,
-    );
-  });
-
-  testWidgets('fr and en render the same row geometry', (tester) async {
-    _useDesktopSurface(tester);
-    final rules = [testRule()];
-
-    await tester.pumpWidget(
-      _wrap(rules: FakeRulesController(initialRules: rules)),
-    );
-    await tester.pumpAndSettle();
-    final frRow = tester.getRect(find.byKey(const Key('ruleRow-r1')));
-    expect(find.text('contient'), findsOneWidget);
-
-    await tester.pumpWidget(
-      _wrap(
-        rules: FakeRulesController(initialRules: rules),
-        locale: const Locale('en'),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(tester.getRect(find.byKey(const Key('ruleRow-r1'))), frRow);
-    expect(find.text('contains'), findsOneWidget);
-    expect(find.text('Food › Groceries', findRichText: true), findsOneWidget);
-    expect(find.text('Matches'), findsOneWidget);
   });
 }

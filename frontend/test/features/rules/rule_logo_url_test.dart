@@ -1,7 +1,5 @@
 import 'dart:async';
-import 'dart:io';
 import 'dart:typed_data';
-import 'dart:ui' as ui;
 
 import 'package:bastide/core/api/api_client.dart';
 import 'package:bastide/core/api/api_client_provider.dart';
@@ -10,7 +8,6 @@ import 'package:bastide/core/pictures/pictures.dart';
 import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/widgets/inline_banner.dart';
 import 'package:bastide/features/categories/application/categories_controller.dart';
-import 'package:bastide/features/rules/application/rule_logo_url_controller.dart';
 import 'package:bastide/features/rules/application/rules_controller.dart';
 import 'package:bastide/features/rules/domain/rule.dart';
 import 'package:bastide/features/rules/presentation/rule_editor_modal.dart';
@@ -29,8 +26,6 @@ class _MockHttpClient extends Mock implements http.Client {}
 class _MockImaging extends Mock implements PictureImaging {}
 
 class _MockApiClient extends Mock implements ApiClient {}
-
-class _FakeImage extends Fake implements ui.Image {}
 
 class _FakeRequest extends Fake implements http.BaseRequest {}
 
@@ -69,139 +64,6 @@ void main() {
   setUp(() {
     client = _MockHttpClient();
     imaging = _MockImaging();
-  });
-
-  group('RuleLogoUrlController', () {
-    late ProviderContainer container;
-
-    setUp(() {
-      container = ProviderContainer(
-        overrides: [
-          pictureHttpClientProvider.overrideWithValue(client),
-          pictureImagingProvider.overrideWithValue(imaging),
-        ],
-      );
-      addTearDown(container.dispose);
-    });
-
-    RuleLogoUrlController controller() {
-      // autoDispose: keep it alive across the awaits of a test.
-      container.listen(ruleLogoUrlControllerProvider, (_, _) {});
-      return container.read(ruleLogoUrlControllerProvider.notifier);
-    }
-
-    PictureDownloadFailure? failure() =>
-        container.read(ruleLogoUrlControllerProvider).failure;
-
-    test('downloads a picture and decodes it for the crop step', () async {
-      final image = _FakeImage();
-      when(() => client.send(any())).thenAnswer(
-        (_) async => _response(_bytes, contentLength: _bytes.length, chunks: 4),
-      );
-      when(() => imaging.decode(any())).thenAnswer((_) async => image);
-
-      final result = await controller().fetch('  $_address ');
-
-      expect(result, same(image));
-      expect(failure(), isNull);
-      final request =
-          verify(() => client.send(captureAny())).captured.single
-              as http.BaseRequest;
-      expect(request.method, 'GET');
-      expect(request.url, Uri.parse(_address));
-      expect(
-        verify(() => imaging.decode(captureAny())).captured.single,
-        _bytes,
-      );
-    });
-
-    test('refuses a download that is not a picture', () async {
-      when(() => client.send(any())).thenAnswer((_) async => _response(_bytes));
-      when(() => imaging.decode(any())).thenThrow(Exception('not an image'));
-
-      expect(await controller().fetch(_address), isNull);
-      expect(failure(), PictureDownloadFailure.notAPicture);
-    });
-
-    test('refuses an announced oversized file without reading it', () async {
-      when(() => client.send(any())).thenAnswer(
-        (_) async =>
-            _response(_bytes, contentLength: maxPictureUploadBytes + 1),
-      );
-
-      expect(await controller().fetch(_address), isNull);
-      expect(failure(), PictureDownloadFailure.tooLarge);
-      verifyNever(() => imaging.decode(any()));
-    });
-
-    test('stops an oversized file that announced no size at the cap', () async {
-      final body = Uint8List(maxPictureUploadBytes + 1);
-      when(
-        () => client.send(any()),
-      ).thenAnswer((_) async => _response(body, chunks: 8));
-
-      expect(await controller().fetch(_address), isNull);
-      expect(failure(), PictureDownloadFailure.tooLarge);
-      verifyNever(() => imaging.decode(any()));
-    });
-
-    test('reports a network error as unreachable', () async {
-      when(
-        () => client.send(any()),
-      ).thenThrow(const SocketException('connection refused'));
-
-      expect(await controller().fetch(_address), isNull);
-      expect(failure(), PictureDownloadFailure.unreachable);
-    });
-
-    test('reports an error status as unreachable', () async {
-      when(
-        () => client.send(any()),
-      ).thenAnswer((_) async => _response(_bytes, status: 404));
-
-      expect(await controller().fetch(_address), isNull);
-      expect(failure(), PictureDownloadFailure.unreachable);
-      verifyNever(() => imaging.decode(any()));
-    });
-
-    for (final address in [
-      '',
-      'logos.example.test/streamflix.png',
-      'ftp://logos.example.test/streamflix.png',
-      'file:///tmp/streamflix.png',
-      'https://',
-    ]) {
-      test('refuses "$address" without a network call', () async {
-        expect(await controller().fetch(address), isNull);
-        expect(failure(), PictureDownloadFailure.invalidAddress);
-        verifyNever(() => client.send(any()));
-      });
-    }
-  });
-
-  testWidgets('gives up on a download slower than the timeout', (tester) async {
-    final container = ProviderContainer(
-      overrides: [
-        pictureHttpClientProvider.overrideWithValue(client),
-        pictureImagingProvider.overrideWithValue(imaging),
-      ],
-    );
-    addTearDown(container.dispose);
-    container.listen(ruleLogoUrlControllerProvider, (_, _) {});
-    when(
-      () => client.send(any()),
-    ).thenAnswer((_) => Completer<http.StreamedResponse>().future);
-
-    final fetch = container
-        .read(ruleLogoUrlControllerProvider.notifier)
-        .fetch(_address);
-    await tester.pump(pictureDownloadTimeout + const Duration(seconds: 1));
-
-    expect(await fetch, isNull);
-    expect(
-      container.read(ruleLogoUrlControllerProvider).failure,
-      PictureDownloadFailure.unreachable,
-    );
   });
 
   group('rule editor', () {

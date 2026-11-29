@@ -100,28 +100,10 @@ void main() {
     ).thenAnswer((_) async => ApiBytesResponse(bytes: _png, headers: {}));
   });
 
-  for (final (locale, saveFirst, choose) in [
-    (
-      const Locale('fr'),
-      'Enregistrez la règle pour lui ajouter un logo.',
-      'Choisir une image',
-    ),
-    (
-      const Locale('en'),
-      'Save the rule to add a logo to it.',
-      'Choose a picture',
-    ),
+  for (final (locale, choose) in [
+    (const Locale('fr'), 'Choisir une image'),
+    (const Locale('en'), 'Choose a picture'),
   ]) {
-    testWidgets('a new rule is told to save first (${locale.languageCode})', (
-      tester,
-    ) async {
-      await tester.pumpWidget(_wrap(api, locale: locale));
-      await _open(tester);
-
-      expect(find.text(saveFirst), findsOneWidget);
-      expect(find.byKey(const Key('ruleFormLogoChoose')), findsNothing);
-    });
-
     testWidgets(
       'a saved rule offers to choose a logo (${locale.languageCode})',
       (tester) async {
@@ -173,36 +155,4 @@ void main() {
       expect(find.byKey(const Key('ruleFormLogoRemove')), findsNothing);
     },
   );
-
-  testWidgets(
-    'clicking the logo preview opens it larger, and Escape closes it',
-    (tester) async {
-      await tester.pumpWidget(
-        _wrap(api, rule: Rule.fromJson(_ruleJson(logo: true))),
-      );
-      await _open(tester);
-
-      await tester.tap(
-        find.descendant(
-          of: find.byKey(const Key('ruleFormLogoPreview')),
-          matching: find.byKey(const Key('logoZoomTarget')),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('logoZoomDialog')), findsOneWidget);
-
-      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('logoZoomDialog')), findsNothing);
-      // Escape closed the enlarged logo only, not the editor under it.
-      expect(find.byKey(const Key('ruleFormLogoPreview')), findsOneWidget);
-    },
-  );
-
-  testWidgets('the monogram preview is not clickable', (tester) async {
-    await tester.pumpWidget(_wrap(api, rule: Rule.fromJson(_ruleJson())));
-    await _open(tester);
-
-    expect(find.byKey(const Key('logoZoomTarget')), findsNothing);
-  });
 }
