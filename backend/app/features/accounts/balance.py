@@ -10,11 +10,12 @@ it from here, so they cannot disagree. See the database skill for the full balan
 from collections.abc import Sequence
 from datetime import date
 
-from sqlalchemy import extract, func, or_, select, update
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.core.months import first_of_month, last_of_month, month_index
 from app.features.accounts.models import Account, AccountBalanceSnapshot
+from app.features.transactions.ledger import bucket_key, month_bucket
 from app.features.transactions.models import Transaction
 
 
@@ -127,9 +128,7 @@ def month_end_balances(
     ).tuples():
         snapshots[account_id, month_index(period_end)] = balance
 
-    # `extract()` rather than `strftime()`, so the query keeps working on Postgres.
-    year = extract("year", Transaction.booked_date)
-    month = extract("month", Transaction.booked_date)
+    year, month = month_bucket()
     row_sums: dict[tuple[str, int], int] = {}
     for account_id, y, m, total in db.execute(
         select(Transaction.account_id, year, month, func.sum(Transaction.amount_minor))
@@ -140,7 +139,7 @@ def month_end_balances(
         )
         .group_by(Transaction.account_id, year, month)
     ).tuples():
-        row_sums[account_id, month_index(date(int(y), int(m), 1))] = int(total)
+        row_sums[account_id, month_index(date(*bucket_key(y, m), 1))] = int(total)
 
     series: dict[str, list[int]] = {}
     for account in accounts:
