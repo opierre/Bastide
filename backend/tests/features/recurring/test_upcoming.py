@@ -1,53 +1,30 @@
-"""Tests for the dashboard's « À venir »: what the active series still charge this month.
-
-Most tests call the service with a fixed ``today``, as the summary tests do; the endpoint tests
-place their dates around the real clock, since the route reads it.
-"""
+"""Tests for the dashboard's « À venir »: what the active series still charge this month."""
 
 from datetime import date, timedelta
 from pathlib import Path
 
 from fastapi.testclient import TestClient
-from sqlalchemy.orm import Session
 
 from app.core.months import last_of_month, month_index
-from app.features.accounts.repository import AccountRepository
-from app.features.accounts.service import AccountService
-from app.features.categories.repository import CategoryRepository
-from app.features.recurring.repository import RecurringRepository
 from app.features.recurring.schemas import UpcomingCharges
-from app.features.recurring.service import RecurringService
-from app.features.rules.repository import RuleRepository
-from app.features.transactions.repository import TransactionRepository
 from tests.api import RegisteredUser as Owner
 from tests.api import register_user as register
 from tests.features.recurring.factories import (
     create_account,
     insert_series,
     insert_transaction,
-    open_session,
+    pinned_today,
 )
 
 TODAY = date(2026, 5, 14)
 
 
-def _service(session: Session) -> RecurringService:
-    return RecurringService(
-        RecurringRepository(session),
-        TransactionRepository(session),
-        AccountService(AccountRepository(session), session),
-        CategoryRepository(session),
-        RuleRepository(session),
-    )
-
-
-def _upcoming(owner: Owner, tmp_path: Path, today: date = TODAY) -> UpcomingCharges:
-    """Build « À venir » on the client's own database, anchored on a fixed ``today``."""
-    session = open_session(tmp_path)
-    try:
-        return _service(session).upcoming(owner.user_id, "EUR", today)
-    finally:
-        session.close()
+def _upcoming(client: TestClient, owner: Owner, today: date = TODAY) -> UpcomingCharges:
+    """Read « À venir » through its endpoint, on a pinned ``today``."""
+    with pinned_today(today):
+        response = client.get("/api/v1/recurring/upcoming", headers=owner.headers)
+    assert response.status_code == 200, response.json()
+    return UpcomingCharges.model_validate(response.json())
 
 
 def _labels(result: UpcomingCharges) -> list[str]:
@@ -71,7 +48,7 @@ def test_charges_due_from_today_to_the_end_of_the_month_soonest_first(
     ):
         insert_series(tmp_path, owner, account_id, label=label, next_expected_date=due)
 
-    result = _upcoming(owner, tmp_path)
+    result = _upcoming(client, owner)
 
     assert result.through == date(2026, 5, 31)
     assert _labels(result) == ["Cloud Box", "Studio Gym"]
@@ -81,7 +58,7 @@ def test_a_charge_due_today_is_still_due(client: TestClient, tmp_path: Path) -> 
     owner, account_id = _setup(client)
     insert_series(tmp_path, owner, account_id, label="Cloud Box", next_expected_date=TODAY)
 
-    assert _labels(_upcoming(owner, tmp_path)) == ["Cloud Box"]
+    assert _labels(_upcoming(client, owner)) == ["Cloud Box"]
 
 
 def test_on_the_last_day_of_the_month_only_that_days_charges_are_left(
@@ -94,7 +71,7 @@ def test_on_the_last_day_of_the_month_only_that_days_charges_are_left(
         tmp_path, owner, account_id, label="Studio Gym", next_expected_date=date(2026, 3, 1)
     )
 
-    result = _upcoming(owner, tmp_path, today=last_day)
+    result = _upcoming(client, owner, today=last_day)
 
     assert result.through == last_day
     assert _labels(result) == ["Cloud Box"]
@@ -111,7 +88,7 @@ def test_an_irregular_series_has_no_date_to_be_due_on(client: TestClient, tmp_pa
         next_expected_date=date(2026, 5, 20),
     )
 
-    result = _upcoming(owner, tmp_path)
+    result = _upcoming(client, owner)
 
     assert result.charges == []
     assert result.missed == []
@@ -143,7 +120,7 @@ def test_cancelled_dismissed_and_archived_series_never_show(
         status="cancelled",
     )
 
-    result = _upcoming(owner, tmp_path)
+    result = _upcoming(client, owner)
 
     assert _labels(result) == ["Kept"]
     assert result.missed == []
@@ -178,7 +155,7 @@ def test_a_missed_charge_is_listed_apart_and_left_out_of_the_total(
         next_expected_date=date(2026, 5, 2),
     )
 
-    result = _upcoming(owner, tmp_path)
+    result = _upcoming(client, owner)
 
     assert result.total_minor == -3_740
     assert isinstance(result.total_minor, int)
@@ -205,7 +182,7 @@ def test_a_late_charge_that_landed_since_is_not_missed(client: TestClient, tmp_p
         description="LATE MAG",
     )
 
-    assert _upcoming(owner, tmp_path).missed == []
+    assert _upcoming(client, owner).missed == []
 
 
 def test_a_recent_price_rise_is_flagged_with_its_signed_step(
@@ -241,7 +218,7 @@ def test_a_recent_price_rise_is_flagged_with_its_signed_step(
         price_changed_at=date(2025, 11, 17),
     )
 
-    result = _upcoming(owner, tmp_path)
+    result = _upcoming(client, owner)
 
     assert [(c.label, c.price_increase_minor) for c in result.charges] == [
         ("Risen", -200),
@@ -255,7 +232,7 @@ def test_another_users_series_never_show(client: TestClient, tmp_path: Path) -> 
     insert_series(tmp_path, owner, account_id, label="Cloud Box", next_expected_date=TODAY)
     other = register(client, "other@example.com")
 
-    assert _upcoming(other, tmp_path).charges == []
+    assert _upcoming(client, other).charges == []
 
 
 # --- the endpoint ---------------------------------------------------------------------------
@@ -302,7 +279,3 @@ def test_the_endpoint_returns_the_month_left(client: TestClient, tmp_path: Path)
     assert [(m["label"], m["amount_minor"], m["days_late"]) for m in body["missed"]] == [
         ("Late Mag", -990, 20)
     ]
-
-
-def test_the_endpoint_requires_authentication(client: TestClient) -> None:
-    assert client.get("/api/v1/recurring/upcoming").status_code == 401

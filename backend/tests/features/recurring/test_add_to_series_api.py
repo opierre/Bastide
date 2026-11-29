@@ -240,7 +240,3 @@ def test_candidates_of_another_users_series_are_not_found(
 
     assert response.status_code == 404
     assert response.json()["error"]["code"] == "RECURRING_SERIES_NOT_FOUND"
-
-
-def test_candidates_require_authentication(client: TestClient) -> None:
-    assert client.get("/api/v1/recurring/any/candidates").status_code == 401

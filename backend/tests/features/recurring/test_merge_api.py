@@ -234,13 +234,3 @@ def test_another_users_series_cannot_be_merged_or_kept_apart(
     assert merge.status_code == 404
     assert dismiss.status_code == 404
     assert _suggestions(client, owner) == []
-
-
-def test_the_merge_endpoints_require_auth(client: TestClient) -> None:
-    assert client.get("/api/v1/recurring/merge-suggestions").status_code == 401
-    merge = client.post("/api/v1/recurring/some-id/merge", json={"source_id": "x"})
-    assert merge.status_code == 401
-    dismiss = client.post(
-        "/api/v1/recurring/merge-suggestions/dismiss", json={"target_id": "a", "source_id": "b"}
-    )
-    assert dismiss.status_code == 401

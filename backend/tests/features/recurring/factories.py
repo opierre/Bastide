@@ -6,13 +6,18 @@ through the detector would make every assertion depend on the algorithm's verdic
 on the code under test.
 """
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import date, timedelta
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from app.features.imports.models import ImportBatch
+from app.features.recurring import router as recurring_router
 from app.features.recurring.models import RecurringOccurrence, RecurringSeries
 from app.features.recurring.normalize import normalize_label
 from app.features.recurring.service import NOMINAL_INTERVAL_DAYS
@@ -143,11 +148,23 @@ def link_occurrence(tmp_path: Path, series_id: str, transaction_id: str) -> None
     session.close()
 
 
-def read_series(tmp_path: Path, series_id: str) -> RecurringSeries | None:
-    """Re-read a series straight from the database, detached from its session."""
-    session = open_session(tmp_path)
-    series = session.get(RecurringSeries, series_id)
-    if series is not None:
-        session.expunge(series)
-    session.close()
-    return series
+def read_series(client: TestClient, owner: Owner, series_id: str) -> SimpleNamespace | None:
+    """Re-read a series through its endpoint; None once it is gone."""
+    response = client.get(f"/api/v1/recurring/{series_id}", headers=owner.headers)
+    if response.status_code == 404:
+        return None
+    assert response.status_code == 200, response.json()
+    return SimpleNamespace(**response.json())
+
+
+@contextmanager
+def pinned_today(today: date) -> Iterator[None]:
+    """Pin the clock the recurring routes read, so a date assertion never expires."""
+
+    class _Pinned(date):
+        @classmethod
+        def today(cls) -> date:
+            return today
+
+    with patch.object(recurring_router, "date", _Pinned):
+        yield
