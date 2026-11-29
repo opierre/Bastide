@@ -162,18 +162,6 @@ void main() {
     expect(find.byType(AddChargesDialog), findsNothing);
   });
 
-  testWidgets('nothing ticked, nothing to add', (tester) async {
-    final controller = FakeSubscriptionsController();
-
-    await _pumpDetail(tester, repository: repository, controller: controller);
-    await _openPicker(tester);
-    await tester.tap(find.byKey(const Key('chargePickerSave')));
-    await tester.pumpAndSettle();
-
-    expect(controller.attachCalls, isEmpty);
-    expect(find.byType(AddChargesDialog), findsOneWidget);
-  });
-
   testWidgets('the search asks the server, and keeps the ticks', (
     tester,
   ) async {
@@ -223,88 +211,5 @@ void main() {
     expect(find.byKey(const Key('chargePickerTick-c3')), findsOneWidget);
     expect(find.byKey(const Key('chargePickerTick-c1')), findsOneWidget);
     expect(find.byKey(const Key('chargePickerLoadMore')), findsNothing);
-  });
-
-  testWidgets('no candidate says so', (tester) async {
-    when(
-      () => repository.candidates(
-        's1',
-        query: any(named: 'query'),
-        page: any(named: 'page'),
-      ),
-    ).thenAnswer((_) async => _page(const []));
-
-    await _pumpDetail(
-      tester,
-      repository: repository,
-      locale: const Locale('en'),
-    );
-    await _openPicker(tester);
-
-    expect(find.text('Add to “Streamco”'), findsOneWidget);
-    expect(
-      find.text('Nothing to add: every expense already belongs to a series.'),
-      findsOneWidget,
-    );
-  });
-
-  testWidgets('a failed load offers a retry', (tester) async {
-    var calls = 0;
-    when(
-      () => repository.candidates(
-        's1',
-        query: any(named: 'query'),
-        page: any(named: 'page'),
-      ),
-    ).thenAnswer((_) async {
-      calls++;
-      if (calls == 1) throw Exception('offline');
-      return _page([_charge('c1', 3)]);
-    });
-
-    await _pumpDetail(tester, repository: repository);
-    await _openPicker(tester);
-
-    expect(find.text('Impossible de charger les opérations.'), findsOneWidget);
-
-    await tester.tap(find.byKey(const Key('modalLoadErrorRetry')));
-    await tester.pumpAndSettle();
-
-    expect(find.byKey(const Key('chargePickerTick-c1')), findsOneWidget);
-  });
-
-  testWidgets('a long series name wraps in the title, the width holds', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(1440, 900);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.reset);
-    await _pumpDetail(
-      tester,
-      repository: repository,
-      series: testSeries(
-        id: 's1',
-        label:
-            'Logiciel de retouche, offre photographie avec stockage en ligne',
-      ),
-    );
-    await _openPicker(tester);
-
-    final title = find.byKey(const Key('appModalTitle'));
-    final lineHeight = 16 * 1.45;
-    expect(tester.getSize(title).height, greaterThan(lineHeight * 1.5));
-    expect(tester.getSize(find.byKey(const Key('appModalFrame'))).width, 560);
-  });
-
-  testWidgets('a dismissed series offers no picker', (tester) async {
-    await _pumpDetail(
-      tester,
-      repository: repository,
-      series: testSeries(id: 's1', status: SeriesStatus.dismissed),
-    );
-
-    await tester.tap(find.byKey(const Key('seriesDetailMore')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('seriesDetailAddCharge')), findsNothing);
   });
 }

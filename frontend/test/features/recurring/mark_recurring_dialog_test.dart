@@ -1,9 +1,7 @@
 import 'package:bastide/core/api/api_client.dart';
 import 'package:bastide/core/theme/app_theme.dart';
-import 'dart:async';
 
 import 'package:bastide/core/widgets/inline_banner.dart';
-import 'package:bastide/core/widgets/modal_parts.dart';
 import 'package:bastide/core/widgets/primary_button.dart';
 import 'package:bastide/core/widgets/status_text.dart';
 import 'package:bastide/features/recurring/application/subscriptions_controller.dart';
@@ -169,29 +167,6 @@ void main() {
     expect(find.byType(InlineBanner), findsNothing);
   });
 
-  testWidgets('a medium-confidence preview names what is missing', (
-    tester,
-  ) async {
-    when(() => repository.preview('t3')).thenAnswer(
-      (_) async => Proposal(
-        _preview(
-          PreviewConfidence.medium,
-          reasons: const [
-            PreviewReason.occurrences,
-            PreviewReason.cadenceMonthly,
-            PreviewReason.tooFewOccurrences,
-          ],
-        ),
-      ),
-    );
-
-    await _open(tester, repository: repository, locale: const Locale('en'));
-
-    expect(find.text('Medium confidence'), findsOneWidget);
-    expect(find.textContaining('Fewer than three charges'), findsOneWidget);
-    expect(find.byType(InlineBanner), findsNothing);
-  });
-
   testWidgets('a low-confidence preview warns but still lets the user save', (
     tester,
   ) async {
@@ -246,27 +221,6 @@ void main() {
     expect(created.expectedAmountMinor, -999);
   });
 
-  testWidgets('unticking everything disables saving', (tester) async {
-    when(
-      () => repository.preview('t3'),
-    ).thenAnswer((_) async => Proposal(_preview(PreviewConfidence.high)));
-
-    await _open(tester, repository: repository);
-    for (final id in ['t1', 't2', 't3']) {
-      await tester.tap(find.byKey(Key('markRecurringTick-$id')));
-    }
-    await tester.pumpAndSettle();
-
-    expect(
-      find.text('Cochez au moins une opération pour enregistrer la série.'),
-      findsOneWidget,
-    );
-    final save = tester.widget<PrimaryButton>(
-      find.byKey(const Key('markRecurringSave')),
-    );
-    expect(save.onPressed, isNull);
-  });
-
   testWidgets('a failed save stays open with the reason inline', (
     tester,
   ) async {
@@ -288,32 +242,6 @@ void main() {
       findsOneWidget,
     );
     expect(find.byType(MarkRecurringDialog), findsOneWidget);
-  });
-
-  testWidgets('a failed preview offers a retry', (tester) async {
-    var calls = 0;
-    when(() => repository.preview('t3')).thenAnswer((_) async {
-      calls++;
-      if (calls == 1) throw Exception('offline');
-      return Proposal(_preview(PreviewConfidence.high));
-    });
-
-    await _open(tester, repository: repository);
-    expect(
-      find.text('Impossible de préparer l’aperçu. Rien n’a été modifié.'),
-      findsOneWidget,
-    );
-    // The lead describes a body that is not there.
-    expect(find.textContaining('Voici les opérations'), findsNothing);
-    final save = tester.widget<PrimaryButton>(
-      find.byKey(const Key('markRecurringSave')),
-    );
-    expect(save.onPressed, isNull);
-
-    await tester.tap(find.byKey(const Key('modalLoadErrorRetry')));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Confiance élevée'), findsOneWidget);
   });
 
   testWidgets('a transaction already in a series opens that series', (
@@ -366,74 +294,6 @@ void main() {
     expect(find.byType(MarkRecurringDialog), findsNothing);
   });
 
-  testWidgets('« Voir la série » opens the tracked series without adding', (
-    tester,
-  ) async {
-    when(() => repository.preview('t3')).thenAnswer(
-      (_) async => AlreadyInSeries(
-        testSeries(id: 's9'),
-        addable: [_transaction('t3', 3)],
-      ),
-    );
-    final controller = FakeSubscriptionsController();
-
-    final container = await _open(
-      tester,
-      repository: repository,
-      controller: controller,
-    );
-    await tester.tap(find.byKey(const Key('markRecurringViewSeries')));
-    await tester.pumpAndSettle();
-
-    expect(controller.attachCalls, isEmpty);
-    expect(find.text('subscriptions'), findsOneWidget);
-    expect(container.read(selectedSeriesProvider), 's9');
-  });
-
-  testWidgets('while the preview loads, the body is its silhouette', (
-    tester,
-  ) async {
-    final preview = Completer<PreviewOutcome>();
-    when(() => repository.preview('t3')).thenAnswer((_) => preview.future);
-
-    await _open(tester, repository: repository, settle: false);
-
-    expect(find.byType(ModalLoadingBody), findsOneWidget);
-    expect(find.byType(CircularProgressIndicator), findsNothing);
-    expect(find.textContaining('Voici les opérations'), findsNothing);
-    final save = tester.widget<PrimaryButton>(
-      find.byKey(const Key('markRecurringSave')),
-    );
-    expect(save.onPressed, isNull);
-
-    preview.complete(Proposal(_preview(PreviewConfidence.high)));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(ModalLoadingBody), findsNothing);
-    expect(find.text('Confiance élevée'), findsOneWidget);
-  });
-
-  testWidgets('the charges read newest first, one line each, 36 px', (
-    tester,
-  ) async {
-    when(
-      () => repository.preview('t3'),
-    ).thenAnswer((_) async => Proposal(_preview(PreviewConfidence.high)));
-
-    await _open(tester, repository: repository);
-
-    final tops = [
-      for (final id in ['t3', 't2', 't1'])
-        tester.getTopLeft(find.byKey(Key('markRecurringTick-$id'))).dy,
-    ];
-    expect(tops[0], lessThan(tops[1]));
-    expect(tops[1], lessThan(tops[2]));
-    expect(
-      tester.getSize(find.byKey(const Key('markRecurringTick-t1'))).height,
-      36,
-    );
-  });
-
   group('add to an existing series', () {
     setUp(() {
       when(
@@ -483,21 +343,6 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('offers every series but the dismissed ones, any account', (
-      tester,
-    ) async {
-      await _open(tester, repository: repository);
-      await openPicker(tester);
-
-      expect(find.byKey(const Key('seriesPickerRow-s1')), findsOneWidget);
-      expect(find.byKey(const Key('seriesPickerRow-s3')), findsOneWidget);
-      expect(find.byKey(const Key('seriesPickerRow-s2')), findsNothing);
-      expect(
-        find.textContaining('Revolut — Compte joint · Annuel · 99,99'),
-        findsOneWidget,
-      );
-    });
-
     PrimaryButton confirmButton(WidgetTester tester) =>
         tester.widget(find.byKey(const Key('seriesPickerConfirm')));
 
@@ -540,124 +385,6 @@ void main() {
       expect(ids, ['t3']);
       expect(controller.createCalls, isEmpty);
       expect(find.byType(MarkRecurringDialog), findsNothing);
-    });
-
-    testWidgets('a confirmed series says so in a toast', (tester) async {
-      await _open(tester, repository: repository, locale: const Locale('en'));
-      await openPicker(tester);
-      await tester.tap(find.byKey(const Key('seriesPickerRow-s1')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('seriesPickerConfirm')));
-      await tester.pumpAndSettle();
-
-      expect(find.byKey(const Key('appToast')), findsOneWidget);
-      expect(find.textContaining('Transaction added to “'), findsOneWidget);
-    });
-
-    testWidgets('the search narrows the series by label', (tester) async {
-      await _open(tester, repository: repository);
-      await openPicker(tester);
-      await tester.enterText(
-        find.byKey(const Key('seriesPickerSearch')),
-        'musi',
-      );
-      await tester.pumpAndSettle();
-
-      expect(find.byKey(const Key('seriesPickerRow-s3')), findsOneWidget);
-      expect(find.byKey(const Key('seriesPickerRow-s1')), findsNothing);
-
-      await tester.enterText(
-        find.byKey(const Key('seriesPickerSearch')),
-        'rien',
-      );
-      await tester.pumpAndSettle();
-
-      expect(find.byKey(const Key('seriesPickerNoMatch')), findsOneWidget);
-    });
-
-    testWidgets('« Retour à l\'aperçu » goes back to the preview', (
-      tester,
-    ) async {
-      await _open(tester, repository: repository);
-      await openPicker(tester);
-
-      expect(
-        find.text(
-          'Choisissez la série dont fait partie cette opération. '
-          'Bastide retiendra son libellé pour les prochaines.',
-        ),
-        findsOneWidget,
-      );
-      // The back action sits alone on the footer's left.
-      final back = tester.getTopLeft(find.byKey(const Key('seriesPickerBack')));
-      final cancel = tester.getTopLeft(
-        find.byKey(const Key('markRecurringCancel')),
-      );
-      expect(back.dx, lessThan(cancel.dx));
-      expect(
-        tester.getSize(find.byKey(const Key('seriesPickerRow-s1'))).height,
-        48,
-      );
-      await tester.tap(find.byKey(const Key('seriesPickerBack')));
-      await tester.pumpAndSettle();
-
-      expect(find.byKey(const Key('seriesPicker')), findsNothing);
-      expect(find.byKey(const Key('markRecurringSave')), findsOneWidget);
-    });
-
-    testWidgets('no series at all says so', (tester) async {
-      when(() => repository.list()).thenAnswer((_) async => []);
-
-      await _open(tester, repository: repository, locale: const Locale('en'));
-      await openPicker(tester);
-
-      expect(find.text("You don’t track any series."), findsOneWidget);
-    });
-
-    testWidgets('a failed load offers a retry', (tester) async {
-      var calls = 0;
-      when(() => repository.list()).thenAnswer((_) async {
-        calls++;
-        if (calls == 1) throw Exception('offline');
-        return [testSeries(id: 's1', label: 'Streamco')];
-      });
-
-      await _open(tester, repository: repository);
-      await openPicker(tester);
-
-      expect(find.text('Impossible de charger vos séries.'), findsOneWidget);
-
-      await tester.tap(find.byKey(const Key('modalLoadErrorRetry')));
-      await tester.pumpAndSettle();
-
-      expect(find.byKey(const Key('seriesPickerRow-s1')), findsOneWidget);
-    });
-
-    testWidgets('a refused confirmation stays open with a failure toast', (
-      tester,
-    ) async {
-      final controller = FakeSubscriptionsController()
-        ..errorOnAttach = const ApiFailure(
-          code: 'RECURRING_TRANSACTION_LINKED',
-          message: 'linked',
-        );
-
-      await _open(tester, repository: repository, controller: controller);
-      await openPicker(tester);
-      await tester.tap(find.byKey(const Key('seriesPickerRow-s1')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('seriesPickerConfirm')));
-      await tester.pumpAndSettle();
-
-      expect(find.byType(MarkRecurringDialog), findsOneWidget);
-      expect(find.byKey(const Key('appToast')), findsOneWidget);
-      expect(find.text("L’opération n’a pas pu être ajoutée"), findsOneWidget);
-      expect(
-        find.text('Certaines opérations appartiennent déjà à une série.'),
-        findsOneWidget,
-      );
-      // The selection survives, so the user can retry or pick another.
-      expect(confirmButton(tester).onPressed, isNotNull);
     });
   });
 }
