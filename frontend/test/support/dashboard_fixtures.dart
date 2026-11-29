@@ -101,10 +101,11 @@ DashboardTrends specTrends() => DashboardTrends(
     SavingsPoint(month: DateTime(2026, 2), savedMinor: -11840),
     SavingsPoint(month: DateTime(2026, 3), savedMinor: 54020),
     SavingsPoint(month: DateTime(2026, 4), savedMinor: 73710),
-    SavingsPoint(month: DateTime(2026, 5), savedMinor: 63565),
+    SavingsPoint(month: DateTime(2026, 5), savedMinor: 63565, inProgress: true),
   ],
+  // 359 000 / 12, as the backend rounds it.
+  averageSavedMinor: 29917,
   currency: 'EUR',
-  currentMonth: DateTime(2026, 5),
 );
 
 /// « Par rapport à vos habitudes » for May 2026 as the mockup's variant D
@@ -179,5 +180,34 @@ DashboardHabits specHabits({int? daysElapsed, int monthsCounted = 12}) =>
     );
 
 /// A user with no history at all — every series empty.
-DashboardTrends emptyTrends() =>
-    const DashboardTrends(savingsSeries: [], currency: 'EUR');
+DashboardTrends emptyTrends() => const DashboardTrends(
+  savingsSeries: [],
+  averageSavedMinor: 0,
+  currency: 'EUR',
+);
+
+/// A `/dashboard/month` wire answer with zero totals and an empty savings
+/// series, for tests that only need the dashboard to load.
+Map<String, dynamic> dashboardMonthJson({
+  String month = '2026-05',
+  bool hasData = false,
+  int savingsRateGoalPercent = 20,
+}) => {
+  'month': month,
+  'has_data': hasData,
+  'summary': {
+    'income_minor': 0,
+    'expense_minor': 0,
+    'net_minor': 0,
+    'savings_rate': 0.0,
+    'income_delta_pct': 0.0,
+    'expense_delta_pct': 0.0,
+    'net_delta_pct': 0.0,
+    'savings_rate_delta_pct': 0.0,
+    'savings_rate_goal_percent': savingsRateGoalPercent,
+    'by_category': <Object>[],
+    'currency': 'EUR',
+  },
+  'savings': {'series': <Object>[], 'average_minor': 0},
+  'currency': 'EUR',
+};

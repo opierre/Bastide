@@ -18,6 +18,7 @@ from statistics import median_low
 from sqlalchemy.orm import Session
 
 from app.core.errors import ConflictError, NotFoundError, ValidationError
+from app.core.money import divide_rounding_half_away
 from app.core.months import last_of_month, month_index
 from app.features.accounts.service import AccountService
 from app.features.accounts.settlement_rule import CARD_SETTLEMENT_CATEGORY_KEY
@@ -442,18 +443,7 @@ def monthly_equivalent_minor(amount_minor: int, cadence: str) -> int | None:
     if factors is None:
         return None
     numerator, denominator = factors
-    return _divide_rounding_half_away(amount_minor * numerator, denominator)
-
-
-def _divide_rounding_half_away(numerator: int, denominator: int) -> int:
-    """``numerator / denominator`` rounded to the nearest minor unit, halves away from zero.
-
-    Away from zero rather than Python's banker's rounding so the rule is symmetric in the sign:
-    an outflow and an inflow of the same size normalise to the same magnitude, which they would
-    not if ties broke toward even.
-    """
-    magnitude = (abs(numerator) * 2 + denominator) // (denominator * 2)
-    return -magnitude if numerator < 0 else magnitude
+    return divide_rounding_half_away(amount_minor * numerator, denominator)
 
 
 def missed_tolerance_days(median_interval_days: int) -> int:

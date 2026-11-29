@@ -14,7 +14,5 @@ import 'dashboard_controller.dart';
 /// error state offers « Réessayer ».
 final dashboardHabitsProvider = FutureProvider<DashboardHabits>((ref) async {
   final dashboard = await ref.watch(dashboardControllerProvider.future);
-  return ref
-      .read(dashboardRepositoryProvider)
-      .habits(dashboard.month, today: ref.read(dashboardTodayProvider)());
+  return ref.read(dashboardRepositoryProvider).habits(dashboard.month);
 }, retry: (_, _) => null);

@@ -1,4 +1,4 @@
-"""Data access for the dashboard summary: monthly income/expense aggregation."""
+"""Data access for the dashboard: monthly income/expense and category aggregation."""
 
 from datetime import date
 from typing import Any
@@ -105,6 +105,15 @@ class DashboardRepository:
         """The booking date of the user's earliest transaction, any kind; `None` with none."""
         return self._db.scalar(
             select(func.min(Transaction.booked_date))
+            .select_from(Transaction)
+            .join(Account, Account.id == Transaction.account_id)
+            .where(Account.user_id == user_id)
+        )
+
+    def last_booked_date(self, user_id: str) -> date | None:
+        """The booking date of the user's latest transaction, any kind; `None` with none."""
+        return self._db.scalar(
+            select(func.max(Transaction.booked_date))
             .select_from(Transaction)
             .join(Account, Account.id == Transaction.account_id)
             .where(Account.user_id == user_id)
