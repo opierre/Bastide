@@ -1,9 +1,11 @@
 import 'package:bastide/core/theme/app_theme.dart';
+import 'package:bastide/core/widgets/amount_text.dart';
 import 'package:bastide/core/widgets/date_field.dart';
 import 'package:bastide/features/networth/domain/networth_summary.dart';
 import 'package:bastide/features/networth/presentation/networth_screen.dart';
 import 'package:bastide/features/networth/presentation/networth_series_chart.dart';
 import 'package:bastide/l10n/app_localizations.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -58,6 +60,41 @@ void main() {
     expect(plot.months, hasLength(12));
     expect(plot.values.last, 28267079);
     expect(_text(tester, 'networthSeriesRange'), 'juin 2025 – mai 2026');
+  });
+
+  testWidgets('hovering near a month names its net worth', (tester) async {
+    _useDesktopSurface(tester);
+    await tester.pumpWidget(_wrap(testNetworthSummary()));
+    await tester.pumpAndSettle();
+
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: Offset.zero);
+    addTearDown(mouse.removePointer);
+    // Past the last point, over the plot's top: the nearest month answers.
+    final last = tester.getRect(find.byKey(const Key('networthSeriesSlot-11')));
+    await mouse.moveTo(last.topRight + const Offset(-1, 4));
+    await tester.pump();
+
+    final card = tester
+        .widget<RichText>(
+          find.descendant(
+            of: find.byKey(const Key('networthSeriesTooltip')),
+            matching: find.byType(RichText),
+          ),
+        )
+        .text
+        .toPlainText();
+    expect(card, contains('Mai 2026'));
+    expect(
+      card,
+      contains(
+        formatAmount(amountMinor: 28267079, currency: 'EUR', locale: 'fr'),
+      ),
+    );
+
+    await mouse.moveTo(Offset.zero);
+    await tester.pump();
+    expect(find.byKey(const Key('networthSeriesTooltip')), findsNothing);
   });
 
   group('declared history', () {

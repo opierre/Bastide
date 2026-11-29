@@ -6,6 +6,7 @@ import 'package:bastide/features/settings/presentation/settings_screen.dart';
 import 'package:bastide/features/simulator/application/simulator_controller.dart';
 import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:bastide/features/simulator/presentation/simulator_screen.dart';
 import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -234,6 +235,39 @@ void main() {
     );
     expect(find.byKey(const Key('simulatorComputeError')), findsNothing);
     expect(_text(tester, 'resultInstalment'), '—');
+  });
+
+  testWidgets('hovering a year of the projection names its capital and '
+      'interest', (tester) async {
+    _useDesktopSurface(tester);
+    await tester.pumpWidget(_wrap(api));
+    await _load(tester);
+    await _typeFrame(tester);
+
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: Offset.zero);
+    addTearDown(mouse.removePointer);
+    // Anywhere in the year's column, not only on its bar.
+    final column = tester.getRect(find.byKey(const Key('projectionSlot-0')));
+    await mouse.moveTo(column.topCenter + const Offset(0, 4));
+    await tester.pump();
+
+    final card = tester
+        .widget<RichText>(
+          find.descendant(
+            of: find.byKey(const Key('projectionTooltip')),
+            matching: find.byType(RichText),
+          ),
+        )
+        .text
+        .toPlainText();
+    expect(card, contains('2026'));
+    expect(card, contains(_money(493322)));
+    expect(card, contains(_money(616000)));
+
+    await mouse.moveTo(Offset.zero);
+    await tester.pump();
+    expect(find.byKey(const Key('projectionTooltip')), findsNothing);
   });
 
   testWidgets('a failed load offers a retry', (tester) async {

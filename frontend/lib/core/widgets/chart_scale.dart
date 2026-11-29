@@ -16,6 +16,10 @@ import 'package:flutter/painting.dart';
 class ChartScale {
   const ChartScale._(this.min, this.max, this.ticks);
 
+  /// A range a chart frames its own way: [min] to [max], with gridlines at
+  /// [ticks] (a subscription's cheapest and dearest charge).
+  const ChartScale.fixed(this.min, this.max, this.ticks);
+
   /// The scale for [values] with [intervals] equal gaps between its gridlines.
   ///
   /// No gap is smaller than [minStep]: a chart of minor units passes 100, so no gridline

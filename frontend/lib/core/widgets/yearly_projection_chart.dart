@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' show NumberFormat;
 
@@ -10,8 +9,6 @@ import '../theme/tokens.dart';
 import 'amount_text.dart';
 import 'chart_frame.dart';
 import 'chart_scale.dart';
-import 'chart_style.dart';
-import 'chart_tooltip.dart';
 import 'note_line.dart';
 import 'section_heading.dart';
 
@@ -91,7 +88,6 @@ class YearlyProjection extends StatelessWidget {
                     name: currency,
                     decimalDigits: 0,
                   ).format(minor / 100),
-                  labelStyle: ChartPaints.labelStyle(context),
                   // The year, then its two API figures: neutral, like every
                   // loan amount.
                   tooltips: [
@@ -153,18 +149,17 @@ class _LegendItem extends StatelessWidget {
   }
 }
 
-/// The StackedBars plot, framed in the shared curve style ([AppChart]):
-/// labelled y gridlines on clean ticks from zero (see [ChartScale]), a bar per
-/// year, x labels every fourth year and the last, and the chart card on hover.
-/// Not animated — charts appear drawn.
-class YearlyProjectionPlot extends StatefulWidget {
+/// The StackedBars plot, through the shared [ChartFrame]: labelled y
+/// gridlines on clean ticks from zero (see [ChartScale]), a bar per year,
+/// x labels every fourth year and the last, and the chart card on hover over
+/// a year's whole column. Not animated: charts appear drawn.
+class YearlyProjectionPlot extends StatelessWidget {
   const YearlyProjectionPlot({
     super.key,
     required this.years,
     required this.capital,
     required this.interest,
     required this.yLabel,
-    required this.labelStyle,
     this.tooltips,
   });
 
@@ -172,248 +167,102 @@ class YearlyProjectionPlot extends StatefulWidget {
   final List<int> capital;
   final List<int> interest;
   final String Function(int minor) yLabel;
-  final TextStyle labelStyle;
 
-  /// Hover message per year — same length as [years] when given.
+  /// Hover message per year: same length as [years] when given.
   final List<InlineSpan>? tooltips;
 
-  @override
-  State<YearlyProjectionPlot> createState() => _YearlyProjectionPlotState();
-}
-
-class _YearlyProjectionPlotState extends State<YearlyProjectionPlot> {
-  /// The year under the pointer — hover ephemera, not chart state.
-  int? _hovered;
+  static const _maxBarWidth = AppSimulator.projectionBarMaxWidth;
 
   @override
   Widget build(BuildContext context) {
-    final tooltips = widget.tooltips;
-    final years = widget.years;
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        RepaintBoundary(
-          child: CustomPaint(
-            size: Size.infinite,
-            painter: _StackedBarsPainter(
-              colors: context.colors,
-              years: years,
-              capital: widget.capital,
-              interest: widget.interest,
-              yLabel: widget.yLabel,
-              labelStyle: ChartPaints.painted(context, widget.labelStyle),
-              textDirection: Directionality.of(context),
-            ),
-          ),
-        ),
-        // One full-height slot per year, matching the bars' slots: the thing
-        // worth hovering is the year, not the bar's few pixels.
-        MouseRegion(
-          onExit: (_) => setState(() => _hovered = null),
-          child: Row(
-            children: [
-              const SizedBox(width: AppChart.valueGutter),
-              for (var i = 0; i < years.length; i++)
-                Expanded(
-                  child: MouseRegion(
-                    key: Key('projectionSlot-$i'),
-                    onEnter: (_) => setState(() => _hovered = i),
-                    child: Semantics(
-                      label: tooltips == null || i >= tooltips.length
-                          ? null
-                          : tooltips[i].toPlainText(),
-                      child: const SizedBox.expand(),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-        if ((_hovered, tooltips) case (
-          final hovered?,
-          final tooltips?,
-        ) when hovered < tooltips.length && hovered < years.length)
-          LineChartTooltip(
-            cardKey: const Key('projectionTooltip'),
-            message: tooltips[hovered],
-            points: (size) => [for (final bar in _bars(size)) bar.topCenter],
-            hovered: hovered,
-            pointRadius: 0,
-            // Bars, not a line: the card keeps clear of every one.
-            joinsNext: (_) => false,
-            marks: _bars,
-            leftBound: AppChart.valueGutter,
-            bottomInset: AppChart.axisHeight,
-          ),
-      ],
-    );
-  }
-
-  /// Each year's whole stacked bar in a chart of [size].
-  List<Rect> _bars(Size size) => [
-    for (var i = 0; i < widget.years.length; i++)
-      _barRect(size, widget.capital, widget.interest, i),
-  ];
-}
-
-/// Where the plot sits in the chart's box: right of the value gutter, above
-/// the year axis, a little below the top so the top label isn't clipped.
-Rect _projectionPlotRect(Size size) => Rect.fromLTRB(
-  AppChart.valueGutter,
-  _StackedBarsPainter._topPad,
-  size.width,
-  size.height - AppChart.axisHeight,
-);
-
-/// The bars' scale: from zero to a clean tick past the tallest year. A bar's
-/// height is the two API figures laid end to end — geometry for the scale, not
-/// a figure the panel prints. Minor units, so no gridline on cents.
-ChartScale _projectionScale(List<int> capital, List<int> interest) =>
-    ChartScale.of(
-      [0, for (var i = 0; i < capital.length; i++) capital[i] + interest[i]],
-      intervals: 2,
-      minStep: 100,
-    );
-
-/// Year [index]'s whole stacked bar, gap included.
-Rect _barRect(Size size, List<int> capital, List<int> interest, int index) {
-  final plot = _projectionPlotRect(size);
-  final scale = _projectionScale(capital, interest);
-  final width = math.min(
-    _StackedBarsPainter._maxBarWidth,
-    plot.width / capital.length * 0.62,
-  );
-  final center = ChartGeometry(
-    plot: plot,
-    scale: scale,
-    count: capital.length,
-  ).x(index);
-  final top = scale.y(capital[index] + interest[index], plot);
-  return Rect.fromLTRB(
-    center - width / 2,
-    interest[index] > 0 ? top - _StackedBarsPainter._stackGap : top,
-    center + width / 2,
-    plot.bottom,
-  );
-}
-
-class _StackedBarsPainter extends CustomPainter {
-  /// The active theme's colours.
-  final AppColors colors;
-
-  _StackedBarsPainter({
-    required this.colors,
-    required this.years,
-    required this.capital,
-    required this.interest,
-    required this.yLabel,
-    required this.labelStyle,
-    required this.textDirection,
-  });
-
-  final List<int> years;
-  final List<int> capital;
-  final List<int> interest;
-  final String Function(int minor) yLabel;
-  final TextStyle labelStyle;
-  final TextDirection textDirection;
-
-  static const _topPad = AppSpacing.sm;
-  static const _stackGap = AppChart.stackGap;
-  static const _maxBarWidth = AppSimulator.projectionBarMaxWidth;
-
-  /// Gap between the plot's floor and a year label.
-  static const _axisLabelGap = AppSpacing.xsPlus;
-
-  TextPainter _text(String text) => TextPainter(
-    text: TextSpan(text: text, style: labelStyle),
-    textDirection: textDirection,
-  )..layout();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (years.isEmpty || size.width <= AppChart.valueGutter) return;
-
-    final plot = _projectionPlotRect(size);
-    if (plot.width <= 0 || plot.height <= 0) return;
-    final scale = _projectionScale(capital, interest);
-    double heightOf(int value) => plot.bottom - scale.y(value, plot);
-
-    ChartPaints.grid(
-      colors,
-      canvas,
-      size,
-      plot,
-      [for (final tick in scale.ticks) scale.y(tick, plot)],
-      labels: [for (final tick in scale.ticks) yLabel(tick.round())],
-      style: labelStyle,
-    );
-
-    final width = math.min(_maxBarWidth, plot.width / years.length * 0.62);
-    const capRadius = Radius.circular(AppChart.stackRadius);
-    const baseRadius = Radius.circular(AppChart.stackRadius);
+    final axis = ChartAxis.periods(years.length);
     final last = years.length - 1;
 
-    final geometry = ChartGeometry(
-      plot: plot,
-      scale: scale,
-      count: years.length,
-    );
-
-    for (var index = 0; index < years.length; index++) {
-      final center = geometry.x(index);
-      final left = center - width / 2;
-      final capitalHeight = heightOf(capital[index]);
-      final interestHeight = heightOf(interest[index]);
-
-      if (capitalHeight > 0) {
-        canvas.drawRRect(
-          RRect.fromRectAndCorners(
-            Rect.fromLTWH(
-              left,
-              plot.bottom - capitalHeight,
-              width,
-              capitalHeight,
-            ),
-            topLeft: baseRadius,
-            topRight: baseRadius,
-            bottomLeft: baseRadius,
-            bottomRight: baseRadius,
-          ),
-          Paint()..color = colors.accent,
-        );
-      }
-      if (interestHeight > 0) {
-        final bottom = plot.bottom - capitalHeight - _stackGap;
-        canvas.drawRRect(
-          RRect.fromRectAndCorners(
-            Rect.fromLTWH(left, bottom - interestHeight, width, interestHeight),
-            topLeft: capRadius,
-            topRight: capRadius,
-            bottomLeft: baseRadius,
-            bottomRight: baseRadius,
-          ),
-          Paint()..color = colors.textTertiary,
-        );
-      }
-
+    return ChartFrame(
+      axis: axis,
       // Every fourth year and the last, dropping a fourth-year label that
       // would crowd the last one.
-      final labelled = index == last || (index % 4 == 0 && last - index >= 2);
-      if (!labelled) continue;
-      final label = _text('${years[index]}');
-      label.paint(
-        canvas,
-        Offset(center - label.width / 2, plot.bottom + _axisLabelGap),
-      );
-    }
+      axisLabels: ChartAxisLabels.ticks([
+        for (var i = 0; i < years.length; i++)
+          if (i == last || (i % 4 == 0 && last - i >= 2))
+            ChartTick(at: axis.positions[i], label: '${years[i]}'),
+      ]),
+      // From zero to a clean tick past the tallest year. A bar's height is
+      // the two API figures laid end to end: geometry for the scale, not a
+      // figure the panel prints. Minor units, so no gridline on cents.
+      scale: ChartScale.of(
+        [0, for (var i = 0; i < capital.length; i++) capital[i] + interest[i]],
+        intervals: 2,
+        minStep: 100,
+      ),
+      valueLabel: (value) => yLabel(value.round()),
+      // A little below the top, so the top label isn't clipped.
+      plotInsets: const EdgeInsets.only(top: AppSpacing.sm),
+      tooltips: tooltips,
+      slotKeyPrefix: 'projectionSlot',
+      tooltipKey: const Key('projectionTooltip'),
+      marks: _bars,
+      anchors: (g) => [for (final bar in _bars(g)) bar.topCenter],
+      paintSeries: (canvas, g, colors, hovered) {
+        final plot = g.plot;
+        double heightOf(int value) => plot.bottom - g.y(value);
+        final width = _barWidth(g);
+        const radius = Radius.circular(AppChart.stackRadius);
+
+        for (var index = 0; index < years.length; index++) {
+          final left = g.x(index) - width / 2;
+          final capitalHeight = heightOf(capital[index]);
+          final interestHeight = heightOf(interest[index]);
+
+          if (capitalHeight > 0) {
+            canvas.drawRRect(
+              RRect.fromRectAndRadius(
+                Rect.fromLTWH(
+                  left,
+                  plot.bottom - capitalHeight,
+                  width,
+                  capitalHeight,
+                ),
+                radius,
+              ),
+              Paint()..color = colors.accent,
+            );
+          }
+          if (interestHeight > 0) {
+            final bottom = plot.bottom - capitalHeight - AppChart.stackGap;
+            canvas.drawRRect(
+              RRect.fromRectAndRadius(
+                Rect.fromLTWH(
+                  left,
+                  bottom - interestHeight,
+                  width,
+                  interestHeight,
+                ),
+                radius,
+              ),
+              Paint()..color = colors.textTertiary,
+            );
+          }
+        }
+      },
+    );
   }
 
-  @override
-  bool shouldRepaint(_StackedBarsPainter oldDelegate) =>
-      oldDelegate.colors != colors ||
-      !listEquals(oldDelegate.years, years) ||
-      !listEquals(oldDelegate.capital, capital) ||
-      !listEquals(oldDelegate.interest, interest) ||
-      oldDelegate.labelStyle != labelStyle;
+  double _barWidth(ChartGeometry g) => math.min(_maxBarWidth, g.slot * 0.62);
+
+  /// Each year's whole stacked bar, gap included.
+  List<Rect> _bars(ChartGeometry g) {
+    final width = _barWidth(g);
+    return [
+      for (var i = 0; i < years.length; i++)
+        Rect.fromLTRB(
+          g.x(i) - width / 2,
+          interest[i] > 0
+              ? g.y(capital[i] + interest[i]) - AppChart.stackGap
+              : g.y(capital[i] + interest[i]),
+          g.x(i) + width / 2,
+          g.plot.bottom,
+        ),
+    ];
+  }
 }
