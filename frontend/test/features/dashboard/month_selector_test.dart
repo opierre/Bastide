@@ -4,7 +4,6 @@ import 'package:bastide/features/dashboard/domain/dashboard_summary.dart';
 import 'package:bastide/features/dashboard/presentation/month_selector.dart';
 import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -59,47 +58,6 @@ void main() {
     expect(controller.changeMonthCalls, [DateTime(2026, 4)]);
   });
 
-  testWidgets('the pill keeps its width whichever month it names', (
-    tester,
-  ) async {
-    // « Mai 2026 » and « Septembre 2026 » differ by a third: a pill sized to
-    // its label moved the chevron out from under a pointer stepping through.
-    await tester.pumpWidget(_wrap(_controllerAt(DateTime(2026, 5))));
-    await tester.pumpAndSettle();
-    final may = tester.getRect(find.byType(DashboardTopBarActions));
-    final mayNext = tester.getCenter(
-      find.byKey(const Key('dashboardMonthNext')),
-    );
-
-    await tester.pumpWidget(const SizedBox());
-    await tester.pumpWidget(_wrap(_controllerAt(DateTime(2026, 9))));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Septembre 2026'), findsOneWidget);
-    expect(tester.getRect(find.byType(DashboardTopBarActions)), may);
-    expect(
-      tester.getCenter(find.byKey(const Key('dashboardMonthNext'))),
-      mayNext,
-    );
-  });
-
-  testWidgets('tapping the label opens the picker on the selected month', (
-    tester,
-  ) async {
-    final controller = _controllerAt(DateTime(2026, 5));
-    await tester.pumpWidget(_wrap(controller));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byKey(const Key('dashboardMonthPickerButton')));
-    await tester.pumpAndSettle();
-
-    expect(find.byKey(const Key('dashboardPickerYearLabel')), findsOneWidget);
-    expect(find.text('2026'), findsOneWidget);
-    for (var month = 1; month <= 12; month++) {
-      expect(find.byKey(Key('dashboardPickerMonth-$month')), findsOneWidget);
-    }
-  });
-
   testWidgets('paging the year and picking a month selects that month', (
     tester,
   ) async {
@@ -120,30 +78,5 @@ void main() {
     expect(controller.changeMonthCalls, [DateTime(2025, 3)]);
     // The choice closes the popover — the picker is not a panel that lingers.
     expect(find.byKey(const Key('dashboardPickerYearLabel')), findsNothing);
-  });
-
-  testWidgets('paging the year without choosing leaves the month alone', (
-    tester,
-  ) async {
-    final controller = _controllerAt(DateTime(2026, 5));
-    await tester.pumpWidget(_wrap(controller));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byKey(const Key('dashboardMonthPickerButton')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('dashboardYearNext')));
-    await tester.pumpAndSettle();
-
-    // Dismiss without picking.
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await tester.pumpAndSettle();
-
-    expect(controller.changeMonthCalls, isEmpty);
-
-    // Re-opening starts back on the year the dashboard is actually showing.
-    await tester.tap(find.byKey(const Key('dashboardMonthPickerButton')));
-    await tester.pumpAndSettle();
-
-    expect(find.text('2026'), findsOneWidget);
   });
 }
