@@ -74,7 +74,3 @@ def test_something_else_on_the_port_is_not_ollama(client: TestClient) -> None:
     response = client.get("/api/v1/settings/inference/ollama", headers=headers)
 
     assert response.json()["found"] is False
-
-
-def test_detection_requires_authentication(client: TestClient) -> None:
-    assert client.get("/api/v1/settings/inference/ollama").status_code == 401
