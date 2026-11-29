@@ -1,14 +1,16 @@
 import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/widgets/date_field.dart';
-import 'package:bastide/features/networth/application/networth_controller.dart';
 import 'package:bastide/features/networth/domain/networth_summary.dart';
 import 'package:bastide/features/networth/presentation/networth_screen.dart';
 import 'package:bastide/features/networth/presentation/networth_series_chart.dart';
-import 'package:bastide/features/properties/application/properties_controller.dart';
 import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:bastide/core/api/api_client_provider.dart';
+
+import '../../support/fake_api.dart';
+import '../../support/networth_api.dart';
 
 import '../../support/networth_fixtures.dart';
 import '../../support/properties_fixtures.dart';
@@ -16,22 +18,13 @@ import '../../support/properties_fixtures.dart';
 Widget _wrap(
   NetWorthSummary summary, {
   Locale locale = const Locale('fr'),
-  FakeDeclaredBalancesController? declared,
+  NetworthApi? networth,
 }) {
+  final api = networth?.api ?? FakeApi();
+  networth ?? NetworthApi(api, summary: summary);
+  PropertiesApi(api, properties: [testProperty(), testStudio()]);
   return ProviderScope(
-    overrides: [
-      networthControllerProvider.overrideWith(
-        () => FakeNetworthController(summary: summary),
-      ),
-      declaredBalancesControllerProvider.overrideWith(
-        () => declared ?? FakeDeclaredBalancesController(),
-      ),
-      propertiesControllerProvider.overrideWith(
-        () => FakePropertiesController(
-          initialProperties: [testProperty(), testStudio()],
-        ),
-      ),
-    ],
+    overrides: [apiClientProvider.overrideWithValue(api)],
     child: MaterialApp(
       locale: locale,
       theme: AppTheme.dark,
@@ -83,18 +76,20 @@ void main() {
       ),
     ];
 
-    Future<FakeDeclaredBalancesController> open(
+    Future<NetworthApi> open(
       WidgetTester tester, {
-      Object? writeError,
+      bool failDeclare = false,
       Locale locale = const Locale('fr'),
     }) async {
       _useDesktopSurface(tester);
-      final declared = FakeDeclaredBalancesController(
-        entries: entries,
-        writeError: writeError,
+      final declared = NetworthApi(
+        FakeApi(),
+        summary: testNetworthSummary(),
+        declared: entries,
+        failDeclare: failDeclare,
       );
       await tester.pumpWidget(
-        _wrap(testNetworthSummary(), declared: declared, locale: locale),
+        _wrap(testNetworthSummary(), networth: declared, locale: locale),
       );
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('networthDeclaredOpen')));
@@ -115,7 +110,7 @@ void main() {
       await tester.tap(find.byKey(const Key('declaredSave')));
       await tester.pumpAndSettle();
 
-      expect(declared.declaredWrites, [(DateTime(2025, 3), -123456)]);
+      expect(declared.declaredWrites, [('2025-03', -123456)]);
       expect(find.byKey(const Key('declaredRow-03/2025')), findsOneWidget);
     });
 
@@ -155,7 +150,7 @@ void main() {
 
       await tester.tap(find.byKey(const Key('declaredDelete-11/2024')));
       await tester.pumpAndSettle();
-      expect(declared.removed, [DateTime(2024, 11)]);
+      expect(declared.removed, ['2024-11']);
       expect(find.byKey(const Key('declaredRow-11/2024')), findsNothing);
     });
   });

@@ -1,14 +1,16 @@
 import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/theme/tokens.dart';
 import 'package:bastide/core/widgets/amount_text.dart';
-import 'package:bastide/features/networth/application/networth_controller.dart';
 import 'package:bastide/features/networth/presentation/networth_screen.dart';
-import 'package:bastide/features/properties/application/properties_controller.dart';
 import 'package:bastide/features/properties/presentation/property_form_modal.dart';
 import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:bastide/core/api/api_client_provider.dart';
+
+import '../../support/fake_api.dart';
+import '../../support/networth_api.dart';
 
 import '../../support/networth_fixtures.dart';
 import '../../support/properties_fixtures.dart';
@@ -17,18 +19,13 @@ String _money(int amountMinor, {String locale = 'fr'}) =>
     formatAmount(amountMinor: amountMinor, currency: 'EUR', locale: locale);
 
 Widget _wrap(
-  FakePropertiesController properties, {
+  PropertiesApi properties, {
   Locale locale = const Locale('fr'),
-  FakeNetworthController? networth,
   ThemeData? theme,
 }) {
+  NetworthApi(properties.api, summary: testNetworthSummary());
   return ProviderScope(
-    overrides: [
-      networthControllerProvider.overrideWith(
-        () => networth ?? FakeNetworthController(),
-      ),
-      propertiesControllerProvider.overrideWith(() => properties),
-    ],
+    overrides: [apiClientProvider.overrideWithValue(properties.api)],
     child: MaterialApp(
       locale: locale,
       theme: theme ?? AppTheme.dark,
@@ -62,9 +59,7 @@ void main() {
     _useDesktopSurface(tester);
     await tester.pumpWidget(
       _wrap(
-        FakePropertiesController(
-          initialProperties: [testProperty(), testStudio()],
-        ),
+        PropertiesApi(FakeApi(), properties: [testProperty(), testStudio()]),
       ),
     );
     await tester.pumpAndSettle();
@@ -99,7 +94,7 @@ void main() {
   testWidgets('a row opens the property form on it', (tester) async {
     _useDesktopSurface(tester);
     await tester.pumpWidget(
-      _wrap(FakePropertiesController(initialProperties: [testStudio()])),
+      _wrap(PropertiesApi(FakeApi(), properties: [testStudio()])),
     );
     await tester.pumpAndSettle();
 
@@ -112,17 +107,18 @@ void main() {
     tester,
   ) async {
     _useDesktopSurface(tester);
-    final controller = FakePropertiesController(
-      initialProperties: [testProperty(), testStudio()],
+    final backend = PropertiesApi(
+      FakeApi(),
+      properties: [testProperty(), testStudio()],
     );
-    await tester.pumpWidget(_wrap(controller));
+    await tester.pumpWidget(_wrap(backend));
     await tester.pumpAndSettle();
 
     await _tap(tester, 'propertyMenu-p2');
     await tester.tap(find.byKey(const Key('propertyMenu-archive')));
     await tester.pumpAndSettle();
 
-    expect(controller.archiveCalls, ['p2']);
+    expect(backend.archivedIds, ['p2']);
     expect(find.byKey(const Key('propertyRow-p2')), findsNothing);
     expect(_text(tester, 'propertiesCount'), '1');
     expect(find.text('1 bien archivé'), findsOneWidget);
@@ -134,7 +130,8 @@ void main() {
     expect(find.byKey(const Key('propertyMenu-archive')), findsNothing);
     await tester.tap(find.byKey(const Key('propertyMenu-unarchive')));
     await tester.pumpAndSettle();
-    expect(controller.unarchiveCalls, ['p2']);
+    expect(backend.patched.single.$1, 'p2');
+    expect(backend.patched.single.$2, {'archived': false});
   });
 
   testWidgets('« Nouvelle estimation » opens on the property it revalues', (
@@ -142,7 +139,7 @@ void main() {
   ) async {
     _useDesktopSurface(tester);
     await tester.pumpWidget(
-      _wrap(FakePropertiesController(initialProperties: [testStudio()])),
+      _wrap(PropertiesApi(FakeApi(), properties: [testStudio()])),
     );
     await tester.pumpAndSettle();
 

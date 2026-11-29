@@ -1,23 +1,24 @@
-import 'package:bastide/core/api/api_client.dart';
 import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/widgets/amount_text.dart';
-import 'package:bastide/features/properties/application/properties_controller.dart';
-import 'package:bastide/features/properties/domain/property.dart';
 import 'package:bastide/features/properties/presentation/property_form_modal.dart';
 import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:bastide/core/api/api_client_provider.dart';
+
+import '../../support/fake_api.dart';
+import '../../support/networth_api.dart';
 
 import '../../support/properties_fixtures.dart';
 
 Widget _wrap({
-  required FakePropertiesController controller,
+  required PropertiesApi properties,
   required Widget modal,
   Locale locale = const Locale('fr'),
 }) {
   return ProviderScope(
-    overrides: [propertiesControllerProvider.overrideWith(() => controller)],
+    overrides: [apiClientProvider.overrideWithValue(properties.api)],
     child: MaterialApp(
       locale: locale,
       theme: AppTheme.dark,
@@ -62,10 +63,10 @@ void main() {
     tester,
   ) async {
     _useDesktopSurface(tester);
-    final controller = FakePropertiesController();
+    final controller = PropertiesApi(FakeApi(), properties: [testStudio()]);
     await tester.pumpWidget(
       _wrap(
-        controller: controller,
+        properties: controller,
         modal: const PropertyFormModal(currency: 'EUR'),
       ),
     );
@@ -82,17 +83,17 @@ void main() {
       find.text('Indiquez une quote-part entre 0,01 et 100\u00A0%.'),
       findsOneWidget,
     );
-    expect(controller.createCalls, isEmpty);
+    expect(controller.created, isEmpty);
   });
 
   testWidgets(
     'the ownership label carries the held share live, and saves in bps',
     (tester) async {
       _useDesktopSurface(tester);
-      final controller = FakePropertiesController();
+      final controller = PropertiesApi(FakeApi(), properties: [testStudio()]);
       await tester.pumpWidget(
         _wrap(
-          controller: controller,
+          properties: controller,
           modal: const PropertyFormModal(currency: 'EUR'),
         ),
       );
@@ -129,15 +130,14 @@ void main() {
       await tester.tap(find.byKey(const Key('propertyFormSubmit')));
       await tester.pumpAndSettle();
 
-      final draft = controller.createCalls.single;
-      expect(draft.label, 'Studio Villeurbanne');
-      expect(draft.kind, PropertyKind.rental);
-      expect(draft.marketValueMinor, 14500000);
-      expect(draft.valuedOn, DateTime(2026, 3, 5));
-      expect(draft.ownershipBps, 5000);
-      expect(draft.acquisitionPriceMinor, isNull);
-      expect(draft.acquiredOn, isNull);
-      expect(draft.address, isNull);
+      expect(controller.created.single, {
+        'label': 'Studio Villeurbanne',
+        'address': null,
+        'kind': 'rental',
+        'market_value_minor': 14500000,
+        'valued_on': '2026-03-05',
+        'ownership_bps': 5000,
+      });
     },
   );
 
@@ -145,10 +145,10 @@ void main() {
     tester,
   ) async {
     _useDesktopSurface(tester);
-    final controller = FakePropertiesController();
+    final controller = PropertiesApi(FakeApi(), properties: [testStudio()]);
     await tester.pumpWidget(
       _wrap(
-        controller: controller,
+        properties: controller,
         locale: const Locale('en'),
         modal: PropertyFormModal(
           currency: 'EUR',
@@ -164,21 +164,23 @@ void main() {
     await tester.tap(find.byKey(const Key('propertyFormSubmit')));
     await tester.pumpAndSettle();
 
-    expect(controller.updateCalls.single.$2.address, isNull);
+    expect(controller.patched.single.$2['address'], isNull);
   });
 
   testWidgets('a valuation in the future is explained under its date', (
     tester,
   ) async {
     _useDesktopSurface(tester);
-    final controller = FakePropertiesController()
-      ..errorOnSave = const ApiFailure(
+    final controller = PropertiesApi(FakeApi())
+      ..api.fail(
+        'POST',
+        '/properties',
         code: 'PROPERTY_VALUATION_IN_FUTURE',
         message: 'future',
       );
     await tester.pumpWidget(
       _wrap(
-        controller: controller,
+        properties: controller,
         modal: const PropertyFormModal(currency: 'EUR'),
       ),
     );
@@ -197,10 +199,10 @@ void main() {
 
   testWidgets('a new valuation sends the value with its date', (tester) async {
     _useDesktopSurface(tester);
-    final controller = FakePropertiesController();
+    final controller = PropertiesApi(FakeApi(), properties: [testStudio()]);
     await tester.pumpWidget(
       _wrap(
-        controller: controller,
+        properties: controller,
         locale: const Locale('en'),
         modal: PropertyRevalueModal(property: testStudio()),
       ),
@@ -216,10 +218,10 @@ void main() {
     await tester.tap(find.byKey(const Key('propertyRevalueSubmit')));
     await tester.pumpAndSettle();
 
-    expect(controller.revalueCalls.single, (
-      'p2',
-      15000000,
-      DateTime(2026, 5, 2),
-    ));
+    expect(controller.patched.single.$1, 'p2');
+    expect(controller.patched.single.$2, {
+      'market_value_minor': 15000000,
+      'valued_on': '2026-05-02',
+    });
   });
 }

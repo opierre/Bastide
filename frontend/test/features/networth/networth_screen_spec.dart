@@ -2,14 +2,18 @@ import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/theme/tokens.dart';
 import 'package:bastide/core/widgets/amount_text.dart';
 import 'package:bastide/core/widgets/status_text.dart';
-import 'package:bastide/features/networth/application/networth_controller.dart';
 import 'package:bastide/features/networth/presentation/composition_breakdown.dart';
 import 'package:bastide/features/networth/presentation/networth_screen.dart';
-import 'package:bastide/features/properties/application/properties_controller.dart';
 import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:bastide/core/api/api_client_provider.dart';
+import 'package:bastide/features/networth/domain/networth_summary.dart';
+import 'package:bastide/features/properties/domain/property.dart';
+
+import '../../support/fake_api.dart';
+import '../../support/networth_api.dart';
 
 import '../../support/networth_fixtures.dart';
 import '../../support/properties_fixtures.dart';
@@ -23,24 +27,21 @@ String _money(int amountMinor, {String locale = 'fr', bool sign = false}) =>
     );
 
 Widget _wrap({
-  FakeNetworthController? networth,
-  FakePropertiesController? properties,
+  NetWorthSummary? summary,
+  List<Property>? properties,
+  bool fails = false,
   Locale locale = const Locale('fr'),
   ThemeData? theme,
 }) {
+  final api = FakeApi();
+  NetworthApi(
+    api,
+    summary: summary ?? testNetworthSummary(),
+    failSummary: fails,
+  );
+  PropertiesApi(api, properties: properties ?? [testProperty(), testStudio()]);
   return ProviderScope(
-    overrides: [
-      networthControllerProvider.overrideWith(
-        () => networth ?? FakeNetworthController(),
-      ),
-      propertiesControllerProvider.overrideWith(
-        () =>
-            properties ??
-            FakePropertiesController(
-              initialProperties: [testProperty(), testStudio()],
-            ),
-      ),
-    ],
+    overrides: [apiClientProvider.overrideWithValue(api)],
     child: MaterialApp(
       locale: locale,
       theme: theme ?? AppTheme.dark,
@@ -222,10 +223,7 @@ void main() {
   testWidgets('nothing at all shows the empty state', (tester) async {
     _useDesktopSurface(tester);
     await tester.pumpWidget(
-      _wrap(
-        networth: FakeNetworthController(summary: testEmptySummary()),
-        properties: FakePropertiesController(),
-      ),
+      _wrap(summary: testEmptySummary(), properties: const []),
     );
     await tester.pumpAndSettle();
 
@@ -239,9 +237,7 @@ void main() {
 
   testWidgets('a load failure shows the retry state', (tester) async {
     _useDesktopSurface(tester);
-    await tester.pumpWidget(
-      _wrap(networth: FakeNetworthController(loadError: Exception('offline'))),
-    );
+    await tester.pumpWidget(_wrap(fails: true));
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('networthErrorText')), findsOneWidget);
