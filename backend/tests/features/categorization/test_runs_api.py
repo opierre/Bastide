@@ -199,6 +199,45 @@ def test_a_run_survives_a_runtime_that_fails_or_answers_nonsense(
     assert (last["categorization_source"], last["needs_review"]) == UNCATEGORIZED
 
 
+_ONE = '{"suggestions": [{"index": 0, "category_id": "cat-salary", "confidence": 0.9}]}'
+
+
+@pytest.mark.parametrize(
+    ("reply", "assigned"),
+    [
+        # Models wrap their JSON: a fence, prose around it, or a bare array.
+        ("```json\n" + _ONE + "\n```", True),
+        ("Sure! Here are the categories:\n" + _ONE + "\nHope that helps.", True),
+        ('[{"index": 0, "category_id": "cat-salary", "confidence": 0.9}]', True),
+        # A truncated reply, an invented category or an out-of-range confidence is no answer.
+        ('{"suggestions": [{"index": 0, "category_id": "cat-sal', False),
+        (
+            '{"suggestions": [{"index": 0, "category_id": "cat-invented", "confidence": 0.9}]}',
+            False,
+        ),
+        ('{"suggestions": [{"index": 0, "category_id": "cat-salary", "confidence": 1.7}]}', False),
+    ],
+)
+def test_a_run_reads_the_reply_shapes_models_send(
+    client: TestClient,
+    api_session_factory: SessionFactory,
+    launcher: RunLauncherSpy,
+    runtime: StubRuntime,
+    reply: str,
+    assigned: bool,
+) -> None:
+    headers = _register(client)
+    ledger = _seed(api_session_factory, client, headers, row_count=1)
+    runtime.default = reply
+
+    run = _run(client, headers, launcher)
+
+    assert run["status"] == "success"
+    assert (run["assigned_count"], run["deferred_count"]) == ((1, 0) if assigned else (0, 1))
+    row = _row(client, headers, ledger.transaction_ids[0])
+    assert (row["category"] or {}).get("id") == (SALARY_ID if assigned else None)
+
+
 @pytest.mark.parametrize(("row_count", "model_tag"), [(2, None), (0, "stub-model")])
 def test_a_run_with_no_model_or_no_rows_never_calls_the_runtime(
     client: TestClient,
