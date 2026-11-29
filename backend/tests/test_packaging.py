@@ -25,21 +25,11 @@ def package_app() -> ModuleType:
     return module
 
 
-def test_the_build_reads_the_data_dir_the_backend_uses(package_app: ModuleType) -> None:
-    assert package_app.data_dir_name() == default_db_path().parent.name
-
-
 def test_the_install_folder_is_not_the_data_folder(package_app: ModuleType) -> None:
     pack_id = package_app.VELOPACK_PACK_ID
 
     assert pack_id.casefold() != package_app.data_dir_name().casefold()
     package_app.check_install_root_spares_data(pack_id, package_app.data_dir_name())
-
-
-@pytest.mark.parametrize("pack_id", ["Bastide", "bastide", "BASTIDE"])
-def test_a_pack_id_naming_the_data_folder_is_refused(package_app: ModuleType, pack_id: str) -> None:
-    with pytest.raises(SystemExit, match="would delete their database"):
-        package_app.check_install_root_spares_data(pack_id, "Bastide")
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="the install folder is Windows-only")

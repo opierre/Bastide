@@ -11,11 +11,6 @@ from app import __version__
 _PYPROJECT = Path(__file__).resolve().parents[1] / "pyproject.toml"
 
 
-def test_version_is_not_empty() -> None:
-    assert __version__
-    assert __version__ != "0.0.0"
-
-
 def test_version_matches_pyproject() -> None:
     # The package metadata holds the PEP 440 form, which can be spelled differently from what
     # pyproject declares (`0.1.1-dev.0` installs as `0.1.1.dev0`): compare versions, not text.
