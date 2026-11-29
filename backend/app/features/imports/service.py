@@ -1,17 +1,17 @@
 """Business logic for OFX/QFX import: parse, normalize, dedup, persist atomically."""
 
 import hashlib
-from calendar import monthrange
 from collections.abc import Callable
 from datetime import date
 from typing import Protocol
 from uuid import uuid4
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.errors import NotFoundError, ValidationError
-from app.features.accounts.balance import apply_delta, point_in_time_balance, shift_opening_balance
+from app.core.months import last_of_month, month_index
+from app.features.accounts.balance import apply_delta, balance_at, shift_opening_balance
 from app.features.accounts.models import Account, AccountBalanceSnapshot
 from app.features.accounts.service import AccountService
 from app.features.auth.models import User
@@ -336,6 +336,9 @@ class ImportService:
 
             opening = declared balance − (rows booked on or before its as-of date)
 
+        which is the opening balance moved by the gap between the declared balance and the
+        one the ledger implies at that date.
+
         **Only on an account's first import**, deliberately. A later statement's balance
         is equally true, but re-deriving from it would silently absorb any gap in the
         ledger (months the user never imported) into the opening balance, moving the
@@ -343,17 +346,8 @@ class ImportService:
         compares against it instead of overwriting it.
         """
         as_of = declared.as_of or fallback_as_of
-        booked_through = (
-            self._db.scalar(
-                select(func.coalesce(func.sum(Transaction.amount_minor), 0)).where(
-                    Transaction.account_id == account.id,
-                    Transaction.booked_date <= as_of,
-                )
-            )
-            or 0
-        )
-
-        shift_opening_balance(self._db, account, declared.amount_minor - booked_through)
+        gap = declared.amount_minor - balance_at(self._db, account, as_of)
+        shift_opening_balance(self._db, account, account.opening_balance_minor + gap)
 
     def _detect_balance_mismatch(
         self,
@@ -373,7 +367,7 @@ class ImportService:
         `opening_balance_minor`, or track down the missing transactions).
         """
         as_of = declared.as_of or fallback_as_of
-        implied = point_in_time_balance(self._db, account, as_of)
+        implied = balance_at(self._db, account, as_of)
         mismatch = declared.amount_minor - implied
         if mismatch != 0:
             batch.balance_mismatch_minor = mismatch
@@ -388,9 +382,8 @@ class ImportService:
         month (period_end's own month) is never snapshotted here. A month that already has a
         snapshot is left alone: `shift_later_snapshots` has already added this import's rows.
         """
-        year, month = period_start.year, period_start.month
-        while (year, month) < (period_end.year, period_end.month):
-            month_end = date(year, month, monthrange(year, month)[1])
+        for month in range(month_index(period_start), month_index(period_end)):
+            month_end = last_of_month(month)
             snapshot = self._db.scalar(
                 select(AccountBalanceSnapshot).where(
                     AccountBalanceSnapshot.account_id == account.id,
@@ -398,14 +391,9 @@ class ImportService:
                 )
             )
             if snapshot is None:
-                balance_minor = point_in_time_balance(self._db, account, month_end)
+                balance_minor = balance_at(self._db, account, month_end)
                 self._db.add(
                     AccountBalanceSnapshot(
                         account_id=account.id, period_end=month_end, balance_minor=balance_minor
                     )
                 )
-
-            if month == 12:
-                year, month = year + 1, 1
-            else:
-                month += 1
