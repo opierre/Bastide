@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/changes/data_change.dart';
 import '../../../core/api/api_client.dart';
 import '../../categories/domain/category.dart';
 import '../data/recurring_repository.dart';
@@ -153,7 +156,13 @@ class SubscriptionsController extends AsyncNotifier<SubscriptionsState> {
   RecurringRepository get _repository => ref.read(recurringRepositoryProvider);
 
   @override
-  Future<SubscriptionsState> build() => _load(null);
+  Future<SubscriptionsState> build() {
+    // A series row shows its merchant's logo, and which charges it holds.
+    ref.reloadOn(const {
+      DataChange.labels,
+    }, refresh: (_) => unawaited(refreshQuietly()));
+    return _load(null);
+  }
 
   /// [showArchived] and [sort] are carried over by every reload: they are view
   /// choices, not facts about the data, and a reload behind an archive must
@@ -473,5 +482,6 @@ final seriesDetailProvider = FutureProvider.family<SeriesDetail, String>((
   ref,
   id,
 ) {
+  ref.reloadOn(const {DataChange.labels});
   return ref.watch(recurringRepositoryProvider).detail(id);
 });

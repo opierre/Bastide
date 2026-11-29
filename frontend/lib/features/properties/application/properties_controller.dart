@@ -1,8 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/changes/data_change.dart';
 import '../../../core/api/api_client.dart';
-import '../../networth/application/networth_controller.dart';
 import '../data/properties_repository.dart';
 import '../domain/property.dart';
 
@@ -50,7 +50,10 @@ class PropertiesController extends AsyncNotifier<PropertiesState> {
       ref.read(propertiesRepositoryProvider);
 
   @override
-  Future<PropertiesState> build() => _load();
+  Future<PropertiesState> build() {
+    ref.reloadOn(const {});
+    return _load();
+  }
 
   Future<PropertiesState> _load({bool showArchived = false}) async {
     final properties = await _repository.list();
@@ -143,11 +146,10 @@ class PropertiesController extends AsyncNotifier<PropertiesState> {
   }
 
   /// Re-reads both lists without passing through a loading state, so a save
-  /// doesn't blank the grid behind the closing modal — and invalidates the
-  /// net-worth summary, whose assets the write just changed, so the figure
-  /// follows in the same interaction.
+  /// doesn't blank the grid behind the closing modal — and reports the
+  /// holdings changed, so the net worth follows in the same interaction.
   Future<void> _afterWrite() async {
-    ref.invalidate(networthControllerProvider);
+    ref.reportChange(DataChange.balances);
     final showArchived = state.value?.showArchived ?? false;
     state = await AsyncValue.guard(() => _load(showArchived: showArchived));
   }

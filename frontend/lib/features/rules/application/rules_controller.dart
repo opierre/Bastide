@@ -1,9 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/changes/data_change.dart';
 import '../data/rules_repository.dart';
 import '../domain/rule.dart';
-import 'logo_views_reload.dart';
-import 'recategorized_reload.dart';
 
 /// The priority-ordered rule list.
 ///
@@ -13,7 +12,10 @@ import 'recategorized_reload.dart';
 /// round trip would read as a broken list even when the write succeeded.
 class RulesController extends AsyncNotifier<List<Rule>> {
   @override
-  Future<List<Rule>> build() => ref.read(rulesRepositoryProvider).list();
+  Future<List<Rule>> build() {
+    ref.reloadOn(const {DataChange.rules});
+    return ref.read(rulesRepositoryProvider).list();
+  }
 
   Future<void> refresh() async {
     state = const AsyncValue.loading();
@@ -78,7 +80,7 @@ class RulesController extends AsyncNotifier<List<Rule>> {
     // Only when the rule actually moved rows: `applyNow` off writes a rule and
     // nothing else, and the corrected row itself already came back from the
     // category patch that opened this.
-    if (result.recategorizedCount > 0) await reloadRecategorizedViews(ref);
+    if (result.recategorizedCount > 0) ref.reportChange(DataChange.labels);
     return result;
   }
 
@@ -109,7 +111,7 @@ class RulesController extends AsyncNotifier<List<Rule>> {
       ]),
     );
     // A new pattern or priority can move a logo onto other rows.
-    if (updated.logo != null) await reloadLogoViews(ref);
+    if (updated.logo != null) ref.reportChange(DataChange.labels);
     return updated;
   }
 
@@ -120,7 +122,7 @@ class RulesController extends AsyncNotifier<List<Rule>> {
       for (final entry in state.value ?? const <Rule>[])
         if (entry.id == rule.id) rule else entry,
     ]);
-    await reloadLogoViews(ref);
+    ref.reportChange(DataChange.labels);
   }
 
   Future<void> delete(String id) async {
@@ -130,7 +132,7 @@ class RulesController extends AsyncNotifier<List<Rule>> {
       for (final rule in state.value ?? const <Rule>[])
         if (rule.id != id) rule,
     ]);
-    if (hadLogo) await reloadLogoViews(ref);
+    if (hadLogo) ref.reportChange(DataChange.labels);
   }
 
   /// Moves the rule at [oldIndex] to [newIndex] and renumbers the list `1..n`.
@@ -167,7 +169,7 @@ class RulesController extends AsyncNotifier<List<Rule>> {
     }
     // Which rule's logo a row shows follows priority.
     if (renumbered.any((entry) => entry.logo != null)) {
-      await reloadLogoViews(ref);
+      ref.reportChange(DataChange.labels);
     }
   }
 
@@ -188,18 +190,18 @@ class RulesController extends AsyncNotifier<List<Rule>> {
       rethrow;
     }
     // A disabled rule's logo leaves its rows.
-    if (_hasLogo(id)) await reloadLogoViews(ref);
+    if (_hasLogo(id)) ref.reportChange(DataChange.labels);
   }
 
   /// Re-runs the rules over existing transactions and returns the count the
   /// toast reports.
   ///
-  /// The count is the toast's; [reloadRecategorizedViews] is what makes the
-  /// rest of the app agree with it. A bulk recategorization the user is told
+  /// The count is the toast's; the change it reports is what makes the rest
+  /// of the app agree with it. A bulk recategorization the user is told
   /// about but cannot see anywhere reads as one that silently failed.
   Future<int> apply() async {
     final count = await ref.read(rulesRepositoryProvider).apply();
-    if (count > 0) await reloadRecategorizedViews(ref);
+    if (count > 0) ref.reportChange(DataChange.labels);
     return count;
   }
 

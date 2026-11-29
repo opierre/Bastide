@@ -4,13 +4,8 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../accounts/application/accounts_controller.dart';
-import '../../dashboard/application/dashboard_controller.dart';
-import '../../networth/application/networth_controller.dart';
-import '../../transactions/application/transactions_controller.dart';
-import '../../transactions/application/review_count_provider.dart';
+import '../../../core/changes/data_change.dart';
 import '../data/imports_repository.dart';
-import '../../accounts/application/settlement_rule_controller.dart';
 import '../domain/import_batch.dart';
 
 /// Extensions the file picker and the drop target both accept.
@@ -63,8 +58,10 @@ final importFilePickerProvider = Provider<ImportFilePicker>(
 /// `state` — a rejected file shouldn't blank out the history behind it.
 class ImportsController extends AsyncNotifier<List<ImportBatch>> {
   @override
-  Future<List<ImportBatch>> build() =>
-      ref.read(importsRepositoryProvider).listBatches();
+  Future<List<ImportBatch>> build() {
+    ref.reloadOn(const {});
+    return ref.read(importsRepositoryProvider).listBatches();
+  }
 
   Future<void> refresh() async {
     state = const AsyncValue.loading();
@@ -102,19 +99,10 @@ class ImportsController extends AsyncNotifier<List<ImportBatch>> {
     ]);
 
     // An import writes rows and moves the account's balance, so every panel reading
-    // either is stale the moment it lands — without this, the transactions list only
-    // caught up on a restart. Invalidated rather than refetched here: the panels that
-    // are actually being watched reload themselves, the ones that aren't stay idle.
-    // A `failed` batch wrote nothing, so it leaves them alone.
+    // either is stale the moment it lands. A `failed` batch wrote nothing, so it
+    // leaves them alone.
     if (batch.status != ImportStatus.failed) {
-      ref.invalidate(transactionsControllerProvider);
-      ref.invalidate(reviewCountProvider);
-      ref.invalidate(accountsControllerProvider);
-      ref.invalidate(dashboardControllerProvider);
-      // Synthèse sums the same balances; left cached, it kept the empty state it read
-      // before the first import and offered only « Nouveau bien ».
-      ref.invalidate(networthControllerProvider);
-      ref.invalidate(cardSettlementStatusProvider);
+      ref.reportChange(DataChange.ledger);
     }
     return batch;
   }

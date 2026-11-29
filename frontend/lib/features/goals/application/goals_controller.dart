@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/changes/data_change.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/pictures/pictures.dart';
 import '../data/goals_repository.dart';
@@ -151,7 +152,10 @@ class GoalsController extends AsyncNotifier<GoalsState> {
   GoalsRepository get _repository => ref.read(goalsRepositoryProvider);
 
   @override
-  Future<GoalsState> build() => _load();
+  Future<GoalsState> build() {
+    ref.reloadOn(const {});
+    return _load();
+  }
 
   Future<GoalsState> _load() async {
     final goals = await _repository.list();
@@ -358,6 +362,7 @@ final goalsControllerProvider =
 /// whenever a line is added or removed.
 final goalAllocationsProvider =
     FutureProvider.family<List<GoalAllocation>, String>((ref, goalId) {
+      ref.reloadOn(const {});
       return ref.watch(goalsRepositoryProvider).listAllocations(goalId);
     });
 

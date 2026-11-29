@@ -1,13 +1,14 @@
 import 'package:bastide/core/api/api_client.dart';
 import 'package:bastide/core/api/api_client_provider.dart';
+import 'package:bastide/core/changes/data_change.dart';
 import 'package:bastide/features/accounts/application/account_detail_controller.dart';
 import 'package:bastide/features/accounts/domain/account_overview.dart';
-import 'package:bastide/features/transactions/application/transactions_controller.dart';
 import 'package:bastide/features/transactions/domain/transaction.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import '../../support/data_changes.dart';
 import 'account_overview_fixtures.dart';
 
 class MockApiClient extends Mock implements ApiClient {}
@@ -114,7 +115,7 @@ void main() {
     expect(cards['card-1']!.name, 'Visa Premier');
   });
 
-  test('recent transactions are re-read after a category edit', () async {
+  test('recent transactions are re-read when rows are relabelled', () async {
     var category = 'uncategorized';
     when(
       () => apiClient.get('/transactions', query: any(named: 'query')),
@@ -136,7 +137,7 @@ void main() {
     await container.read(recentAccountTransactionsProvider('acc-1').future);
 
     category = 'user';
-    container.read(transactionEditsProvider.notifier).saved();
+    reportDataChange(container, DataChange.labels);
     final recent = await container.read(
       recentAccountTransactionsProvider('acc-1').future,
     );

@@ -27,7 +27,6 @@ import '../../recurring/presentation/recurring_labels.dart';
 import '../../rules/application/rules_controller.dart';
 import '../../rules/presentation/rule_editor_modal.dart';
 import '../application/transaction_selection.dart';
-import '../application/transactions_controller.dart';
 import '../domain/transaction.dart';
 import 'always_categorize_modal.dart';
 import 'category_picker.dart';
@@ -457,6 +456,7 @@ class _History extends ConsumerWidget {
     final rule = rules.where((rule) => rule.id == ruleId).firstOrNull;
     if (rule == null || !context.mounted) return;
     final saved = await showRuleEditor(context, initial: rule);
-    if (saved != null) ref.read(transactionEditsProvider.notifier).saved();
+    // The rule the context names may just have changed.
+    if (saved != null) ref.invalidate(transactionContextProvider);
   }
 }

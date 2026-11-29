@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/changes/data_change.dart';
 import '../../categories/domain/category.dart' show AppCategory;
 import '../data/transactions_repository.dart';
 import '../domain/transaction.dart';
@@ -77,7 +78,7 @@ final selectedTransactionOnPageProvider = Provider<Transaction?>((ref) {
 /// edit, since a recategorization changes which rule filed the row.
 final transactionContextProvider = FutureProvider.autoDispose
     .family<TransactionContext, String>((ref, id) {
-      ref.watch(transactionEditsProvider);
+      ref.reloadOn(const {DataChange.labels});
       return ref.read(transactionsRepositoryProvider).context(id);
     });
 

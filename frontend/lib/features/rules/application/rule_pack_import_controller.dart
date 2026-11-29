@@ -3,11 +3,11 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/changes/data_change.dart';
 import '../../../core/runs/run_event.dart';
 import '../../../core/runs/run_progress_provider.dart';
 import '../data/rule_packs_repository.dart';
 import '../domain/rule_pack.dart';
-import 'recategorized_reload.dart';
 import 'rule_packs_controller.dart';
 import 'rules_controller.dart';
 
@@ -121,7 +121,7 @@ class RulePackImportController extends Notifier<RulePackImportState> {
     // A bundled pack is recorded as imported with its rules: stop offering it.
     ref.invalidate(builtinPacksProvider);
     if ((run.result?.recategorizedCount ?? 0) > 0) {
-      await reloadRecategorizedViews(ref);
+      ref.reportChange(DataChange.labels);
     }
   }
 

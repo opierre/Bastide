@@ -3,12 +3,12 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/changes/data_change.dart';
 import '../../../core/api/api_client.dart';
 import '../data/backup_repository.dart';
 import '../data/database_repository.dart';
 import '../domain/backup.dart';
 import 'settings_controller.dart';
-import 'user_data_reload.dart';
 
 /// The extension a backup is written and read as.
 const backupExtension = 'bastide';
@@ -161,13 +161,14 @@ class BackupController extends Notifier<BackupState> {
   }
 
   /// Every cached view of the user's data now describes data that no longer
-  /// exists, so each one is dropped and reloads on next read.
+  /// exists.
   ///
   /// The settings go too, unlike after a reset: an archive carries the user's
   /// settings row and has just replaced it.
   void _reloadEverything() {
-    reloadUserData(ref);
-    ref.invalidate(settingsControllerProvider);
+    ref
+      ..reportChange(DataChange.profile)
+      ..invalidate(settingsControllerProvider);
   }
 
   static String _withExtension(String path) =>

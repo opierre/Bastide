@@ -1,13 +1,13 @@
 import 'package:bastide/core/api/api_client.dart';
 import 'package:bastide/core/api/api_client_provider.dart';
-import 'package:bastide/features/dashboard/application/dashboard_controller.dart';
+import 'package:bastide/core/changes/data_change.dart';
 import 'package:bastide/features/settings/application/settings_controller.dart';
 import 'package:bastide/features/settings/domain/user_settings.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
-import '../../support/dashboard_fixtures.dart';
+import '../../support/data_changes.dart';
 
 class MockApiClient extends Mock implements ApiClient {}
 
@@ -490,46 +490,17 @@ void main() {
       expect(body, {'savings_rate_goal_percent': 50});
     });
 
-    test('a saved goal makes a loaded dashboard re-read its summary', () async {
+    test('a saved goal reports a changed preference', () async {
+      // The dashboard's summary carries the goal its repère measures against.
       stubSettings(_settingsJson());
       stubPatch(_settingsJson(savingsGoal: 30));
-      when(
-        () => apiClient.get('/dashboard/month', query: any(named: 'query')),
-      ).thenAnswer((_) async => dashboardMonthJson(savingsRateGoalPercent: 30));
-      when(
-        () => apiClient.get('/accounts'),
-      ).thenAnswer((_) async => <Object>[]);
-      await container.read(dashboardControllerProvider.future);
       await load();
+      final reported = recordDataChanges(container);
 
       controller().setSavingsRateGoalPercent(30);
       await Future<void>.delayed(settingsPatchDebounce * 2);
 
-      verify(
-        () => apiClient.get('/dashboard/month', query: any(named: 'query')),
-      ).called(2);
-      expect(
-        container
-            .read(dashboardControllerProvider)
-            .value!
-            .summary
-            .savingsRateGoal,
-        closeTo(0.30, 1e-9),
-      );
-    });
-
-    test('a saved goal does not build a dashboard nobody opened', () async {
-      stubSettings(_settingsJson());
-      stubPatch(_settingsJson(savingsGoal: 30));
-      await load();
-
-      controller().setSavingsRateGoalPercent(30);
-      await Future<void>.delayed(settingsPatchDebounce * 2);
-
-      expect(container.exists(dashboardControllerProvider), isFalse);
-      verifyNever(
-        () => apiClient.get('/dashboard/month', query: any(named: 'query')),
-      );
+      expect(reported, [DataChange.preferences]);
     });
   });
 

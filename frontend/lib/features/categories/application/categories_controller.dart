@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/changes/data_change.dart';
 import '../data/categories_repository.dart';
 import '../domain/category.dart';
 
@@ -35,8 +36,10 @@ final expandedCategoriesProvider =
 /// exactly as it was.
 class CategoriesController extends AsyncNotifier<List<AppCategory>> {
   @override
-  Future<List<AppCategory>> build() =>
-      ref.read(categoriesRepositoryProvider).list();
+  Future<List<AppCategory>> build() {
+    ref.reloadOn(const {});
+    return ref.read(categoriesRepositoryProvider).list();
+  }
 
   Future<void> refresh() async {
     state = const AsyncValue.loading();

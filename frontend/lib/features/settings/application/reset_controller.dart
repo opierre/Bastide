@@ -1,10 +1,10 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/changes/data_change.dart';
 import '../../../core/api/api_client.dart';
 import '../data/database_repository.dart';
 import '../domain/database_reset.dart';
-import 'user_data_reload.dart';
 
 /// What this profile holds right now.
 ///
@@ -42,7 +42,7 @@ class ResetController extends Notifier<ResetState> {
     state = const ResetState(isResetting: true);
     try {
       final deleted = await ref.read(databaseRepositoryProvider).reset();
-      reloadUserData(ref);
+      ref.reportChange(DataChange.profile);
       // The counts the confirmation was built from are now all zero.
       ref.invalidate(databaseSummaryProvider);
       state = const ResetState();

@@ -1,34 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/changes/data_change.dart';
 import '../data/transactions_repository.dart';
 import '../../categories/domain/category.dart' show AppCategory;
 import '../domain/transaction.dart';
-
-/// Counts the edits that move what a transaction row shows: a category saved
-/// through [TransactionsController], or a series linked or found gone (see
-/// [refreshTransactionRows]).
-///
-/// Panels that list transactions outside the controller's page — the account
-/// detail's recent operations — watch it to re-read their rows after an edit.
-class TransactionEdits extends Notifier<int> {
-  @override
-  int build() => 0;
-
-  void saved() => state++;
-}
-
-final transactionEditsProvider = NotifierProvider<TransactionEdits, int>(
-  TransactionEdits.new,
-);
-
-/// Reloads every list of transaction rows — the Transactions panel's page and
-/// the account detail's recent operations — after a change made elsewhere
-/// moved what they show, such as a charge joining or losing a recurring series.
-void refreshTransactionRows(Ref ref) {
-  ref.invalidate(transactionsControllerProvider);
-  ref.read(transactionEditsProvider.notifier).saved();
-}
 
 /// Whether [filters] widen their account to the deferred cards settled on it.
 ///
@@ -246,6 +224,14 @@ final transactionFiltersProvider =
 class TransactionsController extends AsyncNotifier<TransactionsPage> {
   @override
   Future<TransactionsPage> build() {
+    // Quietly: blanking the rows the user is reading into a skeleton to
+    // restate a category is worse than the stale chip it replaces.
+    ref.reloadOn(
+      const {DataChange.ledger, DataChange.labels},
+      refresh: (_) {
+        if (!_reporting) unawaited(refreshQuietly());
+      },
+    );
     final filters = ref.watch(transactionFiltersProvider);
     return _fetch(filters);
   }
@@ -310,6 +296,11 @@ class TransactionsController extends AsyncNotifier<TransactionsPage> {
     }
   }
 
+  /// Whether this controller is reporting its own edit, which it has already
+  /// patched into the page: re-reading the page for it would drop a row just
+  /// confirmed in « À vérifier » from under the user.
+  bool _reporting = false;
+
   /// Patches [transaction]'s category. Sets `source=user` server-side and
   /// clears `needs_review` — see the ai-categorization skill.
   Future<void> updateCategory(
@@ -320,7 +311,12 @@ class TransactionsController extends AsyncNotifier<TransactionsPage> {
         .read(transactionsRepositoryProvider)
         .update(transaction.id, categoryId: categoryId);
     _replace(updated);
-    ref.read(transactionEditsProvider.notifier).saved();
+    _reporting = true;
+    try {
+      ref.reportChange(DataChange.labels);
+    } finally {
+      _reporting = false;
+    }
   }
 
   /// Accepts the model's proposal for [transaction] as-is.

@@ -1,9 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../networth/application/networth_controller.dart';
+import '../../../core/changes/data_change.dart';
 import '../data/accounts_repository.dart';
 import '../domain/account.dart';
-import 'settlement_rule_controller.dart';
 
 /// Accounts list state: `AsyncValue<List<Account>>` per the flutter-frontend
 /// skill. Mutations (`create`/`update`/`archive`) only replace `state` on
@@ -13,7 +12,11 @@ import 'settlement_rule_controller.dart';
 /// blank out the whole panel.
 class AccountsController extends AsyncNotifier<List<Account>> {
   @override
-  Future<List<Account>> build() => ref.read(accountsRepositoryProvider).list();
+  Future<List<Account>> build() {
+    // Balances are computed from the ledger.
+    ref.reloadOn(const {DataChange.ledger});
+    return ref.read(accountsRepositoryProvider).list();
+  }
 
   Future<void> refresh() async {
     state = const AsyncValue.loading();
@@ -46,7 +49,7 @@ class AccountsController extends AsyncNotifier<List<Account>> {
           settlementAccountId: settlementAccountId,
         );
     state = AsyncValue.data([...?state.value, account]);
-    _invalidateNetWorth();
+    _reportBalances();
     return account;
   }
 
@@ -72,7 +75,7 @@ class AccountsController extends AsyncNotifier<List<Account>> {
       for (final account in state.value ?? const <Account>[])
         if (account.id == id) updated else account,
     ]);
-    _invalidateNetWorth();
+    _reportBalances();
   }
 
   /// Links deferred card [cardId] to [settlementAccountId], from that account's
@@ -85,7 +88,7 @@ class AccountsController extends AsyncNotifier<List<Account>> {
       for (final account in state.value ?? const <Account>[])
         if (account.id == cardId) updated else account,
     ]);
-    _invalidateNetWorth();
+    _reportBalances();
   }
 
   Future<void> archive(String id) async {
@@ -95,15 +98,12 @@ class AccountsController extends AsyncNotifier<List<Account>> {
           .where((account) => account.id != id)
           .toList(),
     );
-    _invalidateNetWorth();
+    _reportBalances();
   }
 
-  /// Synthèse sums every non-archived account's balance, so any account write
-  /// leaves it describing a set of accounts that no longer exists.
-  void _invalidateNetWorth() => ref
-    ..invalidate(networthControllerProvider)
-    // A card's settlement account, or the card itself, may just have changed.
-    ..invalidate(cardSettlementStatusProvider);
+  /// Any account write moves what the balances add up to (Synthèse), and a
+  /// card's settlement account, or the card itself, may just have changed.
+  void _reportBalances() => ref.reportChange(DataChange.balances);
 }
 
 final accountsControllerProvider =

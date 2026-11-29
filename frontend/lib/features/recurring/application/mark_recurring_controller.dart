@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../transactions/application/transactions_controller.dart';
+import '../../../core/changes/data_change.dart';
 import '../data/recurring_repository.dart';
 import '../domain/recurring_series.dart';
 import '../domain/series_preview.dart';
@@ -86,7 +86,7 @@ class MarkRecurringController extends AsyncNotifier<MarkRecurringState> {
         ids,
       ),
     };
-    refreshTransactionRows(ref);
+    ref.reportChange(DataChange.labels);
     return saved;
   }
 }
