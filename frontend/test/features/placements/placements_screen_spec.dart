@@ -1,15 +1,15 @@
-import 'package:bastide/core/api/api_client.dart';
 import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/widgets/amount_text.dart';
 import 'package:bastide/core/widgets/app_table.dart';
 import 'package:bastide/core/widgets/repere_meter.dart';
-import 'package:bastide/features/placements/domain/investment.dart';
 import 'package:bastide/features/placements/presentation/placements_screen.dart';
 import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/fake_api.dart';
+import '../../support/placements_api.dart';
 import '../../support/placements_fixtures.dart';
 
 String _money(int minor, {String locale = 'fr', bool signed = false}) =>
@@ -21,12 +21,11 @@ String _money(int minor, {String locale = 'fr', bool signed = false}) =>
     );
 
 Widget _wrap(
-  FakePlacementsController controller, {
+  PlacementsApi controller, {
   Locale locale = const Locale('fr'),
   ThemeData? theme,
-  Map<String, InvestmentDetail> details = const {},
 }) => ProviderScope(
-  overrides: placementsOverrides(controller, details: details),
+  overrides: placementsOverrides(controller),
   child: MaterialApp(
     locale: locale,
     theme: theme ?? AppTheme.dark,
@@ -37,7 +36,7 @@ Widget _wrap(
 );
 
 /// [_wrap] with the top bar's actions, where « Nouveau placement » lives.
-Widget _wrapWithActions(FakePlacementsController controller) => ProviderScope(
+Widget _wrapWithActions(PlacementsApi controller) => ProviderScope(
   overrides: placementsOverrides(controller),
   child: MaterialApp(
     locale: const Locale('fr'),
@@ -83,7 +82,7 @@ void main() {
   ) async {
     _useSurface(tester);
     await tester.pumpWidget(
-      _wrap(FakePlacementsController(investments: specInvestments())),
+      _wrap(PlacementsApi(FakeApi(), investments: specInvestments())),
     );
     await tester.pumpAndSettle();
 
@@ -172,7 +171,7 @@ void main() {
     tester,
   ) async {
     _useSurface(tester);
-    final controller = FakePlacementsController(investments: specInvestments());
+    final controller = PlacementsApi(FakeApi(), investments: specInvestments());
     await tester.pumpWidget(_wrap(controller));
     await tester.pumpAndSettle();
 
@@ -183,16 +182,16 @@ void main() {
     await tester.tap(find.byKey(const Key('valuationSubmit')));
     await tester.pumpAndSettle();
 
-    final (id, _, value, note) = controller.valuationCalls.single;
+    final (id, valuation) = controller.valuations.single;
     expect(id, 'i1');
-    expect(value, 3200000);
-    expect(note, 'Relevé');
+    expect(valuation['value_minor'], 3200000);
+    expect(valuation['note'], 'Relevé');
     expect(find.byKey(const Key('valuationModal')), findsNothing);
   });
 
   testWidgets('a withdrawal is entered as a negative amount', (tester) async {
     _useSurface(tester);
-    final controller = FakePlacementsController(investments: specInvestments());
+    final controller = PlacementsApi(FakeApi(), investments: specInvestments());
     await tester.pumpWidget(_wrap(controller));
     await tester.pumpAndSettle();
 
@@ -203,14 +202,14 @@ void main() {
     await tester.tap(find.byKey(const Key('movementSubmit')));
     await tester.pumpAndSettle();
 
-    expect(controller.movementCalls.single.$3, -25000);
+    expect(controller.movements.single.$2['amount_minor'], -25000);
   });
 
   testWidgets('« Nouveau placement » creates with its opening history', (
     tester,
   ) async {
     _useSurface(tester);
-    final controller = FakePlacementsController(investments: specInvestments());
+    final controller = PlacementsApi(FakeApi(), investments: specInvestments());
     await tester.pumpWidget(_wrapWithActions(controller));
     await tester.pumpAndSettle();
 
@@ -236,19 +235,18 @@ void main() {
     await tester.tap(find.byKey(const Key('placementFormSubmit')));
     await tester.pumpAndSettle();
 
-    expect(controller.createCalls.single, {
+    expect(controller.created.single, {
       'name': 'PER',
       'institution': 'Courtier Nord',
-      'envelope': Envelope.per,
-      'opened_on': DateTime(2024, 1, 2),
-      'payments': 100000,
-      'value': null,
+      'envelope': 'per',
+      'opened_on': '2024-01-02',
+      'initial_payments_minor': 100000,
     });
   });
 
   testWidgets('closing asks the date and the final amount', (tester) async {
     _useSurface(tester);
-    final controller = FakePlacementsController(investments: specInvestments());
+    final controller = PlacementsApi(FakeApi(), investments: specInvestments());
     await tester.pumpWidget(_wrap(controller));
     await tester.pumpAndSettle();
 
@@ -276,14 +274,12 @@ void main() {
     await tester.tap(find.byKey(const Key('closePlacementSubmit')));
     await tester.pumpAndSettle();
 
-    expect(controller.closeCalls.single.$3, 3184000);
+    expect(controller.closes.single.$2['final_amount_minor'], 3184000);
   });
 
   testWidgets('a failed load says so and retries', (tester) async {
     _useSurface(tester);
-    await tester.pumpWidget(
-      _wrap(FakePlacementsController(loadError: ApiFailure.unknown())),
-    );
+    await tester.pumpWidget(_wrap(PlacementsApi(FakeApi(), failLoad: true)));
     await tester.pumpAndSettle();
 
     expect(
@@ -299,7 +295,7 @@ void main() {
     _useSurface(tester);
     await tester.pumpWidget(
       _wrap(
-        FakePlacementsController(investments: specInvestments()),
+        PlacementsApi(FakeApi(), investments: specInvestments()),
         locale: const Locale('en'),
       ),
     );
