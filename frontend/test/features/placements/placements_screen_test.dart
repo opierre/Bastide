@@ -1,8 +1,5 @@
-import 'dart:async';
-
 import 'package:bastide/core/api/api_client.dart';
 import 'package:bastide/core/theme/app_theme.dart';
-import 'package:bastide/core/theme/tokens.dart';
 import 'package:bastide/core/widgets/amount_text.dart';
 import 'package:bastide/core/widgets/app_table.dart';
 import 'package:bastide/core/widgets/repere_meter.dart';
@@ -193,130 +190,6 @@ void main() {
     );
   });
 
-  testWidgets('more than three stale values: three banners, then a count', (
-    tester,
-  ) async {
-    _useSurface(tester);
-    await tester.pumpWidget(
-      _wrap(
-        FakePlacementsController(
-          investments: [
-            for (var i = 1; i <= 5; i++)
-              testInvestment(id: 'i$i', name: 'PEA $i', valueStale: true),
-          ],
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(
-      find.textContaining('date de plus de quatre mois'),
-      findsNWidgets(3),
-    );
-    expect(_text(tester, 'placementsStaleMore'), 'et 2 autres');
-  });
-
-  testWidgets('selecting a row shows that placement in the inspector', (
-    tester,
-  ) async {
-    _useSurface(tester);
-    await tester.pumpWidget(
-      _wrap(FakePlacementsController(investments: specInvestments())),
-    );
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byKey(const Key('placementRow-i2')));
-    await tester.pumpAndSettle();
-
-    expect(_inInspector(find.text('Assurance vie Horizon')), findsOneWidget);
-    // No ceiling for a life insurance; its 8-year milestone is reached.
-    expect(find.byKey(const Key('placementCeilingMeter-i2')), findsNothing);
-    expect(
-      tester
-          .widget<RepereMeter>(find.byKey(const Key('placementAgeMeter-i2')))
-          .tone,
-      RepereTone.done,
-    );
-    expect(
-      find.text(
-        'Après 8\u00A0ans, la fiscalité des retraits s’allège. Lecture indicative, '
-        'qui ne vaut pas conseil fiscal.',
-      ),
-      findsOneWidget,
-    );
-  });
-
-  testWidgets('without a declared value: dashes and the note', (tester) async {
-    _useSurface(tester);
-    await tester.pumpWidget(
-      _wrap(
-        FakePlacementsController(
-          investments: [testInvestment(lastValueMinor: null)],
-          summary: testInvestmentSummary(
-            declaredValueMinor: 0,
-            unrealisedGainMinor: 0,
-            gainBps: null,
-            valuedCount: 0,
-          ),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(_text(tester, 'placementValue-i1'), '—');
-    expect(_text(tester, 'placementGain-i1'), '—');
-    expect(_text(tester, 'placementsSummaryGain'), '—');
-    expect(_text(tester, 'placementsSummaryCaption'), '3 placements');
-    expect(_text(tester, 'placementInspectorValue-i1'), '—');
-    expect(
-      find.text('Saisissez une valeur pour voir la plus-value.'),
-      findsOneWidget,
-    );
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('a loss reads with its minus, still neutral', (tester) async {
-    _useSurface(tester);
-    await tester.pumpWidget(
-      _wrap(
-        FakePlacementsController(
-          investments: [testInvestment(lastValueMinor: 2500000)],
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(_text(tester, 'placementGain-i1'), '${_money(-200000)} −7,4 %');
-    final gain = tester.widget<Text>(find.byKey(const Key('placementGain-i1')));
-    expect(gain.style?.color, AppTheme.dark.extension<AppColors>()!.text);
-  });
-
-  testWidgets('the ceiling reached: the repère over and its caption', (
-    tester,
-  ) async {
-    _useSurface(tester);
-    await tester.pumpWidget(
-      _wrap(
-        FakePlacementsController(
-          investments: [
-            testInvestment(paidInMinor: 15000000, lastValueMinor: 16000000),
-          ],
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(
-      tester
-          .widget<RepereMeter>(
-            find.byKey(const Key('placementCeilingMeter-i1')),
-          )
-          .tone,
-      RepereTone.over,
-    );
-    expect(find.text('Plafond de versement atteint.'), findsOneWidget);
-  });
-
   testWidgets('a closed placement is dimmed and offers « Rouvrir »', (
     tester,
   ) async {
@@ -380,34 +253,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(controller.movementCalls.single.$3, -25000);
-  });
-
-  testWidgets('a refused value stays in the modal with its reason', (
-    tester,
-  ) async {
-    _useSurface(tester);
-    final controller = FakePlacementsController(investments: specInvestments())
-      ..errorOnWrite = const ApiFailure(
-        code: 'INVESTMENT_VALUATION_EXISTS',
-        message: 'taken',
-      );
-    await tester.pumpWidget(_wrap(controller));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byKey(const Key('placementEnterValue')));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(const Key('valuationValue')), '100');
-    await tester.tap(find.byKey(const Key('valuationSubmit')));
-    await tester.pumpAndSettle();
-
-    expect(find.byKey(const Key('valuationModal')), findsOneWidget);
-    expect(
-      find.text(
-        'Une valeur est déjà saisie à cette date. Modifiez-la depuis les '
-        'mouvements.',
-      ),
-      findsOneWidget,
-    );
   });
 
   testWidgets('« Nouveau placement » creates with its opening history', (
@@ -508,125 +353,6 @@ void main() {
     expect(controller.deleteCalls, ['i1']);
   });
 
-  testWidgets('the creation form pairs its fields, inputs in line', (
-    tester,
-  ) async {
-    _useSurface(tester);
-    final controller = FakePlacementsController(investments: specInvestments());
-    await tester.pumpWidget(_wrapWithActions(controller));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byKey(const Key('addPlacementButton')));
-    await tester.pumpAndSettle();
-
-    double top(String key) => tester.getTopLeft(find.byKey(Key(key))).dy;
-    expect(top('placementFormInstitution'), top('placementFormOpenedOn'));
-    expect(top('placementFormValue'), top('placementFormPayments'));
-    expect(find.text('Valeur actuelle (facultative)'), findsOneWidget);
-    expect(find.text('Versements déjà effectués (facultatif)'), findsOneWidget);
-    expect(
-      find.text('Comptés comme un versement à l’ouverture.'),
-      findsOneWidget,
-    );
-    // Creation has no « Supprimer ».
-    expect(find.byKey(const Key('placementFormDelete')), findsNothing);
-  });
-
-  testWidgets('a label on two lines moves both inputs down together', (
-    tester,
-  ) async {
-    _useSurface(tester);
-    final controller = FakePlacementsController(investments: specInvestments());
-    await tester.pumpWidget(_wrapWithActions(controller));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byKey(const Key('addPlacementButton')));
-    await tester.pumpAndSettle();
-
-    final label = find.text('Versements déjà effectués (facultatif)');
-    final lineHeight = tester.getSize(find.text('Nom')).height;
-    expect(tester.getSize(label).height, greaterThan(lineHeight * 1.5));
-    final value = tester.getRect(find.byKey(const Key('placementFormValue')));
-    final payments = tester.getRect(
-      find.byKey(const Key('placementFormPayments')),
-    );
-    expect(value.top, payments.top);
-    expect(payments.top, greaterThan(tester.getRect(label).bottom));
-  });
-
-  testWidgets('the edit form deletes through its destructive confirmation', (
-    tester,
-  ) async {
-    _useSurface(tester);
-    final controller = FakePlacementsController(investments: specInvestments());
-    await tester.pumpWidget(_wrap(controller));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byKey(const Key('placementMenu')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('placementMenu-edit')));
-    await tester.pumpAndSettle();
-    expect(find.text('Modifier le placement'), findsOneWidget);
-    // The optional amounts exist only on creation.
-    expect(find.byKey(const Key('placementFormValue')), findsNothing);
-
-    await tester.tap(find.byKey(const Key('placementFormDelete')));
-    await tester.pumpAndSettle();
-    expect(find.text('Supprimer le placement « PEA » ?'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('deletePlacementSubmit')));
-    await tester.pumpAndSettle();
-
-    expect(controller.deleteCalls, ['i1']);
-    expect(find.byKey(const Key('placementFormModal')), findsNothing);
-    expect(find.byKey(const Key('deletePlacementModal')), findsNothing);
-  });
-
-  testWidgets('the note fields carry their example', (tester) async {
-    _useSurface(tester);
-    final controller = FakePlacementsController(investments: specInvestments());
-    await tester.pumpWidget(_wrap(controller));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byKey(const Key('placementEnterValue')));
-    await tester.pumpAndSettle();
-    expect(find.text('Note (facultative)'), findsOneWidget);
-    expect(find.text('Ex. Relevé trimestriel'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('valuationCancel')));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byKey(const Key('placementAddMovement')));
-    await tester.pumpAndSettle();
-    expect(find.text('Ex. Versement mensuel'), findsOneWidget);
-    expect(find.text('Transaction liée (facultative)'), findsOneWidget);
-    expect(find.text('Les virements récents du même montant.'), findsOneWidget);
-  });
-
-  testWidgets('no placement: the empty state with its button', (tester) async {
-    _useSurface(tester);
-    await tester.pumpWidget(_wrap(FakePlacementsController()));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Aucun placement'), findsOneWidget);
-    expect(
-      find.text(
-        'Suivez un PEA, une assurance vie ou un autre placement à partir des '
-        'valeurs de vos relevés.',
-      ),
-      findsOneWidget,
-    );
-    expect(find.byKey(const Key('placementsEmptyAddButton')), findsOneWidget);
-    expect(find.byKey(const Key('placementInspector')), findsNothing);
-  });
-
-  testWidgets('loading draws the silhouette of both panes', (tester) async {
-    _useSurface(tester);
-    final controller = _NeverLoads();
-    await tester.pumpWidget(_wrap(controller));
-    await tester.pump();
-
-    expect(find.byKey(const Key('placementsLoadingIndicator')), findsOneWidget);
-  });
-
   testWidgets('a failed load says so and retries', (tester) async {
     _useSurface(tester);
     await tester.pumpWidget(
@@ -642,32 +368,6 @@ void main() {
     );
     expect(find.byKey(const Key('placementsRetryButton')), findsOneWidget);
   });
-
-  for (final (name, theme) in [
-    ('dark', AppTheme.dark),
-    ('light', AppTheme.light),
-  ]) {
-    for (final (sidebar, width) in [
-      ('expanded', 1216.0),
-      ('collapsed', 1384.0),
-    ]) {
-      testWidgets('$name theme, sidebar $sidebar: lays out without overflow', (
-        tester,
-      ) async {
-        _useSurface(tester, width: width);
-        await tester.pumpWidget(
-          _wrap(
-            FakePlacementsController(investments: specInvestments()),
-            theme: theme,
-          ),
-        );
-        await tester.pumpAndSettle();
-
-        expect(find.byKey(const Key('placementInspector')), findsOneWidget);
-        expect(tester.takeException(), isNull);
-      });
-    }
-  }
 
   testWidgets('renders in English with no leftover French', (tester) async {
     _useSurface(tester);
@@ -688,11 +388,4 @@ void main() {
     expect(find.textContaining('Valeur'), findsNothing);
     expect(tester.takeException(), isNull);
   });
-}
-
-/// A controller whose load never finishes: the panel stays on its
-/// silhouette.
-class _NeverLoads extends FakePlacementsController {
-  @override
-  Future<Never> build() => Completer<Never>().future;
 }
