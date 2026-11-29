@@ -1,11 +1,11 @@
 """Business logic for account creation, updates, and archive-on-delete."""
 
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 from sqlalchemy.orm import Session
 
 from app.core.errors import ConflictError, NotFoundError, ValidationError
-from app.features.accounts.balance import shift_opening_balance
+from app.features.accounts.balance import net_flows, shift_opening_balance
 from app.features.accounts.models import Account
 from app.features.accounts.repository import AccountRepository
 from app.features.accounts.schemas import AccountCreate, AccountUpdate
@@ -53,8 +53,8 @@ class AccountService:
 
     def __init__(self, repository: AccountRepository, db: Session) -> None:
         self._repository = repository
-        # Needed only for `update`'s opening-balance correction (cache + snapshot shift);
-        # every other method here goes through the repository alone.
+        # For the balance module: `update`'s opening-balance correction (cache + snapshot shift)
+        # and the month's net flows. Everything else goes through the repository.
         self._db = db
 
     def list_for_user(self, user_id: str) -> list[Account]:
@@ -71,9 +71,7 @@ class AccountService:
 
     def month_changes(self, accounts: list[Account], today: date) -> dict[str, int]:
         """Each account's net movement since the first of ``today``'s month; absent when none."""
-        return self._repository.net_flows_since(
-            [account.id for account in accounts], today.replace(day=1)
-        )
+        return net_flows(self._db, accounts, after=today.replace(day=1) - timedelta(days=1))
 
     def get(self, user_id: str, account_id: str) -> Account:
         """Fetch a single account the user owns.

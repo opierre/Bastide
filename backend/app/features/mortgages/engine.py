@@ -8,11 +8,12 @@ All arithmetic is exact ``Decimal`` under a private context, so no result depend
 caller's context and no binary approximation ever touches an amount or a rate.
 """
 
-import calendar
 from dataclasses import dataclass
 from datetime import date
 from decimal import ROUND_HALF_EVEN, ROUND_HALF_UP, Context, Decimal, localcontext
 from enum import StrEnum
+
+from app.core.months import add_months
 
 # Far beyond what 360 compounding periods at any sane rate need; fixed so every caller gets the
 # same digits whatever context they run under.
@@ -151,7 +152,7 @@ def build_schedule(
         rows=tuple(
             ScheduleRow(
                 ordinal=ordinal,
-                due_on=_add_months(first_payment_date, ordinal - 1),
+                due_on=add_months(first_payment_date, ordinal - 1),
                 instalment_minor=interest + principal + insurance_monthly_minor,
                 interest_minor=interest,
                 principal_minor=principal,
@@ -248,15 +249,3 @@ def _interest_only_rows(
 
 def _round_half_up(value: Decimal) -> int:
     return int(value.quantize(Decimal(1), rounding=ROUND_HALF_UP))
-
-
-def _add_months(anchor: date, months: int) -> date:
-    """``anchor`` shifted by whole months, its day clamped to the target month's length.
-
-    Always computed from the anchor, so a loan paid on the 31st returns to the 31st after a
-    short month instead of drifting to the 28th.
-    """
-    month_index = anchor.month - 1 + months
-    year = anchor.year + month_index // _MONTHS_PER_YEAR
-    month = month_index % _MONTHS_PER_YEAR + 1
-    return date(year, month, min(anchor.day, calendar.monthrange(year, month)[1]))

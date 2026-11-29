@@ -1,17 +1,18 @@
 """The account detail page's figures: balance history, period and month flows, card settlement.
 
 Each is derived from the ledger on request. The history is one point per month — the page
-draws month-ends, not daily wiggle — summed in one grouped query rather than a balance lookup
-per month.
+draws month-ends, not daily wiggle — read from the balance module, the same series net worth
+draws from.
 """
 
-import calendar
 from collections.abc import Sequence
 from datetime import date, datetime, timedelta
 
-from sqlalchemy import extract, func, select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.core.months import add_months, last_of_month, month_end, month_index
+from app.features.accounts.balance import month_end_balances
 from app.features.accounts.linked_cards import linked_cards
 from app.features.accounts.models import Account
 from app.features.accounts.schemas import (
@@ -33,40 +34,6 @@ from app.features.transactions.models import Transaction
 
 #: The page's stats window, in months.
 PERIOD_MONTHS = 12
-
-
-def add_months(day: date, months: int) -> date:
-    """``day`` moved by whole months, its day clamped to the target month's length."""
-    index = day.year * 12 + day.month - 1 + months
-    year, month = divmod(index, 12)
-    month += 1
-    return date(year, month, min(day.day, calendar.monthrange(year, month)[1]))
-
-
-def month_end(day: date) -> date:
-    """The last day of ``day``'s month."""
-    return day.replace(day=calendar.monthrange(day.year, day.month)[1])
-
-
-def balance_history(
-    opening_minor: int, monthly_sums: dict[tuple[int, int], int], today: date
-) -> list[BalancePoint]:
-    """Month-end balances from the first month with a row to today's month.
-
-    Each is the opening balance plus every row up to that month's end; the current month's
-    point stands at today. Empty without any row.
-    """
-    if not monthly_sums:
-        return []
-    year, month = min(monthly_sums)
-    cursor = date(year, month, 1)
-    balance = opening_minor
-    points: list[BalancePoint] = []
-    while cursor <= today:
-        balance += monthly_sums.get((cursor.year, cursor.month), 0)
-        points.append(BalancePoint(as_of=min(month_end(cursor), today), balance_minor=balance))
-        cursor = add_months(cursor, 1)
-    return points
 
 
 def consecutive_rises(points: Sequence[BalancePoint]) -> int:
@@ -96,16 +63,15 @@ class AccountOverviewService:
 
         ``read`` is the account as the API returns it, carried as-is into the result.
         """
-        history = balance_history(account.opening_balance_minor, self._monthly_sums(account), today)
+        first_transaction_date = self._db.scalar(
+            select(func.min(Transaction.booked_date)).where(Transaction.account_id == account.id)
+        )
+        history = self._history(account, first_transaction_date, today)
         is_card = account.type == "deferred_card"
         return AccountOverview(
             account=read,
             card_last_digits=card_digits(account) if is_card else None,
-            first_transaction_date=self._db.scalar(
-                select(func.min(Transaction.booked_date)).where(
-                    Transaction.account_id == account.id
-                )
-            ),
+            first_transaction_date=first_transaction_date,
             last_import_at=self._last_import_at(account),
             balance_history=history,
             period=self._period(account, history, today),
@@ -114,16 +80,21 @@ class AccountOverviewService:
             card_settlement=self._card_settlement(account, today) if is_card else None,
         )
 
-    def _monthly_sums(self, account: Account) -> dict[tuple[int, int], int]:
-        # `extract()` rather than `strftime()`, so the query keeps working on Postgres.
-        year = extract("year", Transaction.booked_date)
-        month = extract("month", Transaction.booked_date)
-        rows = self._db.execute(
-            select(year, month, func.sum(Transaction.amount_minor))
-            .where(Transaction.account_id == account.id)
-            .group_by(year, month)
-        )
-        return {(int(y), int(m)): int(total) for y, m, total in rows}
+    def _history(
+        self, account: Account, first_transaction_date: date | None, today: date
+    ) -> list[BalancePoint]:
+        """Month-end balances from the first month with a row to today's month.
+
+        The current month's point stands at today. Empty without any row.
+        """
+        if first_transaction_date is None:
+            return []
+        first, current = month_index(first_transaction_date), month_index(today)
+        balances = month_end_balances(self._db, [account], first, current)[account.id]
+        return [
+            BalancePoint(as_of=min(last_of_month(month), today), balance_minor=balance)
+            for month, balance in zip(range(first, current + 1), balances, strict=True)
+        ]
 
     def _last_import_at(self, account: Account) -> datetime | None:
         return self._db.scalar(

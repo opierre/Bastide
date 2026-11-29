@@ -1,15 +1,19 @@
-"""Balance helpers: cache delta application, point-in-time lookup, and opening-balance shifts.
+"""The account balance rule, implemented once: cache deltas, balances at a date, month-end series.
 
 The ledger (`transactions`) is the source of truth; `Account.cached_balance_minor` is a
-maintained-by-delta cache so normal reads are O(1). See the database skill for the full
-balance strategy this module implements.
+maintained-by-delta cache so normal reads are O(1). A balance at any other date follows one rule:
+the nearest snapshot at or before that date (or the opening balance when there is none), plus the
+rows booked since. The account detail curve, the net-worth series and the import checks all read
+it from here, so they cannot disagree. See the database skill for the full balance strategy.
 """
 
+from collections.abc import Sequence
 from datetime import date
 
-from sqlalchemy import func, select, update
+from sqlalchemy import extract, func, or_, select, update
 from sqlalchemy.orm import Session
 
+from app.core.months import first_of_month, last_of_month, month_index
 from app.features.accounts.models import Account, AccountBalanceSnapshot
 from app.features.transactions.models import Transaction
 
@@ -28,36 +32,144 @@ def apply_delta(account: Account, delta_minor: int) -> None:
     account.cached_balance_minor += delta_minor
 
 
-def point_in_time_balance(db: Session, account: Account, as_of: date) -> int:
-    """Balance as of ``as_of``: nearest snapshot at or before it, plus the rows since.
+def balances_at(db: Session, accounts: Sequence[Account], as_of: date) -> dict[str, int]:
+    """`account_id` → its balance at the end of ``as_of``, for every account given.
 
-    Falls back to the account's opening balance plus every row up to ``as_of`` when no
-    snapshot exists yet (e.g. a fresh account), bounding the query to a small row count either
-    way rather than summing the whole ledger.
+    Each is the nearest snapshot at or before ``as_of`` plus the rows booked after it, or the
+    opening balance plus every row up to ``as_of`` when the account has no such snapshot. Two
+    queries whatever the number of accounts, each bounded by the latest snapshot rather than
+    summing the whole ledger.
     """
-    snapshot = db.scalar(
-        select(AccountBalanceSnapshot)
+    if not accounts:
+        return {}
+    ids = [account.id for account in accounts]
+    latest = (
+        select(
+            AccountBalanceSnapshot.account_id,
+            func.max(AccountBalanceSnapshot.period_end).label("period_end"),
+        )
         .where(
-            AccountBalanceSnapshot.account_id == account.id,
+            AccountBalanceSnapshot.account_id.in_(ids),
             AccountBalanceSnapshot.period_end <= as_of,
         )
-        .order_by(AccountBalanceSnapshot.period_end.desc())
-        .limit(1)
+        .group_by(AccountBalanceSnapshot.account_id)
+        .subquery()
     )
-
-    rows_since_query = select(func.coalesce(func.sum(Transaction.amount_minor), 0)).where(
-        Transaction.account_id == account.id,
-        Transaction.booked_date <= as_of,
+    snapshots = dict(
+        db.execute(
+            select(AccountBalanceSnapshot.account_id, AccountBalanceSnapshot.balance_minor).join(
+                latest,
+                (AccountBalanceSnapshot.account_id == latest.c.account_id)
+                & (AccountBalanceSnapshot.period_end == latest.c.period_end),
+            )
+        )
+        .tuples()
+        .all()
     )
+    rows_since = dict(
+        db.execute(
+            select(Transaction.account_id, func.sum(Transaction.amount_minor))
+            .outerjoin(latest, latest.c.account_id == Transaction.account_id)
+            .where(
+                Transaction.account_id.in_(ids),
+                Transaction.booked_date <= as_of,
+                or_(latest.c.period_end.is_(None), Transaction.booked_date > latest.c.period_end),
+            )
+            .group_by(Transaction.account_id)
+        )
+        .tuples()
+        .all()
+    )
+    return {
+        account.id: snapshots.get(account.id, account.opening_balance_minor)
+        + int(rows_since.get(account.id) or 0)
+        for account in accounts
+    }
 
-    if snapshot is not None:
-        base = snapshot.balance_minor
-        rows_since_query = rows_since_query.where(Transaction.booked_date > snapshot.period_end)
-    else:
-        base = account.opening_balance_minor
 
-    rows_since_sum = db.scalar(rows_since_query) or 0
-    return base + rows_since_sum
+def balance_at(db: Session, account: Account, as_of: date) -> int:
+    """One account's balance at the end of ``as_of``; see `balances_at`."""
+    return balances_at(db, [account], as_of)[account.id]
+
+
+def month_end_balances(
+    db: Session, accounts: Sequence[Account], first_month: int, last_month: int
+) -> dict[str, list[int]]:
+    """`account_id` → its balance at each month end from ``first_month`` to ``last_month``.
+
+    Months are `app.core.months` indexes, both ends included; each list holds one balance per
+    month, oldest first, and is empty when the range is. Every point follows the `balances_at`
+    rule. Snapshots are month-end figures (imports write one for each month a statement
+    closes), so a month with one takes it; any other month carries the one before forward with
+    its own rows added. Four queries whatever the number of accounts or months.
+    """
+    if not accounts:
+        return {}
+    if last_month < first_month:
+        return {account.id: [] for account in accounts}
+    ids = [account.id for account in accounts]
+    start, end = first_of_month(first_month), last_of_month(last_month)
+    carried = balances_at(db, accounts, last_of_month(first_month - 1))
+
+    snapshots: dict[tuple[str, int], int] = {}
+    for account_id, period_end, balance in db.execute(
+        select(
+            AccountBalanceSnapshot.account_id,
+            AccountBalanceSnapshot.period_end,
+            AccountBalanceSnapshot.balance_minor,
+        )
+        .where(
+            AccountBalanceSnapshot.account_id.in_(ids),
+            AccountBalanceSnapshot.period_end >= start,
+            AccountBalanceSnapshot.period_end <= end,
+        )
+        .order_by(AccountBalanceSnapshot.period_end)
+    ).tuples():
+        snapshots[account_id, month_index(period_end)] = balance
+
+    # `extract()` rather than `strftime()`, so the query keeps working on Postgres.
+    year = extract("year", Transaction.booked_date)
+    month = extract("month", Transaction.booked_date)
+    row_sums: dict[tuple[str, int], int] = {}
+    for account_id, y, m, total in db.execute(
+        select(Transaction.account_id, year, month, func.sum(Transaction.amount_minor))
+        .where(
+            Transaction.account_id.in_(ids),
+            Transaction.booked_date >= start,
+            Transaction.booked_date <= end,
+        )
+        .group_by(Transaction.account_id, year, month)
+    ).tuples():
+        row_sums[account_id, month_index(date(int(y), int(m), 1))] = int(total)
+
+    series: dict[str, list[int]] = {}
+    for account in accounts:
+        balance = carried[account.id]
+        points: list[int] = []
+        for index in range(first_month, last_month + 1):
+            snapshot = snapshots.get((account.id, index))
+            if snapshot is not None:
+                balance = snapshot
+            else:
+                balance += row_sums.get((account.id, index), 0)
+            points.append(balance)
+        series[account.id] = points
+    return series
+
+
+def net_flows(db: Session, accounts: Sequence[Account], after: date) -> dict[str, int]:
+    """`account_id` → the sum of its rows booked after ``after``; accounts with none are absent."""
+    if not accounts:
+        return {}
+    rows = db.execute(
+        select(Transaction.account_id, func.sum(Transaction.amount_minor))
+        .where(
+            Transaction.account_id.in_([account.id for account in accounts]),
+            Transaction.booked_date > after,
+        )
+        .group_by(Transaction.account_id)
+    ).tuples()
+    return {account_id: int(total) for account_id, total in rows}
 
 
 def shift_opening_balance(db: Session, account: Account, new_opening_balance_minor: int) -> None:
@@ -67,8 +179,8 @@ def shift_opening_balance(db: Session, account: Account, new_opening_balance_min
     balance — the cache and each monthly snapshot — must move by exactly the delta the
     opening balance moves by, rather than being recomputed independently of it. A cache-only
     fix (or none at all) would leave existing snapshots silently wrong: still offset by the
-    old opening balance, so `point_in_time_balance` would answer differently before and after
-    a snapshot boundary for a balance that never actually changed on the given date.
+    old opening balance, so `balances_at` would answer differently before and after a snapshot
+    boundary for a balance that never actually changed on the given date.
 
     Used both when an import derives the opening balance from a statement's first `LEDGERBAL`
     and when a user corrects it by hand — the two are the same operation with a different
