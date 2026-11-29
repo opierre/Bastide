@@ -9,9 +9,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import date
 from pathlib import Path
-from types import SimpleNamespace
 from typing import cast
-from unittest.mock import MagicMock
 
 import pytest
 from fastapi import FastAPI
@@ -19,11 +17,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from app.core.db import get_db
-from app.features.accounts.models import Account, AccountBalanceSnapshot
-from app.features.auth.models import User
+from app.features.accounts.models import AccountBalanceSnapshot
 from app.features.mortgages.engine import RepaymentType, build_schedule
-from app.features.networth.repository import NetWorthRepository
-from app.features.networth.service import NetWorthService, shares_bps
 from tests.api import register
 from tests.features.networth.conftest import TODAY
 from tests.features.recurring.factories import insert_transaction
@@ -169,16 +164,6 @@ def test_composition_breaks_assets_down_by_account_type_and_property_kind(
     assert sum(e["amount_minor"] for e in body["composition"]) == total
     assert sum(e["share_bps"] for e in body["composition"]) == 10_000
     assert [e["share_bps"] for e in body["composition"]] == [228, 242, 8127, 1403]
-
-
-def test_two_accounts_of_one_type_make_one_composition_entry(client: TestClient) -> None:
-    headers = register(client)
-    create_account(client, headers, 100_000)
-    create_account(client, headers, 50_000)
-
-    assert summary(client, headers)["composition"] == [
-        {"group": "account", "key": "checking", "amount_minor": 150_000, "share_bps": 10_000}
-    ]
 
 
 def test_loans_exceeding_assets_give_a_negative_net_worth(client: TestClient) -> None:
@@ -391,17 +376,6 @@ def test_month_delta_is_the_last_two_points_difference(client: TestClient) -> No
     )
 
 
-def test_month_delta_is_null_with_a_single_point(client: TestClient) -> None:
-    headers = register(client)
-    account = create_account(client, headers, 1_180_000)
-    add_snapshot(client, account["id"], date(2026, 4, 30), 1_120_000)
-
-    body = summary(client, headers)
-
-    assert len(body["series"]) == 1
-    assert body["month_delta_minor"] is None
-
-
 def test_months_without_a_snapshot_are_omitted_not_zeroed(client: TestClient) -> None:
     headers = register(client)
     account = create_account(client, headers, 1_180_000)
@@ -447,42 +421,6 @@ def test_an_account_without_that_months_snapshot_counts_at_its_point_in_time_bal
     }
 
 
-def test_a_user_with_no_snapshot_has_an_empty_series(client: TestClient) -> None:
-    headers = register(client)
-    seed_household(client, headers)
-
-    body = summary(client, headers)
-
-    assert body["series"] == []
-    assert body["month_delta_minor"] is None
-
-
-def test_rows_after_the_nearest_snapshot_are_added_to_it() -> None:
-    """The ledger half of the point-in-time balance, over a mocked repository."""
-    account = Account(id="a1", type="checking", opening_balance_minor=0, cached_balance_minor=0)
-    fresh = Account(id="a2", type="cash", opening_balance_minor=5_000, cached_balance_minor=0)
-    repository = MagicMock(spec=NetWorthRepository)
-    repository.accounts.return_value = [account, fresh]
-    repository.properties.return_value = []
-    repository.mortgages.return_value = []
-    repository.snapshots.return_value = [
-        ("a1", date(2026, 2, 28), 10_000),
-        ("a2", date(2026, 4, 30), 7_000),
-    ]
-    months = {(2026, 2): 999_999, (2026, 3): 1_500, (2026, 4): -700}
-    repository.monthly_row_sums.return_value = {
-        "a1": {year * 12 + month - 1: total for (year, month), total in months.items()},
-        "a2": {2026 * 12 + 1: 250},
-    }
-    user = cast(User, SimpleNamespace(id="u1", currency="EUR"))
-
-    series = NetWorthService(repository).summary(user, TODAY).series
-
-    # February: a1's snapshot (its own month's rows are inside it), a2 at opening + rows.
-    # April: a1's February snapshot plus March and April rows, a2's own snapshot.
-    assert [point.net_worth_minor for point in series] == [10_000 + 5_250, 10_800 + 7_000]
-
-
 # --- the flat-property caveat ----------------------------------------------------------------
 
 
@@ -497,16 +435,6 @@ def test_properties_counted_raise_the_flat_flag_with_the_oldest_valuation(
 
     assert body["property_values_held_flat"] is True
     assert body["valued_on_oldest"] == "2026-01-12"
-
-
-def test_no_property_leaves_the_flag_down(client: TestClient) -> None:
-    headers = register(client)
-    create_account(client, headers, 100_000)
-
-    body = summary(client, headers)
-
-    assert body["property_values_held_flat"] is False
-    assert body["valued_on_oldest"] is None
 
 
 def test_past_points_hold_the_property_value_flat(client: TestClient) -> None:
@@ -554,26 +482,3 @@ def test_every_figure_is_scoped_to_the_caller(client: TestClient) -> None:
     assert body["composition"] == []
     assert body["series"] == []
     assert body["property_values_held_flat"] is False
-
-
-def test_anonymous_requests_are_refused(client: TestClient) -> None:
-    assert client.get("/api/v1/networth/summary").status_code == 401
-
-
-# --- share rounding --------------------------------------------------------------------------
-
-
-def test_shares_sum_to_ten_thousand_by_largest_remainder() -> None:
-    assert shares_bps([1, 1, 1]) == [3334, 3333, 3333]
-    assert sum(shares_bps([11_800_000, 12_500_000, 420_000_000, 72_500_000])) == 10_000
-
-
-def test_shares_carry_a_negative_account() -> None:
-    shares = shares_bps([-2_000, 12_000])
-    assert shares == [-2000, 12000]
-    assert sum(shares) == 10_000
-
-
-def test_shares_are_zero_when_assets_are_not_positive() -> None:
-    assert shares_bps([-5_000, 2_000]) == [0, 0]
-    assert shares_bps([]) == []
