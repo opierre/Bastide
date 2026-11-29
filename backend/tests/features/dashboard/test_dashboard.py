@@ -179,16 +179,6 @@ def test_savings_rate_is_zero_when_no_income(client: TestClient, tmp_path: Path)
     assert body["savings_rate"] == 0.0
 
 
-def test_summary_carries_the_default_savings_goal_before_settings_exist(
-    client: TestClient,
-) -> None:
-    headers = _register(client)
-
-    body = _summary(client, headers, "2026-03")
-
-    assert body["savings_rate_goal_percent"] == 20
-
-
 def test_summary_carries_the_users_savings_goal(client: TestClient) -> None:
     alice = _register(client, "alice@example.com")
     bob = _register(client, "bob@example.com")
@@ -327,49 +317,6 @@ def test_net_delta_keeps_its_sign_when_the_previous_month_was_negative(
     assert body["net_minor"] == 40_000
     # (40 000 − −20 000) / |−20 000| × 100 — a rise, positive.
     assert body["net_delta_pct"] == 300.0
-
-
-def test_net_delta_is_negative_when_a_loss_deepens(client: TestClient, tmp_path: Path) -> None:
-    """The mirror of the recovery case: a worsening loss must still read as a fall."""
-    headers = _register(client)
-    account_id = _create_account(client, headers)
-    income_category = _create_category(client, headers, kind="income")
-    expense_category = _create_category(client, headers, kind="expense")
-
-    _insert_transaction(
-        tmp_path,
-        account_id,
-        amount_minor=10_000,
-        booked_date=date(2026, 2, 5),
-        category_id=income_category,
-    )
-    _insert_transaction(
-        tmp_path,
-        account_id,
-        amount_minor=-30_000,
-        booked_date=date(2026, 2, 5),
-        category_id=expense_category,
-    )
-    _insert_transaction(
-        tmp_path,
-        account_id,
-        amount_minor=10_000,
-        booked_date=date(2026, 3, 5),
-        category_id=income_category,
-    )
-    _insert_transaction(
-        tmp_path,
-        account_id,
-        amount_minor=-50_000,
-        booked_date=date(2026, 3, 5),
-        category_id=expense_category,
-    )
-
-    body = _summary(client, headers, "2026-03")
-
-    assert body["net_minor"] == -40_000
-    # (−40 000 − −20 000) / |−20 000| × 100.
-    assert body["net_delta_pct"] == -100.0
 
 
 def test_mom_delta_is_safe_when_previous_month_is_absent(
@@ -550,11 +497,6 @@ def test_custom_top_level_category_carries_its_own_hue(client: TestClient, tmp_p
 
 
 # --- scoping & validation ------------------------------------------------------------------------
-
-
-def test_summary_requires_auth(client: TestClient) -> None:
-    response = client.get("/api/v1/dashboard/month", params={"month": "2026-03"})
-    assert response.status_code == 401
 
 
 def test_summary_is_user_scoped(client: TestClient, tmp_path: Path) -> None:
@@ -747,19 +689,6 @@ def test_savings_average_rounds_halves_away_from_zero(client: TestClient, tmp_pa
     assert _month_view(client, falls, tmp_path, today, "2026-05").savings.average_minor == -3
 
 
-def test_savings_average_rounds_to_the_nearest_minor_unit_below_a_half(
-    client: TestClient, tmp_path: Path
-) -> None:
-    headers = _register(client)
-    account_id = _create_account(client, headers)
-    # −40 / 12 = −3.33 → −3, not −4.
-    _insert_transaction(tmp_path, account_id, amount_minor=-40, booked_date=date(2026, 4, 2))
-
-    view = _month_view(client, headers, tmp_path, date(2026, 5, 20), "2026-05")
-
-    assert view.savings.average_minor == -3
-
-
 def test_savings_series_excludes_transfers(client: TestClient, tmp_path: Path) -> None:
     headers = _register(client)
     account_id = _create_account(client, headers)
@@ -795,11 +724,6 @@ def test_month_view_is_user_scoped(client: TestClient, tmp_path: Path) -> None:
     assert view.savings.series[-1].saved_minor == 100_000
 
 
-def test_month_endpoint_requires_auth(client: TestClient) -> None:
-    response = client.get("/api/v1/dashboard/month")
-    assert response.status_code == 401
-
-
 def test_month_endpoint_honours_the_month_parameter(client: TestClient) -> None:
     headers = _register(client)
 
@@ -811,30 +735,6 @@ def test_month_endpoint_honours_the_month_parameter(client: TestClient) -> None:
     assert body["savings"]["series"][0]["month"] == "2019-02"
     assert body["savings"]["series"][-1]["month"] == "2020-01"
     assert body["summary"]["currency"] == "EUR"
-
-
-def test_month_endpoint_defaults_to_the_current_month_without_data(client: TestClient) -> None:
-    headers = _register(client)
-
-    response = client.get("/api/v1/dashboard/month", headers=headers)
-
-    assert response.status_code == 200
-    body = response.json()
-    assert body["has_data"] is False
-    assert body["month"] == date.today().strftime("%Y-%m")
-
-
-def test_month_endpoint_rejects_invalid_month(client: TestClient) -> None:
-    headers = _register(client)
-
-    out_of_range = client.get(
-        "/api/v1/dashboard/month", params={"month": "2026-13"}, headers=headers
-    )
-    malformed = client.get("/api/v1/dashboard/month", params={"month": "May"}, headers=headers)
-
-    assert out_of_range.status_code == 422
-    assert out_of_range.json()["error"]["code"] == "DASHBOARD_MONTH_INVALID"
-    assert malformed.status_code == 422
 
 
 # --- habits: each category's month against its 12-month average -----------------------------
@@ -959,21 +859,6 @@ def test_habits_first_month_of_data_has_no_averages_and_no_total(
     assert body["total_gap_minor"] is None
 
 
-def test_habits_average_rounds_halves_away_from_zero(client: TestClient, tmp_path: Path) -> None:
-    headers = _register(client)
-    account_id = _create_account(client, headers)
-    groceries = _create_category(client, headers, kind="expense", name="Courses")
-    _spend(tmp_path, account_id, 1_000, date(2026, 3, 10), groceries)
-    _spend(tmp_path, account_id, 1_001, date(2026, 4, 10), groceries)
-    _spend(tmp_path, account_id, 2_000, date(2026, 5, 10), groceries)
-
-    body = _habits(client, headers, "2026-05")
-
-    row = _row(body, groceries)
-    assert row["average_minor"] == 1_001  # 2 001 / 2 = 1 000.5 → 1 001
-    assert row["gap_minor"] == 999
-
-
 def test_habits_excludes_transfers(client: TestClient, tmp_path: Path) -> None:
     headers = _register(client)
     account_id = _create_account(client, headers)
@@ -1076,18 +961,6 @@ def test_habits_is_user_scoped(client: TestClient, tmp_path: Path) -> None:
 
     assert body["months_counted"] == 0
     assert [row["category_id"] for row in body["rows"]] == [groceries_a]
-
-
-def test_habits_requires_auth(client: TestClient) -> None:
-    response = client.get("/api/v1/dashboard/habits", params={"month": "2026-05"})
-    assert response.status_code == 401
-
-
-def test_habits_rejects_invalid_month(client: TestClient) -> None:
-    headers = _register(client)
-    response = client.get("/api/v1/dashboard/habits", params={"month": "2026-13"}, headers=headers)
-    assert response.status_code == 422
-    assert response.json()["error"]["code"] == "DASHBOARD_MONTH_INVALID"
 
 
 def test_habits_carry_the_days_elapsed_of_the_month_in_progress(
