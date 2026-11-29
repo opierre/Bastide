@@ -3,27 +3,23 @@ import 'package:bastide/core/widgets/app_button.dart';
 import 'package:bastide/core/widgets/app_checkbox.dart';
 import 'package:bastide/core/widgets/note_line.dart';
 import 'package:bastide/features/simulator/application/simulator_controller.dart';
-import 'package:bastide/features/simulator/data/simulations_repository.dart';
-import 'package:bastide/features/simulator/domain/simulation.dart';
-import 'package:bastide/features/simulator/domain/simulation_result.dart';
+import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/features/simulator/presentation/simulator_screen.dart';
 import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mocktail/mocktail.dart';
 
+import '../../support/fake_api.dart';
 import '../../support/simulator_fixtures.dart';
 
-class MockSimulationsRepository extends Mock implements SimulationsRepository {}
-
 Widget _wrap(
-  MockSimulationsRepository repository, {
+  FakeApi api, {
   Locale locale = const Locale('fr'),
   ThemeData? theme,
 }) {
   return ProviderScope(
-    overrides: [simulationsRepositoryProvider.overrideWithValue(repository)],
+    overrides: [apiClientProvider.overrideWithValue(api)],
     child: MaterialApp(
       locale: locale,
       theme: theme ?? AppTheme.dark,
@@ -90,53 +86,57 @@ Future<void> _tapRow(
   await tester.tap(row, warnIfMissed: warnIfMissed);
 }
 
-final _threeScenarios = [
-  testScenario(),
-  testScenario(id: 's2', label: 'Lyon 7e, 350\u00A0k€'),
-  testScenario(id: 's3', label: 'Lyon 8e, 290\u00A0k€'),
+List<Map<String, dynamic>> _threeScenarios() => [
+  scenarioJson(),
+  scenarioJson(id: 's2', label: 'Lyon 7e, 350\u00A0k€'),
+  scenarioJson(id: 's3', label: 'Lyon 8e, 290\u00A0k€'),
 ];
 
-void main() {
-  late MockSimulationsRepository repository;
-
-  setUpAll(() => registerFallbackValue(testTerms));
-
-  setUp(() {
-    repository = MockSimulationsRepository();
-    when(() => repository.household()).thenAnswer((_) async => testHousehold());
-    when(() => repository.list()).thenAnswer((_) async => _threeScenarios);
-    when(
-      () => repository.compute(
-        any(),
-        includeExistingLoans: any(named: 'includeExistingLoans'),
-      ),
-    ).thenAnswer((invocation) async {
-      final terms = invocation.positionalArguments.first as SimulationTerms;
-      // No price, no cost-over-price: the API's null, not a zero.
-      return terms.propertyPriceMinor == null
-          ? testResult(costOverPriceBps: null)
-          : testResult();
-    });
+/// The scenarios endpoints over [scenarios]: saving adds one, deleting
+/// removes it. A computation without a price answers no cost over price.
+FakeApi _api(List<Map<String, dynamic>> scenarios) => FakeApi()
+  ..reply('GET', '/mortgages/summary', householdJson())
+  ..on('GET', '/simulations', (_) => scenarios)
+  ..on(
+    'POST',
+    '/simulations/compute',
+    (call) => call.json['property_price_minor'] == null
+        ? resultJson(costOverPriceBps: null)
+        : resultJson(),
+  )
+  ..on('POST', '/simulations', (call) {
+    final saved = {
+      ...scenarioJson(id: 's9', label: call.json['label'] as String),
+      ...call.json,
+    };
+    scenarios.add(saved);
+    return saved;
+  })
+  ..on('DELETE', '/simulations/:id', (call) {
+    scenarios.removeWhere((scenario) => scenario['id'] == call.params['id']);
+    return null;
   });
+
+void main() {
+  late FakeApi api;
+
+  setUp(() => api = _api(_threeScenarios()));
 
   testWidgets('saving names the inputs on the place, price pattern, even '
       'over the reference', (tester) async {
     _useDesktopSurface(tester);
-    when(() => repository.list()).thenAnswer((_) async => []);
-    when(
-      () => repository.compute(
-        any(),
-        includeExistingLoans: any(named: 'includeExistingLoans'),
-      ),
-    ).thenAnswer((_) async => testOverLimitResult());
-    when(() => repository.create(any(), any())).thenAnswer(
-      (invocation) async => testScenario(
-        id: 's9',
-        label: invocation.positionalArguments.first as String,
-        terms: testTerms,
-      ),
-    );
-    await tester.pumpWidget(_wrap(repository));
+    api = _api([])
+      ..reply(
+        'POST',
+        '/simulations/compute',
+        resultJson(
+          debtRatioBps: 6358,
+          withinRatio: false,
+          maxBorrowableMinor: 2080983,
+          availableInstalmentMinor: 10375,
+        ),
+      );
+    await tester.pumpWidget(_wrap(api));
     await _load(tester);
 
     final saveButton = find.byKey(const Key('simulatorSaveButton'));
@@ -164,9 +164,16 @@ void main() {
     await tester.tap(find.byKey(const Key('saveScenarioSubmit')));
     await _settle(tester);
 
-    verify(
-      () => repository.create('Lyon 3e, 320\u00A0k€', testTerms),
-    ).called(1);
+    expect(api.lastBody('POST', '/simulations'), {
+      'label': 'Lyon 3e, 320\u00A0k€',
+      'property_price_minor': 32000000,
+      'down_payment_minor': 4000000,
+      'principal_minor': 28450000,
+      'annual_rate_bps': 325,
+      'insurance_monthly_minor': 3200,
+      'term_months': 300,
+      'upfront_fees_minor': 450000,
+    });
     expect(find.byKey(const Key('saveScenarioName')), findsNothing);
     expect(_text(tester, 'scenarioName-s9'), 'Lyon 3e, 320\u00A0k€');
   });
@@ -175,8 +182,7 @@ void main() {
     tester,
   ) async {
     _useDesktopSurface(tester);
-    when(() => repository.delete(any())).thenAnswer((_) async {});
-    await tester.pumpWidget(_wrap(repository));
+    await tester.pumpWidget(_wrap(api));
     await _load(tester);
 
     await tester.tap(find.byKey(const Key('scenarioMenu-s1')));
@@ -184,7 +190,7 @@ void main() {
     await tester.tap(find.byKey(const Key('scenarioDelete-s1')));
     await _settle(tester);
 
-    verify(() => repository.delete('s1')).called(1);
+    expect(api.callsTo('DELETE', '/simulations/s1'), hasLength(1));
     expect(find.byKey(const Key('scenarioRow-s1')), findsNothing);
     expect(find.byType(Dialog), findsNothing);
   });
@@ -192,7 +198,7 @@ void main() {
   testWidgets('compare takes three with the live row, then disables the rest '
       'and says how to free a slot', (tester) async {
     _useDesktopSurface(tester);
-    await tester.pumpWidget(_wrap(repository));
+    await tester.pumpWidget(_wrap(api));
     await _load(tester);
     await _typeFrame(tester);
 
@@ -234,13 +240,17 @@ void main() {
     tester,
   ) async {
     _useDesktopSurface(tester);
-    when(
-      () => repository.compute(
-        any(),
-        includeExistingLoans: any(named: 'includeExistingLoans'),
+    api.reply(
+      'POST',
+      '/simulations/compute',
+      resultJson(
+        debtRatioBps: null,
+        withinRatio: null,
+        maxBorrowableMinor: null,
+        availableInstalmentMinor: null,
       ),
-    ).thenAnswer((_) async => _unknownIncome());
-    await tester.pumpWidget(_wrap(repository, locale: const Locale('en')));
+    );
+    await tester.pumpWidget(_wrap(api, locale: const Locale('en')));
     await _load(tester);
 
     await _tapRow(tester, 's1');
@@ -268,5 +278,3 @@ void main() {
     );
   });
 }
-
-SimulationResult _unknownIncome() => testUnknownIncomeResult();
