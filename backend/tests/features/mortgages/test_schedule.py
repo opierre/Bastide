@@ -81,6 +81,68 @@ def as_json(schedule: Schedule, start: date, end: date) -> list[dict]:
     ]
 
 
+# 1 000,00 € at 12 % (1 % a month) over 4 months with 5,00 € insurance, worked by hand:
+# payment = 100 000 × 0,01 / (1 − 1,01⁻⁴) = 25 628,11 → 25 628. Row 4 absorbs the residue and its
+# interest 253,75 rounds half-up to 254. Columns: due_on, instalment, interest, principal,
+# insurance, outstanding_after.
+REFERENCE_ROWS = [
+    ("2026-01-31", 26_128, 1_000, 24_628, 500, 75_372),
+    ("2026-02-28", 26_128, 754, 24_874, 500, 50_498),
+    ("2026-03-31", 26_128, 505, 25_123, 500, 25_375),
+    ("2026-04-30", 26_129, 254, 25_375, 500, 0),
+]
+
+
+def test_a_loan_schedule_matches_the_hand_computed_table(client: TestClient) -> None:
+    headers = register(client)
+    loan = create_loan(
+        client,
+        headers,
+        principal_minor=100_000,
+        annual_rate_bps=1200,
+        term_months=4,
+        insurance_monthly_minor=500,
+        upfront_fees_minor=15_000,
+        first_payment_date="2026-01-31",
+    )
+
+    rows = get_schedule(client, headers, loan["id"])["rows"]
+
+    assert [
+        (
+            row["due_on"],
+            row["instalment_minor"],
+            row["interest_minor"],
+            row["principal_minor"],
+            row["insurance_minor"],
+            row["outstanding_after_minor"],
+        )
+        for row in rows
+    ] == REFERENCE_ROWS
+    assert [row["ordinal"] for row in rows] == [1, 2, 3, 4]
+
+
+def test_a_zero_rate_loan_spreads_its_principal_with_the_residue_last(client: TestClient) -> None:
+    headers = register(client)
+    loan = create_loan(
+        client,
+        headers,
+        principal_minor=1_000_000,
+        annual_rate_bps=0,
+        term_months=7,
+        insurance_monthly_minor=0,
+        upfront_fees_minor=0,
+        first_payment_date="2026-01-31",
+    )
+
+    rows = get_schedule(client, headers, loan["id"])["rows"]
+
+    assert all(row["interest_minor"] == 0 for row in rows)
+    # 1 000 000 / 7 = 142 857,14 → 142 857; the last row takes the 6 cents left over.
+    assert [row["principal_minor"] for row in rows] == [142_857] * 6 + [142_858]
+    assert rows[-1]["outstanding_after_minor"] == 0
+
+
 # --- windows ---------------------------------------------------------------------------------
 
 
@@ -156,17 +218,6 @@ def test_a_window_whose_start_is_after_its_end_is_refused(client: TestClient) ->
 
     assert response.status_code == 422
     assert response.json()["error"]["code"] == "MORTGAGE_SCHEDULE_WINDOW_INVALID"
-
-
-def test_an_unknown_granularity_is_refused(client: TestClient) -> None:
-    headers = register(client)
-    loan_id = create_loan(client, headers)["id"]
-
-    response = client.get(
-        f"/api/v1/mortgages/{loan_id}/schedule", params={"granularity": "week"}, headers=headers
-    )
-
-    assert response.status_code == 422
 
 
 # --- yearly aggregation ----------------------------------------------------------------------

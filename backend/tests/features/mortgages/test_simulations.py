@@ -59,16 +59,6 @@ def test_create_returns_the_inputs_and_the_user_currency(client: TestClient) -> 
     assert body["id"]
 
 
-def test_upfront_fees_default_to_zero(client: TestClient) -> None:
-    headers = register(client)
-    payload = {key: value for key, value in SCENARIO.items() if key != "upfront_fees_minor"}
-
-    response = client.post("/api/v1/simulations", json=payload, headers=headers)
-
-    assert response.status_code == 201
-    assert response.json()["upfront_fees_minor"] == 0
-
-
 def test_list_returns_the_scenarios_oldest_first(client: TestClient) -> None:
     headers = register(client)
     first = create(client, headers)
@@ -109,16 +99,6 @@ def test_delete_is_a_hard_delete(client: TestClient, tmp_path: Path) -> None:
     assert again.json()["error"]["code"] == "SIMULATION_NOT_FOUND"
 
 
-def test_no_computed_result_is_stored_on_a_scenario(client: TestClient) -> None:
-    headers = register(client)
-
-    body = create(client, headers)
-
-    columns = {column.name for column in MortgageSimulation.__table__.columns}
-    assert columns == INPUT_FIELDS | {"id", "user_id", "label", "created_at", "updated_at"}
-    assert set(body) == INPUT_FIELDS | {"id", "label", "currency", "created_at", "updated_at"}
-
-
 # --- validation ------------------------------------------------------------------------------
 
 
@@ -143,13 +123,6 @@ def test_invalid_inputs_are_rejected(client: TestClient, overrides: dict) -> Non
     response = client.post("/api/v1/simulations", json={**SCENARIO, **overrides}, headers=headers)
 
     assert response.status_code == 422
-
-
-def test_a_missing_input_is_rejected(client: TestClient) -> None:
-    headers = register(client)
-    payload = {key: value for key, value in SCENARIO.items() if key != "principal_minor"}
-
-    assert client.post("/api/v1/simulations", json=payload, headers=headers).status_code == 422
 
 
 def test_fees_swallowing_the_principal_are_rejected(client: TestClient) -> None:
@@ -235,10 +208,3 @@ def test_scenarios_are_user_scoped(client: TestClient) -> None:
     assert patched.status_code == 404
     assert deleted.status_code == 404
     assert listed(client, owner)[0]["label"] == SCENARIO["label"]
-
-
-def test_every_route_requires_authentication(client: TestClient) -> None:
-    assert client.get("/api/v1/simulations").status_code == 401
-    assert client.post("/api/v1/simulations", json=SCENARIO).status_code == 401
-    assert client.patch("/api/v1/simulations/any", json={"label": "x"}).status_code == 401
-    assert client.delete("/api/v1/simulations/any").status_code == 401

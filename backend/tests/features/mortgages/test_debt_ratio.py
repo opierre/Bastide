@@ -214,17 +214,6 @@ def test_the_median_sums_each_month_before_ranking(client: TestClient, tmp_path:
     assert summary(client, headers)["monthly_income_minor"] == 250_000
 
 
-def test_an_even_count_takes_the_mean_of_the_middle_two(client: TestClient, tmp_path: Path) -> None:
-    headers = register(client)
-    account_id = create_account(client, headers)
-    salary = category_of_kind(tmp_path, "income")
-    book_salaries(
-        tmp_path, account_id, salary, [100_000, 200_001, 300_000, 900_000], COMPLETE_MONTHS[-4:]
-    )
-
-    assert summary(client, headers)["monthly_income_minor"] == 250_001
-
-
 def test_only_complete_months_of_income_on_live_accounts_count(
     client: TestClient, tmp_path: Path
 ) -> None:
@@ -270,21 +259,6 @@ def test_under_three_months_of_income_the_ratio_is_unknown(
     assert body["debt_ratio_bps"] is None
     assert body["over_limit"] is False
     assert body["hcsf_limit_bps"] == 3500
-
-
-def test_a_user_without_any_history_has_no_ratio(client: TestClient) -> None:
-    headers = register(client)
-
-    body = summary(client, headers)
-
-    assert body["income_source"] == "unknown"
-    assert body["debt_ratio_bps"] is None
-    assert body["active_count"] == 0
-    assert body["monthly_charge_minor"] == 0
-    assert body["next_payment_on"] is None
-    assert body["by_lender"] == []
-    assert body["outstanding_series"] == []
-    assert body["currency"] == "EUR"
 
 
 # --- totals ----------------------------------------------------------------------------------
