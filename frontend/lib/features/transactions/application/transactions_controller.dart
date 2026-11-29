@@ -7,6 +7,7 @@ import '../../../core/changes/data_change.dart';
 import '../data/transactions_repository.dart';
 import '../../categories/domain/category.dart' show AppCategory;
 import '../domain/transaction.dart';
+import 'review_count_provider.dart';
 
 /// Whether [filters] widen their account to the deferred cards settled on it.
 ///
@@ -392,6 +393,23 @@ final transactionsControllerProvider =
     AsyncNotifierProvider<TransactionsController, TransactionsPage>(
       TransactionsController.new,
     );
+
+/// Whether the user has no transaction at all: nothing on « Toutes » with no
+/// filter or search narrowing it, and nothing waiting in the review queue.
+/// The panel then shows its empty state alone, without tabs or filters, and
+/// sends the user to the imports. False while the page loads or failed.
+final transactionsHaveNoneProvider = Provider<bool>((ref) {
+  final filters = ref.watch(transactionFiltersProvider);
+  final reviewCount = ref.watch(reviewCountProvider).value ?? 0;
+  return switch (ref.watch(transactionsControllerProvider)) {
+    AsyncData(:final value) =>
+      value.total == 0 &&
+          !filters.isReviewTab &&
+          !filters.hasListFilter &&
+          reviewCount == 0,
+    _ => false,
+  };
+});
 
 /// The category catalog for the picker (system + the caller's own). Loaded
 /// once per session — categories change rarely enough that a `FutureProvider`
