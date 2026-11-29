@@ -14,6 +14,7 @@ from app.features.categories.service import CategoryInvalidError
 from app.features.rules.engine import match_rule, matches
 from app.features.rules.logos import LOGO_CONTENT_TYPE, normalize_logo
 from app.features.rules.models import CategorizationRule, RuleLogo
+from app.features.rules.presenter import ReadPresenter
 from app.features.rules.repository import RuleRepository
 from app.features.rules.schemas import (
     MatchField,
@@ -21,6 +22,7 @@ from app.features.rules.schemas import (
     RuleCreate,
     RuleFromTransactionRequest,
     RulePreviewRequest,
+    RulePreviewResult,
     RuleUpdate,
 )
 from app.features.rules.suggest import RuleSuggestion, suggest_rule
@@ -239,7 +241,7 @@ class RuleService:
         counts.update(self._repository.count_classed_transactions(user_id))
         return counts
 
-    def preview(self, user_id: str, data: RulePreviewRequest) -> tuple[int, list[Transaction]]:
+    def preview(self, user_id: str, data: RulePreviewRequest) -> RulePreviewResult:
         """Count the caller's transactions an unsaved rule would match, with a few examples.
 
         Evaluated by the rule engine itself, so the count is exactly the set of rows the saved
@@ -266,7 +268,10 @@ class RuleService:
             match_count += 1
             if len(samples) < PREVIEW_SAMPLE_LIMIT:
                 samples.append(transaction)
-        return match_count, samples
+        return RulePreviewResult(
+            match_count=match_count,
+            samples=ReadPresenter.for_user(self._repository, user_id).transactions(samples),
+        )
 
     def suggest_for_transaction(self, user_id: str, transaction_id: str) -> RuleSuggestion:
         """Propose the rule that would have categorized one of the caller's transactions.

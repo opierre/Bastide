@@ -11,15 +11,14 @@ from app.core.errors import ConflictError
 from app.features.recurring.models import (
     RecurringMerchantAlias,
     RecurringMergeDismissal,
-    RecurringSeries,
 )
 from app.features.recurring.repository import RecurringRepository
+from app.features.recurring.schemas import MergeSuggestionRead, SeriesRead
 from app.features.recurring.service import (
     RecurringDetectionService,
     RecurringService,
 )
 from app.features.recurring.similarity import (
-    MergeProposal,
     dismissal_key,
     propose_merges,
     side,
@@ -45,18 +44,26 @@ class RecurringMergeService:
         self._series = series
         self._detection = detection
 
-    def proposals(self, user_id: str) -> list[MergeProposal]:
+    def proposals(self, user_id: str) -> list[MergeSuggestionRead]:
         """The pairs of the user's live series that look like one subscription.
 
         Archived series are left out: the user put them away, so proposing one would bring it
         back into view through the side door.
         """
-        return propose_merges(
+        proposals = propose_merges(
             self._repository.list_for_user(user_id, archived=False),
             self._repository.dismissed_pairs(user_id),
         )
+        # Presented together, so the user's rules and the latest charges load once.
+        reads = self._series.present(
+            user_id, [one for p in proposals for one in (p.target, p.source)]
+        )
+        return [
+            MergeSuggestionRead(target=target, source=source)
+            for target, source in zip(reads[::2], reads[1::2], strict=True)
+        ]
 
-    def merge(self, user_id: str, target_id: str, source_id: str) -> RecurringSeries:
+    def merge(self, user_id: str, target_id: str, source_id: str) -> SeriesRead:
         """Fold ``source_id`` into ``target_id`` and return the rebuilt target.
 
         The target keeps its label and status, takes the source's category when it has none,
@@ -91,7 +98,7 @@ class RecurringMergeService:
         # account, which now reaches the source's through the alias.
         self._detection.detect(user_id, target.account_id)
         self._repository.refresh(target)
-        return target
+        return self._series.present(user_id, [target])[0]
 
     def dismiss(self, user_id: str, first_id: str, second_id: str) -> None:
         """Remember that two series are distinct subscriptions.
