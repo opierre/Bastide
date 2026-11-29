@@ -1,0 +1,208 @@
+import 'dart:async';
+import 'dart:typed_data';
+
+import 'package:bastide/core/api/api_client.dart';
+import 'package:bastide/core/api/api_client_provider.dart';
+import 'package:bastide/core/pictures/picture_download.dart';
+import 'package:bastide/core/pictures/pictures.dart';
+import 'package:bastide/core/theme/app_theme.dart';
+import 'package:bastide/core/widgets/inline_banner.dart';
+import 'package:bastide/features/rules/domain/rule.dart';
+import 'package:bastide/features/rules/presentation/rule_editor_modal.dart';
+import 'package:bastide/l10n/app_localizations.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:bastide/features/categories/domain/category.dart';
+import 'package:http/http.dart' as http;
+import 'package:mocktail/mocktail.dart';
+
+import '../../support/categories_fixtures.dart';
+import '../../support/rules_api.dart';
+import '../../support/transactions_api.dart' show categoryJson;
+
+class _MockHttpClient extends Mock implements http.Client {}
+
+class _MockImaging extends Mock implements PictureImaging {}
+
+class _MockApiClient extends Mock implements ApiClient {}
+
+class _FakeRequest extends Fake implements http.BaseRequest {}
+
+const _address = 'https://logos.example.test/streamflix.png';
+
+final _bytes = Uint8List.fromList(List.filled(64, 7));
+
+/// An answer to the download, streamed in [chunks] chunks.
+http.StreamedResponse _response(
+  List<int> body, {
+  int status = 200,
+  int? contentLength,
+  int chunks = 1,
+}) {
+  final size = (body.length / chunks).ceil();
+  return http.StreamedResponse(
+    Stream.fromIterable([
+      for (var i = 0; i < body.length; i += size)
+        body.sublist(i, (i + size).clamp(0, body.length)),
+    ]),
+    status,
+    contentLength: contentLength,
+  );
+}
+
+void main() {
+  late _MockHttpClient client;
+  late _MockImaging imaging;
+
+  setUpAll(() {
+    registerFallbackValue(_FakeRequest());
+    registerFallbackValue(Uint8List(0));
+    registerFallbackValue(<String, dynamic>{});
+  });
+
+  setUp(() {
+    client = _MockHttpClient();
+    imaging = _MockImaging();
+  });
+
+  group('rule editor', () {
+    late _MockApiClient api;
+
+    setUp(() {
+      api = _MockApiClient();
+      when(
+        () => api.post('/rules/preview', body: any(named: 'body')),
+      ).thenAnswer((_) async => {'match_count': 0, 'samples': <dynamic>[]});
+    });
+
+    Widget wrap(Locale locale) {
+      final rule = Rule.fromJson({
+        'id': 'r1',
+        'priority': 1,
+        'match_field': 'description_clean',
+        'match_type': 'contains',
+        'pattern': 'STREAMFLIX',
+        'category_id': 'leisure',
+        'enabled': true,
+        'logo_updated_at': null,
+        'created_at': '2026-01-01T00:00:00Z',
+      });
+      when(() => api.get('/rules')).thenAnswer(
+        (_) async => [
+          for (final rule in <Rule>[rule]) ruleJson(rule),
+        ],
+      );
+      when(() => api.get('/categories')).thenAnswer(
+        (_) async => [
+          for (final category in <AppCategory>[
+            testCategory(id: 'leisure', name: 'category.leisure'),
+          ])
+            categoryJson(category),
+        ],
+      );
+      return ProviderScope(
+        overrides: [
+          apiClientProvider.overrideWithValue(api),
+          pictureHttpClientProvider.overrideWithValue(client),
+          pictureImagingProvider.overrideWithValue(imaging),
+        ],
+        child: MaterialApp(
+          locale: locale,
+          theme: AppTheme.dark,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => showRuleEditor(context, initial: rule),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    Future<void> openUrlDialog(WidgetTester tester, Locale locale) async {
+      tester.view.physicalSize = const Size(1440, 1100);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(wrap(locale));
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('ruleFormLogoFromUrl')));
+      await tester.pumpAndSettle();
+    }
+
+    for (final (locale, button, error) in [
+      (
+        const Locale('fr'),
+        'Depuis une adresse…',
+        'Cette adresse ne mène pas à une image.',
+      ),
+      (
+        const Locale('en'),
+        'From an address…',
+        "This address doesn’t lead to a picture.",
+      ),
+    ]) {
+      testWidgets(
+        'downloads only on confirm, and shows a refusal in the dialog '
+        '(${locale.languageCode})',
+        (tester) async {
+          when(
+            () => client.send(any()),
+          ).thenAnswer((_) async => _response(_bytes));
+          when(
+            () => imaging.decode(any()),
+          ).thenThrow(Exception('not an image'));
+          await openUrlDialog(tester, locale);
+
+          expect(find.text(button), findsOneWidget);
+          await tester.enterText(
+            find.byKey(const Key('ruleLogoUrlField')),
+            _address,
+          );
+          await tester.pump();
+          verifyNever(() => client.send(any()));
+
+          await tester.tap(find.byKey(const Key('ruleLogoUrlFetch')));
+          await tester.pumpAndSettle();
+
+          verify(() => client.send(any())).called(1);
+          expect(find.text(error), findsOneWidget);
+          expect(find.byKey(const Key('ruleLogoUrlField')), findsOneWidget);
+          // The refusal is the field's error state, not a banner.
+          expect(
+            find.descendant(
+              of: find.byKey(const Key('ruleLogoUrlModal')),
+              matching: find.byType(InlineBanner),
+            ),
+            findsNothing,
+          );
+        },
+      );
+    }
+
+    testWidgets('a downloaded picture goes on to the crop step', (
+      tester,
+    ) async {
+      final image = await tester.runAsync(() => createTestImage(width: 40));
+      when(() => client.send(any())).thenAnswer((_) async => _response(_bytes));
+      when(() => imaging.decode(any())).thenAnswer((_) async => image!);
+      await openUrlDialog(tester, const Locale('fr'));
+
+      await tester.enterText(
+        find.byKey(const Key('ruleLogoUrlField')),
+        _address,
+      );
+      await tester.tap(find.byKey(const Key('ruleLogoUrlFetch')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('ruleLogoUrlField')), findsNothing);
+      expect(find.byKey(const Key('pictureCropViewport')), findsOneWidget);
+      expect(find.text('Recadrer le logo'), findsOneWidget);
+    });
+  });
+}

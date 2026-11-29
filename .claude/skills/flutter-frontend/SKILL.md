@@ -79,8 +79,8 @@ feature — they are invariants across every panel (see design-system).
 
 ## Testing
 
-- `flutter_test` + `mocktail`. Widget tests assert states render correctly with mocked
-  controllers; unit tests cover controllers/repositories with mocked api client. See **testing**.
+- `flutter_test` + `mocktail`. Tests are user stories: pump a screen with the api
+  client mocked and play what the user does. No controller or core-widget tests. See **testing**.
 
 ## Comments
 

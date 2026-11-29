@@ -17,7 +17,6 @@ from tests.features.categorization.conftest import (
     RunLauncherSpy,
     StubRuntime,
     assign_all,
-    read_transaction,
     seed_categories,
 )
 
@@ -81,27 +80,6 @@ def test_ai_disabled_creates_no_run_and_leaves_the_import_response_unchanged(
     assert runtime.calls == []
 
 
-def test_ai_enabled_enqueues_a_run_carrying_the_trigger_and_the_batch_id(
-    client: TestClient, launcher: RunLauncherSpy, runtime: StubRuntime
-) -> None:
-    headers = _register(client)
-    account_id = _create_account(client, headers)
-    _enable_ai(client, headers)
-
-    imported = _upload(client, headers, account_id)
-
-    assert imported.status_code == 201
-    runs = client.get(RUNS, headers=headers).json()
-    assert len(runs) == 1
-    assert runs[0]["trigger"] == "import"
-    assert runs[0]["import_batch_id"] == imported.json()["id"]
-    assert runs[0]["account_id"] == account_id
-    assert runs[0]["status"] == "pending"
-    # The import returned without waiting for a single token.
-    assert runtime.calls == []
-    launcher.discard()
-
-
 def test_the_enqueued_run_categorizes_the_rows_the_import_left_for_review(
     client: TestClient,
     api_session_factory: SessionFactory,
@@ -112,19 +90,25 @@ def test_the_enqueued_run_categorizes_the_rows_the_import_left_for_review(
     account_id = _create_account(client, headers)
     _enable_ai(client, headers)
     seed_categories(api_session_factory)
-    _upload(client, headers, account_id)
+    imported = _upload(client, headers, account_id)
     pending_ids = _uncategorized_ids(client, headers)
     runtime.default = assign_all(len(pending_ids))
 
+    # The import returned without waiting for a single token.
+    assert runtime.calls == []
+    queued = client.get(RUNS, headers=headers).json()
+    assert len(queued) == 1
+    assert (queued[0]["trigger"], queued[0]["status"]) == ("import", "pending")
+    assert queued[0]["import_batch_id"] == imported.json()["id"]
+    assert queued[0]["account_id"] == account_id
     assert launcher.drain() == 1
 
     run = client.get(RUNS, headers=headers).json()[0]
     assert run["status"] == "success"
     assert run["assigned_count"] == len(pending_ids)
-    row = read_transaction(api_session_factory, pending_ids[0])
-    assert row.categorization_source == "model"
-    assert row.category_id == GROCERIES_ID
-    assert row.needs_review is False
+    row = client.get(f"/api/v1/transactions/{pending_ids[0]}", headers=headers).json()
+    assert (row["categorization_source"], row["needs_review"]) == ("model", False)
+    assert row["category"]["id"] == GROCERIES_ID
 
 
 def test_an_import_still_succeeds_when_the_runtime_is_down_and_the_run_ends_failed(
@@ -152,56 +136,33 @@ def test_an_import_still_succeeds_when_the_runtime_is_down_and_the_run_ends_fail
     assert run["error_message"] is not None
     assert run["assigned_count"] == 0
     # And the rows stay exactly where rules left them: in the review queue.
-    assert read_transaction(api_session_factory, pending_ids[0]).needs_review is True
+    row = client.get(f"/api/v1/transactions/{pending_ids[0]}", headers=headers).json()
+    assert row["needs_review"] is True
 
 
-def test_a_failed_import_enqueues_nothing(
+def test_an_import_with_nothing_new_or_a_run_in_flight_enqueues_nothing(
     client: TestClient, launcher: RunLauncherSpy, runtime: StubRuntime
 ) -> None:
     headers = _register(client)
     account_id = _create_account(client, headers)
     _enable_ai(client, headers)
+    first = _upload(client, headers, account_id)
 
-    response = client.post(
+    # A run is in flight: a second import joins it rather than starting another.
+    later = _upload(client, headers, account_id, filename="sample_sgml_later_month.ofx")
+    assert later.status_code == 201
+    assert len(launcher.pending) == 1
+    launcher.discard()
+
+    # An identical file is a no-op returning the first batch; a failed one has no rows.
+    again = _upload(client, headers, account_id)
+    broken = client.post(
         "/api/v1/imports",
         headers=headers,
         data={"account_id": account_id},
         files={"file": ("broken.ofx", b"this is not an OFX file", "application/octet-stream")},
     )
-
-    assert response.json()["status"] == "failed"
-    assert client.get(RUNS, headers=headers).json() == []
-    assert launcher.pending == []
-
-
-def test_re_importing_an_identical_file_enqueues_nothing_new(
-    client: TestClient, launcher: RunLauncherSpy, runtime: StubRuntime
-) -> None:
-    """The second upload is a no-op that returns the first batch; a run would have no rows."""
-    headers = _register(client)
-    account_id = _create_account(client, headers)
-    _enable_ai(client, headers)
-    first = _upload(client, headers, account_id)
-    launcher.discard()
-
-    second = _upload(client, headers, account_id)
-
-    assert second.json()["id"] == first.json()["id"]
+    assert again.json()["id"] == first.json()["id"]
+    assert broken.json()["status"] == "failed"
     assert len(client.get(RUNS, headers=headers).json()) == 1
     assert launcher.pending == []
-
-
-def test_a_second_import_while_a_run_is_in_flight_does_not_start_a_second_run(
-    client: TestClient, launcher: RunLauncherSpy, runtime: StubRuntime
-) -> None:
-    headers = _register(client)
-    account_id = _create_account(client, headers)
-    _enable_ai(client, headers)
-    _upload(client, headers, account_id)
-
-    second = _upload(client, headers, account_id, filename="sample_sgml_later_month.ofx")
-
-    assert second.status_code == 201
-    assert len(client.get(RUNS, headers=headers).json()) == 1
-    assert len(launcher.pending) == 1
-    launcher.discard()

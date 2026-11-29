@@ -83,6 +83,6 @@ Never write code paths that compute a live balance with an unbounded `SUM` over 
 
 ## Testing the data layer
 
-- Unit tests mock the repository or use an in-memory/temp SQLite with the real schema via Alembic.
-- Never hit a real Postgres in unit tests. Integration tests may spin a temp SQLite file.
+- The data layer is tested through the API (see **testing**), on a temp SQLite built by Alembic.
+- Never hit a real Postgres in tests.
 - Assert money stays integer end-to-end (a float anywhere in a fixture is a test smell).

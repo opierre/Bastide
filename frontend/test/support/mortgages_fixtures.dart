@@ -1,7 +1,5 @@
-import 'package:bastide/features/mortgages/application/mortgages_controller.dart';
 import 'package:bastide/features/mortgages/domain/mortgage.dart';
 import 'package:bastide/features/mortgages/domain/schedule_row.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// May 2026 — the month every mockup and fixture in the project is set in.
 final mortgagesToday = DateTime(2026, 5, 14);
@@ -153,57 +151,3 @@ ScheduleYear testScheduleYear({int year = 2026}) => ScheduleYear(
   outstandingAtYearEndMinor: 21862220,
   currency: 'EUR',
 );
-
-/// A no-network [MortgagesController] double for widget tests: a fixed list and
-/// summary, plus a record of the writes the panel attempted.
-class FakeMortgagesController extends MortgagesController {
-  FakeMortgagesController({
-    this.initialMortgages = const [],
-    MortgageSummary? summary,
-    this.loadError,
-  }) : summary = summary ?? testMortgageSummary();
-
-  final List<Mortgage> initialMortgages;
-  final MortgageSummary summary;
-  final Object? loadError;
-
-  final createCalls = <LoanDraft>[];
-  final updateCalls = <(String, LoanDraft)>[];
-  final archiveCalls = <String>[];
-  Object? errorOnSave;
-
-  @override
-  Future<MortgagesState> build() async {
-    if (loadError != null) throw loadError!;
-    return MortgagesState(mortgages: initialMortgages, summary: summary);
-  }
-
-  @override
-  Future<MortgageDetail> create(LoanDraft draft) async {
-    if (errorOnSave != null) throw errorOnSave!;
-    createCalls.add(draft);
-    return testDetail();
-  }
-
-  @override
-  Future<MortgageDetail> updateLoan(String mortgageId, LoanDraft draft) async {
-    if (errorOnSave != null) throw errorOnSave!;
-    updateCalls.add((mortgageId, draft));
-    return testDetail();
-  }
-
-  @override
-  Future<void> archive(String mortgageId) async {
-    archiveCalls.add(mortgageId);
-    final current = state.value;
-    if (current == null) return;
-    state = AsyncValue.data(
-      current.copyWith(
-        mortgages: [
-          for (final mortgage in current.mortgages)
-            if (mortgage.id != mortgageId) mortgage,
-        ],
-      ),
-    );
-  }
-}

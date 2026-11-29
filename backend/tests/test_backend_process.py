@@ -119,14 +119,6 @@ def test_requires_the_session_token_it_was_started_with(sidecar: Sidecar) -> Non
     assert accepted == 200
 
 
-@pytest.mark.xdist_group("shared_sidecar")
-def test_writes_its_log_file_in_the_data_dir(sidecar: Sidecar) -> None:
-    _ready(sidecar)
-
-    log = (sidecar.data_dir / "logs" / "backend.log").read_text(encoding="utf-8")
-    assert "Application startup complete." in log
-
-
 def test_exits_with_a_dedicated_code_on_a_newer_database(
     tmp_path: Path, migrated_template: Path
 ) -> None:

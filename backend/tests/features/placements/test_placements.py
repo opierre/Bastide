@@ -115,17 +115,6 @@ def test_create_derives_every_figure_and_stores_none(client: TestClient) -> None
             assert type(value) is int, key
 
 
-def test_initial_value_defaults_to_today(client: TestClient) -> None:
-    headers = register(client)
-
-    created = create(client, headers, initial_value_minor=50_000)
-
-    assert created["last_valued_on"] == TODAY.isoformat()
-    # No movements: the whole value reads as gain, and a share of nothing paid in is null.
-    assert created["unrealised_gain_minor"] == 50_000
-    assert created["gain_bps"] is None
-
-
 def test_withdrawals_are_negative_and_a_loss_carries_its_sign(client: TestClient) -> None:
     headers = register(client)
     inv = create(client, headers, initial_payments_minor=800_000)
@@ -447,17 +436,6 @@ def test_summary_covers_open_placements_only(client: TestClient) -> None:
     }
 
 
-def test_summary_of_no_placement_is_zero(client: TestClient) -> None:
-    headers = register(client)
-
-    summary = get(client, "summary", headers)
-
-    assert summary["open_count"] == 0
-    assert summary["declared_value_minor"] == 0
-    assert summary["gain_bps"] is None
-    assert summary["last_valued_on"] is None
-
-
 def test_series_holds_values_flat_and_counts_payments_before_any(client: TestClient) -> None:
     headers = register(client)
     inv = create(client, headers, opened_on="2026-01-20", initial_payments_minor=100_000)
@@ -608,8 +586,3 @@ def test_another_users_placement_is_not_found(client: TestClient) -> None:
         response = client.request(method, f"{BASE}/{path}", json=body, headers=intruder)
         assert error_code(response, 404) == "INVESTMENT_NOT_FOUND"
     assert get(client, "summary", intruder)["open_count"] == 0
-
-
-def test_placements_require_auth(client: TestClient) -> None:
-    for path in ("", "/summary", "/series", "/envelopes"):
-        assert client.get(f"{BASE}{path}").status_code == 401

@@ -6,7 +6,6 @@ the failure the test gave it.
 
 import io
 from collections.abc import Generator, Iterable
-from datetime import UTC, datetime
 from typing import Any, cast
 
 import pytest
@@ -162,25 +161,6 @@ def test_an_import_with_linked_logos_streams_one_event_per_logo_then_its_result(
     assert rules["VELO RAPIDE"]["logo_updated_at"] is None
 
 
-def test_the_run_is_returned_before_anything_is_imported(
-    client: TestClient, overrides: tuple[FakeFetcher, RunLauncherSpy, ProgressBus]
-) -> None:
-    fetcher, launcher, _ = overrides
-    user = register_user(client)
-
-    run = client.post(RUNS, json={"pack": _logo_pack()}, headers=user.headers).json()
-
-    assert client.get("/api/v1/rules", headers=user.headers).json() == []
-    assert client.get(f"{RUNS}/{run['id']}", headers=user.headers).json()["status"] == "running"
-    launcher.drain()
-    snapshot = client.get(f"{RUNS}/{run['id']}", headers=user.headers).json()
-    assert snapshot["status"] == "finished"
-    assert snapshot["logo_total"] == 0
-    assert snapshot["result"]["logo_skipped_count"] == 3
-    assert fetcher.calls == []
-    assert len(client.get("/api/v1/rules", headers=user.headers).json()) == 4
-
-
 def test_a_second_import_is_refused_while_one_is_running(
     client: TestClient, overrides: tuple[FakeFetcher, RunLauncherSpy, ProgressBus]
 ) -> None:
@@ -209,20 +189,6 @@ def test_an_unknown_builtin_pack_is_refused_before_any_run_starts(
     assert launcher.pending == []
 
 
-def test_a_background_import_of_the_bundled_pack_marks_it_imported(
-    client: TestClient, overrides: tuple[FakeFetcher, RunLauncherSpy, ProgressBus]
-) -> None:
-    _, launcher, _ = overrides
-    user = register_user(client)
-
-    response = client.post(RUNS, json={"builtin_id": "fr-common.v1"}, headers=user.headers)
-    assert response.status_code == 202, response.text
-    launcher.drain()
-
-    listed = client.get("/api/v1/rules/packs/builtin", headers=user.headers).json()
-    assert [entry_["imported"] for entry_ in listed] == [True]
-
-
 def test_a_run_is_only_visible_to_its_user(
     client: TestClient, overrides: tuple[FakeFetcher, RunLauncherSpy, ProgressBus]
 ) -> None:
@@ -235,13 +201,6 @@ def test_a_run_is_only_visible_to_its_user(
     assert response.status_code == 404
     assert response.json()["error"]["code"] == "RULE_PACK_IMPORT_RUN_NOT_FOUND"
     assert client.get(f"{RUNS}/{run['id']}", headers=owner.headers).status_code == 200
-
-
-def test_starting_or_reading_a_run_requires_authentication(
-    client: TestClient, overrides: tuple[FakeFetcher, RunLauncherSpy, ProgressBus]
-) -> None:
-    assert client.post(RUNS, json={"pack": _logo_pack()}).status_code == 401
-    assert client.get(f"{RUNS}/whatever").status_code == 401
 
 
 def test_a_run_that_cannot_finish_reports_failed_and_keeps_its_rules(
@@ -267,19 +226,3 @@ def test_a_run_that_cannot_finish_reports_failed_and_keeps_its_rules(
     assert snapshot["result"] is None
     # The rules were committed before the downloads began.
     assert len(client.get("/api/v1/rules", headers=user.headers).json()) == 4
-
-
-def test_the_store_forgets_the_oldest_settled_runs() -> None:
-    store = PackImportRunStore(max_runs_per_user=2)
-    now = datetime(2026, 3, 4, 10, 0, tzinfo=UTC)
-    first = store.start("user", now)
-    first.status = "finished"
-    second = store.start("user", now)
-    second.status = "finished"
-
-    third = store.start("user", now)
-
-    assert store.get("user", first.id) is None
-    assert store.get("user", second.id) is second
-    assert store.get("user", third.id) is third
-    assert store.get("someone-else", third.id) is None

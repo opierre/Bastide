@@ -1,0 +1,137 @@
+import 'package:bastide/core/api/api_client.dart';
+import 'package:bastide/core/api/api_client_provider.dart';
+import 'package:bastide/core/theme/app_theme.dart';
+import 'package:bastide/features/auth/application/auth_controller.dart';
+import 'package:bastide/features/auth/domain/auth_user.dart';
+import 'package:bastide/features/auth/presentation/email_change_modal.dart';
+import 'package:bastide/features/settings/presentation/profile_section.dart';
+import 'package:bastide/l10n/app_localizations.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+
+import '../../support/desktop_surface.dart';
+import '../../support/auth_api.dart';
+
+class _MockApiClient extends Mock implements ApiClient {}
+
+const _user = AuthUser(
+  id: 'u1',
+  email: 'ada@example.com',
+  displayName: 'ada',
+  locale: 'fr',
+  currency: 'EUR',
+);
+
+const _newEmail = 'ada.lovelace@example.org';
+const _password = 'correct-horse-battery-staple';
+
+Map<String, dynamic> _userJson(String email) => {
+  'id': 'u1',
+  'email': email,
+  'display_name': 'ada',
+  'locale': 'fr',
+  'currency': 'EUR',
+  'created_at': '2026-10-09T00:00:00Z',
+};
+
+void main() {
+  late _MockApiClient apiClient;
+
+  setUp(() => apiClient = _MockApiClient());
+
+  Widget wrap({Locale locale = const Locale('fr')}) {
+    when(
+      () => apiClient.get('/auth/me'),
+    ).thenAnswer((_) async => {'user': userJson(_user)});
+    return ProviderScope(
+      overrides: [
+        tokenStoreProvider.overrideWithValue(
+          MemoryTokenStore()..token = 'tok-1',
+        ),
+        apiClientProvider.overrideWithValue(apiClient),
+      ],
+      child: MaterialApp(
+        locale: locale,
+        theme: AppTheme.dark,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        // The email row of Settings › Profil, which opens the modal.
+        home: const Scaffold(
+          body: SingleChildScrollView(child: ProfileSection()),
+        ),
+      ),
+    );
+  }
+
+  Future<void> open(WidgetTester tester, {Locale? locale}) async {
+    useDesktopSurface(tester);
+    await tester.pumpWidget(wrap(locale: locale ?? const Locale('fr')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('settingsEmailButton')));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> fill(
+    WidgetTester tester, {
+    String email = _newEmail,
+    String password = _password,
+  }) async {
+    await tester.enterText(find.byKey(const Key('emailModalField')), email);
+    await tester.enterText(
+      find.byKey(const Key('emailModalPasswordField')),
+      password,
+    );
+    await tester.pump();
+  }
+
+  void answerPut(Object Function() answer) => when(
+    () => apiClient.put('/auth/me/email', body: any(named: 'body')),
+  ).thenAnswer((_) async => answer());
+
+  void failPut(String code) => when(
+    () => apiClient.put('/auth/me/email', body: any(named: 'body')),
+  ).thenThrow(ApiFailure(code: code, message: code));
+
+  testWidgets('saving trims the address, updates the session and closes', (
+    tester,
+  ) async {
+    answerPut(() => {'user': _userJson(_newEmail)});
+    await open(tester);
+
+    await fill(tester, email: '  $_newEmail ');
+    await tester.tap(find.byKey(const Key('emailModalSave')));
+    await tester.pumpAndSettle();
+
+    verify(
+      () => apiClient.put(
+        '/auth/me/email',
+        body: {'email': _newEmail, 'current_password': _password},
+      ),
+    ).called(1);
+    expect(find.byType(EmailChangeModal), findsNothing);
+    expect(
+      tester.widget<Text>(find.byKey(const Key('settingsEmail'))).data,
+      _newEmail,
+    );
+  });
+
+  testWidgets('a taken address keeps the modal open with the reason', (
+    tester,
+  ) async {
+    failPut('EMAIL_TAKEN');
+    await open(tester);
+
+    await fill(tester);
+    await tester.tap(find.byKey(const Key('emailModalSave')));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(EmailChangeModal), findsOneWidget);
+    expect(
+      find.text('Cette adresse e-mail est déjà utilisée.'),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('appModalSaveError')), findsNothing);
+  });
+}

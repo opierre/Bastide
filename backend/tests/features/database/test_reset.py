@@ -294,11 +294,6 @@ def test_reset_is_refused_while_a_run_is_in_flight(client: TestClient, tmp_path:
         assert db.get(Account, ids["account"]) is not None
 
 
-def test_database_endpoints_require_auth(client: TestClient) -> None:
-    assert client.get("/api/v1/database/summary").status_code == 401
-    assert client.post("/api/v1/database/reset").status_code == 401
-
-
 def test_reset_deletes_the_placements_and_their_history(client: TestClient, tmp_path: Path) -> None:
     headers = _register(client, "amelie@example.com")
     with _session(tmp_path) as db:

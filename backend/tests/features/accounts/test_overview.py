@@ -8,14 +8,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app.features.accounts.overview import (
-    add_months,
-    balance_history,
-    consecutive_rises,
-    next_debit_date,
-)
 from app.features.accounts.router import today
-from app.features.accounts.schemas import BalancePoint
 from tests.api import register as _register
 
 TODAY = date(2026, 2, 10)
@@ -37,47 +30,6 @@ _CARD_OFX = b"""<OFX><CREDITCARDMSGSRSV1><CCSTMTTRNRS><CCSTMTRS><CURDEF>EUR
 <STMTTRN><TRNAMT>-50.00<DTPOSTED>20260108<FITID>C3<NAME>BOULANGERIE</STMTTRN>
 <STMTTRN><TRNAMT>-30.00<DTPOSTED>20260112<FITID>C4<NAME>PRESSE</STMTTRN>
 </BANKTRANLIST></CCSTMTRS></CCSTMTTRNRS></CREDITCARDMSGSRSV1></OFX>"""
-
-
-def _point(day: str, balance_minor: int) -> BalancePoint:
-    return BalancePoint(as_of=date.fromisoformat(day), balance_minor=balance_minor)
-
-
-def test_months_are_added_with_the_day_clamped() -> None:
-    assert add_months(date(2026, 1, 31), 1) == date(2026, 2, 28)
-    assert add_months(date(2026, 1, 15), -12) == date(2025, 1, 15)
-    assert add_months(date(2025, 12, 5), 1) == date(2026, 1, 5)
-
-
-def test_the_history_has_a_point_per_month_even_without_rows() -> None:
-    sums = {(2025, 11): 1000, (2026, 1): -400}
-
-    points = balance_history(500, sums, date(2026, 2, 10))
-
-    assert points == [
-        _point("2025-11-30", 1500),
-        _point("2025-12-31", 1500),
-        _point("2026-01-31", 1100),
-        _point("2026-02-10", 1100),
-    ]
-
-
-def test_an_account_without_rows_has_no_history() -> None:
-    assert balance_history(500, {}, date(2026, 2, 10)) == []
-
-
-def test_rises_are_counted_back_from_the_last_month() -> None:
-    values = [300, 100, 200, 250, 400]
-    points = [_point(f"2026-0{i + 1}-28", value) for i, value in enumerate(values)]
-
-    assert consecutive_rises(points) == 3
-    assert consecutive_rises(points[:2]) == 0
-    assert consecutive_rises(points[:1]) == 0
-
-
-def test_the_next_debit_is_a_month_after_the_last() -> None:
-    assert next_debit_date(date(2026, 1, 5)) == date(2026, 2, 5)
-    assert next_debit_date(None) is None
 
 
 @pytest.fixture
@@ -195,6 +147,11 @@ def test_a_card_without_a_rule_is_listed_with_its_issue(pinned: TestClient) -> N
         "next_debit_date": None,
         "issue": "no_rule",
     }
+    # The card's own page: just its open cycle.
+    settlement = _overview(pinned, headers, card)["card_settlement"]
+    assert settlement["rule"] is None
+    assert settlement["cycles"] == [{"settled_on": None, "amount_minor": 0}]
+    assert settlement["next_debit_date"] is None
 
 
 def test_a_settled_card_shows_its_open_cycle_on_the_paying_account(pinned: TestClient) -> None:
@@ -210,13 +167,6 @@ def test_a_settled_card_shows_its_open_cycle_on_the_paying_account(pinned: TestC
     assert linked["cycle_amount_minor"] == -8000
     assert linked["next_debit_date"] == "2026-02-05"
     assert linked["issue"] is None
-
-
-def test_an_archived_card_is_not_listed_on_the_paying_account(pinned: TestClient) -> None:
-    headers, checking, card = _setup(pinned)
-    assert pinned.delete(f"/api/v1/accounts/{card}", headers=headers).status_code == 204
-
-    assert _overview(pinned, headers, checking)["linked_cards"] == []
 
 
 def test_a_cards_cycles_end_with_the_open_one(pinned: TestClient) -> None:
@@ -241,15 +191,9 @@ def test_a_cards_cycles_end_with_the_open_one(pinned: TestClient) -> None:
     ]
     assert settlement["next_debit_date"] == "2026-02-05"
 
-
-def test_a_card_without_a_rule_has_only_its_open_cycle(pinned: TestClient) -> None:
-    headers, _, card = _setup(pinned)
-
-    settlement = _overview(pinned, headers, card)["card_settlement"]
-
-    assert settlement["rule"] is None
-    assert settlement["cycles"] == [{"settled_on": None, "amount_minor": 0}]
-    assert settlement["next_debit_date"] is None
+    # Once archived, the card leaves the paying account's page.
+    assert pinned.delete(f"/api/v1/accounts/{card}", headers=headers).status_code == 204
+    assert _overview(pinned, headers, checking)["linked_cards"] == []
 
 
 def test_a_fresh_account_has_empty_figures(pinned: TestClient) -> None:
@@ -283,12 +227,7 @@ def test_a_strangers_account_is_not_found(pinned: TestClient) -> None:
 
     assert response.status_code == 404
     assert response.json()["error"]["code"] == "ACCOUNT_NOT_FOUND"
-
-
-def test_the_overview_requires_authentication(client: TestClient) -> None:
-    response = client.get(f"/api/v1/accounts/{uuid4()}/overview")
-
-    assert response.status_code == 401
+    assert _list(pinned, stranger, checking, include_linked_cards=True)["items"] == []
 
 
 # --- the account's transaction list, with its linked cards' rows -----------------------------
@@ -316,14 +255,11 @@ def test_an_accounts_list_takes_in_its_linked_cards_rows(pinned: TestClient) -> 
     dates = [row["booked_date"] for row in body["items"]]
     assert dates == sorted(dates, reverse=True)
 
-
-def test_without_the_flag_an_accounts_list_keeps_to_its_own_rows(pinned: TestClient) -> None:
-    headers, checking, _ = _setup(pinned)
-
-    body = _list(pinned, headers, checking)
-
-    assert body["total"] == 4
-    assert {row["account_id"] for row in body["items"]} == {checking}
+    # Without the flag, or on the card itself, a list keeps to its own rows.
+    own = _list(pinned, headers, checking)
+    assert (own["total"], {row["account_id"] for row in own["items"]}) == (4, {checking})
+    on_card = _list(pinned, headers, card, include_linked_cards=True)
+    assert (on_card["total"], {row["account_id"] for row in on_card["items"]}) == (4, {card})
 
 
 def test_the_settlement_and_the_card_purchases_are_not_counted_twice(
@@ -355,45 +291,20 @@ def test_the_settlement_and_the_card_purchases_are_not_counted_twice(
     assert body["account"]["balance_minor"] == 235000
 
 
-def test_an_archived_cards_rows_are_left_out(pinned: TestClient) -> None:
+def test_an_unlinked_or_archived_cards_rows_are_left_out(pinned: TestClient) -> None:
     headers, checking, card = _setup(pinned)
-    assert pinned.delete(f"/api/v1/accounts/{card}", headers=headers).status_code == 204
-
-    body = _list(pinned, headers, checking, include_linked_cards=True)
-
-    assert {row["account_id"] for row in body["items"]} == {checking}
-
-
-def test_a_card_unlinked_from_the_account_is_left_out(pinned: TestClient) -> None:
-    headers, checking, card = _setup(pinned)
-    response = pinned.patch(
+    unlinked = pinned.patch(
         f"/api/v1/accounts/{card}", json={"settlement_account_id": None}, headers=headers
     )
-    assert response.status_code == 200, response.json()
+    assert unlinked.status_code == 200, unlinked.json()
+    assert _list(pinned, headers, checking, include_linked_cards=True)["total"] == 4
 
+    pinned.patch(
+        f"/api/v1/accounts/{card}", json={"settlement_account_id": checking}, headers=headers
+    )
+    assert pinned.delete(f"/api/v1/accounts/{card}", headers=headers).status_code == 204
     body = _list(pinned, headers, checking, include_linked_cards=True)
-
-    assert body["total"] == 4
-
-
-def test_a_strangers_account_lists_nothing_with_its_cards(pinned: TestClient) -> None:
-    _, checking, _ = _setup(pinned)
-    stranger = _register(pinned, "bruno@example.com")
-
-    body = _list(pinned, stranger, checking, include_linked_cards=True)
-
-    assert body["items"] == []
-    assert body["total"] == 0
-
-
-def test_a_card_listed_with_the_flag_keeps_to_its_own_rows(pinned: TestClient) -> None:
-    headers, _, card = _setup(pinned)
-
-    body = _list(pinned, headers, card, include_linked_cards=True)
-
-    # A card settles no card of its own: picking it in the filter shows just the card.
-    assert body["total"] == 4
-    assert {row["account_id"] for row in body["items"]} == {card}
+    assert {row["account_id"] for row in body["items"]} == {checking}
 
 
 def test_the_flag_still_narrows_with_the_other_filters(pinned: TestClient) -> None:

@@ -3,6 +3,7 @@
 from datetime import date
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
@@ -122,158 +123,108 @@ def _account_user_id(session: Session, account_id: str) -> str:
     return account.user_id
 
 
-# --- list: filters, search, pagination ------------------------------------------------------
+# --- list ------------------------------------------------------------------------------------
 
 
-def test_list_transactions_returns_own_transactions(client: TestClient, tmp_path: Path) -> None:
+@pytest.fixture
+def ledger(client: TestClient, tmp_path: Path) -> dict[str, str]:
+    """A small ledger across two accounts, plus a row of another user's."""
     headers, _ = _register(client)
-    account_id = _create_account(client, headers)
-    _insert_transaction(tmp_path, account_id)
+    ids = {"checking": _create_account(client, headers)}
+    ids["savings"] = _create_account(client, headers, name="Livret A")
+    ids["courses"] = _create_category(client, headers)
+    ids["maison"] = _create_category(client, headers, name="Maison")
+    ids["travaux"] = _create_category(client, headers, name="Travaux", parent_id=ids["maison"])
+    ids["market"] = _insert_transaction(
+        tmp_path,
+        ids["checking"],
+        description_clean="PAIEMENT CARREFOUR MARKET",
+        category_id=ids["courses"],
+        categorization_source="user",
+        needs_review=False,
+    )
+    ids["drive"] = _insert_transaction(
+        tmp_path, ids["checking"], description_clean="PAIEMENT CARREFOUR DRIVE", amount_minor=-4_250
+    )
+    ids["salary"] = _insert_transaction(
+        tmp_path,
+        ids["checking"],
+        description_clean="VIREMENT SALAIRE",
+        merchant="ACME Corp",
+        booked_date=date(2026, 2, 5),
+        amount_minor=250_000,
+        categorization_source="user",
+        needs_review=False,
+    )
+    ids["works"] = _insert_transaction(
+        tmp_path,
+        ids["checking"],
+        description_clean="BRICOLAGE",
+        category_id=ids["travaux"],
+        amount_minor=-1_890,
+        categorization_source="user",
+        needs_review=False,
+    )
+    ids["house"] = _insert_transaction(
+        tmp_path,
+        ids["savings"],
+        description_clean="ASSURANCE HABITATION",
+        category_id=ids["maison"],
+        amount_minor=-500,
+        categorization_source="user",
+        needs_review=False,
+    )
+    other_headers, _ = _register(client, "bruno@example.com")
+    ids["foreign"] = _insert_transaction(tmp_path, _create_account(client, other_headers))
+    return {**ids, "token": headers["Authorization"]}
 
-    response = client.get("/api/v1/transactions", headers=headers)
+
+@pytest.mark.parametrize(
+    ("params", "expected"),
+    [
+        ({}, {"market", "drive", "salary", "works", "house"}),
+        ({"account_id": "savings"}, {"house"}),
+        ({"from": "2026-02-01", "to": "2026-02-28"}, {"salary"}),
+        ({"category_id": "courses"}, {"market"}),
+        # A main category takes in its subcategories; a subcategory only itself.
+        ({"category_id": "maison"}, {"house", "works"}),
+        ({"category_id": "travaux"}, {"works"}),
+        ({"needs_review": "true"}, {"drive"}),
+        # The search reads the label and the merchant, case-insensitively.
+        ({"q": "carrefour"}, {"market", "drive"}),
+        ({"q": "acme"}, {"salary"}),
+        ({"q": "carrefour", "category_id": "courses"}, {"market"}),
+        ({"import_batch_id": "market"}, {"market"}),
+        # Another user's batch filters to nothing, never to their rows.
+        ({"import_batch_id": "foreign"}, set()),
+    ],
+)
+def test_the_list_narrows_by_every_filter(
+    client: TestClient,
+    tmp_path: Path,
+    ledger: dict[str, str],
+    params: dict[str, str],
+    expected: set[str],
+) -> None:
+    resolved = {key: ledger.get(value, value) for key, value in params.items()}
+    if "import_batch_id" in resolved:
+        resolved["import_batch_id"] = _batch_id(tmp_path, resolved["import_batch_id"])
+    headers = {"Authorization": ledger["token"]}
+
+    response = client.get("/api/v1/transactions", params=resolved, headers=headers)
 
     assert response.status_code == 200
-    body = response.json()
-    assert body["total"] == 1
-    assert body["page"] == 1
-    assert len(body["items"]) == 1
+    listed = {item["id"] for item in response.json()["items"]}
+    assert {name for name, value in ledger.items() if value in listed} == expected
+    assert response.json()["total"] == len(expected)
 
 
-def test_list_filters_by_account(client: TestClient, tmp_path: Path) -> None:
-    headers, _ = _register(client)
-    account_id_a = _create_account(client, headers)
-    account_id_b = _create_account(client, headers, name="Livret A")
-    _insert_transaction(tmp_path, account_id_a)
-    _insert_transaction(tmp_path, account_id_b)
-
-    response = client.get(
-        "/api/v1/transactions", params={"account_id": account_id_a}, headers=headers
-    )
-
-    body = response.json()
-    assert body["total"] == 1
-    assert body["items"][0]["account_id"] == account_id_a
-
-
-def test_list_filters_by_date_range(client: TestClient, tmp_path: Path) -> None:
-    headers, _ = _register(client)
-    account_id = _create_account(client, headers)
-    _insert_transaction(tmp_path, account_id, booked_date=date(2026, 1, 5))
-    _insert_transaction(tmp_path, account_id, booked_date=date(2026, 2, 5))
-
-    response = client.get(
-        "/api/v1/transactions",
-        params={"from": "2026-01-01", "to": "2026-01-31"},
-        headers=headers,
-    )
-
-    body = response.json()
-    assert body["total"] == 1
-    assert body["items"][0]["booked_date"] == "2026-01-05"
-
-
-def test_list_filters_by_category(client: TestClient, tmp_path: Path) -> None:
-    headers, _ = _register(client)
-    account_id = _create_account(client, headers)
-    category_id = _create_category(client, headers)
-    _insert_transaction(
-        tmp_path,
-        account_id,
-        category_id=category_id,
-        categorization_source="user",
-        needs_review=False,
-    )
-    _insert_transaction(tmp_path, account_id)
-
-    response = client.get(
-        "/api/v1/transactions", params={"category_id": category_id}, headers=headers
-    )
-
-    body = response.json()
-    assert body["total"] == 1
-    assert body["items"][0]["category"]["id"] == category_id
-
-
-def test_list_filter_by_main_category_includes_its_subcategories(
-    client: TestClient, tmp_path: Path
+def test_the_list_reports_the_net_of_every_matching_row(
+    client: TestClient, ledger: dict[str, str]
 ) -> None:
-    headers, _ = _register(client)
-    account_id = _create_account(client, headers)
-    parent_id = _create_category(client, headers, name="Maison")
-    child_id = _create_category(client, headers, name="Travaux", parent_id=parent_id)
-    other_id = _create_category(client, headers, name="Voyages")
-    for category_id in (parent_id, child_id, other_id):
-        _insert_transaction(
-            tmp_path,
-            account_id,
-            category_id=category_id,
-            categorization_source="user",
-            needs_review=False,
-        )
-    _insert_transaction(tmp_path, account_id)
+    body = client.get("/api/v1/transactions", headers={"Authorization": ledger["token"]}).json()
 
-    by_parent = client.get(
-        "/api/v1/transactions", params={"category_id": parent_id}, headers=headers
-    ).json()
-    by_child = client.get(
-        "/api/v1/transactions", params={"category_id": child_id}, headers=headers
-    ).json()
-
-    assert by_parent["total"] == 2
-    assert {item["category"]["id"] for item in by_parent["items"]} == {parent_id, child_id}
-    assert by_child["total"] == 1
-    assert by_child["items"][0]["category"]["id"] == child_id
-
-
-def test_list_filters_by_needs_review(client: TestClient, tmp_path: Path) -> None:
-    headers, _ = _register(client)
-    account_id = _create_account(client, headers)
-    _insert_transaction(tmp_path, account_id, needs_review=True)
-    _insert_transaction(tmp_path, account_id, needs_review=False, categorization_source="user")
-
-    response = client.get("/api/v1/transactions", params={"needs_review": "true"}, headers=headers)
-
-    body = response.json()
-    assert body["total"] == 1
-    assert body["items"][0]["needs_review"] is True
-
-
-def test_list_search_matches_description_and_merchant(client: TestClient, tmp_path: Path) -> None:
-    headers, _ = _register(client)
-    account_id = _create_account(client, headers)
-    _insert_transaction(tmp_path, account_id, description_clean="PAIEMENT CARREFOUR MARKET")
-    _insert_transaction(
-        tmp_path, account_id, description_clean="VIREMENT SALAIRE", merchant="ACME Corp"
-    )
-
-    response = client.get("/api/v1/transactions", params={"q": "carrefour"}, headers=headers)
-    assert response.json()["total"] == 1
-
-    response = client.get("/api/v1/transactions", params={"q": "acme"}, headers=headers)
-    assert response.json()["total"] == 1
-
-
-def test_list_filters_compose(client: TestClient, tmp_path: Path) -> None:
-    headers, _ = _register(client)
-    account_id = _create_account(client, headers)
-    category_id = _create_category(client, headers)
-    _insert_transaction(
-        tmp_path,
-        account_id,
-        description_clean="PAIEMENT CARREFOUR MARKET",
-        category_id=category_id,
-        categorization_source="user",
-        needs_review=False,
-    )
-    _insert_transaction(tmp_path, account_id, description_clean="PAIEMENT CARREFOUR DRIVE")
-
-    response = client.get(
-        "/api/v1/transactions",
-        params={"q": "carrefour", "category_id": category_id},
-        headers=headers,
-    )
-
-    assert response.json()["total"] == 1
+    assert body["net_minor"] == -1000 - 4_250 + 250_000 - 1_890 - 500
 
 
 def test_list_pagination_is_stable_and_bounded(client: TestClient, tmp_path: Path) -> None:
@@ -285,164 +236,79 @@ def test_list_pagination_is_stable_and_bounded(client: TestClient, tmp_path: Pat
         )
 
     page_1 = client.get("/api/v1/transactions", headers=headers).json()
-    assert page_1["total"] == 60
-    assert len(page_1["items"]) == page_1["page_size"]
-    assert page_1["page_size"] <= 50
-
     page_2 = client.get("/api/v1/transactions", params={"page": 2}, headers=headers).json()
+
+    assert page_1["total"] == 60
+    assert len(page_1["items"]) == page_1["page_size"] <= 50
     assert len(page_2["items"]) == 60 - page_1["page_size"]
-
-    ids_page_1 = {item["id"] for item in page_1["items"]}
-    ids_page_2 = {item["id"] for item in page_2["items"]}
-    assert ids_page_1.isdisjoint(ids_page_2)
+    assert {i["id"] for i in page_1["items"]}.isdisjoint({i["id"] for i in page_2["items"]})
 
 
-def test_list_filters_by_import_batch(client: TestClient, tmp_path: Path) -> None:
-    headers, _ = _register(client)
-    account_id = _create_account(client, headers)
-    wanted = _insert_transaction(tmp_path, account_id, description_clean="LOYER")
-    _insert_transaction(tmp_path, account_id, description_clean="BOULANGERIE")
-
-    response = client.get(
-        "/api/v1/transactions",
-        params={"import_batch_id": _batch_id(tmp_path, wanted)},
-        headers=headers,
-    )
-
-    body = response.json()
-    assert body["total"] == 1
-    assert [item["id"] for item in body["items"]] == [wanted]
+# --- detail and edits ---------------------------------------------------------------------------
 
 
-def test_list_import_batch_filter_ignores_another_users_batch(
+def test_another_users_or_a_missing_transaction_is_a_404(
     client: TestClient, tmp_path: Path
 ) -> None:
-    headers_a, _ = _register(client, "amelie@example.com")
-    _create_account(client, headers_a)
-    headers_b, _ = _register(client, "bruno@example.com")
-    account_id_b = _create_account(client, headers_b)
-    foreign = _insert_transaction(tmp_path, account_id_b)
+    owner, _ = _register(client, "amelie@example.com")
+    transaction_id = _insert_transaction(tmp_path, _create_account(client, owner))
+    stranger, _ = _register(client, "bruno@example.com")
+    category_id = _create_category(client, stranger)
+    url = f"/api/v1/transactions/{transaction_id}"
 
-    response = client.get(
-        "/api/v1/transactions",
-        params={"import_batch_id": _batch_id(tmp_path, foreign)},
-        headers=headers_a,
-    )
-
-    assert response.status_code == 200
-    assert response.json()["total"] == 0
-
-
-def test_list_requires_auth(client: TestClient) -> None:
-    response = client.get("/api/v1/transactions")
-    assert response.status_code == 401
+    for response in (
+        client.get(url, headers=stranger),
+        client.get(f"{url}/context", headers=stranger),
+        client.patch(url, json={"category_id": category_id}, headers=stranger),
+        client.get("/api/v1/transactions/does-not-exist", headers=owner),
+    ):
+        assert response.status_code == 404
+        assert response.json()["error"]["code"] == "TRANSACTION_NOT_FOUND"
 
 
-def test_list_is_user_scoped(client: TestClient, tmp_path: Path) -> None:
-    headers_a, _ = _register(client, "amelie@example.com")
-    account_id_a = _create_account(client, headers_a)
-    _insert_transaction(tmp_path, account_id_a)
-
-    headers_b, _ = _register(client, "bruno@example.com")
-    account_id_b = _create_account(client, headers_b)
-    _insert_transaction(tmp_path, account_id_b)
-
-    response = client.get("/api/v1/transactions", headers=headers_a)
-    assert response.json()["total"] == 1
-
-
-# --- detail ------------------------------------------------------------------------------
-
-
-def test_get_transaction(client: TestClient, tmp_path: Path) -> None:
-    headers, _ = _register(client)
-    account_id = _create_account(client, headers)
-    transaction_id = _insert_transaction(tmp_path, account_id)
-
-    response = client.get(f"/api/v1/transactions/{transaction_id}", headers=headers)
-
-    assert response.status_code == 200
-    assert response.json()["id"] == transaction_id
-
-
-def test_get_missing_transaction_returns_404(client: TestClient) -> None:
-    headers, _ = _register(client)
-    response = client.get("/api/v1/transactions/does-not-exist", headers=headers)
-    assert response.status_code == 404
-    assert response.json()["error"]["code"] == "TRANSACTION_NOT_FOUND"
-
-
-def test_get_cross_user_transaction_returns_404(client: TestClient, tmp_path: Path) -> None:
-    headers_a, _ = _register(client, "amelie@example.com")
-    account_id_a = _create_account(client, headers_a)
-    transaction_id = _insert_transaction(tmp_path, account_id_a)
-
-    headers_b, _ = _register(client, "bruno@example.com")
-    response = client.get(f"/api/v1/transactions/{transaction_id}", headers=headers_b)
-
-    assert response.status_code == 404
-    assert response.json()["error"]["code"] == "TRANSACTION_NOT_FOUND"
-
-
-# --- patch ---------------------------------------------------------------------------------
-
-
-def test_patch_category_sets_source_user_and_clears_review(
-    client: TestClient, tmp_path: Path
-) -> None:
-    headers, _ = _register(client)
+def test_filing_a_transaction_by_hand(client: TestClient, tmp_path: Path) -> None:
+    user = register_user(client, "amelie@example.com")
+    headers = user.headers
     account_id = _create_account(client, headers)
     category_id = _create_category(client, headers)
-    transaction_id = _insert_transaction(tmp_path, account_id)
+    transaction_id = _insert_transaction(tmp_path, account_id, description_clean="STREAMCO")
+    series_id = insert_series(
+        tmp_path, user, account_id, label="STREAMCO", next_expected_date=date(2026, 2, 15)
+    )
+    link_occurrence(tmp_path, series_id, transaction_id)
+    url = f"/api/v1/transactions/{transaction_id}"
 
     response = client.patch(
-        f"/api/v1/transactions/{transaction_id}",
-        json={"category_id": category_id},
+        url,
+        json={"category_id": category_id, "description_clean": "Stream Co", "merchant": "StreamCo"},
         headers=headers,
     )
 
     assert response.status_code == 200
     body = response.json()
     assert body["category"]["id"] == category_id
-    assert body["categorization_source"] == "user"
-    assert body["needs_review"] is False
+    assert (body["categorization_source"], body["needs_review"]) == ("user", False)
+    assert (body["description_clean"], body["merchant"]) == ("Stream Co", "StreamCo")
+    # Refiling a charge never makes it forget its series.
+    assert body["recurring_series_id"] == series_id
+    assert client.get(url, headers=headers).json()["category"]["id"] == category_id
+
+    # A system category is the user's to pick too.
+    categories = client.get("/api/v1/categories", headers=headers).json()
+    system = next(c for c in categories if c["is_system"])
+    refiled = client.patch(url, json={"category_id": system["id"]}, headers=headers)
+    assert refiled.json()["category"]["id"] == system["id"]
 
 
-def test_patch_description_and_merchant(client: TestClient, tmp_path: Path) -> None:
-    headers, _ = _register(client)
-    account_id = _create_account(client, headers)
-    transaction_id = _insert_transaction(tmp_path, account_id)
-
-    response = client.patch(
-        f"/api/v1/transactions/{transaction_id}",
-        json={"description_clean": "Carrefour Market", "merchant": "Carrefour"},
-        headers=headers,
-    )
-
-    body = response.json()
-    assert body["description_clean"] == "Carrefour Market"
-    assert body["merchant"] == "Carrefour"
-
-
-def test_patch_category_protects_from_rule_apply(client: TestClient, tmp_path: Path) -> None:
+def test_a_category_filed_by_hand_is_never_overridden_by_a_rule(
+    client: TestClient, tmp_path: Path
+) -> None:
     headers, _ = _register(client)
     account_id = _create_account(client, headers)
     rule_category_id = _create_category(client, headers, name="Auto-cat")
     user_category_id = _create_category(client, headers, name="User pick")
-    client.post(
-        "/api/v1/rules",
-        json={
-            "priority": 1,
-            "match_field": "description_clean",
-            "match_type": "contains",
-            "pattern": "CARREFOUR",
-            "category_id": rule_category_id,
-            "enabled": True,
-        },
-        headers=headers,
-    )
+    client.post("/api/v1/rules", json=_rule_payload(rule_category_id), headers=headers)
     transaction_id = _insert_transaction(tmp_path, account_id, description_clean="CARREFOUR")
-
     client.patch(
         f"/api/v1/transactions/{transaction_id}",
         json={"category_id": user_category_id},
@@ -450,40 +316,16 @@ def test_patch_category_protects_from_rule_apply(client: TestClient, tmp_path: P
     )
 
     response = client.post("/api/v1/rules/apply", json={}, headers=headers)
-    assert response.json()["recategorized_count"] == 0
 
+    assert response.json()["recategorized_count"] == 0
     transaction = client.get(f"/api/v1/transactions/{transaction_id}", headers=headers).json()
     assert transaction["category"]["id"] == user_category_id
     assert transaction["categorization_source"] == "user"
 
 
-def test_patch_cross_user_transaction_returns_404(client: TestClient, tmp_path: Path) -> None:
+def test_another_users_category_cannot_be_filed(client: TestClient, tmp_path: Path) -> None:
     headers_a, _ = _register(client, "amelie@example.com")
-    account_id_a = _create_account(client, headers_a)
-    transaction_id = _insert_transaction(tmp_path, account_id_a)
-
-    headers_b, _ = _register(client, "bruno@example.com")
-    category_id_b = _create_category(client, headers_b)
-    response = client.patch(
-        f"/api/v1/transactions/{transaction_id}",
-        json={"category_id": category_id_b},
-        headers=headers_b,
-    )
-
-    assert response.status_code == 404
-    assert response.json()["error"]["code"] == "TRANSACTION_NOT_FOUND"
-
-
-def test_patch_with_another_users_category_is_rejected(client: TestClient, tmp_path: Path) -> None:
-    """The transaction is the caller's; the category is not.
-
-    The foreign key proves the category row exists but knows nothing about users, so without
-    the visibility check the ledger would render another user's private label and colour.
-    """
-    headers_a, _ = _register(client, "amelie@example.com")
-    account_id_a = _create_account(client, headers_a)
-    transaction_id = _insert_transaction(tmp_path, account_id_a)
-
+    transaction_id = _insert_transaction(tmp_path, _create_account(client, headers_a))
     headers_b, _ = _register(client, "bruno@example.com")
     category_id_b = _create_category(client, headers_b)
 
@@ -495,109 +337,14 @@ def test_patch_with_another_users_category_is_rejected(client: TestClient, tmp_p
 
     assert response.status_code == 422
     assert response.json()["error"]["code"] == "CATEGORY_INVALID"
-
     transaction = client.get(f"/api/v1/transactions/{transaction_id}", headers=headers_a).json()
-    assert transaction["category"] is None
-    assert transaction["categorization_source"] == "uncategorized"
-
-
-def test_patch_accepts_a_system_category(client: TestClient, tmp_path: Path) -> None:
-    """System rows have `user_id=None`; the check must not read that as another user's."""
-    headers, _ = _register(client)
-    account_id = _create_account(client, headers)
-    transaction_id = _insert_transaction(tmp_path, account_id)
-    system_category = next(
-        category
-        for category in client.get("/api/v1/categories", headers=headers).json()
-        if category["is_system"]
+    assert (transaction["category"], transaction["categorization_source"]) == (
+        None,
+        "uncategorized",
     )
-
-    response = client.patch(
-        f"/api/v1/transactions/{transaction_id}",
-        json={"category_id": system_category["id"]},
-        headers=headers,
-    )
-
-    assert response.status_code == 200
-    assert response.json()["category"]["id"] == system_category["id"]
-
-
-# --- recurring series membership ------------------------------------------------------------
-
-
-def test_transactions_carry_the_series_they_belong_to(client: TestClient, tmp_path: Path) -> None:
-    """The row screens tell an already-recurring charge from one that could still be marked."""
-    user = register_user(client, "amelie@example.com")
-    account_id = _create_account(client, user.headers)
-    linked_id = _insert_transaction(tmp_path, account_id, description_clean="STREAMCO")
-    unlinked_id = _insert_transaction(tmp_path, account_id, description_clean="BOULANGERIE")
-    series_id = insert_series(
-        tmp_path, user, account_id, label="STREAMCO", next_expected_date=date(2026, 2, 15)
-    )
-    link_occurrence(tmp_path, series_id, linked_id)
-
-    items = client.get("/api/v1/transactions", headers=user.headers).json()["items"]
-    detail = client.get(f"/api/v1/transactions/{linked_id}", headers=user.headers).json()
-
-    by_id = {item["id"]: item["recurring_series_id"] for item in items}
-    assert by_id == {linked_id: series_id, unlinked_id: None}
-    assert detail["recurring_series_id"] == series_id
-
-
-def test_patch_keeps_the_series_in_its_response(client: TestClient, tmp_path: Path) -> None:
-    """Recategorising a charge must not make its row forget it is recurring."""
-    user = register_user(client, "amelie@example.com")
-    account_id = _create_account(client, user.headers)
-    category_id = _create_category(client, user.headers)
-    transaction_id = _insert_transaction(tmp_path, account_id, description_clean="STREAMCO")
-    series_id = insert_series(
-        tmp_path, user, account_id, label="STREAMCO", next_expected_date=date(2026, 2, 15)
-    )
-    link_occurrence(tmp_path, series_id, transaction_id)
-
-    response = client.patch(
-        f"/api/v1/transactions/{transaction_id}",
-        json={"category_id": category_id},
-        headers=user.headers,
-    )
-
-    assert response.status_code == 200
-    assert response.json()["recurring_series_id"] == series_id
-
-
-# --- net ---------------------------------------------------------------------------------------
-
-
-def test_list_reports_the_net_of_every_matching_row(client: TestClient, tmp_path: Path) -> None:
-    headers, _ = _register(client)
-    account_id = _create_account(client, headers)
-    _insert_transaction(tmp_path, account_id, amount_minor=250_000)
-    _insert_transaction(tmp_path, account_id, amount_minor=-4_250)
-    _insert_transaction(tmp_path, account_id, amount_minor=-1_890)
-
-    body = client.get("/api/v1/transactions", headers=headers).json()
-
-    assert body["net_minor"] == 243_860
-    assert isinstance(body["net_minor"], int)
 
 
 # --- inspector context -------------------------------------------------------------------------
-
-
-def test_context_names_the_import_file(client: TestClient, tmp_path: Path) -> None:
-    headers, _ = _register(client)
-    account_id = _create_account(client, headers)
-    transaction_id = _insert_transaction(tmp_path, account_id)
-
-    response = client.get(f"/api/v1/transactions/{transaction_id}/context", headers=headers)
-
-    assert response.status_code == 200
-    body = response.json()
-    assert body["import_file_name"] == "test.ofx"
-    assert body["import_batch_id"] == _batch_id(tmp_path, transaction_id)
-    assert body["rule"] is None
-    assert body["series"] is None
-    assert body["same_merchant"] == []
 
 
 def test_context_lists_earlier_operations_of_the_same_merchant(
@@ -632,6 +379,7 @@ def test_context_lists_earlier_operations_of_the_same_merchant(
 
     body = client.get(f"/api/v1/transactions/{selected}/context", headers=headers).json()
 
+    # The five latest before it, any account, merchant matched case-insensitively.
     rows = body["same_merchant"]
     assert [row["booked_date"] for row in rows] == [
         "2026-01-08",
@@ -676,7 +424,9 @@ def _rule_payload(category_id: str, **overrides: object) -> dict[str, object]:
     }
 
 
-def test_context_names_the_rule_that_filed_the_row(client: TestClient, tmp_path: Path) -> None:
+def test_context_names_the_import_file_and_the_rule_that_filed_the_row(
+    client: TestClient, tmp_path: Path
+) -> None:
     headers, _ = _register(client)
     account_id = _create_account(client, headers)
     category_id = _create_category(client, headers)
@@ -690,7 +440,7 @@ def test_context_names_the_rule_that_filed_the_row(client: TestClient, tmp_path:
     rule = client.post(
         "/api/v1/rules", json=_rule_payload(category_id, priority=2), headers=headers
     ).json()
-    transaction_id = _insert_transaction(
+    by_rule = _insert_transaction(
         tmp_path,
         account_id,
         description_clean="PAIEMENT CARREFOUR MARKET",
@@ -698,23 +448,7 @@ def test_context_names_the_rule_that_filed_the_row(client: TestClient, tmp_path:
         categorization_source="rule",
         needs_review=False,
     )
-
-    body = client.get(f"/api/v1/transactions/{transaction_id}/context", headers=headers).json()
-
-    assert body["rule"] == {
-        "id": rule["id"],
-        "match_field": "description_clean",
-        "match_type": "contains",
-        "pattern": "CARREFOUR",
-    }
-
-
-def test_context_names_no_rule_for_a_row_the_user_filed(client: TestClient, tmp_path: Path) -> None:
-    headers, _ = _register(client)
-    account_id = _create_account(client, headers)
-    category_id = _create_category(client, headers)
-    client.post("/api/v1/rules", json=_rule_payload(category_id), headers=headers)
-    transaction_id = _insert_transaction(
+    by_hand = _insert_transaction(
         tmp_path,
         account_id,
         category_id=category_id,
@@ -722,17 +456,25 @@ def test_context_names_no_rule_for_a_row_the_user_filed(client: TestClient, tmp_
         needs_review=False,
     )
 
-    body = client.get(f"/api/v1/transactions/{transaction_id}/context", headers=headers).json()
+    ruled = client.get(f"/api/v1/transactions/{by_rule}/context", headers=headers).json()
+    hand = client.get(f"/api/v1/transactions/{by_hand}/context", headers=headers).json()
 
-    assert body["rule"] is None
+    assert ruled["rule"] == {
+        "id": rule["id"],
+        "match_field": "description_clean",
+        "match_type": "contains",
+        "pattern": "CARREFOUR",
+    }
+    assert ruled["import_file_name"] == "test.ofx"
+    assert ruled["import_batch_id"] == _batch_id(tmp_path, by_rule)
+    assert (hand["rule"], hand["series"]) == (None, None)
 
 
-def test_context_carries_the_series_cadence_and_next_date(
-    client: TestClient, tmp_path: Path
-) -> None:
+def test_a_recurring_charge_carries_its_series(client: TestClient, tmp_path: Path) -> None:
     user = register_user(client, "amelie@example.com")
     account_id = _create_account(client, user.headers)
-    transaction_id = _insert_transaction(tmp_path, account_id, description_clean="STREAMCO")
+    linked_id = _insert_transaction(tmp_path, account_id, description_clean="STREAMCO")
+    unlinked_id = _insert_transaction(tmp_path, account_id, description_clean="BOULANGERIE")
     series_id = insert_series(
         tmp_path,
         user,
@@ -741,26 +483,19 @@ def test_context_carries_the_series_cadence_and_next_date(
         cadence="yearly",
         next_expected_date=date(2026, 11, 21),
     )
-    link_occurrence(tmp_path, series_id, transaction_id)
+    link_occurrence(tmp_path, series_id, linked_id)
 
-    body = client.get(f"/api/v1/transactions/{transaction_id}/context", headers=user.headers).json()
+    items = client.get("/api/v1/transactions", headers=user.headers).json()["items"]
+    detail = client.get(f"/api/v1/transactions/{linked_id}", headers=user.headers).json()
+    context = client.get(f"/api/v1/transactions/{linked_id}/context", headers=user.headers).json()
 
-    assert body["series"] == {
+    assert {item["id"]: item["recurring_series_id"] for item in items} == {
+        linked_id: series_id,
+        unlinked_id: None,
+    }
+    assert detail["recurring_series_id"] == series_id
+    assert context["series"] == {
         "id": series_id,
         "cadence": "yearly",
         "next_expected_date": "2026-11-21",
     }
-
-
-def test_context_of_another_users_transaction_is_404(client: TestClient, tmp_path: Path) -> None:
-    owner_headers, _ = _register(client, "owner@example.com")
-    account_id = _create_account(client, owner_headers)
-    transaction_id = _insert_transaction(tmp_path, account_id)
-    intruder_headers, _ = _register(client, "intruder@example.com")
-
-    response = client.get(
-        f"/api/v1/transactions/{transaction_id}/context", headers=intruder_headers
-    )
-
-    assert response.status_code == 404
-    assert response.json()["error"]["code"] == "TRANSACTION_NOT_FOUND"

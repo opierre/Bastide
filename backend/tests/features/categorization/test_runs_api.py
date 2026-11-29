@@ -1,20 +1,27 @@
-"""Tests for the run endpoints: the 202 shape, single-in-flight, history, cancel, scoping."""
+"""AI categorization runs, through their endpoints, with the inference runtime stubbed.
 
+A run is accepted (202), executed in the background by a hand-driven launcher, then polled.
+"""
+
+import pytest
 from fastapi.testclient import TestClient
 
 from app.core.db import SessionFactory
+from app.features.categorization.service import BATCH_SIZE
+from app.features.inference.client import InferenceUnavailable
 from tests.api import register as _register
 from tests.features.categorization.conftest import (
     GROCERIES_ID,
+    SALARY_ID,
     Ledger,
     RunLauncherSpy,
     StubRuntime,
     assign_all,
-    read_transaction,
     seed_ledger,
 )
 
 RUNS = "/api/v1/categorization/runs"
+UNCATEGORIZED = ("uncategorized", True)
 
 RUN_FIELDS = {
     "id",
@@ -44,16 +51,216 @@ def _seed(
     client: TestClient,
     headers: dict[str, str],
     row_count: int = 3,
+    rows: list[tuple[str, str, bool]] | None = None,
+    model_tag: str | None = "stub-model",
 ) -> Ledger:
-    """Give a registered user an account with ``row_count`` uncategorised transactions."""
+    """Give a registered user an account with uncategorised transactions (or ``rows``)."""
     return seed_ledger(
         api_session_factory,
-        [(f"CARREFOUR {index}", "uncategorized", True) for index in range(row_count)],
+        rows or [(f"CARREFOUR {index}", *UNCATEGORIZED) for index in range(row_count)],
         user_id=_me(client, headers),
+        model_tag=model_tag,
     )
 
 
-def test_post_returns_202_with_the_full_run_shape(
+def _row(client: TestClient, headers: dict[str, str], transaction_id: str) -> dict:
+    return client.get(f"/api/v1/transactions/{transaction_id}", headers=headers).json()
+
+
+def _run(
+    client: TestClient, headers: dict[str, str], launcher: RunLauncherSpy, scope: str = "pending"
+) -> dict:
+    accepted = client.post(RUNS, json={"scope": scope}, headers=headers)
+    assert accepted.status_code == 202, accepted.json()
+    launcher.drain()
+    return client.get(f"{RUNS}/{accepted.json()['id']}", headers=headers).json()
+
+
+# --- what a run does to the rows -------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("threshold", "confidence", "assigned"),
+    [
+        (0.8, 0.95, True),
+        # The threshold itself assigns; just below it defers to the review queue.
+        (0.8, 0.8, True),
+        (0.8, 0.79, False),
+        # The threshold is the user's setting, not a constant.
+        (0.6, 0.7, True),
+    ],
+)
+def test_a_run_files_confident_rows_and_leaves_the_rest_for_review(
+    client: TestClient,
+    api_session_factory: SessionFactory,
+    launcher: RunLauncherSpy,
+    runtime: StubRuntime,
+    threshold: float,
+    confidence: float,
+    assigned: bool,
+) -> None:
+    headers = _register(client)
+    ledger = _seed(api_session_factory, client, headers, row_count=2)
+    client.patch("/api/v1/settings", json={"confidence_threshold": threshold}, headers=headers)
+    runtime.default = assign_all(2, confidence=confidence)
+
+    run = _run(client, headers, launcher)
+
+    assert run["status"] == "success"
+    assert (run["processed_count"], run["failed_count"]) == (2, 0)
+    assert (run["assigned_count"], run["deferred_count"]) == ((2, 0) if assigned else (0, 2))
+    assert run["model_tag"] == "stub-model"
+    assert run["started_at"] is not None and run["finished_at"] is not None
+    row = _row(client, headers, ledger.transaction_ids[0])
+    if assigned:
+        assert row["category"]["id"] == GROCERIES_ID
+        assert (row["categorization_source"], row["needs_review"]) == ("model", False)
+        assert row["categorization_confidence"] == confidence
+    else:
+        assert (row["category"], row["categorization_source"], row["needs_review"]) == (
+            None,
+            "uncategorized",
+            True,
+        )
+    # Money is never touched by a run.
+    assert isinstance(row["amount_minor"], int)
+
+
+def test_a_run_never_touches_rows_the_user_or_a_rule_filed(
+    client: TestClient,
+    api_session_factory: SessionFactory,
+    launcher: RunLauncherSpy,
+    runtime: StubRuntime,
+) -> None:
+    headers = _register(client)
+    ledger = _seed(
+        api_session_factory,
+        client,
+        headers,
+        rows=[
+            ("CARREFOUR", *UNCATEGORIZED),
+            ("SALAIRE", "user", False),
+            ("NETFLIX", "rule", False),
+            ("EDF", "model", False),
+        ],
+    )
+    runtime.default = assign_all(2)
+
+    pending = _run(client, headers, launcher)
+    everything = _run(client, headers, launcher, scope="all")
+
+    # « pending » takes the uncategorised row; « all » re-asks about the model's rows too.
+    assert (pending["total_count"], everything["total_count"]) == (1, 2)
+    for index, source in ((1, "user"), (2, "rule")):
+        untouched = _row(client, headers, ledger.transaction_ids[index])
+        assert (untouched["categorization_source"], untouched["category"]["id"]) == (
+            source,
+            SALARY_ID,
+        )
+
+
+@pytest.mark.parametrize(
+    ("replies", "rows", "status", "counts"),
+    [
+        # The runtime is down for the whole run: failed, and nothing written.
+        ([InferenceUnavailable("nothing is listening")] * 2, 2, "failed", (0, 0, 2)),
+        # Down after a first batch: partial, keeping what the first batch placed.
+        (
+            [assign_all(BATCH_SIZE), InferenceUnavailable("it went away")],
+            BATCH_SIZE + 2,
+            "partial",
+            (BATCH_SIZE, 0, 2),
+        ),
+        # A reply nobody can parse defers the rows rather than aborting the run.
+        (["I'm afraid I can't do that."], 2, "success", (0, 2, 0)),
+    ],
+)
+def test_a_run_survives_a_runtime_that_fails_or_answers_nonsense(
+    client: TestClient,
+    api_session_factory: SessionFactory,
+    launcher: RunLauncherSpy,
+    runtime: StubRuntime,
+    replies: list,
+    rows: int,
+    status: str,
+    counts: tuple[int, int, int],
+) -> None:
+    headers = _register(client)
+    ledger = _seed(api_session_factory, client, headers, row_count=rows)
+    runtime.replies = list(replies)
+
+    run = _run(client, headers, launcher)
+
+    assert run["status"] == status
+    assert (run["assigned_count"], run["deferred_count"], run["failed_count"]) == counts
+    assert run["processed_count"] == rows
+    assert (run["error_message"] is not None) == (status == "failed")
+    last = _row(client, headers, ledger.transaction_ids[-1])
+    assert (last["categorization_source"], last["needs_review"]) == UNCATEGORIZED
+
+
+_ONE = '{"suggestions": [{"index": 0, "category_id": "cat-salary", "confidence": 0.9}]}'
+
+
+@pytest.mark.parametrize(
+    ("reply", "assigned"),
+    [
+        # Models wrap their JSON: a fence, prose around it, or a bare array.
+        ("```json\n" + _ONE + "\n```", True),
+        ("Sure! Here are the categories:\n" + _ONE + "\nHope that helps.", True),
+        ('[{"index": 0, "category_id": "cat-salary", "confidence": 0.9}]', True),
+        # A truncated reply, an invented category or an out-of-range confidence is no answer.
+        ('{"suggestions": [{"index": 0, "category_id": "cat-sal', False),
+        (
+            '{"suggestions": [{"index": 0, "category_id": "cat-invented", "confidence": 0.9}]}',
+            False,
+        ),
+        ('{"suggestions": [{"index": 0, "category_id": "cat-salary", "confidence": 1.7}]}', False),
+    ],
+)
+def test_a_run_reads_the_reply_shapes_models_send(
+    client: TestClient,
+    api_session_factory: SessionFactory,
+    launcher: RunLauncherSpy,
+    runtime: StubRuntime,
+    reply: str,
+    assigned: bool,
+) -> None:
+    headers = _register(client)
+    ledger = _seed(api_session_factory, client, headers, row_count=1)
+    runtime.default = reply
+
+    run = _run(client, headers, launcher)
+
+    assert run["status"] == "success"
+    assert (run["assigned_count"], run["deferred_count"]) == ((1, 0) if assigned else (0, 1))
+    row = _row(client, headers, ledger.transaction_ids[0])
+    assert (row["category"] or {}).get("id") == (SALARY_ID if assigned else None)
+
+
+@pytest.mark.parametrize(("row_count", "model_tag"), [(2, None), (0, "stub-model")])
+def test_a_run_with_no_model_or_no_rows_never_calls_the_runtime(
+    client: TestClient,
+    api_session_factory: SessionFactory,
+    launcher: RunLauncherSpy,
+    runtime: StubRuntime,
+    row_count: int,
+    model_tag: str | None,
+) -> None:
+    headers = _register(client)
+    _seed(api_session_factory, client, headers, row_count=row_count, model_tag=model_tag)
+
+    run = _run(client, headers, launcher)
+
+    assert runtime.calls == []
+    assert run["status"] == "success"
+    assert (run["assigned_count"], run["deferred_count"]) == (0, row_count)
+
+
+# --- the run lifecycle -----------------------------------------------------------------------
+
+
+def test_a_run_is_accepted_then_executed_in_the_background(
     client: TestClient,
     api_session_factory: SessionFactory,
     launcher: RunLauncherSpy,
@@ -61,80 +268,47 @@ def test_post_returns_202_with_the_full_run_shape(
 ) -> None:
     headers = _register(client)
     _seed(api_session_factory, client, headers)
+    runtime.default = assign_all(3)
 
     response = client.post(RUNS, json={"scope": "pending"}, headers=headers)
 
     assert response.status_code == 202
     body = response.json()
     assert set(body) == RUN_FIELDS
-    # Accepted, not done: the row counts are what the run intends, not what it achieved.
-    assert body["status"] == "pending"
-    assert body["trigger"] == "manual"
-    assert body["total_count"] == 3
-    assert body["processed_count"] == 0
+    # Accepted, not done: the counts are what the run intends, not what it achieved.
+    assert (body["status"], body["trigger"]) == ("pending", "manual")
+    assert (body["total_count"], body["processed_count"]) == (3, 0)
     assert body["started_at"] is None
-    assert body["finished_at"] is None
-    launcher.discard()
-
-
-def test_the_run_executes_in_the_background_and_the_poll_shows_it_finished(
-    client: TestClient,
-    api_session_factory: SessionFactory,
-    launcher: RunLauncherSpy,
-    runtime: StubRuntime,
-) -> None:
-    headers = _register(client)
-    ledger = _seed(api_session_factory, client, headers)
-    runtime.default = assign_all(3)
-
-    accepted = client.post(RUNS, json={"scope": "pending"}, headers=headers).json()
     assert launcher.drain() == 1
-
-    polled = client.get(f"{RUNS}/{accepted['id']}", headers=headers)
-
-    assert polled.status_code == 200
-    assert polled.json()["status"] == "success"
-    assert polled.json()["assigned_count"] == 3
-    assert read_transaction(api_session_factory, ledger.transaction_ids[0]).category_id == (
-        GROCERIES_ID
-    )
+    polled = client.get(f"{RUNS}/{body['id']}", headers=headers).json()
+    assert (polled["status"], polled["assigned_count"]) == ("success", 3)
 
 
-def test_a_second_post_while_one_is_in_flight_returns_the_existing_run(
+def test_one_run_at_a_time_per_user(
     client: TestClient,
     api_session_factory: SessionFactory,
     launcher: RunLauncherSpy,
     runtime: StubRuntime,
 ) -> None:
-    headers = _register(client)
-    _seed(api_session_factory, client, headers)
-
-    first = client.post(RUNS, json={"scope": "pending"}, headers=headers).json()
-    second = client.post(RUNS, json={"scope": "pending"}, headers=headers)
-
-    assert second.status_code == 202
-    assert second.json()["id"] == first["id"]
-    # And no second executor was scheduled over the same rows.
-    assert len(launcher.pending) == 1
-    assert len(client.get(RUNS, headers=headers).json()) == 1
-    launcher.discard()
-
-
-def test_a_new_run_is_accepted_once_the_previous_one_finished(
-    client: TestClient,
-    api_session_factory: SessionFactory,
-    launcher: RunLauncherSpy,
-    runtime: StubRuntime,
-) -> None:
-    headers = _register(client)
-    _seed(api_session_factory, client, headers)
+    alice = _register(client, "alice@example.com")
+    bob = _register(client, "bob@example.com")
+    _seed(api_session_factory, client, alice)
+    _seed(api_session_factory, client, bob)
     runtime.default = assign_all(3)
 
-    first = client.post(RUNS, json={"scope": "pending"}, headers=headers).json()
-    launcher.drain()
-    second = client.post(RUNS, json={"scope": "all"}, headers=headers).json()
+    first = client.post(RUNS, json={"scope": "pending"}, headers=alice).json()
+    second = client.post(RUNS, json={"scope": "pending"}, headers=alice)
+    bobs = client.post(RUNS, json={"scope": "pending"}, headers=bob)
 
-    assert second["id"] != first["id"]
+    # A second run returns the one in flight; another user is not blocked.
+    assert (second.status_code, second.json()["id"]) == (202, first["id"])
+    assert bobs.status_code == 202
+    assert bobs.json()["id"] != first["id"]
+    assert len(launcher.pending) == 2
+    launcher.drain()
+    # Once it finished, a new run is accepted.
+    third = client.post(RUNS, json={"scope": "all"}, headers=alice).json()
+    assert third["id"] != first["id"]
     launcher.discard()
 
 
@@ -146,21 +320,16 @@ def test_history_is_newest_first_and_honours_limit(
 ) -> None:
     headers = _register(client)
     _seed(api_session_factory, client, headers)
+    created = [_run(client, headers, launcher)["id"] for _ in range(3)]
 
-    created = []
-    for _ in range(3):
-        created.append(client.post(RUNS, json={"scope": "pending"}, headers=headers).json()["id"])
-        launcher.drain()
+    history = client.get(RUNS, headers=headers).json()
+    limited = client.get(RUNS, params={"limit": 2}, headers=headers).json()
 
-    history = client.get(RUNS, headers=headers)
-    limited = client.get(RUNS, params={"limit": 2}, headers=headers)
-
-    assert history.status_code == 200
-    assert [run["id"] for run in history.json()] == list(reversed(created))
-    assert [run["id"] for run in limited.json()] == list(reversed(created))[:2]
+    assert [run["id"] for run in history] == list(reversed(created))
+    assert [run["id"] for run in limited] == list(reversed(created))[:2]
 
 
-def test_cancel_stops_an_in_flight_run(
+def test_a_run_in_flight_can_be_cancelled_but_not_a_finished_one(
     client: TestClient,
     api_session_factory: SessionFactory,
     launcher: RunLauncherSpy,
@@ -168,68 +337,22 @@ def test_cancel_stops_an_in_flight_run(
 ) -> None:
     headers = _register(client)
     ledger = _seed(api_session_factory, client, headers)
+    runtime.default = assign_all(3)
 
     accepted = client.post(RUNS, json={"scope": "pending"}, headers=headers).json()
     cancelled = client.post(f"{RUNS}/{accepted['id']}/cancel", headers=headers)
-
-    assert cancelled.status_code == 200
     assert cancelled.json()["status"] == "cancelled"
     assert cancelled.json()["finished_at"] is not None
-
-    # The executor, when it does get its turn, notices and never asks the runtime anything.
+    # The executor, when it does get its turn, never asks the runtime anything.
     launcher.drain()
     assert runtime.calls == []
-    assert read_transaction(api_session_factory, ledger.transaction_ids[0]).needs_review is True
+    assert _row(client, headers, ledger.transaction_ids[0])["needs_review"] is True
 
-
-def test_cancelling_a_finished_run_is_a_409(
-    client: TestClient,
-    api_session_factory: SessionFactory,
-    launcher: RunLauncherSpy,
-    runtime: StubRuntime,
-) -> None:
-    headers = _register(client)
-    _seed(api_session_factory, client, headers)
-    runtime.default = assign_all(3)
-    accepted = client.post(RUNS, json={"scope": "pending"}, headers=headers).json()
-    launcher.drain()
-
-    response = client.post(f"{RUNS}/{accepted['id']}/cancel", headers=headers)
-
-    assert response.status_code == 409
-    assert response.json()["error"]["code"] == "CATEGORIZATION_RUN_NOT_CANCELLABLE"
-    # Not a silent no-op: the run still reports the success it actually had.
-    assert client.get(f"{RUNS}/{accepted['id']}", headers=headers).json()["status"] == "success"
-
-
-def test_an_unknown_run_is_a_404_in_the_error_envelope(
-    client: TestClient, launcher: RunLauncherSpy, runtime: StubRuntime
-) -> None:
-    headers = _register(client)
-
-    response = client.get(f"{RUNS}/does-not-exist", headers=headers)
-
-    assert response.status_code == 404
-    assert response.json()["error"]["code"] == "CATEGORIZATION_RUN_NOT_FOUND"
-
-
-def test_a_run_for_an_account_the_user_does_not_own_is_a_404(
-    client: TestClient,
-    api_session_factory: SessionFactory,
-    launcher: RunLauncherSpy,
-    runtime: StubRuntime,
-) -> None:
-    alice = _register(client, "alice@example.com")
-    bob = _register(client, "bob@example.com")
-    bobs_ledger = _seed(api_session_factory, client, bob)
-
-    response = client.post(
-        RUNS, json={"scope": "pending", "account_id": bobs_ledger.account_id}, headers=alice
-    )
-
-    assert response.status_code == 404
-    assert response.json()["error"]["code"] == "ACCOUNT_NOT_FOUND"
-    assert launcher.pending == []
+    finished = _run(client, headers, launcher)
+    refused = client.post(f"{RUNS}/{finished['id']}/cancel", headers=headers)
+    assert refused.status_code == 409
+    assert refused.json()["error"]["code"] == "CATEGORIZATION_RUN_NOT_CANCELLABLE"
+    assert client.get(f"{RUNS}/{finished['id']}", headers=headers).json()["status"] == "success"
 
 
 def test_runs_are_user_scoped(
@@ -241,40 +364,21 @@ def test_runs_are_user_scoped(
     alice = _register(client, "alice@example.com")
     bob = _register(client, "bob@example.com")
     _seed(api_session_factory, client, alice)
-    _seed(api_session_factory, client, bob)
+    bobs_ledger = _seed(api_session_factory, client, bob)
 
     alices_run = client.post(RUNS, json={"scope": "pending"}, headers=alice).json()
+    on_bobs_account = client.post(
+        RUNS, json={"scope": "pending", "account_id": bobs_ledger.account_id}, headers=alice
+    )
 
     assert client.get(RUNS, headers=bob).json() == []
     assert client.get(f"{RUNS}/{alices_run['id']}", headers=bob).status_code == 404
     assert client.post(f"{RUNS}/{alices_run['id']}/cancel", headers=bob).status_code == 404
+    assert client.get(f"{RUNS}/does-not-exist", headers=alice).json()["error"]["code"] == (
+        "CATEGORIZATION_RUN_NOT_FOUND"
+    )
+    assert on_bobs_account.json()["error"]["code"] == "ACCOUNT_NOT_FOUND"
     launcher.discard()
-
-
-def test_one_users_in_flight_run_does_not_block_another_users(
-    client: TestClient,
-    api_session_factory: SessionFactory,
-    launcher: RunLauncherSpy,
-    runtime: StubRuntime,
-) -> None:
-    alice = _register(client, "alice@example.com")
-    bob = _register(client, "bob@example.com")
-    _seed(api_session_factory, client, alice)
-    _seed(api_session_factory, client, bob)
-
-    alices_run = client.post(RUNS, json={"scope": "pending"}, headers=alice).json()
-    bobs_run = client.post(RUNS, json={"scope": "pending"}, headers=bob)
-
-    assert bobs_run.status_code == 202
-    assert bobs_run.json()["id"] != alices_run["id"]
-    launcher.discard()
-
-
-def test_the_endpoints_require_authentication(client: TestClient) -> None:
-    assert client.post(RUNS, json={"scope": "pending"}).status_code == 401
-    assert client.get(RUNS).status_code == 401
-    assert client.get(f"{RUNS}/any").status_code == 401
-    assert client.post(f"{RUNS}/any/cancel").status_code == 401
 
 
 def test_an_unknown_scope_is_rejected(

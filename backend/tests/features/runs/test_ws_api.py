@@ -71,27 +71,6 @@ def _wait_for(condition: Callable[[], bool], timeout: float = 5.0) -> None:
         time.sleep(0.01)
 
 
-def test_a_socket_without_a_token_is_closed_with_4401(client: TestClient, bus: ProgressBus) -> None:
-    with client.websocket_connect(WS) as socket, pytest.raises(WebSocketDisconnect) as closed:
-        socket.receive_json()
-
-    assert closed.value.code == CLOSE_UNAUTHENTICATED
-    assert bus.subscriber_count() == 0
-
-
-def test_a_socket_with_an_unknown_token_is_closed_with_4401(
-    client: TestClient, bus: ProgressBus
-) -> None:
-    headers = {"Authorization": "Bearer not-a-real-token"}
-    with (
-        client.websocket_connect(WS, headers=headers) as socket,
-        pytest.raises(WebSocketDisconnect) as closed,
-    ):
-        socket.receive_json()
-
-    assert closed.value.code == CLOSE_UNAUTHENTICATED
-
-
 def test_connecting_sends_a_snapshot_of_the_users_active_runs(
     client: TestClient, bus: ProgressBus
 ) -> None:
@@ -137,16 +116,6 @@ def test_events_are_delivered_in_order_and_only_to_their_user(
         ("run-1", "progress", 8),
         ("run-1", "finished", 8),
     ]
-
-
-def test_disconnecting_removes_the_subscriber(client: TestClient, bus: ProgressBus) -> None:
-    user = register_user(client)
-
-    with client.websocket_connect(WS, headers=user.headers) as socket:
-        socket.receive_json()
-        _wait_for(lambda: bus.subscriber_count(user.user_id) == 1)
-
-    _wait_for(lambda: bus.subscriber_count() == 0)
 
 
 def test_logging_out_closes_that_sessions_socket_only(

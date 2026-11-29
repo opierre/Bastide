@@ -1,0 +1,126 @@
+import 'package:bastide/core/api/api_client.dart';
+import 'package:bastide/core/api/api_client_provider.dart';
+import 'package:bastide/core/theme/app_theme.dart';
+import 'package:bastide/features/auth/application/auth_controller.dart';
+import 'package:bastide/features/auth/domain/auth_user.dart';
+import 'package:bastide/features/auth/presentation/password_change_modal.dart';
+import 'package:bastide/features/settings/presentation/profile_section.dart';
+import 'package:bastide/l10n/app_localizations.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+
+import '../../support/desktop_surface.dart';
+import '../../support/auth_api.dart';
+
+class _MockApiClient extends Mock implements ApiClient {}
+
+const _user = AuthUser(
+  id: 'u1',
+  email: 'ada@example.com',
+  displayName: 'ada',
+  locale: 'fr',
+  currency: 'EUR',
+);
+
+const _current = 'ancien-mot-de-passe';
+const _new = 'nouvelle-phrase-secrete';
+
+void main() {
+  late _MockApiClient apiClient;
+
+  setUp(() => apiClient = _MockApiClient());
+
+  Widget wrap({Locale locale = const Locale('fr')}) {
+    when(
+      () => apiClient.get('/auth/me'),
+    ).thenAnswer((_) async => {'user': userJson(_user)});
+    return ProviderScope(
+      overrides: [
+        tokenStoreProvider.overrideWithValue(
+          MemoryTokenStore()..token = 'tok-1',
+        ),
+        apiClientProvider.overrideWithValue(apiClient),
+      ],
+      child: MaterialApp(
+        locale: locale,
+        theme: AppTheme.dark,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        // The password row of Settings › Profil, which opens the modal.
+        home: const Scaffold(
+          body: SingleChildScrollView(child: ProfileSection()),
+        ),
+      ),
+    );
+  }
+
+  Future<void> open(WidgetTester tester, {Locale? locale}) async {
+    useDesktopSurface(tester);
+    await tester.pumpWidget(wrap(locale: locale ?? const Locale('fr')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('settingsPasswordButton')));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> fill(
+    WidgetTester tester, {
+    String current = _current,
+    String newPassword = _new,
+    String? confirm,
+  }) async {
+    await tester.enterText(
+      find.byKey(const Key('passwordModalCurrentField')),
+      current,
+    );
+    await tester.enterText(
+      find.byKey(const Key('passwordModalNewField')),
+      newPassword,
+    );
+    await tester.enterText(
+      find.byKey(const Key('passwordModalConfirmField')),
+      confirm ?? newPassword,
+    );
+    await tester.pump();
+  }
+
+  testWidgets('saving sends both passwords, closes and toasts', (tester) async {
+    when(
+      () => apiClient.put('/auth/me/password', body: any(named: 'body')),
+    ).thenAnswer((_) async => null);
+    await open(tester);
+
+    await fill(tester);
+    await tester.tap(find.byKey(const Key('passwordModalSave')));
+    await tester.pumpAndSettle();
+
+    verify(
+      () => apiClient.put(
+        '/auth/me/password',
+        body: {'current_password': _current, 'new_password': _new},
+      ),
+    ).called(1);
+    expect(find.byType(PasswordChangeModal), findsNothing);
+    expect(find.text('Mot de passe modifié.'), findsOneWidget);
+    // Let the toast leave so no timer outlives the test.
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('a wrong current password is said under its field', (
+    tester,
+  ) async {
+    when(
+      () => apiClient.put('/auth/me/password', body: any(named: 'body')),
+    ).thenThrow(const ApiFailure(code: 'INVALID_CREDENTIALS', message: 'nope'));
+    await open(tester);
+
+    await fill(tester);
+    await tester.tap(find.byKey(const Key('passwordModalSave')));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(PasswordChangeModal), findsOneWidget);
+    expect(find.text('Mot de passe incorrect.'), findsOneWidget);
+  });
+}

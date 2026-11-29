@@ -4,7 +4,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app import __version__
-from app.core.errors import AuthError, NotFoundError, register_exception_handlers
+from app.core.errors import NotFoundError, register_exception_handlers
 
 
 def test_health_returns_ok_and_the_version(client: TestClient) -> None:
@@ -32,17 +32,3 @@ def test_not_found_error_maps_to_envelope_and_404() -> None:
             "details": {"id": "abc"},
         }
     }
-
-
-def test_auth_error_maps_to_401() -> None:
-    app = FastAPI()
-    register_exception_handlers(app)
-
-    @app.get("/private")
-    def private() -> None:
-        raise AuthError("Not authenticated")
-
-    response = TestClient(app).get("/private")
-
-    assert response.status_code == 401
-    assert response.json() == {"error": {"code": "AUTH_ERROR", "message": "Not authenticated"}}

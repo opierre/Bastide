@@ -1,36 +1,9 @@
 """Tests for the date a goal was reached: derived from its ledger, never stored."""
 
-from datetime import date
-
 from fastapi.testclient import TestClient
 
-from app.features.goals.service import reached_on
 from tests.api import register
 from tests.features.goals.test_goals import allocate, create_goal, list_goals
-
-
-def test_an_empty_ledger_was_never_reached() -> None:
-    assert reached_on(1_000, []) is None
-
-
-def test_the_line_that_crosses_the_target_dates_it() -> None:
-    ledger = [(date(2026, 1, 5), 600), (date(2026, 3, 9), 500), (date(2026, 4, 2), 100)]
-
-    assert reached_on(1_000, ledger) == date(2026, 3, 9)
-
-
-def test_a_withdrawal_under_the_target_forgets_the_earlier_crossing() -> None:
-    ledger = [
-        (date(2026, 1, 5), 1_000),
-        (date(2026, 2, 1), -300),
-        (date(2026, 5, 20), 400),
-    ]
-
-    assert reached_on(1_000, ledger) == date(2026, 5, 20)
-
-
-def test_a_goal_still_under_its_target_has_no_date() -> None:
-    assert reached_on(1_000, [(date(2026, 1, 5), 1_000), (date(2026, 2, 1), -1)]) is None
 
 
 def test_the_api_reports_the_reached_date(client: TestClient) -> None:

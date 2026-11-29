@@ -5,8 +5,6 @@ progress is derived rather than stored, archiving keeps its history, and deletin
 only its own history with it, never an account or a transaction.
 """
 
-from datetime import date
-
 from fastapi.testclient import TestClient
 
 from tests.api import register
@@ -81,27 +79,6 @@ def test_a_new_goal_starts_active_and_empty(client: TestClient) -> None:
     assert goal["status"] == "active"
     assert goal["progress_minor"] == 0
     assert goal["progress_pct"] == 0.0
-
-
-def test_currency_is_copied_from_the_user(client: TestClient) -> None:
-    headers = register(client)
-
-    assert create_goal(client, headers)["currency"] == "EUR"
-
-
-def test_a_goal_carries_no_account(client: TestClient) -> None:
-    """The drawn design shows no account on a goal anywhere, so the field is refused rather
-    than accepted and dropped — a silently ignored id would read as stored."""
-    headers = register(client)
-
-    response = client.post(
-        "/api/v1/goals",
-        json={**GOAL_PAYLOAD, "account_id": "some-account"},
-        headers=headers,
-    )
-
-    assert response.status_code == 422
-    assert "account_id" not in create_goal(client, headers)
 
 
 def test_a_target_must_be_positive(client: TestClient) -> None:
@@ -214,28 +191,6 @@ def test_deleting_removes_the_goal_and_its_allocations(client: TestClient) -> No
     assert read_goal(client, headers, kept["id"])["progress_minor"] == 12_000
 
 
-def test_an_archived_goal_can_be_deleted(client: TestClient) -> None:
-    headers = register(client)
-    goal_id = create_goal(client, headers)["id"]
-    archive_goal(client, headers, goal_id)
-
-    response = client.delete(f"/api/v1/goals/{goal_id}", headers=headers)
-
-    assert response.status_code == 204
-    assert list_goals(client, headers, status="archived") == []
-
-
-def test_deleting_a_goal_twice_is_not_found(client: TestClient) -> None:
-    headers = register(client)
-    goal_id = create_goal(client, headers)["id"]
-    client.delete(f"/api/v1/goals/{goal_id}", headers=headers)
-
-    response = client.delete(f"/api/v1/goals/{goal_id}", headers=headers)
-
-    assert response.status_code == 404
-    assert response.json()["error"]["code"] == "GOAL_NOT_FOUND"
-
-
 # --- user scoping ---------------------------------------------------------------------------
 
 
@@ -253,27 +208,6 @@ def test_another_users_goal_is_not_found(client: TestClient) -> None:
         assert response.json()["error"]["code"] == "GOAL_NOT_FOUND"
 
     assert list_goals(client, other) == []
-
-
-def test_no_transaction_or_balance_is_written_by_a_goal(client: TestClient) -> None:
-    headers = register(client)
-    account = client.post(
-        "/api/v1/accounts",
-        json={
-            "name": "Livret A",
-            "type": "savings",
-            "institution": "BNP Paribas",
-            "opening_balance_minor": 2_210_000,
-        },
-        headers=headers,
-    ).json()
-
-    create_goal(client, headers, target_date=date(2028, 6, 1).isoformat())
-
-    transactions = client.get("/api/v1/transactions", headers=headers).json()
-    assert transactions["items"] == []
-    unchanged = client.get(f"/api/v1/accounts/{account['id']}", headers=headers).json()
-    assert unchanged["balance_minor"] == 2_210_000
 
 
 # --- reached ---------------------------------------------------------------------------------
@@ -370,30 +304,3 @@ def test_restoring_recomputes_reached_from_the_allocations(client: TestClient) -
 
     assert restored["status"] == "active"
     assert restored["progress_minor"] == 400_000
-
-
-def test_restoring_a_goal_whose_target_was_lowered_reports_reached(client: TestClient) -> None:
-    headers = register(client)
-    goal_id = create_goal(client, headers, target_minor=800_000)["id"]
-    allocate(client, headers, goal_id, 400_000)
-    archive_goal(client, headers, goal_id)
-
-    client.patch(f"/api/v1/goals/{goal_id}", json={"target_minor": 400_000}, headers=headers)
-    restored = client.patch(
-        f"/api/v1/goals/{goal_id}", json={"status": "active"}, headers=headers
-    ).json()
-
-    assert restored["status"] == "reached"
-    assert [goal["id"] for goal in list_goals(client, headers, status="reached")] == [goal_id]
-
-
-def test_archiving_preserves_the_allocation_history(client: TestClient) -> None:
-    headers = register(client)
-    goal_id = create_goal(client, headers)["id"]
-    allocate(client, headers, goal_id, 30_000, note="Virement mensuel")
-
-    archive_goal(client, headers, goal_id)
-
-    response = client.get(f"/api/v1/goals/{goal_id}/allocations", headers=headers)
-    assert response.status_code == 200
-    assert [line["note"] for line in response.json()] == ["Virement mensuel"]

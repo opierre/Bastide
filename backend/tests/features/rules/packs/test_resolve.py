@@ -1,12 +1,7 @@
-"""Tests for binding a pack's `category_key`s to the importing user's categories."""
-
-from pathlib import Path
+"""A pack names categories by system i18n key; resolving a key never reaches a user's own."""
 
 from fastapi.testclient import TestClient
-from sqlalchemy import select
 
-from app.features.categories.models import Category
-from tests.db import open_session
 from tests.features.rules.packs.helpers import (
     GROCERIES,
     SALARY,
@@ -14,112 +9,55 @@ from tests.features.rules.packs.helpers import (
     entry,
     import_pack,
     pack,
-    preview,
 )
 from tests.features.rules.test_rules import _register
 
 
-def _count_categories(tmp_path: Path) -> int:
-    session = open_session(tmp_path / "test.db")
-    count = len(list(session.scalars(select(Category))))
-    session.close()
-    return count
-
-
-def test_a_system_key_resolves(client: TestClient) -> None:
-    headers, _ = _register(client)
-
-    status_code, body = import_pack(client, headers, pack=pack(entry("CARREFOUR", GROCERIES)))
-
-    assert status_code == 200
-    assert body["created_count"] == 1
-    assert body["unresolved"] == []
-    rule = client.get("/api/v1/rules", headers=headers).json()[0]
-    assert rule["category_id"] == category_id_for_key(client, headers, GROCERIES)
-
-
-def test_an_unknown_key_is_reported_and_its_rule_skipped(client: TestClient) -> None:
-    headers, _ = _register(client)
-    payload = pack(
-        entry("CARREFOUR", GROCERIES),
-        entry("MYSTERE", "category.does_not_exist"),
-        entry("VIREMENT SALAIRE", SALARY),
-    )
-
-    _, body = import_pack(client, headers, pack=payload)
-
-    assert body["created_count"] == 2
-    assert body["unresolved"] == ["category.does_not_exist"]
-
-
-def test_an_unknown_key_never_creates_a_category(client: TestClient, tmp_path: Path) -> None:
-    headers, _ = _register(client)
-    before = _count_categories(tmp_path)
-
-    _, body = import_pack(client, headers, pack=pack(entry("MYSTERE", "category.invented")))
-
-    assert body["created_count"] == 0
-    assert body["unresolved"] == ["category.invented"]
-    assert _count_categories(tmp_path) == before
-
-
-def test_a_repeated_unknown_key_is_reported_once(client: TestClient) -> None:
-    headers, _ = _register(client)
-    payload = pack(
-        entry("UN", "category.invented"),
-        entry("DEUX", "category.invented"),
-        entry("TROIS", "category.other_invention"),
-    )
-
-    _, body = import_pack(client, headers, pack=payload)
-
-    assert body["unresolved"] == ["category.invented", "category.other_invention"]
-
-
-def test_resolution_never_binds_another_users_category(client: TestClient) -> None:
-    """A user-defined category is unreachable from a pack — for its owner and for anyone else."""
-    headers_b, _ = _register(client, "bruno@example.com")
-    bruno_category = client.post(
+def _own_category(client: TestClient, headers: dict[str, str], name: str) -> dict:
+    return client.post(
         "/api/v1/categories",
-        json={
-            "name": "category.food.groceries",
-            "kind": "expense",
-            "icon": "x",
-            "color": "cat3",
-        },
-        headers=headers_b,
+        json={"name": name, "kind": "expense", "icon": "x", "color": "cat3"},
+        headers=headers,
     ).json()
 
-    headers_a, _ = _register(client, "amelie@example.com")
-    _, body = import_pack(client, headers_a, pack=pack(entry("CARREFOUR", GROCERIES)))
 
-    rule = client.get("/api/v1/rules", headers=headers_a).json()[0]
-    assert body["created_count"] == 1
-    assert rule["category_id"] != bruno_category["id"]
-    assert rule["category_id"] == category_id_for_key(client, headers_a, GROCERIES)
+def test_a_key_resolves_to_the_system_category_only(client: TestClient) -> None:
+    # A user category named like a key belongs to its owner: a pack never binds it.
+    headers_b, _ = _register(client, "bruno@example.com")
+    brunos = _own_category(client, headers_b, GROCERIES)
+    headers, _ = _register(client, "amelie@example.com")
+    _own_category(client, headers, "category.my.custom")
 
-
-def test_a_user_defined_category_name_is_not_a_resolvable_key(client: TestClient) -> None:
-    """`categories.name` holds an i18n key only for system rows; user text must not resolve."""
-    headers, _ = _register(client)
-    client.post(
-        "/api/v1/categories",
-        json={"name": "category.my.custom", "kind": "expense", "icon": "x", "color": "cat3"},
-        headers=headers,
+    status_code, body = import_pack(
+        client,
+        headers,
+        pack=pack(entry("CARREFOUR", GROCERIES), entry("MON MAGASIN", "category.my.custom")),
     )
 
-    _, body = import_pack(client, headers, pack=pack(entry("CARREFOUR", "category.my.custom")))
+    assert status_code == 200
+    assert (body["created_count"], body["unresolved"]) == (1, ["category.my.custom"])
+    rule = client.get("/api/v1/rules", headers=headers).json()[0]
+    assert rule["category_id"] == category_id_for_key(client, headers, GROCERIES)
+    assert rule["category_id"] != brunos["id"]
 
-    assert body["created_count"] == 0
-    assert body["unresolved"] == ["category.my.custom"]
 
-
-def test_preview_reports_the_same_unresolved_keys_as_the_import(client: TestClient) -> None:
+def test_an_unknown_key_is_reported_once_and_its_rules_skipped(client: TestClient) -> None:
     headers, _ = _register(client)
-    payload = pack(entry("CARREFOUR", GROCERIES), entry("MYSTERE", "category.invented"))
+    before = client.get("/api/v1/categories", headers=headers).json()
 
-    _, previewed = preview(client, headers, pack=payload)
-    _, imported = import_pack(client, headers, pack=payload)
+    _, body = import_pack(
+        client,
+        headers,
+        pack=pack(
+            entry("CARREFOUR", GROCERIES),
+            entry("UN", "category.invented"),
+            entry("DEUX", "category.invented"),
+            entry("TROIS", "category.other_invention"),
+            entry("VIREMENT SALAIRE", SALARY),
+        ),
+    )
 
-    assert previewed["unresolved"] == imported["unresolved"] == ["category.invented"]
-    assert previewed["new_count"] == imported["created_count"] == 1
+    assert body["created_count"] == 2
+    assert body["unresolved"] == ["category.invented", "category.other_invention"]
+    # No category is invented for it.
+    assert client.get("/api/v1/categories", headers=headers).json() == before

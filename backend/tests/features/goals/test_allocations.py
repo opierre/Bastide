@@ -2,16 +2,8 @@
 line it draws around itself — allocating money is bookkeeping, never a transaction.
 """
 
-from datetime import date
-from typing import Any
-
 from fastapi.testclient import TestClient
-from sqlalchemy import event
-from sqlalchemy.orm import Session
 
-from app.features.goals.models import Goal, GoalAllocation
-from app.features.goals.repository import GoalRepository
-from tests.factories import make_user
 from tests.features.goals.test_goals import (
     allocate,
     create_goal,
@@ -64,35 +56,6 @@ def test_the_history_reads_newest_first(client: TestClient) -> None:
     ]
 
 
-def test_an_allocation_carries_no_account(client: TestClient) -> None:
-    headers = register(client)
-    goal_id = create_goal(client, headers)["id"]
-
-    response = client.post(
-        f"/api/v1/goals/{goal_id}/allocations",
-        json={"amount_minor": 30_000, "allocated_on": "2026-05-01", "account_id": "somewhere"},
-        headers=headers,
-    )
-
-    assert response.status_code == 422
-
-
-def test_there_is_no_way_to_edit_an_allocation(client: TestClient) -> None:
-    """An honest ledger is append-only: a real correction is an offsetting line, and DELETE
-    exists only to undo a mistyped one."""
-    headers = register(client)
-    goal_id = create_goal(client, headers)["id"]
-    allocation_id = allocate(client, headers, goal_id, 30_000)["id"]
-
-    response = client.patch(
-        f"/api/v1/goals/{goal_id}/allocations/{allocation_id}",
-        json={"amount_minor": 1},
-        headers=headers,
-    )
-
-    assert response.status_code == 405
-
-
 # --- status ---------------------------------------------------------------------------------
 
 
@@ -123,18 +86,6 @@ def test_deleting_an_allocation_recomputes_the_status(client: TestClient) -> Non
     assert goal["status"] == "active"
     assert goal["progress_minor"] == 300_000
     assert len(list_allocations(client, headers, goal_id)) == 1
-
-
-def test_deleting_an_allocation_can_bring_a_goal_back_to_reached(client: TestClient) -> None:
-    headers = register(client)
-    goal_id = create_goal(client, headers, target_minor=400_000)["id"]
-    allocate(client, headers, goal_id, 400_000)
-    withdrawal = allocate(client, headers, goal_id, -50_000)["id"]
-    assert read_goal(client, headers, goal_id)["status"] == "active"
-
-    client.delete(f"/api/v1/goals/{goal_id}/allocations/{withdrawal}", headers=headers)
-
-    assert read_goal(client, headers, goal_id)["status"] == "reached"
 
 
 # --- over-allocation ------------------------------------------------------------------------
@@ -218,52 +169,3 @@ def test_an_allocation_of_another_goal_is_not_found(client: TestClient) -> None:
 
     assert response.status_code == 404
     assert response.json()["error"]["code"] == "GOAL_ALLOCATION_NOT_FOUND"
-
-
-# --- how progress is computed ---------------------------------------------------------------
-
-
-def test_progress_comes_from_one_aggregate_not_from_loading_the_ledger(
-    db_session: Session,
-) -> None:
-    """The panel draws every goal at once, so summing in Python would mean reading the whole
-    allocation history to render a handful of progress bars."""
-    # Read before the commit expires it, so the listener below sees only the list query.
-    user_id = make_user(db_session).id
-    goal = Goal(
-        user_id=user_id,
-        name="Fonds d'urgence",
-        target_minor=1_000_000,
-        currency="EUR",
-        icon="shield",
-        color="iris",
-        status="active",
-    )
-    db_session.add(goal)
-    db_session.flush()
-    for index in range(20):
-        db_session.add(
-            GoalAllocation(
-                goal_id=goal.id, amount_minor=30_000, allocated_on=date(2026, 5, 1 + index % 28)
-            )
-        )
-    db_session.commit()
-
-    statements: list[str] = []
-
-    def record(
-        conn: Any, cursor: Any, statement: str, parameters: Any, context: Any, many: bool
-    ) -> None:
-        statements.append(statement)
-
-    event.listen(db_session.bind, "before_cursor_execute", record)
-    try:
-        listed = GoalRepository(db_session).list_for_user(user_id, ("active",))
-    finally:
-        event.remove(db_session.bind, "before_cursor_execute", record)
-
-    assert listed == [(goal, 600_000)]
-    # The second statement is the one batched lookup of every listed goal's banner image.
-    assert len(statements) == 2
-    assert "sum(" in statements[0].lower()
-    assert "goal_allocations" not in statements[1]

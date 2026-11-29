@@ -78,8 +78,7 @@ def migrated_template(tmp_path_factory: pytest.TempPathFactory) -> Path:
     """An empty database brought to head by Alembic, rather than by `create_all`.
 
     Built by `migrate`, the call the sidecar makes on startup, on a path whose directory does
-    not exist yet: `test_startup_migration.py` checks what that call left here instead of
-    paying for another run of the whole chain.
+    not exist yet.
     """
     path = tmp_path_factory.mktemp("templates") / "data" / "migrated.db"
     migrate(path)

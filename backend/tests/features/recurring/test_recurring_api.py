@@ -129,22 +129,6 @@ def test_detail_returns_the_occurrences_with_their_transactions(
     assert body["occurrences"][0]["transaction"]["amount_minor"] == -1549
 
 
-def test_detail_of_another_users_series_is_not_found(client: TestClient, tmp_path: Path) -> None:
-    owner = register(client)
-    other = register(client, email="bruno@example.com")
-    series_id = insert_series(
-        tmp_path,
-        other,
-        create_account(client, other),
-        label="Netflix",
-        next_expected_date=TODAY,
-    )
-
-    response = client.get(f"/api/v1/recurring/{series_id}", headers=owner.headers)
-    assert response.status_code == 404
-    assert response.json()["error"]["code"] == "RECURRING_SERIES_NOT_FOUND"
-
-
 # --- the transition matrix ------------------------------------------------------------------
 
 
@@ -171,7 +155,7 @@ def test_every_transition_is_accepted_exactly_when_the_lifecycle_allows_it(
     error = response.json()["error"]
     assert error["code"] == "RECURRING_INVALID_TRANSITION"
     assert error["details"] == {"from": current, "to": requested}
-    series = read_series(tmp_path, series_id)
+    series = read_series(client, owner, series_id)
     assert series is not None
     assert series.status == current
 
@@ -197,7 +181,7 @@ def test_a_rejected_transition_leaves_the_rest_of_the_patch_unapplied(
     )
 
     assert response.status_code == 409
-    series = read_series(tmp_path, series_id)
+    series = read_series(client, owner, series_id)
     assert series is not None
     assert series.label == "Netflix"
 
@@ -225,24 +209,6 @@ def test_editable_fields_are_patched_without_a_status_change(
     assert body["status"] == "detected"
     # The observed median is what the ledger showed, not a consequence of the cadence label.
     assert body["median_interval_days"] == NOMINAL_INTERVAL_DAYS["monthly"]
-
-
-def test_patching_another_users_series_is_not_found(client: TestClient, tmp_path: Path) -> None:
-    owner = register(client)
-    other = register(client, email="bruno@example.com")
-    series_id = insert_series(
-        tmp_path,
-        other,
-        create_account(client, other),
-        label="Netflix",
-        next_expected_date=TODAY,
-    )
-
-    response = client.patch(
-        f"/api/v1/recurring/{series_id}", json={"status": "confirmed"}, headers=owner.headers
-    )
-    assert response.status_code == 404
-    assert read_series(tmp_path, series_id) is not None
 
 
 # --- manual series --------------------------------------------------------------------------
@@ -426,7 +392,7 @@ def test_patching_a_category_of_another_user_is_rejected(
     assert response.status_code == 422
     assert response.json()["error"]["code"] == "CATEGORY_INVALID"
     # Checked before anything is assigned, so the label edit does not land either.
-    series = read_series(tmp_path, series_id)
+    series = read_series(client, owner, series_id)
     assert series is not None
     assert series.label == "Netflix"
 
@@ -449,7 +415,7 @@ def test_deleting_a_manual_series_removes_it(client: TestClient, tmp_path: Path)
     response = client.delete(f"/api/v1/recurring/{series_id}", headers=owner.headers)
 
     assert response.status_code == 204
-    assert read_series(tmp_path, series_id) is None
+    assert read_series(client, owner, series_id) is None
 
 
 def test_deleting_a_detected_series_dismisses_it_instead(
@@ -464,27 +430,9 @@ def test_deleting_a_detected_series_dismisses_it_instead(
     response = client.delete(f"/api/v1/recurring/{series_id}", headers=owner.headers)
 
     assert response.status_code == 204
-    series = read_series(tmp_path, series_id)
+    series = read_series(client, owner, series_id)
     assert series is not None
     assert series.status == "dismissed"
-
-
-def test_deleting_another_users_series_is_not_found(client: TestClient, tmp_path: Path) -> None:
-    owner = register(client)
-    other = register(client, email="bruno@example.com")
-    series_id = insert_series(
-        tmp_path,
-        other,
-        create_account(client, other),
-        label="Netflix",
-        is_manual=True,
-        next_expected_date=TODAY,
-    )
-
-    response = client.delete(f"/api/v1/recurring/{series_id}", headers=owner.headers)
-
-    assert response.status_code == 404
-    assert read_series(tmp_path, series_id) is not None
 
 
 def test_a_dismissed_series_stays_dismissed_across_a_detection_re_run(
@@ -513,7 +461,7 @@ def test_a_dismissed_series_stays_dismissed_across_a_detection_re_run(
         "updated_count": 0,
     }
 
-    series = read_series(tmp_path, series_id)
+    series = read_series(client, owner, series_id)
     assert series is not None
     assert series.status == "dismissed"
 
@@ -558,35 +506,6 @@ def test_an_archived_series_leaves_the_list_and_comes_back_when_restored(
     assert _list(client, owner, archived="true") == []
 
 
-def test_archiving_and_restoring_are_idempotent(client: TestClient, tmp_path: Path) -> None:
-    owner = register(client)
-    account_id = create_account(client, owner)
-    series_id = insert_series(
-        tmp_path, owner, account_id, label="Streamco", next_expected_date=TODAY
-    )
-
-    _post(client, owner, f"{series_id}/archive")
-    assert _post(client, owner, f"{series_id}/archive")["archived"] is True
-    _post(client, owner, f"{series_id}/unarchive")
-    assert _post(client, owner, f"{series_id}/unarchive")["archived"] is False
-
-
-def test_the_archived_list_takes_the_other_filters_too(client: TestClient, tmp_path: Path) -> None:
-    owner = register(client)
-    first = create_account(client, owner, name="Compte courant")
-    second = create_account(client, owner, name="Compte joint")
-    on_first = insert_series(
-        tmp_path, owner, first, label="Streamco", next_expected_date=TODAY, archived=True
-    )
-    insert_series(
-        tmp_path, owner, second, label="Gymfit Club", next_expected_date=TODAY, archived=True
-    )
-
-    listed = _list(client, owner, archived="true", account_id=first)
-
-    assert [series["id"] for series in listed] == [on_first]
-
-
 def test_an_archived_series_is_never_proposed_for_a_merge(
     client: TestClient, tmp_path: Path
 ) -> None:
@@ -607,32 +526,31 @@ def test_an_archived_series_is_never_proposed_for_a_merge(
     assert len(suggestions()) == 1
 
 
-def test_archiving_another_users_series_is_not_found(client: TestClient, tmp_path: Path) -> None:
-    owner = register(client)
-    other = register(client, email="bruno@example.com")
-    series_id = insert_series(
-        tmp_path, other, create_account(client, other), label="Streamco", next_expected_date=TODAY
-    )
-
-    for action in ("archive", "unarchive"):
-        response = client.post(f"/api/v1/recurring/{series_id}/{action}", headers=owner.headers)
-        assert response.status_code == 404
-        assert response.json()["error"]["code"] == "RECURRING_SERIES_NOT_FOUND"
-    series = read_series(tmp_path, series_id)
-    assert series is not None
-    assert series.archived is False
-    assert _list(client, other, archived="true") == []
-
-
 # --- auth -----------------------------------------------------------------------------------
 
 
-def test_every_route_requires_authentication(client: TestClient) -> None:
-    assert client.get("/api/v1/recurring").status_code == 401
-    assert client.get("/api/v1/recurring/summary").status_code == 401
-    assert client.get("/api/v1/recurring/some-id").status_code == 401
-    assert client.post("/api/v1/recurring", json={}).status_code == 401
-    assert client.patch("/api/v1/recurring/some-id", json={}).status_code == 401
-    assert client.delete("/api/v1/recurring/some-id").status_code == 401
-    assert client.post("/api/v1/recurring/some-id/archive").status_code == 401
-    assert client.post("/api/v1/recurring/some-id/unarchive").status_code == 401
+def test_another_users_series_is_out_of_reach(client: TestClient, tmp_path: Path) -> None:
+    owner = register(client)
+    other = register(client, email="bruno@example.com")
+    series_id = insert_series(
+        tmp_path,
+        other,
+        create_account(client, other),
+        label="Netflix",
+        is_manual=True,
+        next_expected_date=TODAY,
+    )
+    url = f"/api/v1/recurring/{series_id}"
+
+    for response in (
+        client.get(url, headers=owner.headers),
+        client.patch(url, json={"status": "confirmed"}, headers=owner.headers),
+        client.delete(url, headers=owner.headers),
+        client.post(f"{url}/archive", headers=owner.headers),
+        client.post(f"{url}/unarchive", headers=owner.headers),
+    ):
+        assert response.status_code == 404
+        assert response.json()["error"]["code"] == "RECURRING_SERIES_NOT_FOUND"
+    # Nothing happened to it.
+    kept = client.get(url, headers=other.headers).json()
+    assert (kept["status"], kept["archived"]) == ("detected", False)

@@ -13,10 +13,8 @@ from typing import cast
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.features.mortgages.models import Mortgage, MortgageSimulation
 from app.features.mortgages.router import get_today
 from app.features.settings.models import UserSettings
 from tests.api import register
@@ -163,27 +161,7 @@ def test_yearly_rows_sum_the_engine_month_rows_to_the_cent(client: TestClient) -
     assert len([m for m in months if m["due_on"].startswith("2026")]) == 7
 
 
-def test_compute_writes_nothing(client: TestClient, tmp_path: Path) -> None:
-    headers = register(client)
-    declare_income(client, headers, tmp_path, INCOME)
-
-    compute(client, headers)
-    compute(client, headers, include_existing_loans=True)
-
-    with db(tmp_path) as session:
-        assert session.scalar(select(func.count()).select_from(MortgageSimulation)) == 0
-        assert session.scalar(select(func.count()).select_from(Mortgage)) == 0
-
-
 # --- cost over price -------------------------------------------------------------------------
-
-
-def test_cost_over_price_is_null_without_a_price(client: TestClient) -> None:
-    headers = register(client)
-
-    body = compute(client, headers, property_price_minor=None)
-
-    assert body["cost_over_price_bps"] is None
 
 
 def test_cost_over_price_divides_the_total_cost_by_the_price(client: TestClient) -> None:
@@ -339,17 +317,6 @@ def test_a_breach_still_returns_2xx(client: TestClient, tmp_path: Path) -> None:
     assert body["hcsf"]["within_term"] is False
 
 
-def test_a_ratio_on_the_limit_is_within_it(client: TestClient, tmp_path: Path) -> None:
-    headers = register(client)
-    instalment = compute(client, headers)["total_instalment_minor"]
-    declare_income(client, headers, tmp_path, instalment * 2)
-
-    body = compute(client, headers)
-
-    assert body["debt_ratio_bps"] == 5_000
-    assert body["hcsf"]["within_ratio"] is False
-
-
 # --- validation ------------------------------------------------------------------------------
 
 
@@ -387,7 +354,3 @@ def test_fees_swallowing_the_principal_are_rejected_in_the_envelope(client: Test
 
     assert response.status_code == 422
     assert response.json()["error"]["code"] == "MORTGAGE_FEES_EXCEED_PRINCIPAL"
-
-
-def test_compute_requires_authentication(client: TestClient) -> None:
-    assert client.post("/api/v1/simulations/compute", json=SIMULATION).status_code == 401

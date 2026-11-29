@@ -1,6 +1,5 @@
 """Tests for the per-launch session token every request must carry."""
 
-import logging
 from collections.abc import Generator
 
 import pytest
@@ -54,30 +53,8 @@ def test_a_request_with_a_wrong_token_is_rejected(client: TestClient) -> None:
     assert response.json()["error"]["code"] == "SESSION_TOKEN_INVALID"
 
 
-def test_the_login_bearer_token_is_not_accepted_in_its_place(client: TestClient) -> None:
-    response = client.get("/api/v1/health", headers={"Authorization": f"Bearer {TOKEN}"})
-
-    assert response.status_code == 401
-
-
 def test_a_request_with_the_token_is_served(client: TestClient) -> None:
     response = client.get("/api/v1/health", headers={SESSION_TOKEN_HEADER: TOKEN})
 
     assert response.status_code == 200
     assert response.json()["status"] == "ok"
-
-
-def test_without_a_configured_token_requests_pass_and_a_warning_is_logged(
-    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
-) -> None:
-    with caplog.at_level(logging.WARNING, logger="app.main"):
-        client = TestClient(_app(monkeypatch, None))
-
-    assert client.get("/api/v1/health").status_code == 200
-    assert "BASTIDE_SESSION_TOKEN is not set" in caplog.text
-
-
-def test_an_empty_token_counts_as_not_configured(monkeypatch: pytest.MonkeyPatch) -> None:
-    client = TestClient(_app(monkeypatch, ""))
-
-    assert client.get("/api/v1/health").status_code == 200

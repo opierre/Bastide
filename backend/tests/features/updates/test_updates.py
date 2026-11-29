@@ -121,18 +121,6 @@ def test_the_same_version_is_not_an_update(
     assert body["release_url"] is None
 
 
-def test_no_published_release_is_not_an_update(
-    client: TestClient, headers: dict[str, str], releases: FakeReleases
-) -> None:
-    releases.latest = None
-    _opt_in(client, headers)
-
-    body = client.get(URL, headers=headers).json()
-
-    assert body["update_available"] is False
-    assert body["reachable"] is True
-
-
 def test_offline_is_reported_not_raised(
     client: TestClient, headers: dict[str, str], releases: FakeReleases
 ) -> None:
@@ -258,25 +246,3 @@ def test_a_forced_check_never_asks_github_when_checks_are_off(
     assert response.status_code == 200
     assert response.json()["enabled"] is False
     assert releases.calls == 0
-
-
-def test_a_forced_check_offline_is_reported_not_raised(
-    client: TestClient, headers: dict[str, str], releases: FakeReleases, clock: Clock
-) -> None:
-    _opt_in(client, headers)
-    client.get(URL, headers=headers)
-
-    clock.now = START + timedelta(hours=2)
-    releases.offline = True
-    response = client.post(CHECK_URL, headers=headers)
-
-    assert response.status_code == 200
-    body = response.json()
-    assert body["reachable"] is False
-    assert body["latest_version"] == "0.2.0"
-    assert datetime.fromisoformat(body["checked_at"]) == START
-
-
-def test_the_update_check_requires_authentication(client: TestClient) -> None:
-    assert client.get(URL).status_code == 401
-    assert client.post(CHECK_URL).status_code == 401

@@ -53,6 +53,9 @@ Search the existing issues first; a 👍 on an existing one is more useful than 
    uv run python -m scripts.api_doc      # docs/api.md
    ```
    Never edit those two files by hand; a test fails when they are stale.
+   Likewise, after adding, moving or removing a frontend `*_spec.dart` file, run
+   `python tools/gen_test_suite.py` from the repository root: it rewrites
+   `frontend/test/all_test.dart`, the one suite `flutter test` runs.
 7. **Run the checks** CI runs, from each package folder:
 
    | Side | Command |

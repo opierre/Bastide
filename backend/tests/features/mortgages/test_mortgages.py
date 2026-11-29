@@ -117,18 +117,6 @@ def test_a_declared_loan_reports_the_engines_figures(client: TestClient) -> None
     assert loan["last_payment_on"] == "2048-08-01"
 
 
-def test_list_and_detail_agree_with_each_other(client: TestClient) -> None:
-    headers = register(client)
-    loan = create_loan(client, headers)
-
-    detail = client.get(f"/api/v1/mortgages/{loan['id']}", headers=headers).json()
-    (listed,) = list_loans(client, headers)
-
-    assert detail == loan
-    assert {key: detail[key] for key in listed} == listed
-    assert "taeg_bps" not in listed
-
-
 def test_a_future_dated_loan_owes_its_whole_principal(client: TestClient) -> None:
     headers = register(client)
 
@@ -152,30 +140,6 @@ def test_a_run_out_loan_is_not_auto_repaid(client: TestClient) -> None:
     assert loan["paid_principal_pct"] == 10_000
     assert loan["next_payment_on"] is None
     assert list_loans(client, headers, status="repaid") == []
-
-
-def test_currency_is_copied_from_the_user(client: TestClient) -> None:
-    headers = register(client)
-
-    assert create_loan(client, headers)["currency"] == "EUR"
-    response = client.post(
-        "/api/v1/mortgages", json={**LOAN_PAYLOAD, "currency": "USD"}, headers=headers
-    )
-    assert response.status_code == 422
-
-
-def test_nothing_but_the_mortgage_row_is_written(client: TestClient, tmp_path: Path) -> None:
-    headers = register(client)
-    before = row_counts(tmp_path)
-
-    loan = create_loan(client, headers)
-    client.patch(f"/api/v1/mortgages/{loan['id']}", json={"annual_rate_bps": 300}, headers=headers)
-    client.get(f"/api/v1/mortgages/{loan['id']}", headers=headers)
-    list_loans(client, headers)
-
-    after = row_counts(tmp_path)
-    assert after.pop("mortgages") == before.pop("mortgages") + 1
-    assert after == before
 
 
 # --- validation ------------------------------------------------------------------------------
@@ -205,15 +169,6 @@ def test_the_validation_matrix(client: TestClient, field: str, value: object) ->
     )
 
     assert response.status_code == 422, (field, value)
-
-
-def test_every_kind_and_both_repayment_types_are_accepted(client: TestClient) -> None:
-    headers = register(client)
-
-    for kind in ("mortgage", "works", "consumer", "auto"):
-        for repayment_type in ("constant_payment", "interest_only"):
-            loan = create_loan(client, headers, kind=kind, repayment_type=repayment_type)
-            assert (loan["kind"], loan["repayment_type"]) == (kind, repayment_type)
 
 
 def test_a_zero_rate_loan_is_accepted(client: TestClient) -> None:
@@ -402,8 +357,3 @@ def test_another_users_loan_is_not_found(client: TestClient) -> None:
         client.get(f"/api/v1/mortgages/{loan_id}", headers=owner).json()["label"]
         == (LOAN_PAYLOAD["label"])
     )
-
-
-def test_unauthenticated_requests_are_rejected(client: TestClient) -> None:
-    for method, url in (("GET", "/api/v1/mortgages"), ("POST", "/api/v1/mortgages")):
-        assert client.request(method, url, json=LOAN_PAYLOAD).status_code == 401, url

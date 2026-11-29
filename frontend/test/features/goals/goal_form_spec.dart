@@ -1,0 +1,116 @@
+import 'package:bastide/core/session/current_user_provider.dart';
+import 'package:bastide/core/theme/app_theme.dart';
+import 'package:bastide/features/auth/domain/auth_user.dart';
+import 'package:bastide/core/api/api_client_provider.dart';
+import 'package:bastide/features/goals/domain/goal.dart';
+import 'package:bastide/features/goals/presentation/goal_form_modal.dart';
+import 'package:bastide/l10n/app_localizations.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../support/fake_api.dart';
+import '../../support/goals_api.dart';
+import '../../support/goals_fixtures.dart';
+
+Widget _wrap({
+  required GoalsApi goals,
+  Locale locale = const Locale('fr'),
+  Goal? initial,
+}) {
+  return ProviderScope(
+    overrides: [
+      apiClientProvider.overrideWithValue(goals.api),
+      currentUserProvider.overrideWithValue(
+        const AuthUser(
+          id: 'u1',
+          email: 'chloe@example.com',
+          displayName: 'Chloé Dubois',
+          locale: 'fr',
+          currency: 'EUR',
+        ),
+      ),
+    ],
+    child: MaterialApp(
+      locale: locale,
+      theme: AppTheme.dark,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: Scaffold(body: GoalFormModal(initial: initial)),
+    ),
+  );
+}
+
+void main() {
+  testWidgets('creating sends the name, the target and the date', (
+    tester,
+  ) async {
+    final goals = GoalsApi(FakeApi());
+    await tester.pumpWidget(_wrap(goals: goals));
+    await tester.pumpAndSettle();
+
+    // A goal has no account, so the form never asks for one.
+    expect(find.text('Compte'), findsNothing);
+
+    await tester.enterText(
+      find.byKey(const Key('goalFormName')),
+      'Voyage Japon',
+    );
+    await tester.enterText(find.byKey(const Key('goalFormTarget')), '4000');
+    await tester.enterText(find.byKey(const Key('goalFormDate')), '06/2026');
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('goalFormSubmit')));
+    await tester.pumpAndSettle();
+
+    final created = goals.created.single;
+    expect(
+      (created['name'], created['target_minor'], created['target_date']),
+      ('Voyage Japon', 400000, '2026-06-01'),
+    );
+  });
+
+  testWidgets('the target date is optional and the target must be positive', (
+    tester,
+  ) async {
+    final goals = GoalsApi(FakeApi());
+    await tester.pumpWidget(_wrap(goals: goals));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const Key('goalFormName')),
+      "Fonds d'urgence",
+    );
+    await tester.enterText(find.byKey(const Key('goalFormTarget')), '0');
+    await tester.enterText(find.byKey(const Key('goalFormDate')), '');
+    await tester.tap(find.byKey(const Key('goalFormSubmit')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Saisissez un montant supérieur à zéro.'), findsOneWidget);
+    expect(goals.created, isEmpty);
+
+    await tester.enterText(find.byKey(const Key('goalFormTarget')), '10000');
+    await tester.tap(find.byKey(const Key('goalFormSubmit')));
+    await tester.pumpAndSettle();
+
+    // No date is a goal with no deadline, not a validation failure.
+    final created = goals.created.single;
+    expect(
+      (created['name'], created['target_minor'], created['target_date']),
+      ("Fonds d'urgence", 1000000, null),
+    );
+  });
+
+  testWidgets('editing loads the deadline as a month', (tester) async {
+    await tester.pumpWidget(
+      _wrap(
+        goals: GoalsApi(FakeApi()),
+        initial: testGoal(targetDate: DateTime(2028, 6, 30)),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Modifier l’objectif'), findsOneWidget);
+    expect(find.text('06/2028'), findsOneWidget);
+  });
+}

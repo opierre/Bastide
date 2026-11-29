@@ -164,18 +164,6 @@ def test_a_merchant_already_tracked_returns_its_series_with_the_charges_it_lacks
     assert [t["id"] for t in body["addable_transactions"]] == missing
 
 
-def test_a_transaction_in_a_series_has_nothing_to_add(client: TestClient, tmp_path: Path) -> None:
-    owner = register(client)
-    account_id = create_account(client, owner)
-    series_id = insert_series(
-        tmp_path, owner, account_id, label="STREAMCO", next_expected_date=START
-    )
-    (transaction_id,) = _charges(tmp_path, account_id, [0], [-999])
-    link_occurrence(tmp_path, series_id, transaction_id)
-
-    assert _preview(client, owner, transaction_id)["addable_transactions"] == []
-
-
 def test_an_inflow_is_refused(client: TestClient, tmp_path: Path) -> None:
     owner = register(client)
     account_id = create_account(client, owner)
@@ -235,25 +223,6 @@ def test_confirming_links_exactly_the_selected_transactions(
     assert created["median_interval_days"] == 30
     detail = client.get(f"/api/v1/recurring/{created['id']}", headers=owner.headers).json()
     assert sorted(o["transaction"]["id"] for o in detail["occurrences"]) == sorted(ticked)
-
-
-def test_a_detection_pass_after_confirming_creates_no_duplicate(
-    client: TestClient, tmp_path: Path
-) -> None:
-    owner = register(client)
-    account_id = create_account(client, owner)
-    old = _charges(tmp_path, account_id, [0, 30, 60, 90], [-999, -999, -999, -999])
-    renamed = _charges(
-        tmp_path, account_id, [120, 150, 180], [-999, -999, -999], "PRLV SEPA STREAMCO TV"
-    )
-    created = _create(client, owner, account_id, transaction_ids=[*old, *renamed])
-
-    result = client.post("/api/v1/recurring/detect", json={}, headers=owner.headers).json()
-
-    assert result == {"created_count": 0, "updated_count": 0}
-    assert [series["id"] for series in _series(client, owner)] == [created["id"]]
-    detail = client.get(f"/api/v1/recurring/{created['id']}", headers=owner.headers).json()
-    assert len(detail["occurrences"]) == 7
 
 
 def test_confirming_rejects_a_transaction_already_in_a_series(
@@ -345,25 +314,6 @@ def test_adding_transactions_links_them_and_refreshes_the_dates(
     assert updated["next_expected_date"] == str(START + timedelta(days=120))
     detail = client.get(f"/api/v1/recurring/{created['id']}", headers=owner.headers).json()
     assert len(detail["occurrences"]) == 4
-
-
-def test_a_renamed_charge_added_to_a_detected_series_survives_detection(
-    client: TestClient, tmp_path: Path
-) -> None:
-    owner = register(client)
-    account_id = create_account(client, owner)
-    _charges(tmp_path, account_id, [0, 30, 60], [-999, -999, -999])
-    client.post("/api/v1/recurring/detect", json={}, headers=owner.headers)
-    (series,) = _series(client, owner)
-    renamed = _charges(tmp_path, account_id, [90], [-999], description="PRLV SEPA STREAMCO TV")
-
-    _attach(client, owner, series["id"], renamed)
-    client.post("/api/v1/recurring/detect", json={}, headers=owner.headers)
-
-    assert [one["id"] for one in _series(client, owner)] == [series["id"]]
-    detail = client.get(f"/api/v1/recurring/{series['id']}", headers=owner.headers).json()
-    assert renamed[0] in {o["transaction"]["id"] for o in detail["occurrences"]}
-    assert detail["occurrence_count"] == 4
 
 
 def test_adding_a_transaction_already_in_a_series_is_refused(

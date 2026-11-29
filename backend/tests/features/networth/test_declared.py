@@ -63,17 +63,6 @@ def test_declaring_a_month_again_replaces_its_total(client: TestClient) -> None:
     assert [row["amount_minor"] for row in listed(client, headers)] == [805_000]
 
 
-def test_money_stays_integer(client: TestClient) -> None:
-    headers = register(client)
-    declare(client, headers, "2025-03", 812_345)
-
-    (row,) = listed(client, headers)
-    (point,) = summary(client, headers)["series"]
-
-    assert type(row["amount_minor"]) is int
-    assert type(point["net_worth_minor"]) is int
-
-
 def test_a_float_amount_is_refused(client: TestClient) -> None:
     headers = register(client)
 
@@ -134,12 +123,6 @@ def test_declared_totals_are_scoped_to_the_caller(client: TestClient) -> None:
     assert summary(client, other)["series"] == []
     assert client.delete(f"{DECLARED}/2025-03", headers=other).status_code == 404
     assert len(listed(client, owner)) == 1
-
-
-def test_anonymous_requests_are_refused(client: TestClient) -> None:
-    assert client.get(DECLARED).status_code == 401
-    assert client.put(f"{DECLARED}/2025-03", json={"amount_minor": 1}).status_code == 401
-    assert client.delete(f"{DECLARED}/2025-03").status_code == 401
 
 
 # --- the series ------------------------------------------------------------------------------

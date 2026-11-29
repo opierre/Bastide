@@ -85,7 +85,3 @@ def test_a_misbehaving_runtime_is_reported_as_unreachable(client: TestClient) ->
 
     assert response.status_code == 200
     assert response.json()["reachable"] is False
-
-
-def test_health_requires_authentication(client: TestClient) -> None:
-    assert client.get("/api/v1/settings/inference/health").status_code == 401

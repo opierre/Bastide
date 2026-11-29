@@ -92,7 +92,8 @@ The app must fully work with **no inference runtime installed**. If the endpoint
 
 ## Testing (model fully mocked)
 
-- **Unit tests never call a live model.** Mock the inference client. Test: confident reply →
+- **Tests never call a live model.** Mock the inference runtime and drive the run through the
+  API (see **testing**: public API only). Test: confident reply →
   assigned; low-confidence → review queue; malformed/garbage reply → treated as uncertain, no
   crash; runtime unreachable → Stage-1-only path, import still succeeds.
 - Test the learning loop: a user correction with "always" creates a rule that then matches in

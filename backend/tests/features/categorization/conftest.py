@@ -8,7 +8,6 @@ event loop.
 
 import asyncio
 import json
-import shutil
 from collections.abc import Coroutine, Generator, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
@@ -284,18 +283,6 @@ def _seed_categories(db: Session) -> None:
     )
 
 
-def read_transaction(session_factory: SessionFactory, transaction_id: str) -> Transaction:
-    """Re-read one transaction on a fresh session, so no cached row can mask a missing write."""
-    db = session_factory()
-    try:
-        row = db.get(Transaction, transaction_id)
-        assert row is not None
-        db.expunge_all()
-        return row
-    finally:
-        db.close()
-
-
 def _wal_engine(path: Path) -> Engine:
     """A temp-file engine in WAL mode, as `app.core.db` configures the real one.
 
@@ -306,16 +293,6 @@ def _wal_engine(path: Path) -> Engine:
     return configure_sqlite(
         create_engine(f"sqlite:///{path}", connect_args={"check_same_thread": False})
     )
-
-
-@pytest.fixture
-def session_factory(tmp_path: Path, schema_template: Path) -> Generator[SessionFactory]:
-    """A session factory on a temp database, for tests that drive the executor directly."""
-    db_path = tmp_path / "runner.db"
-    shutil.copyfile(schema_template, db_path)
-    engine = _wal_engine(db_path)
-    yield sessionmaker(bind=engine, autoflush=False, autocommit=False)
-    engine.dispose()
 
 
 @pytest.fixture

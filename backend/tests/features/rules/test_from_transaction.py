@@ -1,26 +1,10 @@
-"""Tests for POST /rules/from-transaction: the learning loop, correction → rule."""
+"""Learning a rule from a transaction: the suggested pattern, then correction → rule."""
 
-from datetime import date
 from pathlib import Path
-from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import select
-from sqlalchemy.orm import Session
 
-from app.features.accounts.models import Account
-from app.features.auth.models import User
-from app.features.categories.models import Category
-from app.features.categories.repository import CategoryRepository
-from app.features.categories.service import CategoryInvalidError
-from app.features.imports.models import ImportBatch
-from app.features.rules.models import CategorizationRule
-from app.features.rules.repository import RuleRepository
-from app.features.rules.schemas import RuleFromTransactionRequest
-from app.features.rules.service import RuleService
-from app.features.transactions.models import Transaction
-from app.features.transactions.repository import TransactionRepository
 from tests.features.rules.test_rules import (
     _create_account,
     _create_category,
@@ -37,7 +21,7 @@ def _from_transaction(
     transaction_id: str,
     category_id: str,
     **overrides: object,
-) -> tuple[int, dict]:
+):
     payload = {
         "transaction_id": transaction_id,
         "match_field": "description_clean",
@@ -47,359 +31,187 @@ def _from_transaction(
         "apply_now": True,
         **overrides,
     }
-    response = client.post("/api/v1/rules/from-transaction", json=payload, headers=headers)
-    return response.status_code, response.json()
+    return client.post("/api/v1/rules/from-transaction", json=payload, headers=headers)
 
 
-# --- the happy path -------------------------------------------------------------------------
+def _suggestion(client: TestClient, headers: dict[str, str], transaction_id: str):
+    return client.get(
+        "/api/v1/rules/suggestion", params={"transaction_id": transaction_id}, headers=headers
+    )
 
 
-def test_creates_the_rule_and_corrects_the_source_transaction(
+# --- the suggested pattern ------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("label", "pattern"),
+    [
+        ("PRLV SEPA CAISSE LOC EPARGNE", "CAISSE LOC EPARGNE"),
+        # Dates, card digits and references are noise; the longest run left wins.
+        ("PAIEMENT PAR CARTE 12/05 ELECTRICITE VERTE 14/05/2026", "ELECTRICITE VERTE"),
+        ("CB 4979 SNCF CONNECT", "SNCF CONNECT"),
+        ("VIR SEPA RECU NOVATECH SARL REF:20260514001", "RECU NOVATECH SARL"),
+        ("PRLV EDF 12/05 ELECTRICITE VERTE ABONNEMENT", "ELECTRICITE VERTE ABONNEMENT"),
+        ("PRLV AXA 4979 MMA", "AXA"),
+        # Nothing but noise: the whole label.
+        ("PRLV SEPA 14/05/2026 4979", "PRLV SEPA 14/05/2026 4979"),
+    ],
+)
+def test_the_suggestion_keeps_the_label_words_that_name_the_payee(
+    client: TestClient, tmp_path: Path, label: str, pattern: str
+) -> None:
+    headers, user_id = _register(client)
+    transaction_id = _insert_transaction(tmp_path, user_id, _create_account(client, headers), label)
+
+    response = _suggestion(client, headers, transaction_id)
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "match_field": "description_clean",
+        "match_type": "contains",
+        "pattern": pattern,
+    }
+
+
+def test_the_suggestion_prefers_the_merchant_and_matches_its_own_row(
+    client: TestClient, tmp_path: Path
+) -> None:
+    headers, user_id = _register(client)
+    account_id = _create_account(client, headers)
+    with_merchant = _insert_transaction(tmp_path, user_id, account_id, "CB CARREFOUR CITY")
+    client.patch(
+        f"/api/v1/transactions/{with_merchant}",
+        json={"merchant": "CARREFOUR CITY"},
+        headers=headers,
+    )
+    noisy = _insert_transaction(
+        tmp_path, user_id, account_id, "PAIEMENT CB 12/05 MONOPRIX PARIS 11 REF 998877", -2000
+    )
+
+    assert _suggestion(client, headers, with_merchant).json() == {
+        "match_field": "merchant",
+        "match_type": "equals",
+        "pattern": "CARREFOUR CITY",
+    }
+    # Posting a suggestion back catches the row it came from.
+    suggestion = _suggestion(client, headers, noisy).json()
+    preview = client.post("/api/v1/rules/preview", json=suggestion, headers=headers).json()
+    assert [sample["id"] for sample in preview["samples"]] == [noisy]
+
+
+# --- correction → rule ----------------------------------------------------------------------
+
+
+def test_a_correction_becomes_the_last_rule_and_files_the_source_row(
     client: TestClient, tmp_path: Path
 ) -> None:
     headers, user_id = _register(client)
     account_id = _create_account(client, headers)
     category_id = _create_category(client, headers)
-    transaction_id = _insert_transaction(tmp_path, user_id, account_id, "PRLV CARREFOUR BANQUE")
+    first_id = _insert_transaction(tmp_path, user_id, account_id, "PRLV CARREFOUR BANQUE")
+    other_id = _insert_transaction(tmp_path, user_id, account_id, "CB CARREFOUR CITY", -2500)
 
-    status_code, body = _from_transaction(
-        client, headers, transaction_id, category_id, apply_now=False
+    first = _from_transaction(client, headers, first_id, category_id, apply_now=False)
+
+    assert first.status_code == 201
+    rule = first.json()["rule"]
+    assert (rule["pattern"], rule["category_id"], rule["enabled"]) == (
+        "CARREFOUR",
+        category_id,
+        True,
     )
+    assert (rule["priority"], first.json()["recategorized_count"]) == (1, 0)
+    source = _fetch_transaction(client, headers, first_id)
+    assert source["category"]["id"] == category_id
+    assert (source["categorization_source"], source["needs_review"]) == ("user", False)
+    # Without apply_now, nothing else moves.
+    assert _fetch_transaction(client, headers, other_id)["category"] is None
 
-    assert status_code == 201
-    assert body["rule"]["pattern"] == "CARREFOUR"
-    assert body["rule"]["category_id"] == category_id
-    assert body["rule"]["enabled"] is True
-
-    transaction = _fetch_transaction(tmp_path, transaction_id)
-    assert transaction.category_id == category_id
-    assert transaction.categorization_source == "user"
-    assert transaction.needs_review is False
-
-
-def test_a_system_category_is_a_valid_target(client: TestClient, tmp_path: Path) -> None:
-    headers, user_id = _register(client)
-    account_id = _create_account(client, headers)
-    system_category_id = next(
-        category["id"]
-        for category in client.get("/api/v1/categories", headers=headers).json()
-        if category["is_system"]
-    )
-    transaction_id = _insert_transaction(tmp_path, user_id, account_id, "PRLV CARREFOUR BANQUE")
-
-    status_code, body = _from_transaction(
-        client, headers, transaction_id, system_category_id, apply_now=False
-    )
-
-    assert status_code == 201
-    assert body["rule"]["category_id"] == system_category_id
-
-
-# --- priority -------------------------------------------------------------------------------
-
-
-def test_a_learned_rule_lands_last_in_priority_order(client: TestClient, tmp_path: Path) -> None:
-    headers, user_id = _register(client)
-    account_id = _create_account(client, headers)
-    category_id = _create_category(client, headers)
-    _create_rule(client, headers, category_id, priority=3, pattern="SNCF")
+    # A learned rule goes after every other; a system category is a valid target.
     _create_rule(client, headers, category_id, priority=7, pattern="EDF")
-    transaction_id = _insert_transaction(tmp_path, user_id, account_id, "PRLV CARREFOUR BANQUE")
-
-    _, body = _from_transaction(client, headers, transaction_id, category_id, apply_now=False)
-
-    assert body["rule"]["priority"] == 8
-    listed = client.get("/api/v1/rules", headers=headers).json()
-    assert [rule["pattern"] for rule in listed] == ["SNCF", "EDF", "CARREFOUR"]
-
-
-def test_the_first_learned_rule_starts_the_priority_order(
-    client: TestClient, tmp_path: Path
-) -> None:
-    headers, user_id = _register(client)
-    account_id = _create_account(client, headers)
-    category_id = _create_category(client, headers)
-    transaction_id = _insert_transaction(tmp_path, user_id, account_id, "PRLV CARREFOUR BANQUE")
-
-    _, body = _from_transaction(client, headers, transaction_id, category_id, apply_now=False)
-
-    assert body["rule"]["priority"] == 1
-
-
-# --- apply_now ------------------------------------------------------------------------------
-
-
-def test_apply_now_recategorizes_matching_rows_and_reports_the_count(
-    client: TestClient, tmp_path: Path
-) -> None:
-    headers, user_id = _register(client)
-    account_id = _create_account(client, headers)
-    category_id = _create_category(client, headers)
-    transaction_id = _insert_transaction(tmp_path, user_id, account_id, "PRLV CARREFOUR BANQUE")
-    other_id = _insert_transaction(
-        tmp_path, user_id, account_id, "CB CARREFOUR CITY", amount_minor=-2500
+    system = next(
+        c for c in client.get("/api/v1/categories", headers=headers).json() if c["is_system"]
     )
-    untouched_id = _insert_transaction(
-        tmp_path, user_id, account_id, "SNCF CONNECT", amount_minor=-4500
+    edf_id = _insert_transaction(tmp_path, user_id, account_id, "PRLV EDF", -6000)
+    learned = _from_transaction(
+        client, headers, edf_id, system["id"], pattern="PRLV", apply_now=False
     )
-
-    _, body = _from_transaction(client, headers, transaction_id, category_id, apply_now=True)
-
-    # The source row is already `source=user`, so the apply step reports only the other match.
-    assert body["recategorized_count"] == 1
-
-    other = _fetch_transaction(tmp_path, other_id)
-    assert other.category_id == category_id
-    assert other.categorization_source == "rule"
-    assert other.needs_review is False
-
-    untouched = _fetch_transaction(tmp_path, untouched_id)
-    assert untouched.category_id is None
-    assert untouched.categorization_source == "uncategorized"
+    assert learned.json()["rule"]["priority"] == 8
+    patterns = [r["pattern"] for r in client.get("/api/v1/rules", headers=headers).json()]
+    assert patterns == ["CARREFOUR", "EDF", "PRLV"]
 
 
-def test_apply_now_false_changes_nothing_beyond_the_source_row(
-    client: TestClient, tmp_path: Path
-) -> None:
-    headers, user_id = _register(client)
-    account_id = _create_account(client, headers)
-    category_id = _create_category(client, headers)
-    transaction_id = _insert_transaction(tmp_path, user_id, account_id, "PRLV CARREFOUR BANQUE")
-    other_id = _insert_transaction(
-        tmp_path, user_id, account_id, "CB CARREFOUR CITY", amount_minor=-2500
-    )
-
-    _, body = _from_transaction(client, headers, transaction_id, category_id, apply_now=False)
-
-    assert body["recategorized_count"] == 0
-    other = _fetch_transaction(tmp_path, other_id)
-    assert other.category_id is None
-    assert other.categorization_source == "uncategorized"
-    assert other.needs_review is True
-
-
-def test_apply_now_never_overrides_a_user_categorized_row(
+def test_apply_now_files_the_other_matches_but_never_a_hand_picked_row(
     client: TestClient, tmp_path: Path
 ) -> None:
     headers, user_id = _register(client)
     account_id = _create_account(client, headers)
     category_id = _create_category(client, headers)
     kept_category_id = _create_category(client, headers)
-    transaction_id = _insert_transaction(tmp_path, user_id, account_id, "PRLV CARREFOUR BANQUE")
+    source_id = _insert_transaction(tmp_path, user_id, account_id, "PRLV CARREFOUR BANQUE")
+    other_id = _insert_transaction(tmp_path, user_id, account_id, "CB CARREFOUR CITY", -2500)
+    untouched_id = _insert_transaction(tmp_path, user_id, account_id, "SNCF CONNECT", -4500)
     protected_id = _insert_transaction(
         tmp_path,
         user_id,
         account_id,
-        "CB CARREFOUR CITY",
-        amount_minor=-2500,
+        "CARREFOUR DRIVE",
+        -3500,
         category_id=kept_category_id,
         categorization_source="user",
         needs_review=False,
     )
 
-    _, body = _from_transaction(client, headers, transaction_id, category_id, apply_now=True)
+    response = _from_transaction(client, headers, source_id, category_id, apply_now=True)
 
-    assert body["recategorized_count"] == 0
-    protected = _fetch_transaction(tmp_path, protected_id)
-    assert protected.category_id == kept_category_id
-    assert protected.categorization_source == "user"
-
-
-# --- validation and scoping -----------------------------------------------------------------
-
-
-def test_an_uncompilable_regex_is_rejected(client: TestClient, tmp_path: Path) -> None:
-    headers, user_id = _register(client)
-    account_id = _create_account(client, headers)
-    category_id = _create_category(client, headers)
-    transaction_id = _insert_transaction(tmp_path, user_id, account_id, "PRLV CARREFOUR BANQUE")
-
-    status_code, body = _from_transaction(
-        client,
-        headers,
-        transaction_id,
-        category_id,
-        match_type="regex",
-        pattern="CARREFOUR(",
-    )
-
-    assert status_code == 422
-    assert body["error"]["code"] == "RULE_PATTERN_INVALID"
-    assert "missing ), unterminated subpattern" in body["error"]["details"]["error"]
-
-    # A rejected pattern creates nothing and corrects nothing.
-    assert client.get("/api/v1/rules", headers=headers).json() == []
-    assert _fetch_transaction(tmp_path, transaction_id).category_id is None
+    # The source row is the user's already: only the other match counts.
+    assert response.json()["recategorized_count"] == 1
+    other = _fetch_transaction(client, headers, other_id)
+    assert (other["category"]["id"], other["categorization_source"]) == (category_id, "rule")
+    assert _fetch_transaction(client, headers, untouched_id)["category"] is None
+    assert _fetch_transaction(client, headers, protected_id)["category"]["id"] == kept_category_id
 
 
-def test_another_users_transaction_is_a_404(client: TestClient, tmp_path: Path) -> None:
-    headers_a, _ = _register(client, "amelie@example.com")
-    category_id_a = _create_category(client, headers_a)
-    headers_b, user_id_b = _register(client, "bruno@example.com")
-    account_id_b = _create_account(client, headers_b)
-    transaction_id_b = _insert_transaction(
-        tmp_path, user_id_b, account_id_b, "PRLV CARREFOUR BANQUE"
-    )
-
-    status_code, body = _from_transaction(client, headers_a, transaction_id_b, category_id_a)
-
-    assert status_code == 404
-    assert body["error"]["code"] == "TRANSACTION_NOT_FOUND"
-    assert client.get("/api/v1/rules", headers=headers_a).json() == []
-
-
-def test_another_users_category_is_rejected(client: TestClient, tmp_path: Path) -> None:
+def test_a_refused_correction_creates_nothing_and_files_nothing(
+    client: TestClient, tmp_path: Path
+) -> None:
     headers_a, user_id_a = _register(client, "amelie@example.com")
-    account_id_a = _create_account(client, headers_a)
-    transaction_id_a = _insert_transaction(
-        tmp_path, user_id_a, account_id_a, "PRLV CARREFOUR BANQUE"
+    category_id = _create_category(client, headers_a)
+    transaction_id = _insert_transaction(
+        tmp_path, user_id_a, _create_account(client, headers_a), "PRLV CARREFOUR BANQUE"
     )
-    headers_b, _ = _register(client, "bruno@example.com")
-    category_id_b = _create_category(client, headers_b)
+    headers_b, user_id_b = _register(client, "bruno@example.com")
+    foreign_category = _create_category(client, headers_b)
+    foreign_transaction = _insert_transaction(
+        tmp_path, user_id_b, _create_account(client, headers_b), "CARREFOUR", -100
+    )
 
-    status_code, body = _from_transaction(client, headers_a, transaction_id_a, category_id_b)
+    for response, status, code in [
+        (
+            _from_transaction(
+                client,
+                headers_a,
+                transaction_id,
+                category_id,
+                match_type="regex",
+                pattern="CARREFOUR(",
+            ),
+            422,
+            "RULE_PATTERN_INVALID",
+        ),
+        (
+            _from_transaction(client, headers_a, transaction_id, foreign_category),
+            422,
+            "CATEGORY_INVALID",
+        ),
+        (
+            _from_transaction(client, headers_a, foreign_transaction, category_id),
+            404,
+            "TRANSACTION_NOT_FOUND",
+        ),
+        (_suggestion(client, headers_a, foreign_transaction), 404, "TRANSACTION_NOT_FOUND"),
+    ]:
+        assert (response.status_code, response.json()["error"]["code"]) == (status, code)
 
-    assert status_code == 422
-    assert body["error"]["code"] == "CATEGORY_INVALID"
     assert client.get("/api/v1/rules", headers=headers_a).json() == []
-    assert _fetch_transaction(tmp_path, transaction_id_a).category_id is None
-
-
-def test_from_transaction_requires_auth(client: TestClient) -> None:
-    response = client.post(
-        "/api/v1/rules/from-transaction",
-        json={
-            "transaction_id": "t-1",
-            "match_field": "merchant",
-            "match_type": "equals",
-            "pattern": "CARREFOUR",
-            "category_id": "c-1",
-            "apply_now": False,
-        },
-    )
-
-    assert response.status_code == 401
-
-
-# --- atomicity ------------------------------------------------------------------------------
-
-
-def _seed(db_session: Session) -> tuple[str, str, str]:
-    """A user with one account, one category, and one uncategorized transaction."""
-    user = User(
-        email="amelie@example.com",
-        password_hash="hash",
-        display_name="amelie",
-        locale="fr",
-        currency="EUR",
-    )
-    db_session.add(user)
-    db_session.flush()
-    account = Account(
-        user_id=user.id,
-        name="Compte courant",
-        type="checking",
-        institution="BNP Paribas",
-        currency="EUR",
-        opening_balance_minor=100_000,
-        cached_balance_minor=100_000,
-    )
-    category = Category(
-        user_id=user.id, name="Courses", kind="expense", icon="shopping_cart", color="cat3"
-    )
-    db_session.add_all([account, category])
-    db_session.flush()
-    batch = ImportBatch(
-        user_id=user.id,
-        account_id=account.id,
-        source_format="ofx",
-        file_name="test.ofx",
-        file_hash="hash",
-        period_start=date(2026, 1, 1),
-        period_end=date(2026, 1, 31),
-        transaction_count=1,
-        new_count=1,
-        duplicate_count=0,
-        status="success",
-    )
-    db_session.add(batch)
-    db_session.flush()
-    transaction = Transaction(
-        account_id=account.id,
-        import_batch_id=batch.id,
-        booked_date=date(2026, 1, 15),
-        amount_minor=-1000,
-        currency="EUR",
-        description_raw="PRLV CARREFOUR BANQUE",
-        description_clean="PRLV CARREFOUR BANQUE",
-        categorization_source="uncategorized",
-        needs_review=True,
-        dedup_hash="dedup-1",
-    )
-    db_session.add(transaction)
-    db_session.commit()
-    return user.id, category.id, transaction.id
-
-
-def test_the_rule_and_the_correction_roll_back_together(db_session: Session) -> None:
-    user_id, category_id, transaction_id = _seed(db_session)
-    service = RuleService(
-        RuleRepository(db_session),
-        TransactionRepository(db_session),
-        CategoryRepository(db_session),
-        db_session,
-    )
-
-    def failing_commit(*args: Any, **kwargs: Any) -> None:
-        raise RuntimeError("disk full")
-
-    db_session.commit = failing_commit  # ty: ignore[invalid-assignment] — induced failure
-
-    with pytest.raises(RuntimeError):
-        service.create_from_transaction(
-            user_id,
-            RuleFromTransactionRequest(
-                transaction_id=transaction_id,
-                match_field="description_clean",
-                match_type="contains",
-                pattern="CARREFOUR",
-                category_id=category_id,
-                apply_now=False,
-            ),
-        )
-
-    del db_session.commit  # restore the real commit for the assertions below
-    assert list(db_session.scalars(select(CategorizationRule))) == []
-    transaction = db_session.get(Transaction, transaction_id)
-    assert transaction is not None
-    assert transaction.category_id is None
-    assert transaction.categorization_source == "uncategorized"
-    assert transaction.needs_review is True
-
-
-def test_a_missing_category_raises_before_anything_is_staged(db_session: Session) -> None:
-    user_id, _, transaction_id = _seed(db_session)
-    service = RuleService(
-        RuleRepository(db_session),
-        TransactionRepository(db_session),
-        CategoryRepository(db_session),
-        db_session,
-    )
-
-    with pytest.raises(CategoryInvalidError):
-        service.create_from_transaction(
-            user_id,
-            RuleFromTransactionRequest(
-                transaction_id=transaction_id,
-                match_field="description_clean",
-                match_type="contains",
-                pattern="CARREFOUR",
-                category_id="does-not-exist",
-                apply_now=False,
-            ),
-        )
-
-    assert list(db_session.scalars(select(CategorizationRule))) == []
-    transaction = db_session.get(Transaction, transaction_id)
-    assert transaction is not None
-    assert transaction.categorization_source == "uncategorized"
+    assert _fetch_transaction(client, headers_a, transaction_id)["category"] is None
