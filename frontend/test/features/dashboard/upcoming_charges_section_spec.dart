@@ -2,10 +2,12 @@ import 'package:bastide/core/l10n/date_display.dart';
 import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/widgets/amount_text.dart';
 import 'package:bastide/features/dashboard/application/dashboard_controller.dart';
+import 'package:bastide/features/dashboard/application/upcoming_charges_provider.dart';
 import 'package:bastide/features/dashboard/domain/upcoming_charges.dart';
 import 'package:bastide/features/dashboard/presentation/dashboard_screen.dart';
 import 'package:bastide/features/goals/domain/goal.dart';
 import 'package:bastide/features/recurring/application/subscriptions_controller.dart';
+import 'package:bastide/features/recurring/presentation/subscriptions_screen.dart';
 import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -17,6 +19,8 @@ import '../../support/fake_api.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../support/dashboard_fixtures.dart';
+import '../../support/recurring_api.dart';
+import '../../support/recurring_fixtures.dart';
 
 const _nbsp = noBreakSpace;
 
@@ -162,6 +166,111 @@ void main() {
       _money(-3348),
     );
     expect(find.text('Tous les abonnements'), findsOneWidget);
+  });
+
+  testWidgets('a series archived from its detail leaves « À venir », and '
+      'comes back once unarchived', (tester) async {
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final api = _api(
+      state: DashboardState(
+        month: DateTime(2026, 5),
+        summary: specSummary(),
+        trends: specTrends(),
+        hasTransactions: true,
+      ),
+      upcoming: _upcoming(),
+    );
+    final recurring = RecurringApi(
+      api,
+      series: [
+        testSeries(id: 's1', label: 'Streamco'),
+        testSeries(id: 's2', label: 'Musiq Famille'),
+      ],
+    );
+    // « À venir » leaves archived series out. After the recurring routes,
+    // whose `/recurring/:id` would otherwise answer it.
+    api.on('GET', '/recurring/upcoming', (_) {
+      final archived = {
+        for (final s in recurring.series)
+          if (s['archived'] == true) s['id'],
+      };
+      final upcoming = _upcoming();
+      return upcomingJson(
+        _upcoming(
+          due: [
+            for (final due in upcoming.due)
+              if (!archived.contains(due.seriesId)) due,
+          ],
+        ),
+      );
+    });
+    final router = GoRouter(
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (context, state) => const Scaffold(body: DashboardScreen()),
+        ),
+        GoRoute(
+          path: '/subscriptions',
+          builder: (context, state) => Scaffold(
+            appBar: AppBar(actions: const [SubscriptionsTopBarActions()]),
+            body: const SubscriptionsScreen(),
+          ),
+        ),
+      ],
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [apiClientProvider.overrideWithValue(api)],
+        child: MaterialApp.router(
+          locale: const Locale('fr'),
+          theme: AppTheme.dark,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          routerConfig: router,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    // Held across the navigation, so the refresh has to come from the archive
+    // itself rather than from « À venir » being read afresh on the way back.
+    final held = ProviderScope.containerOf(
+      tester.element(find.byType(DashboardScreen)),
+    ).listen(upcomingChargesProvider, (_, _) {});
+    addTearDown(held.close);
+
+    Future<void> choose(String label) async {
+      await tester.tap(_byKey('seriesDetailMore'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(
+          of: _byKey('seriesDetailArchive'),
+          matching: find.text(label),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await tester.tap(_byKey('dashboardUpcomingRow-s2'));
+    await tester.pumpAndSettle();
+    await choose('Archiver');
+    router.go('/');
+    await tester.pumpAndSettle();
+
+    expect(_byKey('dashboardUpcomingRow-s1'), findsOneWidget);
+    expect(_byKey('dashboardUpcomingRow-s2'), findsNothing);
+
+    router.go('/subscriptions');
+    await tester.pumpAndSettle();
+    await choose('Désarchiver');
+    router.go('/');
+    await tester.pumpAndSettle();
+
+    expect(_byKey('dashboardUpcomingRow-s2'), findsOneWidget);
+    expect(recurring.archivedIds, ['s2']);
+    expect(recurring.unarchivedIds, ['s2']);
   });
 
   testWidgets('a row opens its series in Abonnements', (tester) async {

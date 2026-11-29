@@ -12,28 +12,31 @@ import '../../support/fake_api.dart';
 import '../../support/recurring_api.dart';
 import '../../support/recurring_fixtures.dart';
 
+/// Pumps the detail of `s1`. With [detail], the server answers exactly it;
+/// without, the detail follows [controller]'s series through every write.
 Widget _wrap(
-  SeriesDetail detail, {
+  SeriesDetail? detail, {
   RecurringApi? controller,
   ThemeData? theme,
   Locale locale = const Locale('fr'),
 }) {
   final backend =
-      controller ?? RecurringApi(FakeApi(), series: [detail.series]);
-  backend.api
-    ..on(
+      controller ?? RecurringApi(FakeApi(), series: [detail!.series]);
+  if (detail != null) {
+    backend.api.on(
       'GET',
       '/recurring/${detail.series.id}',
       (_) => seriesDetailJson(detail),
-    )
-    ..reply('GET', '/accounts', [
-      {
-        'id': 'a1',
-        'name': 'Compte courant',
-        'institution': 'BNP',
-        'currency': 'EUR',
-      },
-    ]);
+    );
+  }
+  backend.api.reply('GET', '/accounts', [
+    {
+      'id': 'a1',
+      'name': 'Compte courant',
+      'institution': 'BNP',
+      'currency': 'EUR',
+    },
+  ]);
   return ProviderScope(
     overrides: [apiClientProvider.overrideWithValue(backend.api)],
     child: MaterialApp(
@@ -58,9 +61,6 @@ void _useDesktopSurface(WidgetTester tester) {
 }
 
 /// The detail as the user reaches it, from the loaded list of subscriptions.
-///
-/// Opened straight from a link instead, before the list ever loads, the
-/// controller has no state yet and refuses the archive: a known gap.
 Future<void> _openFromList(WidgetTester tester) async {
   await ProviderScope.containerOf(
     tester.element(find.byType(SeriesDetailView)),
@@ -134,6 +134,56 @@ void main() {
 
       expect(controller.unarchivedIds, ['s1']);
     });
+
+    testWidgets(
+      'a detail opened before the list loads archives and unarchives',
+      (tester) async {
+        _useDesktopSurface(tester);
+        final controller = RecurringApi(FakeApi(), series: [testSeries()]);
+        // Opened from the dashboard's « À venir »: the list was never read.
+        await tester.pumpWidget(_wrap(null, controller: controller));
+        await tester.pumpAndSettle();
+        expect(controller.api.callsTo('GET', '/recurring'), isEmpty);
+
+        final button = find.byKey(const Key('seriesDetailArchive'));
+        Future<void> choose(String label) async {
+          await tester.tap(find.byKey(const Key('seriesDetailMore')));
+          await tester.pumpAndSettle();
+          await tester.tap(
+            find.descendant(of: button, matching: find.text(label)),
+          );
+          await tester.pumpAndSettle();
+        }
+
+        await choose('Archiver');
+        expect(controller.archivedIds, ['s1']);
+        expect(
+          find.text('L’archivage de ce paiement n’a pas pu être modifié.'),
+          findsNothing,
+        );
+
+        await choose('Désarchiver');
+        expect(controller.unarchivedIds, ['s1']);
+        expect(
+          find.text('L’archivage de ce paiement n’a pas pu être modifié.'),
+          findsNothing,
+        );
+
+        // The list, once shown, is read after both writes.
+        final state = await ProviderScope.containerOf(
+          tester.element(find.byType(SeriesDetailView)),
+        ).read(subscriptionsControllerProvider.future);
+        expect(state.series.map((s) => s.id), ['s1']);
+        expect(state.archived, isEmpty);
+        final calls = controller.api.calls;
+        expect(
+          calls.lastIndexWhere((c) => c.path == '/recurring'),
+          greaterThan(
+            calls.lastIndexWhere((c) => c.path == '/recurring/s1/unarchive'),
+          ),
+        );
+      },
+    );
   });
 
   testWidgets('« Modifier » opens the edit modal', (tester) async {
