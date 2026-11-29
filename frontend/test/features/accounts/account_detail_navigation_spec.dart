@@ -1,6 +1,6 @@
 import 'package:bastide/app.dart';
-import 'package:bastide/core/backend/backend_providers.dart';
 import 'package:bastide/core/api/api_client_provider.dart';
+import 'package:bastide/core/backend/backend_providers.dart';
 import 'package:bastide/features/accounts/domain/account.dart';
 import 'package:bastide/features/accounts/presentation/settlement_rule_dialog.dart';
 import 'package:bastide/features/auth/application/auth_controller.dart';
@@ -11,7 +11,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/accounts_api.dart' hide accountJson;
 import '../../support/fake_api.dart';
-import '../../support/fake_auth_controller.dart';
+import '../../support/auth_api.dart';
+import '../../support/settings_api.dart';
 import '../../support/fake_backend.dart';
 import 'account_overview_fixtures.dart';
 
@@ -37,6 +38,8 @@ AccountsApi _backend(List<Account> accounts) {
       'net_minor': 0,
     },
   );
+  backend.api.reply('GET', '/auth/me', {'user': userJson(_user)});
+  serveSettings(backend.api);
   return backend;
 }
 
@@ -60,8 +63,8 @@ void main() {
       ProviderScope(
         overrides: [
           backendControllerProvider.overrideWith(ReadyBackendController.new),
-          authControllerProvider.overrideWith(
-            () => FakeAuthController(initialUser: _user),
+          tokenStoreProvider.overrideWithValue(
+            MemoryTokenStore()..token = 'tok-1',
           ),
           apiClientProvider.overrideWithValue(
             _backend([accountFrom(accountJson())]).api,
@@ -124,8 +127,8 @@ void main() {
         ProviderScope(
           overrides: [
             backendControllerProvider.overrideWith(ReadyBackendController.new),
-            authControllerProvider.overrideWith(
-              () => FakeAuthController(initialUser: _user),
+            tokenStoreProvider.overrideWithValue(
+              MemoryTokenStore()..token = 'tok-1',
             ),
             apiClientProvider.overrideWithValue(accounts.api),
           ],

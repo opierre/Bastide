@@ -3,7 +3,7 @@ import 'package:bastide/core/backend/backend_providers.dart';
 import 'package:bastide/core/l10n/locale_provider.dart';
 import 'package:bastide/core/storage/ui_preferences.dart';
 import 'package:bastide/core/theme/tokens.dart';
-import 'package:bastide/features/accounts/application/accounts_controller.dart';
+import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/features/auth/application/auth_controller.dart';
 import 'package:bastide/features/auth/domain/auth_user.dart';
 import 'package:bastide/features/auth/domain/avatar_choice.dart';
@@ -11,11 +11,12 @@ import 'package:bastide/features/auth/presentation/login_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
-import 'support/fake_accounts_controller.dart';
-import 'support/fake_auth_controller.dart';
+import 'support/auth_api.dart';
+import 'support/fake_api.dart';
 import 'support/fake_backend.dart';
 import 'support/fake_ui_preferences.dart';
 
@@ -27,12 +28,13 @@ const _signedInUser = AuthUser(
   currency: 'EUR',
 );
 
-final _authenticatedOverrides = [
+/// The whole app, signed in, on a faked backend.
+List<Override> get _authenticatedOverrides => _signedIn(FakeApi());
+
+List<Override> _signedIn(FakeApi api) => [
   backendControllerProvider.overrideWith(ReadyBackendController.new),
-  authControllerProvider.overrideWith(
-    () => FakeAuthController(initialUser: _signedInUser),
-  ),
-  accountsControllerProvider.overrideWith(() => FakeAccountsController()),
+  apiClientProvider.overrideWithValue(api),
+  tokenStoreProvider.overrideWithValue(serveSignedInApp(api, _signedInUser)),
 ];
 
 /// The frame is specified at 1440×900 (docs/design/00 §Layout invariant), and
@@ -158,22 +160,18 @@ void main() {
   });
 
   group('user menu', () {
-    late FakeAuthController auth;
+    late FakeApi api;
 
     Future<void> pumpApp(WidgetTester tester) async {
       _useDesignViewport(tester);
-      auth = FakeAuthController(initialUser: _signedInUser);
+      api = FakeApi();
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
             uiPreferencesStoreProvider.overrideWithValue(
               FakeUiPreferencesStore(),
             ),
-            backendControllerProvider.overrideWith(ReadyBackendController.new),
-            authControllerProvider.overrideWith(() => auth),
-            accountsControllerProvider.overrideWith(
-              () => FakeAccountsController(),
-            ),
+            ..._signedIn(api),
           ],
           child: const BastideApp(),
         ),
@@ -196,16 +194,21 @@ void main() {
       );
       expect(pillPreset, findsNothing);
 
-      auth.replaceUser(
-        const AuthUser(
-          id: 'u1',
-          email: 'ada@example.com',
-          displayName: 'Ada',
-          locale: 'fr',
-          currency: 'EUR',
-          avatar: PresetChoice(AvatarPreset.cat3),
-        ),
-      );
+      // What a saved avatar choice hands the session.
+      ProviderScope.containerOf(
+            tester.element(find.byKey(const Key('userMenuButton'))),
+          )
+          .read(authControllerProvider.notifier)
+          .replaceUser(
+            const AuthUser(
+              id: 'u1',
+              email: 'ada@example.com',
+              displayName: 'Ada',
+              locale: 'fr',
+              currency: 'EUR',
+              avatar: PresetChoice(AvatarPreset.cat3),
+            ),
+          );
       await tester.pumpAndSettle();
 
       expect(pillPreset, findsOneWidget);
@@ -218,7 +221,7 @@ void main() {
 
       await choose(tester, 'userMenuLogoutItem');
 
-      expect(auth.logoutCallCount, 1);
+      expect(api.callsTo('POST', '/auth/logout'), hasLength(1));
       expect(find.byType(LoginScreen), findsOneWidget);
       expect(find.byKey(const Key('appTopBar')), findsNothing);
     });

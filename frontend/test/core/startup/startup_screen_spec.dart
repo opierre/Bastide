@@ -10,7 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../support/fake_auth_controller.dart';
+import '../../support/auth_api.dart';
 import '../../support/fake_backend.dart';
 
 class _EnLocale extends LocaleController {
@@ -37,7 +37,7 @@ void main() {
         overrides: [
           backendControllerProvider.overrideWith(() => backend),
           openLogsFolderProvider.overrideWithValue(() async => logsOpened++),
-          authControllerProvider.overrideWith(FakeAuthController.new),
+          tokenStoreProvider.overrideWithValue(MemoryTokenStore()),
           if (english) localeProvider.overrideWith(_EnLocale.new),
           if (themeMode != null) themeModeProvider.overrideWithValue(themeMode),
         ],
@@ -74,7 +74,7 @@ void main() {
       ProviderScope(
         overrides: [
           backendControllerProvider.overrideWith(ReadyBackendController.new),
-          authControllerProvider.overrideWith(FakeAuthController.new),
+          tokenStoreProvider.overrideWithValue(MemoryTokenStore()),
         ],
         child: const BastideApp(),
       ),
