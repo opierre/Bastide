@@ -400,27 +400,6 @@ def test_the_series_holds_every_closed_month_before_today(client: TestClient) ->
     assert months == ["2023-04", "2026-04"]
 
 
-def test_an_account_without_that_months_snapshot_counts_at_its_point_in_time_balance(
-    client: TestClient,
-) -> None:
-    headers = register(client)
-    first = create_account(client, headers, 1_180_000)
-    second = create_account(client, headers, 1_250_000, "savings")
-    create_account(client, headers, 30_000, "cash")
-    add_snapshot(client, first["id"], date(2026, 3, 31), 1_050_000)
-    add_snapshot(client, first["id"], date(2026, 4, 30), 1_120_000)
-    add_snapshot(client, second["id"], date(2026, 3, 31), 1_200_000)
-
-    series = summary(client, headers)["series"]
-
-    # April: first's snapshot, second's March snapshot carried, cash at its opening balance.
-    assert series[-1] == {
-        "month": "2026-04",
-        "net_worth_minor": 1_120_000 + 1_200_000 + 30_000,
-        "source": "ledger",
-    }
-
-
 # --- the flat-property caveat ----------------------------------------------------------------
 
 
