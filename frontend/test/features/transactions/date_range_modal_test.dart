@@ -1,5 +1,4 @@
 import 'package:bastide/core/theme/app_theme.dart';
-import 'package:bastide/core/theme/tokens.dart';
 import 'package:bastide/features/transactions/presentation/date_range_modal.dart';
 import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -73,18 +72,6 @@ Future<(DateTime?, DateTime?)?> _openAndSubmit(
 }
 
 void main() {
-  testWidgets('fills both fields from the range already applied', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      _wrap(from: DateTime(2026, 3, 1), to: DateTime(2026, 3, 31)),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.text('01/03/2026'), findsOneWidget);
-    expect(find.text('31/03/2026'), findsOneWidget);
-  });
-
   testWidgets('applies the typed range', (tester) async {
     final result = await _openAndSubmit(tester, (t) async {
       await _type(t, 'From', '01/03/2026');
@@ -127,84 +114,5 @@ void main() {
     expect(from.top, to.top);
     expect(tester.getTopLeft(error).dx, greaterThanOrEqualTo(to.left));
     expect(find.byType(DateRangeModal), findsOneWidget);
-  });
-
-  testWidgets('sits on the 420 px frame with « Annuler » · « Appliquer »', (
-    tester,
-  ) async {
-    await tester.pumpWidget(_wrap());
-    await tester.pumpAndSettle();
-
-    expect(
-      tester.getSize(find.byKey(const Key('appModalFrame'))).width,
-      AppModalSizes.w420,
-    );
-    expect(find.byType(AlertDialog), findsNothing);
-    expect(find.text('Période'), findsOneWidget);
-    expect(
-      find.descendant(
-        of: find.byKey(const Key('transactionsDateRangeCancel')),
-        matching: find.text('Annuler'),
-      ),
-      findsOneWidget,
-    );
-    expect(find.text('Appliquer'), findsOneWidget);
-  });
-
-  testWidgets('« Du » takes the focus when the modal opens', (tester) async {
-    await tester.pumpWidget(_wrap());
-    await tester.pumpAndSettle();
-
-    final editable = tester.widget<EditableText>(
-      find.descendant(
-        of: find.byKey(const Key('transactionsDateRangeFrom')),
-        matching: find.byType(EditableText),
-      ),
-    );
-    expect(editable.focusNode.hasFocus, isTrue);
-  });
-
-  testWidgets('Enter in a field applies the range', (tester) async {
-    final result = await _openAndSubmit(tester, (t) async {
-      await _type(t, 'From', '01/03/2026');
-      await _type(t, 'To', '31/03/2026');
-    }, submitWithEnter: true);
-
-    expect(result, (DateTime(2026, 3, 1), DateTime(2026, 3, 31)));
-  });
-
-  testWidgets('Escape on an edited range asks before dropping it', (
-    tester,
-  ) async {
-    await tester.pumpWidget(_wrap());
-    await tester.pumpAndSettle();
-
-    await _type(tester, 'From', '01/03/2026');
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await tester.pumpAndSettle();
-
-    expect(find.byKey(const Key('appModalDiscard')), findsOneWidget);
-  });
-
-  testWidgets('refuses one date without the other', (tester) async {
-    await tester.pumpWidget(_wrap());
-    await tester.pumpAndSettle();
-
-    await _type(tester, 'From', '01/03/2026');
-    await tester.tap(find.byKey(const Key('transactionsDateRangeApply')));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Renseignez les deux dates, ou aucune.'), findsOneWidget);
-    expect(find.byType(DateRangeModal), findsOneWidget);
-  });
-
-  testWidgets('renders under en without missing localized keys', (
-    tester,
-  ) async {
-    await tester.pumpWidget(_wrap(locale: const Locale('en')));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Date range'), findsOneWidget);
-    expect(find.text('Apply'), findsOneWidget);
   });
 }

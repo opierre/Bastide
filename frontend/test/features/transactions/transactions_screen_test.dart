@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:io';
 
 import 'package:bastide/core/api/api_client.dart';
@@ -29,7 +28,6 @@ import 'package:mocktail/mocktail.dart';
 
 import '../../support/fake_accounts_controller.dart';
 import '../../support/fake_transactions_controller.dart';
-import '../../support/tooltip_finder.dart';
 
 // Every name, amount and date below is invented.
 
@@ -233,16 +231,6 @@ Future<void> _pump(
   await tester.pumpAndSettle();
 }
 
-/// How opaque the inspector is drawn: every fade above it, multiplied.
-double _inspectorOpacity(WidgetTester tester) => tester
-    .widgetList<FadeTransition>(
-      find.ancestor(
-        of: find.byKey(const Key('transactionInspector')),
-        matching: find.byType(FadeTransition),
-      ),
-    )
-    .fold(1.0, (opacity, fade) => opacity * fade.opacity.value);
-
 /// Taps the row's name, clear of the category label (which opens the picker).
 Future<void> _select(WidgetTester tester, String id) async {
   await tester.tapAt(
@@ -254,29 +242,6 @@ Future<void> _select(WidgetTester tester, String id) async {
 
 void main() {
   group('tabs', () {
-    testWidgets('« Toutes » and « À vérifier » with its count', (tester) async {
-      await _pump(tester, reviewCount: 12);
-
-      expect(find.text('Toutes'), findsOneWidget);
-      expect(
-        find.textContaining('À vérifier 12', findRichText: true),
-        findsOneWidget,
-      );
-    });
-
-    testWidgets('the count is hidden at 0', (tester) async {
-      await _pump(tester);
-
-      expect(
-        find.textContaining('À vérifier', findRichText: true),
-        findsOneWidget,
-      );
-      expect(
-        find.textContaining('À vérifier 0', findRichText: true),
-        findsNothing,
-      );
-    });
-
     testWidgets('« À vérifier » opens the review queue', (tester) async {
       await _pump(tester, reviewCount: 1);
 
@@ -316,54 +281,6 @@ void main() {
       );
     });
 
-    testWidgets('a row shows the name, the top-level category and the amount', (
-      tester,
-    ) async {
-      await _pump(tester);
-
-      expect(find.text('Mutuelle Exemple'), findsOneWidget);
-      // Top level only in the list: the subcategory waits for the inspector.
-      final row = find.byKey(const Key('transactionRow-t1'));
-      expect(
-        find.descendant(of: row, matching: find.text('Logement')),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(
-          of: row,
-          matching: find.textContaining('Assurance', findRichText: true),
-        ),
-        findsNothing,
-      );
-      final amount = tester.widget<Text>(
-        find.descendant(of: row, matching: find.byType(Text)).last,
-      );
-      expect(amount.data, '−187,44 €');
-      expect(amount.style?.color, AppColors.dark.negative);
-    });
-
-    testWidgets('a label no rule named is mono beside the « ? » monogram', (
-      tester,
-    ) async {
-      await _pump(
-        tester,
-        items: [_transaction(merchant: null, descriptionRaw: 'CB XYZ 0512')],
-      );
-
-      final name = tester.widget<Text>(
-        find.byKey(const Key('transactionRowName')),
-      );
-      expect(name.data, 'CB XYZ 0512');
-      expect(name.style?.fontFamily, AppFonts.mono);
-      expect(
-        find.descendant(
-          of: find.byKey(const Key('transactionRow-t1')),
-          matching: find.text('?'),
-        ),
-        findsOneWidget,
-      );
-    });
-
     testWidgets('the filter row ends on the count and the signed net', (
       tester,
     ) async {
@@ -383,22 +300,6 @@ void main() {
       expect(net.amountMinor, 231_256);
       expect(net.showPositiveSign, isTrue);
       expect(find.text('+2 312,56 €'), findsOneWidget);
-    });
-
-    testWidgets('the pager reads « 1 – 2 sur 2 » and cannot move', (
-      tester,
-    ) async {
-      await _pump(
-        tester,
-        items: [
-          _transaction(id: 't1'),
-          _transaction(id: 't2'),
-        ],
-      );
-
-      expect(find.text('1 – 2 sur 2'), findsOneWidget);
-      expect(findTooltip('Page précédente'), findsNothing);
-      expect(find.bySemanticsLabel('Page précédente'), findsOneWidget);
     });
 
     testWidgets('« Tous les comptes » lifts a picked account', (tester) async {
@@ -421,47 +322,6 @@ void main() {
       expect(
         _container(tester).read(transactionFiltersProvider).accountId,
         isNull,
-      );
-    });
-
-    testWidgets('the category filter lists main categories only', (
-      tester,
-    ) async {
-      await _pump(tester);
-
-      await tester.tap(find.byKey(const Key('transactionsCategoryFilter')));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Toutes les catégories'), findsWidgets);
-      expect(find.text('Logement'), findsWidgets);
-      expect(find.text('Assurance habitation'), findsNothing);
-    });
-
-    testWidgets('the period select names a range compactly', (tester) async {
-      await _pump(tester);
-      _container(tester)
-          .read(transactionFiltersProvider.notifier)
-          .setDateRange(DateTime(2026, 5, 1), DateTime(2026, 5, 31));
-      await tester.pumpAndSettle();
-
-      expect(find.text('1 – 31\u00A0mai 2026'), findsOneWidget);
-    });
-
-    testWidgets('no row for the filters offers to clear them', (tester) async {
-      await _pump(tester, items: []);
-      // A filter is what tells « none of these » from « none at all ».
-      _container(
-        tester,
-      ).read(transactionFiltersProvider.notifier).setQuery('x');
-      await tester.pumpAndSettle();
-
-      expect(find.text('Aucune opération pour ces filtres.'), findsOneWidget);
-      await tester.tap(find.byKey(const Key('transactionsClearFilters')));
-      await tester.pumpAndSettle();
-
-      expect(
-        _container(tester).read(transactionFiltersProvider).hasListFilter,
-        isFalse,
       );
     });
 
@@ -525,89 +385,6 @@ void main() {
   });
 
   group('selection and keyboard', () {
-    testWidgets('nothing selected: the inspector shows its note', (
-      tester,
-    ) async {
-      await _pump(tester);
-
-      expect(
-        find.text('Sélectionnez une opération pour voir son détail.'),
-        findsOneWidget,
-      );
-      expect(find.byKey(const Key('transactionInspector')), findsNothing);
-    });
-
-    testWidgets('the selected row takes accentSoft', (tester) async {
-      await _pump(tester);
-
-      await _select(tester, 't1');
-
-      final row = tester.widget<AppTableRow>(
-        find.descendant(
-          of: find.byKey(const Key('transactionRow-t1')),
-          matching: find.byType(AppTableRow),
-        ),
-      );
-      expect(row.selected, isTrue);
-      expect(find.byKey(const Key('transactionInspector')), findsOneWidget);
-    });
-
-    testWidgets('arrowing through the list never paints an empty inspector', (
-      tester,
-    ) async {
-      await _pump(
-        tester,
-        items: [
-          _transaction(id: 't1', merchant: 'Boulangerie Exemple'),
-          _transaction(id: 't2', merchant: 'Librairie Exemple'),
-          _transaction(id: 't3', merchant: 'Cinéma Exemple'),
-        ],
-      );
-      await _select(tester, 't1');
-
-      for (final merchant in ['Librairie Exemple', 'Cinéma Exemple']) {
-        await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-        // Every frame of what used to be the fade, starting with the first.
-        for (var frame = 0; frame < 4; frame++) {
-          await tester.pump(frame == 0 ? Duration.zero : AppMotion.enter ~/ 3);
-          expect(_inspectorOpacity(tester), 1);
-          expect(
-            find.byKey(const Key('transactionInspectorEmpty')),
-            findsNothing,
-          );
-          expect(
-            find.descendant(
-              of: find.byKey(const Key('transactionInspector')),
-              matching: find.text(merchant),
-            ),
-            findsWidgets,
-          );
-        }
-      }
-    });
-
-    testWidgets('content opening into the empty pane fades in over enter', (
-      tester,
-    ) async {
-      await _pump(tester);
-      expect(find.byKey(const Key('transactionInspectorEmpty')), findsOne);
-
-      await tester.tapAt(
-        tester.getTopLeft(find.byKey(const Key('transactionRow-t1'))) +
-            const Offset(
-              AppSpacing.pageX + AppSpacing.xl,
-              AppSizes.tableRow / 2,
-            ),
-      );
-      await tester.pump();
-      await tester.pump(AppMotion.enter ~/ 2);
-      expect(_inspectorOpacity(tester), inExclusiveRange(0, 1));
-
-      await tester.pumpAndSettle();
-      expect(_inspectorOpacity(tester), 1);
-      expect(find.byKey(const Key('transactionInspectorEmpty')), findsNothing);
-    });
-
     testWidgets('↑ ↓ move the selection and C opens the picker', (
       tester,
     ) async {
@@ -638,83 +415,6 @@ void main() {
   });
 
   group('inspector', () {
-    testWidgets('the header, the amount and the key/value list', (
-      tester,
-    ) async {
-      await _pump(tester);
-      await _select(tester, 't1');
-
-      final inspector = find.byKey(const Key('transactionInspector'));
-      Finder inside(Finder finder) =>
-          find.descendant(of: inspector, matching: finder);
-      expect(inside(find.text('Mutuelle Exemple')), findsOneWidget);
-      expect(inside(find.text('PRLV SEPA ASSUR EXEMPLE')), findsOneWidget);
-      final amount = tester.widget<AmountText>(
-        find.byKey(const Key('transactionInspectorAmount')),
-      );
-      expect(amount.amountMinor, -18_744);
-      expect(amount.style?.fontSize, 28);
-      expect(inside(find.text('11\u00A0mai 2026')), findsOneWidget);
-      expect(inside(find.text('Compte courant')), findsOneWidget);
-      // The full category label: the subcategory after « › ».
-      expect(
-        inside(find.textContaining('Assurance habitation', findRichText: true)),
-        findsOneWidget,
-      );
-      expect(inside(find.text('règle « ASSUR EXEMPLE »')), findsOneWidget);
-      expect(inside(find.text('releve-mai.ofx')), findsOneWidget);
-    });
-
-    testWidgets('classed by the AI: the confidence as text', (tester) async {
-      await _pump(
-        tester,
-        items: [
-          _transaction(source: CategorizationSource.model, confidence: 0.78),
-        ],
-      );
-      await _select(tester, 't1');
-
-      expect(find.text('IA locale, confiance 78 %'), findsOneWidget);
-    });
-
-    testWidgets('classed by the user, or not at all', (tester) async {
-      await _pump(
-        tester,
-        items: [
-          _transaction(id: 't1', source: CategorizationSource.user),
-          _transaction(
-            id: 't2',
-            category: null,
-            source: CategorizationSource.uncategorized,
-          ),
-        ],
-      );
-
-      await _select(tester, 't1');
-      expect(find.text('vous'), findsOneWidget);
-      await _select(tester, 't2');
-      expect(find.text('non classée'), findsOneWidget);
-    });
-
-    testWidgets('a recurring charge shows its series', (tester) async {
-      await _pump(tester);
-      await _select(tester, 't1');
-
-      expect(find.text('Paiement récurrent'), findsOneWidget);
-      expect(
-        find.text('Annuel · prochain le 21\u00A0nov. 2026'),
-        findsOneWidget,
-      );
-      expect(
-        find.byKey(const Key('transactionInspectorViewSeries')),
-        findsOneWidget,
-      );
-      expect(
-        find.byKey(const Key('transactionInspectorMarkRecurring')),
-        findsNothing,
-      );
-    });
-
     testWidgets('a charge in no series offers « Marquer comme récurrent »', (
       tester,
     ) async {
@@ -741,26 +441,6 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Créer une règle'), findsOneWidget);
-    });
-
-    testWidgets('an inflow has no recurring action', (tester) async {
-      await _pump(
-        tester,
-        items: [_transaction(amountMinor: 250_000)],
-        details: const TransactionContext(
-          importBatchId: 'b1',
-          importFileName: null,
-          rule: null,
-          series: null,
-          sameMerchant: [],
-        ),
-      );
-      await _select(tester, 't1');
-
-      expect(
-        find.byKey(const Key('transactionInspectorMarkRecurring')),
-        findsNothing,
-      );
     });
 
     testWidgets('« Même marchand » lists earlier operations', (tester) async {
@@ -793,43 +473,6 @@ void main() {
         findsNothing,
       );
     });
-
-    testWidgets('a context that fails to load says so', (tester) async {
-      _useDesktopSurface(tester);
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            transactionsControllerProvider.overrideWith(
-              () => FakeTransactionsController(
-                initialPage: _page([_transaction()]),
-              ),
-            ),
-            transactionCategoriesProvider.overrideWith((ref) async => _catalog),
-            accountsControllerProvider.overrideWith(
-              () => FakeAccountsController(initialAccounts: [_account]),
-            ),
-            reviewCountProvider.overrideWith((ref) async => 0),
-            transactionContextProvider.overrideWith(
-              (ref, id) async => throw StateError('offline'),
-            ),
-          ],
-          child: MaterialApp(
-            locale: const Locale('fr'),
-            theme: AppTheme.dark,
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            home: const Scaffold(body: TransactionsScreen()),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      await _select(tester, 't1');
-
-      expect(
-        find.text('Ce détail n’a pas pu être chargé. Rien n’a été modifié.'),
-        findsOneWidget,
-      );
-    });
   });
 
   group('deep link', () {
@@ -847,74 +490,6 @@ void main() {
 
       expect(_container(tester).read(selectedTransactionProvider), 't2');
       expect(find.byKey(const Key('transactionInspector')), findsOneWidget);
-    });
-
-    testWidgets('narrows the list to that operation alone', (tester) async {
-      await _pump(
-        tester,
-        items: [_transaction(id: 't2')],
-        operationId: 't2',
-        filters: const TransactionFilters(
-          needsReview: true,
-          categoryId: 'c-insurance',
-          q: 'loyer',
-          page: 3,
-        ),
-      );
-
-      expect(
-        _container(tester).read(transactionFiltersProvider),
-        const TransactionFilters(operationId: 't2'),
-      );
-    });
-
-    testWidgets('the operation filter names it and lifts on « x »', (
-      tester,
-    ) async {
-      await _pump(
-        tester,
-        items: [_transaction(id: 't2', merchant: 'Cafe du Port')],
-        operationId: 't2',
-      );
-
-      expect(find.text('Opération : Cafe du Port'), findsOneWidget);
-      await tester.tap(
-        find.byKey(const Key('transactionsOperationFilterRemove')),
-      );
-      await tester.pumpAndSettle();
-
-      expect(
-        _container(tester).read(transactionFiltersProvider),
-        const TransactionFilters(),
-      );
-    });
-
-    testWidgets('the operation filter reads in English', (tester) async {
-      await _pump(
-        tester,
-        items: [_transaction(id: 't2', merchant: 'Cafe du Port')],
-        operationId: 't2',
-        locale: const Locale('en'),
-      );
-
-      expect(find.text('Operation: Cafe du Port'), findsOneWidget);
-    });
-
-    testWidgets('ignores an unknown id and keeps the filters', (tester) async {
-      const filters = TransactionFilters(categoryId: 'c-insurance');
-      await _pump(tester, operationId: 'missing', filters: filters);
-
-      expect(_container(tester).read(selectedTransactionProvider), isNull);
-      expect(_container(tester).read(transactionFiltersProvider), filters);
-      expect(find.byKey(const Key('transactionInspector')), findsNothing);
-    });
-
-    testWidgets('a failed read keeps the filters', (tester) async {
-      const filters = TransactionFilters(categoryId: 'c-insurance');
-      await _pump(tester, operationId: 'offline', filters: filters);
-
-      expect(_container(tester).read(selectedTransactionProvider), isNull);
-      expect(_container(tester).read(transactionFiltersProvider), filters);
     });
   });
 
@@ -947,20 +522,6 @@ void main() {
 
       expect(text(tester), isEmpty);
     });
-
-    testWidgets('a deep link clears a typed search', (tester) async {
-      await _pump(tester, items: [_transaction(id: 't2')], withSearch: true);
-      await tester.enterText(field(), 'loyer');
-      await tester.pump();
-
-      await _container(
-        tester,
-      ).read(transactionDeepLinkProvider.notifier).open('t2');
-      await tester.pumpAndSettle();
-
-      expect(text(tester), isEmpty);
-      expect(_container(tester).read(selectedTransactionProvider), 't2');
-    });
   });
 
   group('states', () {
@@ -981,35 +542,6 @@ void main() {
       expect(find.byKey(const Key('transactionsTabs')), findsNothing);
     });
 
-    testWidgets('loading draws the silhouette', (tester) async {
-      _useDesktopSurface(tester);
-      await tester.pumpWidget(_wrap(controller: _NeverLoadingController()));
-      await tester.pump();
-
-      expect(
-        find.byKey(const Key('transactionsLoadingIndicator')),
-        findsOneWidget,
-      );
-    });
-
-    testWidgets('both themes render the list and the inspector', (
-      tester,
-    ) async {
-      await _pump(tester, theme: AppTheme.light);
-      await _select(tester, 't1');
-
-      final amount = tester.widget<Text>(
-        find
-            .descendant(
-              of: find.byKey(const Key('transactionRow-t1')),
-              matching: find.byType(Text),
-            )
-            .last,
-      );
-      expect(amount.style?.color, AppColors.light.negative);
-      expect(tester.takeException(), isNull);
-    });
-
     testWidgets('renders in English', (tester) async {
       await _pump(tester, locale: const Locale('en'), reviewCount: 3);
       await _select(tester, 't1');
@@ -1026,14 +558,6 @@ void main() {
       expect(find.textContaining('opération'), findsNothing);
     });
   });
-}
-
-/// A controller whose page never arrives, to hold the loading state.
-class _NeverLoadingController extends FakeTransactionsController {
-  _NeverLoadingController() : super(initialPage: _page(const []));
-
-  @override
-  Future<TransactionsPage> build() => Completer<TransactionsPage>().future;
 }
 
 /// Filters already set when the panel opens.

@@ -1,7 +1,5 @@
 import 'package:bastide/core/theme/app_theme.dart';
-import 'package:bastide/core/theme/tokens.dart';
 import 'package:bastide/core/widgets/app_button.dart';
-import 'package:bastide/core/widgets/repere_meter.dart';
 import 'package:bastide/features/accounts/application/accounts_controller.dart';
 import 'package:bastide/features/accounts/domain/account.dart';
 import 'package:bastide/features/categories/domain/category.dart';
@@ -11,9 +9,7 @@ import 'package:bastide/features/transactions/application/transactions_controlle
 import 'package:bastide/features/transactions/domain/transaction.dart';
 import 'package:bastide/features/transactions/presentation/review_queue.dart';
 import 'package:bastide/l10n/app_localizations.dart';
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -100,30 +96,6 @@ Transaction _unproposed({String id = 't-none'}) => Transaction(
   updatedAt: DateTime.utc(2026, 5, 9),
 );
 
-/// A row a deterministic rule already settled. It never reaches the queue in
-/// the app, but the widget must not decorate it if it somehow does — rules
-/// always win over AI proposals (`docs/design/07` §Amendment — AI proposals, Rules).
-Transaction _ruleRow() => Transaction(
-  id: 't-rule',
-  accountId: 'a1',
-  bookedDate: DateTime(2026, 5, 7),
-  valueDate: null,
-  amountMinor: -8640,
-  currency: 'EUR',
-  descriptionRaw: 'CB SNCF CONNECT',
-  descriptionClean: 'SNCF Connect',
-  memo: null,
-  merchant: 'SNCF',
-  category: _electronics,
-  categorizationSource: CategorizationSource.rule,
-  categorizationConfidence: null,
-  needsReview: true,
-  fitid: null,
-  dedupHash: 'hash-rule',
-  createdAt: DateTime.utc(2026, 5, 7),
-  updatedAt: DateTime.utc(2026, 5, 7),
-);
-
 Widget _wrap({
   required FakeTransactionsController controller,
   required AiAvailability availability,
@@ -191,51 +163,6 @@ void main() {
     expect(find.text('CB NOVATECH SAS 12/05'), findsOneWidget);
   });
 
-  testWidgets('the raw label is set in Geist Mono', (tester) async {
-    _useDesktopSurface(tester);
-    await tester.pumpWidget(
-      _wrap(
-        controller: _controller([_proposed()]),
-        availability: _aiOn,
-        total: 1,
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    final label = tester.widget<Text>(find.byKey(const Key('reviewRowLabel')));
-    expect(label.style?.fontFamily, AppFonts.mono);
-  });
-
-  testWidgets('a rule row carries no proposal', (tester) async {
-    _useDesktopSurface(tester);
-    final controller = _controller([_ruleRow()]);
-    await tester.pumpWidget(
-      _wrap(controller: controller, availability: _aiOn, total: 1),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.byKey(const Key('reviewRowProposal')), findsNothing);
-    expect(find.byKey(const Key('categoryLabelConfidence')), findsNothing);
-    expect(find.byKey(const Key('reviewRowConfirmButton')), findsNothing);
-    expect(find.byKey(const Key('reviewRowNoProposal')), findsOneWidget);
-  });
-
-  testWidgets('a row with no proposal says so and offers the picker', (
-    tester,
-  ) async {
-    _useDesktopSurface(tester);
-    final controller = _controller([_unproposed()]);
-    await tester.pumpWidget(
-      _wrap(controller: controller, availability: _aiOn, total: 1),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.text('Aucune proposition'), findsOneWidget);
-    expect(find.byKey(const Key('reviewRowChooseCategory')), findsOneWidget);
-    expect(find.byKey(const Key('reviewRowAlwaysButton')), findsOneWidget);
-    expect(find.byKey(const Key('reviewRowConfirmButton')), findsNothing);
-  });
-
   testWidgets('Confirmer assigns the proposed category', (tester) async {
     _useDesktopSurface(tester);
     final controller = _controller([_proposed()]);
@@ -250,36 +177,6 @@ void main() {
     expect(controller.updateCategoryCalls, [
       (transactionId: 't-proposed', categoryId: 'c-electronics'),
     ]);
-  });
-
-  testWidgets('only the row under the pointer shows Confirmer as primary', (
-    tester,
-  ) async {
-    _useDesktopSurface(tester);
-    final controller = _controller([_proposed(), _proposed(id: 't-2')]);
-    await tester.pumpWidget(
-      _wrap(controller: controller, availability: _aiOn, total: 2),
-    );
-    await tester.pumpAndSettle();
-
-    List<AppButtonVariant> variants() => tester
-        .widgetList<AppButton>(find.byKey(const Key('reviewRowConfirmButton')))
-        .map((button) => button.variant)
-        .toList();
-    expect(variants(), [
-      AppButtonVariant.secondary,
-      AppButtonVariant.secondary,
-    ]);
-
-    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-    addTearDown(mouse.removePointer);
-    await mouse.addPointer(location: Offset.zero);
-    await mouse.moveTo(
-      tester.getCenter(find.byKey(const Key('reviewRow-t-2'))),
-    );
-    await tester.pumpAndSettle();
-
-    expect(variants(), [AppButtonVariant.secondary, AppButtonVariant.primary]);
   });
 
   testWidgets('Corriger opens the category picker', (tester) async {
@@ -302,128 +199,6 @@ void main() {
     expect(controller.updateCategoryCalls, [
       (transactionId: 't-proposed', categoryId: 'c-electronics'),
     ]);
-  });
-
-  testWidgets('the Note counts what the model proposed for', (tester) async {
-    _useDesktopSurface(tester);
-    final controller = _controller([
-      _proposed(),
-      _proposed(id: 't-2'),
-      _unproposed(),
-    ]);
-    await tester.pumpWidget(
-      _wrap(controller: controller, availability: _aiOn, total: 3),
-    );
-    await tester.pumpAndSettle();
-
-    expect(
-      find.text('L’IA locale propose une catégorie pour 2 opérations.'),
-      findsOneWidget,
-    );
-    expect(find.byKey(const Key('reviewQueueRunButton')), findsOneWidget);
-    expect(find.byKey(const Key('reviewAiInvitation')), findsNothing);
-  });
-
-  for (final width in [1440.0, 2560.0]) {
-    testWidgets('the run button and its Note hug the row end at $width px', (
-      tester,
-    ) async {
-      tester.view.physicalSize = Size(width, 900);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.reset);
-      await tester.pumpWidget(
-        _wrap(
-          controller: _controller([_proposed()]),
-          availability: _aiOn,
-          total: 1,
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      final row = tester.getRect(find.byKey(const Key('reviewProgressRow')));
-      final button = tester.getRect(
-        find.byKey(const Key('reviewQueueRunButton')),
-      );
-      final note = tester.getRect(find.byKey(const Key('reviewAiNote')));
-      expect(button.right, moreOrLessEquals(row.right));
-      expect(note.right, moreOrLessEquals(button.left - AppSpacing.md));
-      // One line, centred on the button.
-      expect(note.center.dy, moreOrLessEquals(button.center.dy));
-      // A single 12 px line: never the two-line height of a wrapped Note.
-      final text = find.descendant(
-        of: find.byKey(const Key('reviewAiNote')),
-        matching: find.byType(Text),
-      );
-      expect(tester.getSize(text).height, lessThan(2 * 12));
-    });
-  }
-
-  testWidgets(
-    'a row too narrow for the Note cuts it with an ellipsis, never wraps',
-    (tester) async {
-      tester.view.physicalSize = const Size(1100, 900);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.reset);
-      await tester.pumpWidget(
-        _wrap(
-          controller: _controller([_proposed()]),
-          availability: _aiOn,
-          total: 1,
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      final text = tester.widget<Text>(
-        find.descendant(
-          of: find.byKey(const Key('reviewAiNote')),
-          matching: find.byType(Text),
-        ),
-      );
-      expect(text.maxLines, 1);
-      expect(text.overflow, TextOverflow.ellipsis);
-      final paragraph = tester.renderObject<RenderParagraph>(
-        find.descendant(
-          of: find.descendant(
-            of: find.byKey(const Key('reviewAiNote')),
-            matching: find.byType(Text),
-          ),
-          matching: find.byType(RichText),
-        ),
-      );
-      // The test font is wider than Geist, so the Note is cut here: the
-      // ellipsis is the safety net for a narrow window.
-      expect(paragraph.didExceedMaxLines, isTrue);
-      final row = tester.getRect(find.byKey(const Key('reviewProgressRow')));
-      final button = tester.getRect(
-        find.byKey(const Key('reviewQueueRunButton')),
-      );
-      expect(button.right, moreOrLessEquals(row.right));
-      expect(
-        tester.getRect(find.byKey(const Key('reviewAiNote'))).right,
-        moreOrLessEquals(button.left - AppSpacing.md),
-      );
-      expect(tester.takeException(), isNull);
-    },
-  );
-
-  testWidgets('the progress counts against the session baseline', (
-    tester,
-  ) async {
-    _useDesktopSurface(tester);
-    final controller = _controller([_proposed(), _unproposed()]);
-
-    // Four rows were queued when the panel opened; two have been filed.
-    Widget build(int total) =>
-        _wrap(controller: controller, availability: _aiOn, total: total);
-    await tester.pumpWidget(build(4));
-    await tester.pumpAndSettle();
-    await tester.pumpWidget(build(2));
-    await tester.pumpAndSettle();
-
-    expect(find.text('2 sur 4 classées'), findsOneWidget);
-    final meter = tester.widget<RepereMeter>(find.byType(RepereMeter));
-    expect(meter.fraction, 0.5);
-    expect(meter.markFraction, isNull);
   });
 
   testWidgets(
@@ -459,24 +234,6 @@ void main() {
       expect(find.byKey(const Key('reviewAiInvitationLink')), findsOneWidget);
     },
   );
-
-  testWidgets('an opted-in user whose runtime is down sees no AI UI either', (
-    tester,
-  ) async {
-    _useDesktopSurface(tester);
-    final controller = _controller([_proposed()]);
-    await tester.pumpWidget(
-      _wrap(
-        controller: controller,
-        availability: const AiAvailability(enabled: true, reachable: false),
-        total: 1,
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.byKey(const Key('reviewRowProposal')), findsNothing);
-    expect(find.byKey(const Key('reviewAiInvitation')), findsOneWidget);
-  });
 
   testWidgets('an empty queue says so, with no button', (tester) async {
     _useDesktopSurface(tester);

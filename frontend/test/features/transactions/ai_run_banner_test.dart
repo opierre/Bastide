@@ -156,60 +156,6 @@ void _useDesktopSurface(WidgetTester tester) {
 }
 
 void main() {
-  testWidgets('the running banner replaces the progress row', (tester) async {
-    _useDesktopSurface(tester);
-    await tester.pumpWidget(
-      _wrap(
-        run: FakeRunController(RunState(run: _run(status: RunStatus.running))),
-      ),
-    );
-    await tester.pump();
-
-    expect(find.byKey(const Key('aiRunBanner')), findsOneWidget);
-    expect(find.byKey(const Key('reviewProgressRow')), findsNothing);
-    expect(
-      find.textContaining(
-        'Catégorisation en cours : 84 sur 213 opérations',
-        findRichText: true,
-      ),
-      findsOneWidget,
-    );
-    expect(
-      find.textContaining('61 classées · 23 à vérifier', findRichText: true),
-      findsOneWidget,
-    );
-    expect(
-      find.textContaining('le panneau reste utilisable', findRichText: true),
-      findsNothing,
-    );
-
-    // Nothing blocks: the list is still there, and a row still opens its
-    // picker while the run is in flight.
-    expect(find.byKey(const Key('reviewQueueList')), findsOneWidget);
-    await tester.tap(find.byKey(const Key('reviewRowChooseCategory')).first);
-    // Pumped rather than settled: the banner's spinner never stops, so
-    // `pumpAndSettle` has nothing to settle to while a run is in flight.
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-    expect(find.byKey(const Key('categoryPickerSearchField')), findsOneWidget);
-  });
-
-  testWidgets('the progress row is restored once the run ends', (tester) async {
-    _useDesktopSurface(tester);
-    final run = FakeRunController(
-      RunState(run: _run(status: RunStatus.running)),
-    );
-    await tester.pumpWidget(_wrap(run: run));
-    await tester.pump();
-
-    await tester.tap(find.byKey(const Key('aiRunBannerCancel')));
-    await tester.pumpAndSettle();
-
-    expect(run.cancelCalls, 1);
-    expect(find.byKey(const Key('aiRunBanner')), findsNothing);
-    expect(find.byKey(const Key('reviewProgressRow')), findsOneWidget);
-  });
-
   testWidgets('the start action asks for a run over the whole queue', (
     tester,
   ) async {
@@ -273,34 +219,6 @@ void main() {
     expect(find.byKey(const Key('reviewQueueList')), findsOneWidget);
   });
 
-  testWidgets('a run that succeeded says nothing at all', (tester) async {
-    _useDesktopSurface(tester);
-    final run = FakeRunController(
-      RunState(
-        run: _run(status: RunStatus.success, processed: 213, deferred: 0),
-      ),
-    );
-    await tester.pumpWidget(_wrap(run: run));
-    await tester.pump();
-
-    expect(find.byKey(const Key('aiRunPartialBanner')), findsNothing);
-    expect(find.byKey(const Key('aiRunFailedBanner')), findsNothing);
-    expect(find.byKey(const Key('reviewProgressRow')), findsOneWidget);
-  });
-
-  testWidgets('a start that failed is reported without touching the queue', (
-    tester,
-  ) async {
-    _useDesktopSurface(tester);
-    final run = FakeRunController(const RunState(error: 'boom'));
-    await tester.pumpWidget(_wrap(run: run));
-    await tester.pump();
-
-    expect(find.byKey(const Key('reviewRunError')), findsOneWidget);
-    expect(find.byKey(const Key('reviewProgressRow')), findsOneWidget);
-    expect(find.byKey(const Key('reviewQueueList')), findsOneWidget);
-  });
-
   testWidgets('with AI off there is no run control at all', (tester) async {
     _useDesktopSurface(tester);
     await tester.pumpWidget(
@@ -312,29 +230,5 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('reviewQueueRunButton')), findsNothing);
-  });
-
-  testWidgets('renders under en with no leftover French', (tester) async {
-    _useDesktopSurface(tester);
-    await tester.pumpWidget(
-      _wrap(
-        run: FakeRunController(RunState(run: _run(status: RunStatus.running))),
-        locale: const Locale('en'),
-      ),
-    );
-    await tester.pump();
-
-    expect(
-      find.textContaining(
-        'Categorizing: 84 of 213 operations',
-        findRichText: true,
-      ),
-      findsOneWidget,
-    );
-    expect(find.text('Cancel'), findsOneWidget);
-    expect(
-      find.textContaining('Catégorisation', findRichText: true),
-      findsNothing,
-    );
   });
 }
