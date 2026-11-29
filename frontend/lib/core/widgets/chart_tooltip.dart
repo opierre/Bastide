@@ -7,9 +7,8 @@ import '../theme/tokens.dart';
 /// A chart's hover card: the hovered point's [message], dressed as the app's tooltips are
 /// (the theme's [TooltipThemeData]) so every chart's readout looks the same.
 ///
-/// It is only the card. Each chart decides where it goes, so it can keep clear of what
+/// It is only the card. `ChartFrame` places it with [LineChartTooltip], clear of what
 /// the reader is looking at, and shows it instantly rather than after [Tooltip]'s delay.
-/// A line chart places it with [LineChartTooltip].
 class ChartTooltip extends StatelessWidget {
   const ChartTooltip({super.key, required this.message});
 
@@ -45,8 +44,7 @@ class LineChartTooltip extends StatelessWidget {
     this.joinsNext,
     this.marks,
     this.leftBound = 0,
-    this.bottomInset = 0,
-    this.bottomInsetOf,
+    this.bottomInset,
     this.cardKey,
   });
 
@@ -73,13 +71,9 @@ class LineChartTooltip extends StatelessWidget {
   /// Width on the left the card keeps off when the plot has room — the value gutter.
   final double leftBound;
 
-  /// Height at the bottom of the box the card never covers — a month axis drawn inside it.
-  final double bottomInset;
-
-  /// [bottomInset] for a box of the given size, when the band it keeps clear
-  /// of grows with the box (an axis whose labels turn on end); wins over
-  /// [bottomInset].
-  final double Function(Size size)? bottomInsetOf;
+  /// Height at the bottom of a box of the given size the card never covers:
+  /// the axis band drawn inside it, which grows when its labels turn on end.
+  final double Function(Size size)? bottomInset;
 
   @override
   Widget build(BuildContext context) => IgnorePointer(
@@ -108,11 +102,7 @@ class _LineChartTooltipLayout extends SingleChildLayoutDelegate {
           Offset.zero &
           Size(
             size.width,
-            math.max(
-              0,
-              size.height -
-                  (tooltip.bottomInsetOf?.call(size) ?? tooltip.bottomInset),
-            ),
+            math.max(0, size.height - (tooltip.bottomInset?.call(size) ?? 0)),
           ),
       points: points,
       hovered: tooltip.hovered,

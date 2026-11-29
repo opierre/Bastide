@@ -442,7 +442,7 @@ class _ChartFrameState extends State<ChartFrame> {
             hovered: widget.line == ChartLine.step ? hovered * 2 : hovered,
             pointRadius: AppChart.dotReach,
             leftBound: layout.gutter,
-            bottomInsetOf: layout.band,
+            bottomInset: layout.band,
           ),
       ],
     );
