@@ -62,7 +62,9 @@ def balances_at(db: Session, accounts: Sequence[Account], as_of: date) -> dict[s
                 (AccountBalanceSnapshot.account_id == latest.c.account_id)
                 & (AccountBalanceSnapshot.period_end == latest.c.period_end),
             )
-        ).tuples().all()
+        )
+        .tuples()
+        .all()
     )
     rows_since = dict(
         db.execute(
@@ -74,7 +76,9 @@ def balances_at(db: Session, accounts: Sequence[Account], as_of: date) -> dict[s
                 or_(latest.c.period_end.is_(None), Transaction.booked_date > latest.c.period_end),
             )
             .group_by(Transaction.account_id)
-        ).tuples().all()
+        )
+        .tuples()
+        .all()
     )
     return {
         account.id: snapshots.get(account.id, account.opening_balance_minor)

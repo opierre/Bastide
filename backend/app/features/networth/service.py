@@ -169,8 +169,8 @@ class NetWorthService:
         The series runs from the oldest such month to last month; the panel picks the range it
         shows. A month with neither is omitted rather than zeroed: a zero net worth because
         nothing was imported yet is a false statement. In a month with a snapshot, every account
-        counts at its point-in-time balance — nearest snapshot at or before the month end
-        plus the rows since, or the opening balance plus the rows when it has no snapshot yet.
+        counts at its month-end balance from the accounts' balance module — the series the
+        account detail curve draws — even an account with no snapshot of its own that month.
         A month without one takes the user's declared total in place of the accounts: the
         ledger, when it has the month, always wins, and the two are never added up.
         Property values are held flat at their one declared value; loans follow their schedule.
@@ -186,14 +186,11 @@ class NetWorthService:
         """
         current = month_index(today)
         window_end = first_of_month(current)
-        account_ids = [account.id for account in accounts]
-        snapshots: dict[str, dict[int, int]] = {}
-        for account_id, period_end, balance in self._repository.snapshots(
-            user_id, account_ids, window_end
-        ):
-            snapshots.setdefault(account_id, {})[month_index(period_end)] = balance
-        row_sums = self._repository.monthly_row_sums(user_id, account_ids, window_end)
-        snapshot_months = {month for months in snapshots.values() for month in months}
+        snapshot_months = {
+            month_index(period_end)
+            for period_end in self._repository.snapshot_month_ends(user_id)
+            if period_end < window_end
+        }
         declared = {
             month_index(row.period_end): row.amount_minor
             for row in self._repository.declared(user_id, window_end)
@@ -201,21 +198,15 @@ class NetWorthService:
         data_months = snapshot_months | declared.keys()
         if not data_months:
             return []
+        first = min(data_months)
+        balances = self._repository.month_end_balances(accounts, first, current - 1)
 
         points: list[NetWorthPoint] = []
-        for month in range(min(data_months), current):
+        for month in range(first, current):
             source: PointSource
             if month in snapshot_months:
                 source = "ledger"
-                accounts_minor = sum(
-                    _balance_at(
-                        account,
-                        snapshots.get(account.id, {}),
-                        row_sums.get(account.id, {}),
-                        month,
-                    )
-                    for account in accounts
-                )
+                accounts_minor = sum(series[month - first] for series in balances.values())
             elif month in declared:
                 source = "declared"
                 accounts_minor = declared[month]
@@ -295,29 +286,4 @@ def _declared_read(row: DeclaredBalance, superseded: bool) -> DeclaredBalanceRea
         amount_minor=row.amount_minor,
         currency=row.currency,
         superseded=superseded,
-    )
-
-
-def _balance_at(
-    account: Account,
-    snapshots: dict[int, int],
-    row_sums: dict[int, int],
-    month: int,
-) -> int:
-    """The account's balance at the end of `month`, from its nearest snapshot plus rows since.
-
-    `snapshots` and `row_sums` are this account's own, keyed by month index. Snapshots are
-    month-end figures, so "rows since" are the rows of the following months.
-    """
-    earlier = [index for index in snapshots if index <= month]
-    if earlier:
-        since = max(earlier)
-        base = snapshots[since]
-    else:
-        since = None
-        base = account.opening_balance_minor
-    return base + sum(
-        total
-        for index, total in row_sums.items()
-        if index <= month and (since is None or index > since)
     )

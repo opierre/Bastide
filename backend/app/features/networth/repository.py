@@ -10,17 +10,16 @@ or loans. The declared totals are this feature's own table, and the only one it 
 from collections.abc import Sequence
 from datetime import date
 
-from sqlalchemy import extract, func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.months import MONTHS_PER_YEAR
+from app.features.accounts.balance import month_end_balances
 from app.features.accounts.models import Account, AccountBalanceSnapshot
 from app.features.mortgages.models import Mortgage
 from app.features.networth.models import DeclaredBalance
 from app.features.placements.engine import Holding
 from app.features.placements.models import Investment, InvestmentMovement, InvestmentValuation
 from app.features.properties.models import Property
-from app.features.transactions.models import Transaction
 
 
 class NetWorthRepository:
@@ -112,53 +111,15 @@ class NetWorthRepository:
             )
         )
 
-    def snapshots(
-        self, user_id: str, account_ids: Sequence[str], before: date
-    ) -> list[tuple[str, date, int]]:
-        """`(account_id, period_end, balance_minor)` for every snapshot dated before `before`."""
-        if not account_ids:
-            return []
-        rows = self._db.execute(
-            select(
-                AccountBalanceSnapshot.account_id,
-                AccountBalanceSnapshot.period_end,
-                AccountBalanceSnapshot.balance_minor,
-            )
-            .join(Account, Account.id == AccountBalanceSnapshot.account_id)
-            .where(
-                Account.user_id == user_id,
-                AccountBalanceSnapshot.account_id.in_(account_ids),
-                AccountBalanceSnapshot.period_end < before,
-            )
-        ).all()
-        return [(account_id, period_end, balance) for account_id, period_end, balance in rows]
+    def month_end_balances(
+        self, accounts: Sequence[Account], first_month: int, last_month: int
+    ) -> dict[str, list[int]]:
+        """Each account's month-end balances over the months given, from the accounts feature.
 
-    def monthly_row_sums(
-        self, user_id: str, account_ids: Sequence[str], before: date
-    ) -> dict[str, dict[int, int]]:
-        """Ledger totals per account, then per month index, for rows booked before `before`.
-
-        A month index is `year * 12 + month - 1`. Grouped with `extract()` so the query stays
-        portable to PostgreSQL (see the dashboard repository).
+        The same rule and the same series the account detail curve draws: see
+        `app.features.accounts.balance.month_end_balances`.
         """
-        if not account_ids:
-            return {}
-        year = extract("year", Transaction.booked_date)
-        month = extract("month", Transaction.booked_date)
-        rows = self._db.execute(
-            select(Transaction.account_id, year, month, func.sum(Transaction.amount_minor))
-            .join(Account, Account.id == Transaction.account_id)
-            .where(
-                Account.user_id == user_id,
-                Transaction.account_id.in_(account_ids),
-                Transaction.booked_date < before,
-            )
-            .group_by(Transaction.account_id, year, month)
-        ).all()
-        sums: dict[str, dict[int, int]] = {}
-        for account_id, y, m, total in rows:
-            sums.setdefault(account_id, {})[int(y) * MONTHS_PER_YEAR + int(m) - 1] = int(total)
-        return sums
+        return month_end_balances(self._db, accounts, first_month, last_month)
 
     def snapshot_month_ends(self, user_id: str) -> set[date]:
         """Every month end at which at least one account net worth counts has a snapshot.
