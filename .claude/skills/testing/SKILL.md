@@ -60,8 +60,11 @@ code's shape.
   `python tools/gen_test_suite.py`: every spec runs in one isolate, which saves each file's
   load and warm-up. Rerun the generator after adding, moving or removing a spec file; the
   suite fails until you do. A single spec still runs alone with `flutter test <path>`.
-- Mock at the edge of the feature: the api client with `mocktail`, or a fake controller from
-  `test/support/`. Assert what the user sees and what reaches that edge.
+- Mock at the api client, nothing above it: override `apiClientProvider` with `FakeApi`
+  (`test/support/fake_api.dart`) so the real controllers and repositories run. Each feature's
+  `test/support/<feature>_api.dart` encodes fixtures to wire JSON and keeps state across writes.
+  Fake only platform seams (backend process, clock, file pickers, window chrome, stores). Assert
+  what the user sees and the request their action sent (`api.callsTo`, `api.lastBody`).
 - Cover the error path a user sees (error state + retry) once per screen.
 - Run each screen once under **en** (fr is the default) to catch hard-coded strings.
 - No widget test hits a real network or sidecar. `flutter test --concurrency=1`.
