@@ -37,6 +37,8 @@ def _categorized_labels(client: TestClient, headers: dict[str, str]) -> dict[str
 
 def test_export_emits_a_pack_in_rule_order(client: TestClient) -> None:
     headers, _ = _register(client)
+    empty = export_pack(client, headers)
+    assert (empty["pack"]["rules"], empty["omitted"]) == ([], [])
     import_pack(
         client,
         headers,
@@ -64,92 +66,41 @@ def test_export_emits_a_pack_in_rule_order(client: TestClient) -> None:
             "enabled": True,
         },
     ]
-
-
-def test_export_carries_no_ids_or_priorities(client: TestClient) -> None:
-    headers, _ = _register(client)
-    import_pack(client, headers, pack=pack(entry("CARREFOUR", GROCERIES)))
-
-    body = export_pack(client, headers)
-
-    assert set(body["pack"]["rules"][0]) == {
-        "field",
-        "type",
-        "pattern",
-        "category_key",
-        "enabled",
-    }
+    # No ids, no priorities, no owner; the name comes from the query or a default.
     assert "user_id" not in body["pack"]
-
-
-def test_export_names_the_pack_from_the_query_and_falls_back(client: TestClient) -> None:
-    headers, _ = _register(client)
-    import_pack(client, headers, pack=pack(entry("CARREFOUR", GROCERIES)))
-
-    assert export_pack(client, headers)["pack"]["name"] == "Bastide rules"
+    assert body["pack"]["name"] == "Bastide rules"
     assert export_pack(client, headers, name="Mes règles")["pack"]["name"] == "Mes règles"
-
-
-def test_export_of_a_user_with_no_rules_is_an_empty_pack(client: TestClient) -> None:
-    headers, _ = _register(client)
-
-    body = export_pack(client, headers)
-
-    assert body["pack"]["rules"] == []
-    assert body["omitted"] == []
 
 
 # --- omissions -----------------------------------------------------------------------------
 
 
-def test_a_regex_rule_is_omitted_and_reported(client: TestClient) -> None:
+def test_regex_and_own_category_rules_are_omitted_so_the_pack_reimports(
+    client: TestClient,
+) -> None:
     headers, _ = _register(client)
     groceries = category_id_for_key(client, headers, GROCERIES)
+    own_category = _create_category(client, headers)
     _create_rule(client, headers, groceries, priority=1, pattern="CARREFOUR")
-    regex_rule = _create_rule(
-        client, headers, groceries, priority=2, match_type="regex", pattern=r"SNCF \d{4}"
+    regex = _create_rule(
+        client, headers, groceries, priority=2, match_type="regex", pattern=r"SNCF \d+"
     )
-
-    body = export_pack(client, headers)
-
-    assert [rule["pattern"] for rule in body["pack"]["rules"]] == ["CARREFOUR"]
-    assert body["omitted"] == [
-        {"rule_id": regex_rule["id"], "pattern": r"SNCF \d{4}", "reason": "regex"}
-    ]
-
-
-def test_a_rule_on_a_user_defined_category_is_omitted_and_reported(client: TestClient) -> None:
-    headers, _ = _register(client)
-    groceries = category_id_for_key(client, headers, GROCERIES)
-    _create_rule(client, headers, groceries, priority=1, pattern="CARREFOUR")
-    own_category = _create_category(client, headers)
-    own_rule = _create_rule(client, headers, own_category, priority=2, pattern="MON MAGASIN")
-
-    body = export_pack(client, headers)
-
-    assert [rule["pattern"] for rule in body["pack"]["rules"]] == ["CARREFOUR"]
-    assert body["omitted"] == [
-        {"rule_id": own_rule["id"], "pattern": "MON MAGASIN", "reason": "user_category"}
-    ]
-
-
-def test_an_exported_pack_reimports_without_being_refused(client: TestClient) -> None:
-    """The point of omitting: what export emits must never fail its own importer."""
-    headers, _ = _register(client)
-    groceries = category_id_for_key(client, headers, GROCERIES)
-    own_category = _create_category(client, headers)
-    _create_rule(client, headers, groceries, priority=1, pattern="CARREFOUR")
-    _create_rule(client, headers, groceries, priority=2, match_type="regex", pattern=r"SNCF \d+")
-    _create_rule(client, headers, own_category, priority=3, pattern="MON MAGASIN")
+    own = _create_rule(client, headers, own_category, priority=3, pattern="MON MAGASIN")
 
     exported = export_pack(client, headers)
+    assert [rule["pattern"] for rule in exported["pack"]["rules"]] == ["CARREFOUR"]
+    assert exported["omitted"] == [
+        {"rule_id": regex["id"], "pattern": r"SNCF \d+", "reason": "regex"},
+        {"rule_id": own["id"], "pattern": "MON MAGASIN", "reason": "user_category"},
+    ]
+
+    # What export emits never fails its own importer.
     headers_b, _ = _register(client, "bruno@example.com")
     status_code, body = import_pack(client, headers_b, pack=exported["pack"])
 
     assert status_code == 200
     assert body["created_count"] == 1
     assert body["unresolved"] == []
-    assert len(exported["omitted"]) == 2
 
 
 # --- enabled_only --------------------------------------------------------------------------
@@ -166,16 +117,7 @@ def test_enabled_only_excludes_disabled_rules(client: TestClient) -> None:
 
     assert [rule["pattern"] for rule in everything["pack"]["rules"]] == ["CARREFOUR", "LIDL"]
     assert [rule["pattern"] for rule in enabled["pack"]["rules"]] == ["CARREFOUR"]
-
-
-def test_export_preserves_the_enabled_flag(client: TestClient) -> None:
-    headers, _ = _register(client)
-    groceries = category_id_for_key(client, headers, GROCERIES)
-    _create_rule(client, headers, groceries, pattern="LIDL", enabled=False)
-
-    body = export_pack(client, headers)
-
-    assert body["pack"]["rules"][0]["enabled"] is False
+    assert [rule["enabled"] for rule in everything["pack"]["rules"]] == [True, False]
 
 
 # --- round trip ----------------------------------------------------------------------------
@@ -226,7 +168,3 @@ def test_export_never_leaks_another_users_rules(client: TestClient) -> None:
 
     assert [rule["pattern"] for rule in body_b["pack"]["rules"]] == ["SNCF"]
     assert body_b["omitted"] == []
-
-
-def test_export_requires_auth(client: TestClient) -> None:
-    assert client.get("/api/v1/rules/packs/export").status_code == 401

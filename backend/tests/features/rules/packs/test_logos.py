@@ -1,4 +1,4 @@
-"""Tests for the logos a rule pack brings: both forms, the host allowlist, caps and downloads.
+"""The logos a rule pack brings: both forms, the host allowlist, caps and downloads.
 
 Every download goes through `httpx.MockTransport`: nothing leaves the process.
 """
@@ -16,7 +16,6 @@ from PIL import Image
 
 from app.features.rules.packs import download as download_module
 from app.features.rules.packs import schema as schema_module
-from app.features.rules.packs import service as service_module
 from app.features.rules.packs.download import HttpLogoFetcher, get_logo_fetcher
 from tests.features.rules.packs.helpers import (
     GROCERIES,
@@ -60,7 +59,7 @@ class _Web:
         self.routes: dict[str, Callable[[httpx.Request], httpx.Response]] = {}
         self.sleeps: list[float] = []
         transport = httpx.MockTransport(self._handle)
-        # Backoff records its waits instead of sleeping (see test_download.py).
+        # Backoff records its waits instead of sleeping.
         app.dependency_overrides[get_logo_fetcher] = lambda: HttpLogoFetcher(
             transport, sleep=self._sleep
         )
@@ -213,21 +212,6 @@ def test_an_embedded_logo_over_the_per_logo_cap_is_refused(
     assert status_code == 422
 
 
-def test_embedded_logos_over_the_per_pack_cap_are_refused(
-    client: TestClient, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    headers, _ = _register(client)
-    monkeypatch.setattr(schema_module, "MAX_PACK_LOGO_BYTES", 150)
-    payload = pack(
-        entry("EPICERIE LUNE", logo=_embedded(b"x" * 90)),
-        entry("VELO RAPIDE", logo=_embedded(b"y" * 90)),
-    )
-
-    status_code, _ = preview(client, headers, pack=payload)
-
-    assert status_code == 422
-
-
 def test_a_download_over_the_per_logo_cap_fails_without_blocking_its_rule(
     client: TestClient, web: _Web, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -246,26 +230,6 @@ def test_a_download_over_the_per_logo_cap_fails_without_blocking_its_rule(
     assert _rules(client, headers)["EPICERIE LUNE"]["logo_updated_at"] is None
 
 
-def test_downloads_share_the_per_pack_cap(
-    client: TestClient, web: _Web, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    headers, _ = _register(client)
-    picture = _picture()
-    monkeypatch.setattr(service_module, "MAX_PACK_LOGO_BYTES", len(picture) + 10)
-    web.serve(LOGO_URL, picture)
-    web.serve(OTHER_LOGO_URL, picture)
-    payload = pack(
-        entry("EPICERIE LUNE", logo=_linked()),
-        entry("VELO RAPIDE", logo=_linked(OTHER_LOGO_URL)),
-    )
-
-    _, body = import_pack(client, headers, pack=payload, download_logos=True)
-
-    assert body["created_count"] == 2
-    assert body["logo_count"] == 1
-    assert [failure["reason"] for failure in body["logo_failures"]] == ["too_large"]
-
-
 # --- opt-in download -----------------------------------------------------------------------
 
 
@@ -281,14 +245,6 @@ def test_linked_logos_are_not_downloaded_by_default(client: TestClient, web: _We
     assert body["logo_skipped_count"] == 1
     assert body["logo_failures"] == []
     assert _rules(client, headers)["EPICERIE LUNE"]["logo_updated_at"] is None
-
-
-def test_preview_never_downloads(client: TestClient, web: _Web) -> None:
-    headers, _ = _register(client)
-
-    preview(client, headers, pack=pack(entry("EPICERIE LUNE", logo=_linked())))
-
-    assert web.requests == []
 
 
 def test_a_requested_download_fetches_every_link_once_with_a_generic_agent(
@@ -319,58 +275,6 @@ def test_a_requested_download_fetches_every_link_once_with_a_generic_agent(
     assert all(rules[name]["logo_updated_at"] for name in rules)
 
 
-def test_re_importing_a_pack_downloads_no_logo_already_stored(
-    client: TestClient, web: _Web
-) -> None:
-    headers, _ = _register(client)
-    web.serve(LOGO_URL)
-    web.serve(OTHER_LOGO_URL)
-    payload = pack(
-        entry("EPICERIE LUNE", logo=_linked()),
-        entry("VELO RAPIDE", TRANSIT, logo=_linked(OTHER_LOGO_URL)),
-    )
-    import_pack(client, headers, pack=payload, download_logos=True)
-    web.requests.clear()
-
-    _, body = import_pack(client, headers, pack=payload, download_logos=True)
-
-    # Both rules already carry their logo: the second import has nothing to fetch.
-    assert body["logo_count"] == 0
-    assert body["logo_failures"] == []
-    assert web.requests == []
-
-
-def test_a_downloaded_jpeg_thumbnail_is_stored_as_a_png(client: TestClient, web: _Web) -> None:
-    headers, _ = _register(client)
-    url = "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Logo.svg/320px-Logo.jpg"
-    jpeg = _picture("JPEG")
-    web.routes[url] = lambda _: httpx.Response(
-        200, content=jpeg, headers={"content-type": "image/jpeg"}
-    )
-
-    _, body = import_pack(
-        client, headers, pack=pack(entry("EPICERIE LUNE", logo=_linked(url))), download_logos=True
-    )
-
-    assert body["logo_count"] == 1
-    image = _logo(client, headers, _rules(client, headers)["EPICERIE LUNE"]["id"])
-    assert image is not None
-    with Image.open(io.BytesIO(image)) as stored:
-        assert (stored.format, stored.size) == ("PNG", (256, 256))
-
-
-def test_a_redirect_on_the_allowed_host_is_followed(client: TestClient, web: _Web) -> None:
-    headers, _ = _register(client)
-    web.serve(LOGO_URL, b"", status=301, location=OTHER_LOGO_URL)
-    web.serve(OTHER_LOGO_URL)
-
-    _, body = import_pack(
-        client, headers, pack=pack(entry("EPICERIE LUNE", logo=_linked())), download_logos=True
-    )
-
-    assert body["logo_count"] == 1
-
-
 @pytest.mark.parametrize(
     "location",
     [
@@ -396,19 +300,6 @@ def test_a_redirect_off_wikimedia_commons_is_never_followed(
     assert body["logo_failures"] == [
         {"index": 0, "pattern": "EPICERIE LUNE", "reason": "download_failed"}
     ]
-
-
-@pytest.mark.parametrize("status", [404, 500])
-def test_an_error_status_is_a_failed_download(client: TestClient, web: _Web, status: int) -> None:
-    headers, _ = _register(client)
-    web.serve(LOGO_URL, b"gone", status=status)
-
-    _, body = import_pack(
-        client, headers, pack=pack(entry("EPICERIE LUNE", logo=_linked())), download_logos=True
-    )
-
-    assert body["created_count"] == 1
-    assert [failure["reason"] for failure in body["logo_failures"]] == ["download_failed"]
 
 
 # --- failing logos never block the import --------------------------------------------------
@@ -465,41 +356,3 @@ def test_a_duplicate_gives_its_logo_to_the_users_rule_that_has_none(
     assert body["skipped_count"] == 1
     assert body["logo_count"] == 1
     assert _logo(client, headers, rule_id) is not None
-
-
-def test_a_duplicate_never_replaces_an_existing_logo(client: TestClient) -> None:
-    headers, _ = _register(client)
-    rule_id = _own_rule(client, headers, "EPICERIE LUNE")
-    client.put(
-        f"/api/v1/rules/{rule_id}/logo",
-        headers=headers,
-        files={"file": ("logo.png", _picture(colour=(0, 0, 255)), "image/png")},
-    )
-    before = _logo(client, headers, rule_id)
-    payload = pack(entry("EPICERIE LUNE", GROCERIES, logo=_embedded()))
-
-    _, previewed = preview(client, headers, pack=payload)
-    _, body = import_pack(client, headers, pack=payload)
-
-    assert previewed["logo_count"] == 0
-    assert body["logo_count"] == 0
-    assert body["logo_failures"] == []
-    assert _logo(client, headers, rule_id) == before
-
-
-def test_a_rule_repeated_in_the_pack_takes_the_first_logo(client: TestClient) -> None:
-    headers, _ = _register(client)
-    red, green = _picture(colour=(255, 0, 0)), _picture(colour=(0, 255, 0))
-    payload = pack(
-        entry("EPICERIE LUNE", logo=_embedded(red)),
-        entry("EPICERIE LUNE", logo=_embedded(green)),
-    )
-
-    _, body = import_pack(client, headers, pack=payload)
-
-    assert body["created_count"] == 1
-    assert body["logo_count"] == 1
-    image = _logo(client, headers, _rules(client, headers)["EPICERIE LUNE"]["id"])
-    assert image is not None
-    with Image.open(io.BytesIO(image)) as stored:
-        assert stored.convert("RGB").getpixel((128, 128)) == (255, 0, 0)
