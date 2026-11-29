@@ -329,9 +329,8 @@ class _ReviewRowState extends ConsumerState<_ReviewRow> {
         tone: BannerTone.error,
       );
     } finally {
-      // The row leaves the queue on the next reload, but stays on screen
-      // until then: a button left spinning would read as a confirm that never
-      // landed.
+      // A confirmed row leaves the queue at once; one that failed stays, and
+      // a button left spinning would read as a confirm that never landed.
       if (mounted) setState(() => _isConfirming = false);
     }
   }
