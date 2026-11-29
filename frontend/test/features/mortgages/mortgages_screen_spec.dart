@@ -3,6 +3,7 @@ import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/widgets/amount_text.dart';
 import 'package:bastide/core/widgets/app_button.dart';
 import 'package:bastide/features/mortgages/application/mortgages_controller.dart';
+import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/features/mortgages/domain/mortgage.dart';
 import 'package:bastide/features/mortgages/presentation/mortgages_screen.dart';
 import 'package:bastide/l10n/app_localizations.dart';
@@ -12,6 +13,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../support/mortgages_fixtures.dart';
+import '../../support/fake_api.dart';
+import '../../support/mortgages_api.dart';
 
 /// The panel's own money formatting, so expectations can't drift from the
 /// locale's separators (French uses a narrow no-break space before « € »).
@@ -25,7 +28,7 @@ String _pct(int bps, {int digits = 1}) => formatBps(bps, 'fr', digits: digits);
 /// above the content region. Routed, so « Déclarer un revenu » can leave for
 /// Paramètres.
 Widget _wrap({
-  required FakeMortgagesController controller,
+  required MortgagesApi controller,
   Locale locale = const Locale('fr'),
   ThemeData? theme,
 }) {
@@ -61,18 +64,8 @@ Widget _wrap({
   );
   return ProviderScope(
     overrides: [
-      mortgagesControllerProvider.overrideWith(() => controller),
+      apiClientProvider.overrideWithValue(controller.api),
       mortgagesTodayProvider.overrideWithValue(() => mortgagesToday),
-      loanPropertiesProvider.overrideWith((ref) => const <LoanProperty>[]),
-      mortgageDetailProvider.overrideWith(
-        (ref, id) async => MortgageDetailView(
-          detail: testDetail(),
-          interestStillDueMinor: 9240674,
-        ),
-      ),
-      scheduleWindowProvider.overrideWith(
-        (ref, window) async => testScheduleYear(year: window.year),
-      ),
     ],
     child: MaterialApp.router(
       routerConfig: router,
@@ -91,11 +84,11 @@ void _useDesktopSurface(WidgetTester tester, {double width = 1440}) {
   addTearDown(tester.view.reset);
 }
 
-FakeMortgagesController _twoLoans({MortgageSummary? summary}) =>
-    FakeMortgagesController(
-      initialMortgages: [testMortgage(), testWorksLoan()],
-      summary: summary,
-    );
+MortgagesApi _twoLoans({MortgageSummary? summary}) => MortgagesApi(
+  FakeApi(),
+  mortgages: [testMortgage(), testWorksLoan()],
+  summary: summary,
+);
 
 String? _text(WidgetTester tester, String key) =>
     tester.widget<Text>(find.byKey(Key(key))).data;
@@ -175,7 +168,7 @@ void main() {
     tester,
   ) async {
     _useDesktopSurface(tester);
-    await tester.pumpWidget(_wrap(controller: FakeMortgagesController()));
+    await tester.pumpWidget(_wrap(controller: MortgagesApi(FakeApi())));
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('mortgagesEmptyState')), findsOneWidget);
@@ -195,9 +188,7 @@ void main() {
   testWidgets('a load failure shows the retry state', (tester) async {
     _useDesktopSurface(tester);
     await tester.pumpWidget(
-      _wrap(
-        controller: FakeMortgagesController(loadError: Exception('offline')),
-      ),
+      _wrap(controller: MortgagesApi(FakeApi(), failLoad: true)),
     );
     await tester.pumpAndSettle();
 

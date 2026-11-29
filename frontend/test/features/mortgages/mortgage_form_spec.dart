@@ -1,33 +1,22 @@
-import 'package:bastide/core/api/api_client.dart';
 import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/widgets/amount_text.dart';
 import 'package:bastide/core/widgets/app_button.dart';
+import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/features/mortgages/application/mortgages_controller.dart';
-import 'package:bastide/features/mortgages/data/mortgages_repository.dart';
 import 'package:bastide/features/mortgages/domain/mortgage.dart';
 import 'package:bastide/features/mortgages/presentation/mortgage_form_modal.dart';
 import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mocktail/mocktail.dart';
 
 import '../../support/mortgages_fixtures.dart';
+import '../../support/fake_api.dart';
+import '../../support/mortgages_api.dart';
 
-class MockMortgagesRepository extends Mock implements MortgagesRepository {}
-
-Widget _wrap({
-  required FakeMortgagesController controller,
-  required MockMortgagesRepository repository,
-  Mortgage? initial,
-  List<LoanProperty> properties = const [],
-}) {
+Widget _wrap({required MortgagesApi controller, Mortgage? initial}) {
   return ProviderScope(
-    overrides: [
-      mortgagesControllerProvider.overrideWith(() => controller),
-      mortgagesRepositoryProvider.overrideWithValue(repository),
-      loanPropertiesProvider.overrideWith((ref) => properties),
-    ],
+    overrides: [apiClientProvider.overrideWithValue(controller.api)],
     child: MaterialApp(
       locale: const Locale('fr'),
       theme: AppTheme.dark,
@@ -42,33 +31,6 @@ void _useDesktopSurface(WidgetTester tester) {
   tester.view.physicalSize = const Size(1440, 900);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
-}
-
-ComputedInstalment _computed(int monthly) => ComputedInstalment(
-  monthlyPaymentMinor: monthly,
-  totalInstalmentMinor: monthly,
-  totalInterestMinor: 194280,
-  totalInsuranceMinor: 0,
-  totalCostMinor: 194280,
-  taegBps: 501,
-  termMonths: 60,
-  currency: 'EUR',
-  yearly: const [
-    ComputedYear(year: 2025, principalMinor: 250000, interestMinor: 60000),
-    ComputedYear(year: 2026, principalMinor: 270000, interestMinor: 50000),
-  ],
-);
-
-void _stubCompute(MockMortgagesRepository repository, int monthly) {
-  when(
-    () => repository.compute(
-      principalMinor: any(named: 'principalMinor'),
-      annualRateBps: any(named: 'annualRateBps'),
-      insuranceMonthlyMinor: any(named: 'insuranceMonthlyMinor'),
-      termMonths: any(named: 'termMonths'),
-      upfrontFeesMinor: any(named: 'upfrontFeesMinor'),
-    ),
-  ).thenAnswer((_) async => _computed(monthly));
 }
 
 /// The frame's worked example: the Prêt travaux, typed the way a French user
@@ -125,21 +87,12 @@ Future<void> _settlePreview(WidgetTester tester) async {
 }
 
 void main() {
-  late MockMortgagesRepository repository;
-
-  setUp(() {
-    repository = MockMortgagesRepository();
-    _stubCompute(repository, 28238);
-  });
-
   testWidgets(
     'a comma-typed rate is submitted as bps, and Type writes only the kind',
     (tester) async {
       _useDesktopSurface(tester);
-      final controller = FakeMortgagesController();
-      await tester.pumpWidget(
-        _wrap(controller: controller, repository: repository),
-      );
+      final controller = MortgagesApi(FakeApi());
+      await tester.pumpWidget(_wrap(controller: controller));
       await tester.pumpAndSettle();
 
       await _fillWorksLoan(tester, rate: '3,45');
@@ -152,15 +105,18 @@ void main() {
       await tester.tap(find.byKey(const Key('mortgageFormSubmit')));
       await tester.pumpAndSettle();
 
-      final draft = controller.createCalls.single;
-      expect(draft.annualRateBps, 345);
-      expect(draft.principalMinor, 1500000);
-      expect(draft.termMonths, 60);
-      expect(draft.firstPaymentDate, DateTime(2025, 3, 1));
-      expect(draft.insuranceMonthlyMinor, 0);
-      expect(draft.upfrontFeesMinor, 0);
-      expect(draft.kind, MortgageKind.works);
-      expect(draft.repaymentType, RepaymentType.constantPayment);
+      expect(controller.created.single, {
+        'label': 'Travaux cuisine',
+        'lender': 'Crédit Agricole',
+        'kind': 'works',
+        'repayment_type': 'constant_payment',
+        'principal_minor': 1500000,
+        'annual_rate_bps': 345,
+        'insurance_monthly_minor': 0,
+        'term_months': 60,
+        'first_payment_date': '2025-03-01',
+        'upfront_fees_minor': 0,
+      });
     },
   );
 
@@ -168,9 +124,8 @@ void main() {
     'the reading pane follows the compute endpoint as fields change',
     (tester) async {
       _useDesktopSurface(tester);
-      await tester.pumpWidget(
-        _wrap(controller: FakeMortgagesController(), repository: repository),
-      );
+      final controller = MortgagesApi(FakeApi());
+      await tester.pumpWidget(_wrap(controller: controller));
       await tester.pumpAndSettle();
 
       // Before a principal and a rate, the Simulateur's dashes and a caption
@@ -190,17 +145,15 @@ void main() {
       expect(_text(tester, 'resultTaeg'), contains('5,01'));
       expect(_text(tester, 'resultInstalmentCaption'), contains('échéances'));
       expect(find.byKey(const Key('projectionPlot')), findsOneWidget);
-      verify(
-        () => repository.compute(
-          principalMinor: 1500000,
-          annualRateBps: 490,
-          insuranceMonthlyMinor: 0,
-          termMonths: 60,
-          upfrontFeesMinor: 0,
-        ),
-      ).called(greaterThanOrEqualTo(1));
+      expect(controller.api.callsTo('POST', '/simulations/compute').last.json, {
+        'principal_minor': 1500000,
+        'annual_rate_bps': 490,
+        'insurance_monthly_minor': 0,
+        'term_months': 60,
+        'upfront_fees_minor': 0,
+      });
 
-      _stubCompute(repository, 28307);
+      controller.monthlyMinor = 28307;
       await tester.enterText(find.byKey(const Key('mortgageFormRate')), '5');
       await _settlePreview(tester);
 
@@ -212,14 +165,14 @@ void main() {
     'a degenerate loan is explained inline under the rate, not in a toast',
     (tester) async {
       _useDesktopSurface(tester);
-      final controller = FakeMortgagesController()
-        ..errorOnSave = const ApiFailure(
-          code: 'MORTGAGE_NON_AMORTIZING',
-          message: 'no',
-        );
-      await tester.pumpWidget(
-        _wrap(controller: controller, repository: repository),
+      final controller = MortgagesApi(FakeApi());
+      controller.api.fail(
+        'POST',
+        '/mortgages',
+        code: 'MORTGAGE_NON_AMORTIZING',
+        message: 'no',
       );
+      await tester.pumpWidget(_wrap(controller: controller));
       await tester.pumpAndSettle();
 
       await _fillWorksLoan(tester);
@@ -243,15 +196,9 @@ void main() {
     'editing prefills the form, and deleting asks a destructive confirmation',
     (tester) async {
       _useDesktopSurface(tester);
-      final controller = FakeMortgagesController(
-        initialMortgages: [testMortgage()],
-      );
+      final controller = MortgagesApi(FakeApi(), mortgages: [testMortgage()]);
       await tester.pumpWidget(
-        _wrap(
-          controller: controller,
-          repository: repository,
-          initial: testMortgage(),
-        ),
+        _wrap(controller: controller, initial: testMortgage()),
       );
       await tester.pumpAndSettle();
       await _settlePreview(tester);
@@ -316,7 +263,7 @@ void main() {
       await tester.tap(find.byKey(const Key('mortgageDeleteConfirm')));
       await tester.pumpAndSettle();
 
-      expect(controller.archiveCalls, ['m1']);
+      expect(controller.archivedIds, ['m1']);
     },
   );
 }

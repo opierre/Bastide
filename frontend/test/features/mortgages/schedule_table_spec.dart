@@ -1,7 +1,7 @@
 import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/widgets/amount_text.dart';
 import 'package:bastide/features/mortgages/application/mortgages_controller.dart';
-import 'package:bastide/features/mortgages/domain/mortgage.dart';
+import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/features/mortgages/presentation/mortgages_screen.dart';
 import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -9,6 +9,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/mortgages_fixtures.dart';
+import '../../support/fake_api.dart';
+import '../../support/mortgages_api.dart';
 
 String _money(int amountMinor) =>
     formatAmount(amountMinor: amountMinor, currency: 'EUR', locale: 'fr');
@@ -20,23 +22,34 @@ class _DetailOpen extends SelectedMortgage {
 
 /// The panel opened on the crédit immobilier's detail, as frame ② draws it.
 Widget _wrap({List<int>? requestedYears}) {
+  final api = FakeApi();
+  MortgagesApi(api, mortgages: [testMortgage()]);
+  if (requestedYears != null) {
+    // Each year the table asks for, once per year (its month read).
+    final schedule = api.on;
+    schedule('GET', '/mortgages/:id/schedule', (call) {
+      final query = call.query ?? const <String, String>{};
+      if (query['to'] == null) {
+        return {
+          'rows': <Object>[],
+          'totals': {
+            'interest_minor': 9240674,
+            'principal_minor': 0,
+            'insurance_minor': 0,
+          },
+          'currency': 'EUR',
+        };
+      }
+      final year = int.parse(query['from']!.substring(0, 4));
+      if (query['granularity'] == 'month') requestedYears.add(year);
+      return scheduleJson(testScheduleYear(year: year), query['granularity']!);
+    });
+  }
   return ProviderScope(
     overrides: [
-      mortgagesControllerProvider.overrideWith(
-        () => FakeMortgagesController(initialMortgages: [testMortgage()]),
-      ),
+      apiClientProvider.overrideWithValue(api),
       mortgagesTodayProvider.overrideWithValue(() => mortgagesToday),
       selectedMortgageProvider.overrideWith(_DetailOpen.new),
-      mortgageDetailProvider.overrideWith(
-        (ref, id) async => MortgageDetailView(
-          detail: testDetail(),
-          interestStillDueMinor: 9240674,
-        ),
-      ),
-      scheduleWindowProvider.overrideWith((ref, window) async {
-        requestedYears?.add(window.year);
-        return testScheduleYear(year: window.year);
-      }),
     ],
     child: MaterialApp(
       locale: const Locale('fr'),
