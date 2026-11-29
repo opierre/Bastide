@@ -1,5 +1,5 @@
 import 'package:bastide/core/session/current_user_provider.dart';
-import 'package:bastide/features/accounts/application/accounts_controller.dart';
+import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/features/accounts/domain/account.dart';
 import 'package:bastide/features/accounts/presentation/account_form.dart';
 import 'package:bastide/features/auth/domain/auth_user.dart';
@@ -8,7 +8,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../support/fake_accounts_controller.dart';
+import '../../support/accounts_api.dart';
+import '../../support/fake_api.dart';
 
 const _user = AuthUser(
   id: 'u1',
@@ -19,13 +20,13 @@ const _user = AuthUser(
 );
 
 Widget _wrap({
-  required FakeAccountsController controller,
+  required AccountsApi backend,
   Account? initial,
   AccountPrefill? prefill,
 }) {
   return ProviderScope(
     overrides: [
-      accountsControllerProvider.overrideWith(() => controller),
+      apiClientProvider.overrideWithValue(backend.api),
       currentUserProvider.overrideWithValue(_user),
     ],
     child: MaterialApp(
@@ -61,8 +62,8 @@ void main() {
   testWidgets(
     'submitting the create form calls the controller with the chosen values',
     (tester) async {
-      final controller = FakeAccountsController();
-      await tester.pumpWidget(_wrap(controller: controller));
+      final backend = AccountsApi(FakeApi());
+      await tester.pumpWidget(_wrap(backend: backend));
       await tester.pumpAndSettle();
 
       await tester.enterText(
@@ -86,27 +87,28 @@ void main() {
       await tester.tap(find.byKey(const Key('accountFormSubmitButton')));
       await tester.pumpAndSettle();
 
-      expect(controller.createCalls, hasLength(1));
-      final call = controller.createCalls.single;
-      expect(call.name, 'Compte courant');
-      expect(call.institution, 'BNP Paribas');
-      expect(call.type, AccountType.savings);
-      expect(call.openingBalanceMinor, 123456);
+      expect(backend.created.single, {
+        'name': 'Compte courant',
+        'type': 'savings',
+        'institution': 'BNP Paribas',
+        'opening_balance_minor': 123456,
+      });
     },
   );
 
   testWidgets('a card statement left as proposed creates a deferred card', (
     tester,
   ) async {
-    final controller = FakeAccountsController(
-      initialAccounts: [
+    final backend = AccountsApi(
+      FakeApi(),
+      accounts: [
         _checking(id: 'other-bank'),
         _checking(id: 'same-bank', institution: 'BOURSORAMA BANQUE'),
       ],
     );
     await tester.pumpWidget(
       _wrap(
-        controller: controller,
+        backend: backend,
         prefill: const AccountPrefill(
           name: 'Carte ••9876',
           institution: 'BOURSORAMA BANQUE',
@@ -121,9 +123,9 @@ void main() {
     await tester.tap(find.byKey(const Key('accountFormSubmitButton')));
     await tester.pumpAndSettle();
 
-    expect(controller.createCalls.single.type, AccountType.deferredCard);
+    expect(backend.created.single['type'], 'deferred_card');
     // The only current account at the card's bank is the obvious payer.
-    expect(controller.createCalls.single.settlementAccountId, 'same-bank');
+    expect(backend.created.single['settlement_account_id'], 'same-bank');
   });
 
   testWidgets(
@@ -132,10 +134,10 @@ void main() {
       // The file says its figures are in dollars; the profile still says EUR.
       // The statement wins — it is describing this account, where the profile is
       // only the default for an account nothing declares a currency for.
-      final controller = FakeAccountsController();
+      final backend = AccountsApi(FakeApi());
       await tester.pumpWidget(
         _wrap(
-          controller: controller,
+          backend: backend,
           prefill: const AccountPrefill(
             name: 'Courant ••4567',
             institution: 'Chase',
@@ -154,13 +156,13 @@ void main() {
       await tester.tap(find.byKey(const Key('accountFormSubmitButton')));
       await tester.pumpAndSettle();
 
-      expect(controller.createCalls.single.currency, 'USD');
+      expect(backend.created.single['currency'], 'USD');
     },
   );
 
   group('proposal v6 (m-accounts)', () {
     testWidgets('typed input asks before it is dropped', (tester) async {
-      await tester.pumpWidget(_wrap(controller: FakeAccountsController()));
+      await tester.pumpWidget(_wrap(backend: AccountsApi(FakeApi())));
       await tester.pumpAndSettle();
 
       await tester.enterText(
@@ -178,9 +180,9 @@ void main() {
     testWidgets('a failed save shows the error at the top, input kept', (
       tester,
     ) async {
-      final controller = FakeAccountsController()
-        ..errorOnCreate = Exception('boom');
-      await tester.pumpWidget(_wrap(controller: controller));
+      final backend = AccountsApi(FakeApi());
+      backend.api.fail('POST', '/accounts');
+      await tester.pumpWidget(_wrap(backend: backend));
       await tester.pumpAndSettle();
 
       await tester.enterText(

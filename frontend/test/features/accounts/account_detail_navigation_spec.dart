@@ -1,8 +1,7 @@
 import 'package:bastide/app.dart';
 import 'package:bastide/core/backend/backend_providers.dart';
-import 'package:bastide/features/accounts/application/account_detail_controller.dart';
-import 'package:bastide/features/accounts/application/accounts_controller.dart';
-import 'package:bastide/features/accounts/application/settlement_rule_controller.dart';
+import 'package:bastide/core/api/api_client_provider.dart';
+import 'package:bastide/features/accounts/domain/account.dart';
 import 'package:bastide/features/accounts/presentation/settlement_rule_dialog.dart';
 import 'package:bastide/features/auth/application/auth_controller.dart';
 import 'package:bastide/features/auth/domain/auth_user.dart';
@@ -10,10 +9,36 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../support/fake_accounts_controller.dart';
+import '../../support/accounts_api.dart' hide accountJson;
+import '../../support/fake_api.dart';
 import '../../support/fake_auth_controller.dart';
 import '../../support/fake_backend.dart';
 import 'account_overview_fixtures.dart';
+
+/// The backend the whole app runs on here: the accounts, each overview, and
+/// no transaction.
+AccountsApi _backend(List<Account> accounts) {
+  final backend = AccountsApi(FakeApi(), accounts: accounts);
+  backend.api.on(
+    'GET',
+    '/accounts/:id/overview',
+    (call) => call.params['id'] == 'card-1'
+        ? cardOverviewJson()
+        : checkingOverviewJson(),
+  );
+  backend.api.on(
+    'GET',
+    '/transactions',
+    (_) => {
+      'items': <Object>[],
+      'page': 1,
+      'page_size': 50,
+      'total': 0,
+      'net_minor': 0,
+    },
+  );
+  return backend;
+}
 
 const _user = AuthUser(
   id: 'u1',
@@ -38,17 +63,8 @@ void main() {
           authControllerProvider.overrideWith(
             () => FakeAuthController(initialUser: _user),
           ),
-          accountsControllerProvider.overrideWith(
-            () => FakeAccountsController(
-              initialAccounts: [accountFrom(accountJson())],
-            ),
-          ),
-          cardSettlementStatusProvider.overrideWith((ref) async => const []),
-          accountOverviewProvider.overrideWith(
-            (ref, id) async => overviewFrom(checkingOverviewJson()),
-          ),
-          recentAccountTransactionsProvider.overrideWith(
-            (ref, id) async => const [],
+          apiClientProvider.overrideWithValue(
+            _backend([accountFrom(accountJson())]).api,
           ),
         ],
         child: const BastideApp(),
@@ -92,7 +108,7 @@ void main() {
   });
 
   group('top bar actions', () {
-    Future<FakeAccountsController> openDetail(
+    Future<AccountsApi> openDetail(
       WidgetTester tester, {
       required String accountId,
     }) async {
@@ -100,12 +116,10 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
 
-      final accounts = FakeAccountsController(
-        initialAccounts: [
-          accountFrom(accountJson()),
-          accountFrom(cardOverviewJson()['account'] as Map<String, dynamic>),
-        ],
-      );
+      final accounts = _backend([
+        accountFrom(accountJson()),
+        accountFrom(cardOverviewJson()['account'] as Map<String, dynamic>),
+      ]);
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
@@ -113,16 +127,7 @@ void main() {
             authControllerProvider.overrideWith(
               () => FakeAuthController(initialUser: _user),
             ),
-            accountsControllerProvider.overrideWith(() => accounts),
-            cardSettlementStatusProvider.overrideWith((ref) async => const []),
-            accountOverviewProvider.overrideWith(
-              (ref, id) async => overviewFrom(
-                id == 'card-1' ? cardOverviewJson() : checkingOverviewJson(),
-              ),
-            ),
-            recentAccountTransactionsProvider.overrideWith(
-              (ref, id) async => const [],
-            ),
+            apiClientProvider.overrideWithValue(accounts.api),
           ],
           child: const BastideApp(),
         ),
@@ -160,12 +165,12 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Archiver ce compte ?'), findsOneWidget);
-      expect(accounts.archiveCalls, isEmpty);
+      expect(accounts.archived, isEmpty);
 
       await tester.tap(find.byKey(const Key('accountArchiveConfirmButton')));
       await tester.pumpAndSettle();
 
-      expect(accounts.archiveCalls, ['acc-1']);
+      expect(accounts.archived, ['acc-1']);
       expect(find.byKey(const Key('screen-accounts')), findsOneWidget);
     });
 

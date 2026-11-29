@@ -1,12 +1,9 @@
 import 'dart:async';
 
 import 'package:bastide/core/theme/app_theme.dart';
-import 'package:bastide/features/accounts/application/account_detail_controller.dart';
-import 'package:bastide/features/accounts/application/accounts_controller.dart';
-import 'package:bastide/features/accounts/application/settlement_rule_controller.dart';
+import 'package:bastide/core/api/api_client.dart';
+import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/features/accounts/domain/account.dart';
-import 'package:bastide/features/accounts/domain/account_overview.dart';
-import 'package:bastide/features/accounts/domain/settlement_rule.dart';
 import 'package:bastide/features/accounts/presentation/account_detail_screen.dart';
 import 'package:bastide/core/widgets/amount_text.dart';
 import 'package:bastide/core/widgets/app_modal.dart';
@@ -19,7 +16,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/route_probe.dart';
-import '../../support/fake_accounts_controller.dart';
+import '../../support/accounts_api.dart' hide accountJson;
+import '../../support/fake_api.dart';
+import '../../support/transactions_api.dart';
 import 'account_overview_fixtures.dart';
 
 /// A euro amount as the panel formats it.
@@ -76,34 +75,32 @@ final _unlinkedCard = accountFrom(
 
 Widget _wrap({
   required String accountId,
-  FutureOr<AccountOverview> Function()? overview,
+  FutureOr<Map<String, dynamic>> Function()? overview,
   List<Transaction> transactions = const [],
   Locale locale = const Locale('fr'),
   ThemeData? theme,
   List<Account> extraAccounts = const [],
-  FakeAccountsController? accounts,
+  AccountsApi? accounts,
   bool routed = false,
 }) {
+  final backend =
+      accounts ?? AccountsApi(FakeApi(), accounts: _accounts(extraAccounts));
+  final api = backend.api;
+  api.on(
+    'GET',
+    '/accounts/:id/overview',
+    (_) => overview == null ? Completer<Object?>().future : overview(),
+  );
+  serveTransactions(api, transactions);
+  api.reply('GET', '/accounts/card-2/settlement-rule', {
+    'rule': null,
+    'suggested_pattern': null,
+    'suggested_applies_from': null,
+  });
   return ProviderScope(
     // A failed read surfaces at once rather than after Riverpod's retries.
     retry: (_, _) => null,
-    overrides: [
-      accountsControllerProvider.overrideWith(
-        () =>
-            accounts ??
-            FakeAccountsController(initialAccounts: _accounts(extraAccounts)),
-      ),
-      accountOverviewProvider.overrideWith(
-        (ref, id) async =>
-            overview == null ? Completer<AccountOverview>().future : overview(),
-      ),
-      recentAccountTransactionsProvider.overrideWith(
-        (ref, id) async => transactions,
-      ),
-      settlementRuleProvider(
-        'card-2',
-      ).overrideWith((ref) async => const SettlementRuleState()),
-    ],
+    overrides: [apiClientProvider.overrideWithValue(api)],
     child: routed
         ? MaterialApp.router(
             locale: locale,
@@ -140,7 +137,7 @@ void main() {
       tester,
       _wrap(
         accountId: 'acc-1',
-        overview: () => overviewFrom(checkingOverviewJson()),
+        overview: () => checkingOverviewJson(),
         transactions: [_transaction('t1', -2999)],
         routed: true,
       ),
@@ -162,7 +159,7 @@ void main() {
       tester,
       _wrap(
         accountId: 'acc-1',
-        overview: () => overviewFrom(checkingOverviewJson()),
+        overview: () => checkingOverviewJson(),
         transactions: [_transaction('t1', -2999)],
       ),
     );
@@ -210,15 +207,16 @@ void main() {
   testWidgets('an unlinked card is linked from the section and shows at once', (
     tester,
   ) async {
-    final accounts = FakeAccountsController(
-      initialAccounts: _accounts([_unlinkedCard]),
+    final accounts = AccountsApi(
+      FakeApi(),
+      accounts: _accounts([_unlinkedCard]),
     );
     var reads = 0;
-    AccountOverview overview() {
+    Map<String, dynamic> overview() {
       reads++;
       final json = checkingOverviewJson();
       // Once linked, the backend lists the card among the account's own.
-      if (accounts.linkCardCalls.isNotEmpty) {
+      if (accounts.patched.isNotEmpty) {
         (json['linked_cards'] as List<dynamic>).add({
           'id': 'card-3',
           'name': 'Carte Voyage',
@@ -229,7 +227,7 @@ void main() {
           'issue': 'no_rule',
         });
       }
-      return overviewFrom(json);
+      return json;
     }
 
     await _pump(
@@ -266,9 +264,8 @@ void main() {
     await tester.tap(find.byKey(const Key('linkCardConfirmButton')));
     await tester.pumpAndSettle();
 
-    expect(accounts.linkCardCalls, [
-      (cardId: 'card-3', settlementAccountId: 'acc-1'),
-    ]);
+    expect(accounts.patched.single.$1, 'card-3');
+    expect(accounts.patched.single.$2, {'settlement_account_id': 'acc-1'});
     expect(find.byType(LinkCardDialog), findsNothing);
     expect(reads, 2);
     expect(
@@ -285,10 +282,7 @@ void main() {
   ) async {
     await _pump(
       tester,
-      _wrap(
-        accountId: 'card-1',
-        overview: () => overviewFrom(cardOverviewJson()),
-      ),
+      _wrap(accountId: 'card-1', overview: () => cardOverviewJson()),
     );
 
     expect(find.text('Encours du cycle'), findsOneWidget);
@@ -331,10 +325,7 @@ void main() {
       'rule': null,
     };
 
-    await _pump(
-      tester,
-      _wrap(accountId: 'card-1', overview: () => overviewFrom(json)),
-    );
+    await _pump(tester, _wrap(accountId: 'card-1', overview: () => json));
 
     expect(find.text('Règle de règlement à configurer'), findsOneWidget);
     expect(find.text('Configurer la règle'), findsOneWidget);
@@ -345,7 +336,7 @@ void main() {
       tester,
       _wrap(
         accountId: 'acc-1',
-        overview: () => Future<AccountOverview>.error(Exception('boom')),
+        overview: () => throw const ApiFailure(code: 'X', message: 'boom'),
       ),
     );
 

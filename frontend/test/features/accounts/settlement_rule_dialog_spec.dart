@@ -1,13 +1,13 @@
-import 'package:bastide/features/accounts/application/settlement_rule_controller.dart';
+import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/features/accounts/domain/account.dart';
-import 'package:bastide/features/accounts/domain/settlement_rule.dart';
 import 'package:bastide/features/accounts/presentation/settlement_rule_dialog.dart';
 import 'package:bastide/features/rules/application/rule_preview_controller.dart';
-import 'package:bastide/features/rules/domain/rule.dart';
 import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../support/fake_api.dart';
 
 final _card = Account(
   id: 'card',
@@ -23,63 +23,38 @@ final _card = Account(
   updatedAt: DateTime.utc(2026, 1, 1),
 );
 
-/// Answers every preview with a fixed count, recording what was asked.
-class _FakePreview extends RulePreviewController {
-  final patterns = <String>[];
-  final dates = <DateTime?>[];
-
-  @override
-  void request({
-    required RuleMatchField matchField,
-    required RuleMatchType matchType,
-    required String pattern,
-    DateTime? appliesFrom,
-  }) {
-    patterns.add(pattern);
-    dates.add(appliesFrom);
-    state = RulePreviewState(
-      preview: RulePreview(
-        matchCount: 9,
-        samples: [
-          RuleSample(
-            id: 't1',
-            descriptionClean: 'DEPENSES CARTE X4821 AU 29/09/26',
-            bookedDate: DateTime(2026, 9, 30),
-          ),
-        ],
-      ),
-    );
-  }
+/// The card's rule endpoints and the rule preview, faked at the API edge.
+FakeApi _api({
+  Map<String, dynamic>? rule,
+  String? suggestedPattern,
+  String? suggestedAppliesFrom,
+  bool saveFails = false,
+}) {
+  final api = FakeApi()
+    ..reply('GET', '/accounts/card/settlement-rule', {
+      'rule': rule,
+      'suggested_pattern': suggestedPattern,
+      'suggested_applies_from': suggestedAppliesFrom,
+    })
+    ..reply('POST', '/rules/preview', {
+      'match_count': 9,
+      'samples': [
+        {
+          'id': 't1',
+          'description_clean': 'DEPENSES CARTE X4821 AU 29/09/26',
+          'booked_date': '2026-09-30',
+        },
+      ],
+    })
+    ..reply('PUT', '/accounts/card/settlement-rule', {
+      'recategorized_count': 9,
+    });
+  if (saveFails) api.fail('PUT', '/accounts/card/settlement-rule');
+  return api;
 }
 
-class _FakeSaver implements SettlementRuleController {
-  _FakeSaver({this.fails = false});
-
-  final bool fails;
-  final saved = <(String, String, DateTime?)>[];
-
-  @override
-  Future<int> save(String cardId, String pattern, DateTime? appliesFrom) async {
-    if (fails) throw Exception('boom');
-    saved.add((cardId, pattern, appliesFrom));
-    return 9;
-  }
-}
-
-Widget _wrap({
-  required SettlementRuleState state,
-  required _FakePreview preview,
-  required _FakeSaver saver,
-  bool proposed = false,
-  bool loadFails = false,
-}) => ProviderScope(
-  overrides: [
-    settlementRuleProvider(
-      'card',
-    ).overrideWith((ref) async => loadFails ? throw Exception('boom') : state),
-    rulePreviewControllerProvider.overrideWith(() => preview),
-    settlementRuleControllerProvider.overrideWithValue(saver),
-  ],
+Widget _wrap(FakeApi api, {bool proposed = false}) => ProviderScope(
+  overrides: [apiClientProvider.overrideWithValue(api)],
   child: MaterialApp(
     locale: const Locale('fr'),
     localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -96,6 +71,14 @@ Widget _wrap({
   ),
 );
 
+Future<void> _open(WidgetTester tester) async {
+  await tester.tap(find.text('open'));
+  await tester.pumpAndSettle();
+  // The preview waits for the typing to pause.
+  await tester.pump(rulePreviewDebounce);
+  await tester.pumpAndSettle();
+}
+
 String _from(WidgetTester tester) => tester
     .widget<TextField>(
       find.descendant(
@@ -108,37 +91,35 @@ String _from(WidgetTester tester) => tester
 
 void main() {
   testWidgets('proposes the suggested pattern and saves it', (tester) async {
-    final preview = _FakePreview();
-    final saver = _FakeSaver();
-    await tester.pumpWidget(
-      _wrap(
-        state: SettlementRuleState(
-          suggestedPattern: 'DEPENSES CARTE X4821',
-          suggestedAppliesFrom: DateTime(2026, 1, 30),
-        ),
-        preview: preview,
-        saver: saver,
-      ),
+    final api = _api(
+      suggestedPattern: 'DEPENSES CARTE X4821',
+      suggestedAppliesFrom: '2026-01-30',
     );
-    await tester.tap(find.text('open'));
-    await tester.pumpAndSettle();
+    await tester.pumpWidget(_wrap(api));
+    await _open(tester);
 
     final field = tester.widget<TextField>(
       find.byKey(const Key('settlementRulePatternField')),
     );
     expect(field.controller!.text, 'DEPENSES CARTE X4821');
     expect(_from(tester), '30/01/2026');
-    expect(preview.patterns, ['DEPENSES CARTE X4821']);
     // The preview counts what the rule will file: from its start date only.
-    expect(preview.dates, [DateTime(2026, 1, 30)]);
+    expect(api.lastBody('POST', '/rules/preview'), {
+      'match_field': 'description_clean',
+      'match_type': 'contains',
+      'pattern': 'DEPENSES CARTE X4821',
+      'applies_from': '2026-01-30',
+    });
     expect(find.byKey(const Key('rulePreviewBanner')), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('settlementRuleSaveButton')));
     await tester.pumpAndSettle();
 
-    expect(saver.saved, [
-      ('card', 'DEPENSES CARTE X4821', DateTime(2026, 1, 30)),
-    ]);
+    expect(api.lastBody('PUT', '/accounts/card/settlement-rule'), {
+      'match_type': 'contains',
+      'pattern': 'DEPENSES CARTE X4821',
+      'applies_from': '2026-01-30',
+    });
     expect(
       find.text('Règle enregistrée : 9 prélèvements classés en virement.'),
       findsOneWidget,
@@ -148,16 +129,9 @@ void main() {
   testWidgets('an empty pattern is refused, and later saves nothing', (
     tester,
   ) async {
-    final saver = _FakeSaver();
-    await tester.pumpWidget(
-      _wrap(
-        state: const SettlementRuleState(),
-        preview: _FakePreview(),
-        saver: saver,
-      ),
-    );
-    await tester.tap(find.text('open'));
-    await tester.pumpAndSettle();
+    final api = _api();
+    await tester.pumpWidget(_wrap(api));
+    await _open(tester);
 
     await tester.tap(find.byKey(const Key('settlementRuleSaveButton')));
     await tester.pumpAndSettle();
@@ -168,7 +142,7 @@ void main() {
 
     await tester.tap(find.byKey(const Key('settlementRuleSecondaryButton')));
     await tester.pumpAndSettle();
-    expect(saver.saved, isEmpty);
+    expect(api.callsTo('PUT', '/accounts/card/settlement-rule'), isEmpty);
     expect(find.byType(SettlementRuleDialog), findsNothing);
   });
 
@@ -176,14 +150,9 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      _wrap(
-        state: const SettlementRuleState(suggestedPattern: 'PRLV CARTE X4821'),
-        preview: _FakePreview(),
-        saver: _FakeSaver(fails: true),
-      ),
+      _wrap(_api(suggestedPattern: 'PRLV CARTE X4821', saveFails: true)),
     );
-    await tester.tap(find.text('open'));
-    await tester.pumpAndSettle();
+    await _open(tester);
 
     await tester.tap(find.byKey(const Key('settlementRuleSaveButton')));
     await tester.pumpAndSettle();

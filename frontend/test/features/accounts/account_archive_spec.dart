@@ -1,5 +1,5 @@
 import 'package:bastide/core/widgets/app_modal.dart';
-import 'package:bastide/features/accounts/application/accounts_controller.dart';
+import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/features/accounts/domain/account.dart';
 import 'package:bastide/features/accounts/presentation/account_archive.dart';
 import 'package:bastide/l10n/app_localizations.dart';
@@ -7,7 +7,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../support/fake_accounts_controller.dart';
+import '../../support/accounts_api.dart';
+import '../../support/fake_api.dart';
 
 final _account = Account(
   id: 'acc-1',
@@ -22,40 +23,38 @@ final _account = Account(
   updatedAt: DateTime.utc(2026, 1, 1),
 );
 
-Widget _wrap(FakeAccountsController controller, List<bool> results) =>
-    ProviderScope(
-      overrides: [accountsControllerProvider.overrideWith(() => controller)],
-      child: MaterialApp(
-        locale: const Locale('fr'),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: Consumer(
-            builder: (context, ref, _) => TextButton(
-              onPressed: () async => results.add(
-                await confirmArchiveAccount(context, ref, _account),
-              ),
-              child: const Text('open'),
-            ),
-          ),
+Widget _wrap(AccountsApi backend, List<bool> results) => ProviderScope(
+  overrides: [apiClientProvider.overrideWithValue(backend.api)],
+  child: MaterialApp(
+    locale: const Locale('fr'),
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    home: Scaffold(
+      body: Consumer(
+        builder: (context, ref, _) => TextButton(
+          onPressed: () async =>
+              results.add(await confirmArchiveAccount(context, ref, _account)),
+          child: const Text('open'),
         ),
       ),
-    );
+    ),
+  ),
+);
 
 void main() {
   testWidgets('« Archiver » archives the account and resolves true', (
     tester,
   ) async {
-    final controller = FakeAccountsController(initialAccounts: [_account]);
+    final backend = AccountsApi(FakeApi(), accounts: [_account]);
     final results = <bool>[];
-    await tester.pumpWidget(_wrap(controller, results));
+    await tester.pumpWidget(_wrap(backend, results));
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const Key('accountArchiveConfirmButton')));
     await tester.pumpAndSettle();
 
-    expect(controller.archiveCalls, ['acc-1']);
+    expect(backend.archived, ['acc-1']);
     expect(results, [true]);
     expect(find.byType(AppModal), findsNothing);
   });

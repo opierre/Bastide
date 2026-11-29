@@ -2,12 +2,10 @@ import 'package:bastide/core/session/current_user_provider.dart';
 import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/theme/tokens.dart';
 import 'package:bastide/core/widgets/amount_text.dart';
-import 'package:bastide/features/accounts/application/accounts_controller.dart';
+import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/features/accounts/application/accounts_layout.dart';
-import 'package:bastide/features/accounts/application/settlement_rule_controller.dart';
 import 'package:bastide/features/accounts/data/accounts_layout_store.dart';
 import 'package:bastide/features/accounts/domain/account.dart';
-import 'package:bastide/features/accounts/domain/card_settlement_status.dart';
 import 'package:bastide/features/accounts/presentation/accounts_screen.dart';
 import 'package:bastide/features/accounts/presentation/accounts_top_bar_actions.dart';
 import 'package:bastide/features/auth/domain/auth_user.dart';
@@ -16,7 +14,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../support/fake_accounts_controller.dart';
+import '../../support/accounts_api.dart';
+import '../../support/fake_api.dart';
 
 // Invented figures only — see the root CLAUDE.md on real data.
 
@@ -75,17 +74,18 @@ class _MemoryLayoutStore implements AccountsLayoutStore {
       collapsed[userId] = sectionIds;
 }
 
+AccountsApi _backend([List<Account> accounts = const []]) =>
+    AccountsApi(FakeApi(), accounts: accounts);
+
 Widget _wrap({
-  required FakeAccountsController controller,
+  required AccountsApi backend,
   Locale locale = const Locale('fr'),
   ThemeData? theme,
-  List<CardSettlementIssue> settlements = const [],
   AccountsLayoutStore? store,
 }) {
   return ProviderScope(
     overrides: [
-      accountsControllerProvider.overrideWith(() => controller),
-      cardSettlementStatusProvider.overrideWith((ref) async => settlements),
+      apiClientProvider.overrideWithValue(backend.api),
       currentUserProvider.overrideWithValue(_user),
       accountsLayoutStoreProvider.overrideWithValue(
         store ?? _MemoryLayoutStore(),
@@ -164,17 +164,15 @@ void main() {
       await _pump(
         tester,
         _wrap(
-          controller: FakeAccountsController(
-            initialAccounts: [
-              _account(balanceMinor: 100000),
-              _account(
-                id: 'c1',
-                name: 'Carte',
-                type: AccountType.deferredCard,
-                balanceMinor: -32040,
-              ),
-            ],
-          ),
+          backend: _backend([
+            _account(balanceMinor: 100000),
+            _account(
+              id: 'c1',
+              name: 'Carte',
+              type: AccountType.deferredCard,
+              balanceMinor: -32040,
+            ),
+          ]),
         ),
       );
 
@@ -190,10 +188,7 @@ void main() {
     testWidgets('a section shows its subtotal and its share of the total', (
       tester,
     ) async {
-      await _pump(
-        tester,
-        _wrap(controller: FakeAccountsController(initialAccounts: _mixed())),
-      );
+      await _pump(tester, _wrap(backend: _backend(_mixed())));
 
       // Positive subtotals: 4 000 + 6 000 + 50 = 10 050.
       final checking = tester.widget<AmountText>(
@@ -225,9 +220,7 @@ void main() {
         tester,
         _wrap(
           locale: const Locale('en'),
-          controller: FakeAccountsController(
-            initialAccounts: [_account(lastImportAt: DateTime(2026, 5, 14))],
-          ),
+          backend: _backend([_account(lastImportAt: DateTime(2026, 5, 14))]),
         ),
       );
 
@@ -244,13 +237,7 @@ void main() {
       tester,
     ) async {
       final store = _MemoryLayoutStore();
-      await _pump(
-        tester,
-        _wrap(
-          controller: FakeAccountsController(initialAccounts: _mixed()),
-          store: store,
-        ),
-      );
+      await _pump(tester, _wrap(backend: _backend(_mixed()), store: store));
 
       await tester.tap(find.byKey(const Key('accountsGroupingByInstitution')));
       await tester.pumpAndSettle();
@@ -279,10 +266,7 @@ void main() {
       testWidgets('the empty state offers to add or import ($locale)', (
         tester,
       ) async {
-        await _pump(
-          tester,
-          _wrap(controller: FakeAccountsController(), locale: Locale(locale)),
-        );
+        await _pump(tester, _wrap(backend: _backend(), locale: Locale(locale)));
 
         expect(find.text(title), findsOneWidget);
         expect(
@@ -322,10 +306,8 @@ void main() {
     testWidgets('archiving a card from the menu archives that card', (
       tester,
     ) async {
-      final controller = FakeAccountsController(
-        initialAccounts: withTwoCards(),
-      );
-      await _pump(tester, _wrap(controller: controller));
+      final backend = _backend(withTwoCards());
+      await _pump(tester, _wrap(backend: backend));
 
       await tester.tap(find.byKey(const Key('accountLinkedCards-a1')));
       await tester.pumpAndSettle();
@@ -336,7 +318,7 @@ void main() {
       await tester.tap(find.byKey(const Key('accountArchiveConfirmButton')));
       await tester.pumpAndSettle();
 
-      expect(controller.archiveCalls, ['c1']);
+      expect(backend.archived, ['c1']);
     });
   });
 }
