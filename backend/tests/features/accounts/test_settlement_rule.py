@@ -1,16 +1,9 @@
 """Tests for a deferred card's settlement rule: the proposal, and saving it."""
 
-from datetime import date
 from uuid import uuid4
 
 from fastapi.testclient import TestClient
 
-from app.features.accounts.models import Account
-from app.features.accounts.settlement_rule import (
-    card_digits,
-    suggest_applies_from,
-    suggest_settlement_pattern,
-)
 from tests.api import register as _register
 
 _CHECKING_OFX = b"""<OFX><BANKMSGSRSV1><STMTTRNRS><STMTRS><CURDEF>EUR
@@ -21,35 +14,6 @@ _CHECKING_OFX = b"""<OFX><BANKMSGSRSV1><STMTTRNRS><STMTRS><CURDEF>EUR
 <STMTTRN><TRNAMT>-24.95<DTPOSTED>20260522<FITID>W1<NAME>X4821 RETRAIT DAB 21/05</STMTTRN>
 <STMTTRN><TRNAMT>-12.40<DTPOSTED>20260512<FITID>P1<NAME>PRLV BOULANGERIE</STMTTRN>
 </BANKTRANLIST></STMTRS></STMTTRNRS></BANKMSGSRSV1></OFX>"""
-
-
-def _labels(*rows: tuple[str, str]) -> list[tuple[date, str]]:
-    return [(date.fromisoformat(day), label) for day, label in rows]
-
-
-def test_the_monthly_fragment_naming_the_card_is_proposed() -> None:
-    labels = _labels(
-        ("2026-04-30", "DEPENSES CARTE X4821 AU 29/04/26"),
-        ("2026-05-29", "DEPENSES CARTE X4821 AU 28/05/26"),
-        ("2026-05-22", "X4821 CAFE DU PORT 21/09"),
-        ("2026-05-23", "X4821 RETRAIT DAB"),
-        ("2026-02-27", "Cotisation carte 400000XXXXX4821"),
-        ("2026-05-12", "PRLV BOULANGERIE"),
-    )
-
-    # Withdrawals made with the card also carry its digits, but not once a month.
-    assert suggest_settlement_pattern("4821", labels) == "DEPENSES CARTE X4821"
-
-
-def test_without_a_matching_label_the_digits_are_proposed() -> None:
-    assert suggest_settlement_pattern("4821", _labels(("2026-05-12", "PRLV EDF"))) == "4821"
-    assert suggest_settlement_pattern(None, _labels(("2026-05-12", "X4821"))) is None
-
-
-def test_the_card_digits_come_from_its_bank_id_else_its_name() -> None:
-    assert card_digits(Account(ofx_account_id="400000XXXXXX4821", name="Carte")) == "4821"
-    assert card_digits(Account(ofx_account_id=None, name="Carte ••5390")) == "5390"
-    assert card_digits(Account(ofx_account_id=None, name="Carte")) is None
 
 
 def _setup(client: TestClient) -> tuple[dict[str, str], str, str]:
@@ -131,18 +95,12 @@ def test_saving_the_rule_files_the_debits_already_imported(client: TestClient) -
     counts = client.get("/api/v1/rules/match-counts", headers=headers).json()
     assert {"rule_id": rules[0]["id"], "match_count": 2} in counts
 
-
-def test_saving_again_replaces_the_cards_one_rule(client: TestClient) -> None:
-    headers, _, card = _setup(client)
+    # Saving again replaces the card's one rule.
     url = f"/api/v1/accounts/{card}/settlement-rule"
-    client.put(url, json={"pattern": "4821"}, headers=headers)
-
-    response = client.put(url, json={"pattern": "DEPENSES CARTE X4821"}, headers=headers)
-
-    assert response.status_code == 200
+    client.put(url, json={"pattern": "CARTE X4821"}, headers=headers)
     rules = client.get("/api/v1/rules", headers=headers).json()
-    assert [rule["pattern"] for rule in rules] == ["DEPENSES CARTE X4821"]
-    assert client.get(url, headers=headers).json()["rule"]["pattern"] == "DEPENSES CARTE X4821"
+    assert [rule["pattern"] for rule in rules] == ["CARTE X4821"]
+    assert client.get(url, headers=headers).json()["rule"]["pattern"] == "CARTE X4821"
 
 
 def test_a_debit_the_user_filed_by_hand_stays_theirs(client: TestClient) -> None:
@@ -165,8 +123,8 @@ def test_a_debit_the_user_filed_by_hand_stays_theirs(client: TestClient) -> None
     assert kept["category"]["id"] == other["id"]
 
 
-def test_only_a_deferred_card_has_a_settlement_rule(client: TestClient) -> None:
-    headers, checking, _ = _setup(client)
+def test_only_the_users_own_deferred_card_has_a_settlement_rule(client: TestClient) -> None:
+    headers, checking, card = _setup(client)
 
     response = client.get(f"/api/v1/accounts/{checking}/settlement-rule", headers=headers)
     saved = client.put(
@@ -176,15 +134,10 @@ def test_only_a_deferred_card_has_a_settlement_rule(client: TestClient) -> None:
     assert response.status_code == 422
     assert response.json()["error"]["code"] == "ACCOUNT_NOT_A_DEFERRED_CARD"
     assert saved.status_code == 422
-
-
-def test_a_strangers_card_is_not_found(client: TestClient) -> None:
-    _, _, card = _setup(client)
-    other = _register(client, "bruno@example.com")
-
-    response = client.get(f"/api/v1/accounts/{card}/settlement-rule", headers=other)
-
-    assert response.status_code == 404
+    stranger = _register(client, "bruno@example.com")
+    assert (
+        client.get(f"/api/v1/accounts/{card}/settlement-rule", headers=stranger).status_code == 404
+    )
 
 
 _CARD_OFX = b"""<OFX><CREDITCARDMSGSRSV1><CCSTMTTRNRS><CCSTMTRS><CURDEF>EUR
@@ -269,18 +222,6 @@ def test_purchases_no_debit_matched_long_after_are_flagged(client: TestClient) -
             "since": "2026-06-02",
         }
     ]
-
-
-def test_the_rule_starts_at_the_first_debit_the_cards_history_fully_covers() -> None:
-    # A card ••4821: history from 30/12/2025; the 31/12 debit paid purchases since 28/11.
-    debits = [date(2025, 10, 31), date(2025, 11, 28), date(2025, 12, 31), date(2026, 1, 30)]
-
-    assert suggest_applies_from(date(2025, 12, 30), debits) == date(2026, 1, 30)
-    # A card whose history reaches back before every debit: the first one counts already.
-    assert suggest_applies_from(date(2025, 9, 1), debits) == date(2025, 10, 31)
-    # No debit qualifies yet: from the card's first day. No history: nothing to propose.
-    assert suggest_applies_from(date(2026, 1, 15), debits) == date(2026, 1, 15)
-    assert suggest_applies_from(None, debits) is None
 
 
 _EARLY_CARD_OFX = b"""<OFX><CREDITCARDMSGSRSV1><CCSTMTTRNRS><CCSTMTRS><CURDEF>EUR

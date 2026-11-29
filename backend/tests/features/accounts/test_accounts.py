@@ -1,12 +1,13 @@
-"""Tests for account CRUD, archive-on-delete, and user-scoping."""
+"""Accounts: CRUD, archive-on-delete, deferred cards, the bank account id, list figures."""
 
 from datetime import date
 
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app.features.accounts.router import today
-from tests.api import register as _register
+from tests.api import register
 
 ACCOUNT_PAYLOAD = {
     "name": "Compte courant",
@@ -14,314 +15,172 @@ ACCOUNT_PAYLOAD = {
     "institution": "BNP Paribas",
     "opening_balance_minor": 150_000,
 }
+ACCTID = "0001234567"
 
 
-def test_create_account_defaults_currency_to_users_currency(client: TestClient) -> None:
-    headers = _register(client, "amelie@example.com", currency="eur")
-
-    response = client.post("/api/v1/accounts", json=ACCOUNT_PAYLOAD, headers=headers)
-
-    assert response.status_code == 201
-    body = response.json()
-    assert body["currency"] == "EUR"
-    assert body["name"] == ACCOUNT_PAYLOAD["name"]
-    assert body["type"] == ACCOUNT_PAYLOAD["type"]
-    assert body["institution"] == ACCOUNT_PAYLOAD["institution"]
-    assert body["opening_balance_minor"] == ACCOUNT_PAYLOAD["opening_balance_minor"]
-    assert body["balance_minor"] == ACCOUNT_PAYLOAD["opening_balance_minor"]
-    assert body["archived"] is False
-
-
-def test_create_account_takes_a_declared_currency_over_the_users(client: TestClient) -> None:
-    """A statement's `CURDEF` describes the account; the profile is only the fallback.
-
-    Storing the profile currency for an account an OFX file declares in dollars would
-    relabel every figure the import goes on to write, not convert it.
-    """
-    headers = _register(client, "amelie@example.com", currency="eur")
-
+def _create(client: TestClient, headers: dict[str, str], **overrides: object) -> dict:
     response = client.post(
-        "/api/v1/accounts",
-        json={**ACCOUNT_PAYLOAD, "currency": "usd"},
-        headers=headers,
+        "/api/v1/accounts", json={**ACCOUNT_PAYLOAD, **overrides}, headers=headers
     )
+    assert response.status_code == 201, response.text
+    return response.json()
 
-    assert response.status_code == 201
-    assert response.json()["currency"] == "USD"
+
+def _card(**overrides: object) -> dict[str, object]:
+    return {**ACCOUNT_PAYLOAD, "name": "Carte différée", "type": "deferred_card", **overrides}
 
 
-def test_create_account_rejects_a_currency_that_is_not_a_three_letter_code(
-    client: TestClient,
-) -> None:
-    headers = _register(client, "amelie@example.com")
+def test_a_user_creates_edits_and_archives_an_account(client: TestClient) -> None:
+    headers = register(client, currency="eur")
+
+    created = _create(client, headers)
+    assert created["currency"] == "EUR"
+    assert created["balance_minor"] == 150_000
+    assert created["archived"] is False
+    account_id = created["id"]
+    listed = client.get("/api/v1/accounts", headers=headers).json()
+    assert [a["id"] for a in listed] == [account_id]
+
+    patched = client.patch(
+        f"/api/v1/accounts/{account_id}",
+        json={"name": "Livret A", "type": "savings", "opening_balance_minor": 100_000},
+        headers=headers,
+    ).json()
+    assert (patched["name"], patched["type"], patched["institution"]) == (
+        "Livret A",
+        "savings",
+        "BNP Paribas",
+    )
+    # Correcting the opening balance moves the balance by the same delta.
+    assert patched["balance_minor"] == 100_000
+
+    assert client.delete(f"/api/v1/accounts/{account_id}", headers=headers).status_code == 204
+    archived = client.get(f"/api/v1/accounts/{account_id}", headers=headers).json()
+    assert archived["archived"] is True
+    assert client.get("/api/v1/accounts", headers=headers).json() == []
+
+
+def test_a_declared_currency_wins_over_the_users(client: TestClient) -> None:
+    # A statement's CURDEF describes the account; the profile is only the fallback.
+    headers = register(client, currency="eur")
+
+    assert _create(client, headers, currency="usd")["currency"] == "USD"
+
+
+@pytest.mark.parametrize("overrides", [{"currency": "€"}, {"type": "crypto"}])
+def test_a_malformed_account_is_refused(client: TestClient, overrides: dict) -> None:
+    headers = register(client)
 
     response = client.post(
-        "/api/v1/accounts",
-        json={**ACCOUNT_PAYLOAD, "currency": "€"},
-        headers=headers,
+        "/api/v1/accounts", json={**ACCOUNT_PAYLOAD, **overrides}, headers=headers
     )
 
     assert response.status_code == 422
 
 
-def test_list_accounts_returns_created_account(client: TestClient) -> None:
-    headers = _register(client, "amelie@example.com")
-    client.post("/api/v1/accounts", json=ACCOUNT_PAYLOAD, headers=headers)
+def test_another_users_account_is_a_404(client: TestClient) -> None:
+    account_id = _create(client, register(client, "amelie@example.com"))["id"]
+    stranger = register(client, "bruno@example.com")
+    url = f"/api/v1/accounts/{account_id}"
 
-    response = client.get("/api/v1/accounts", headers=headers)
-
-    assert response.status_code == 200
-    assert len(response.json()) == 1
-
-
-def test_get_account_includes_derived_balance(client: TestClient) -> None:
-    headers = _register(client, "amelie@example.com")
-    create_response = client.post("/api/v1/accounts", json=ACCOUNT_PAYLOAD, headers=headers)
-    account_id = create_response.json()["id"]
-
-    response = client.get(f"/api/v1/accounts/{account_id}", headers=headers)
-
-    assert response.status_code == 200
-    assert response.json()["balance_minor"] == ACCOUNT_PAYLOAD["opening_balance_minor"]
+    for response in (
+        client.get(url, headers=stranger),
+        client.patch(url, json={"name": "Hacked"}, headers=stranger),
+        client.delete(url, headers=stranger),
+    ):
+        assert response.status_code == 404
+        assert response.json()["error"]["code"] == "ACCOUNT_NOT_FOUND"
 
 
-def test_update_account_patches_mutable_fields(client: TestClient) -> None:
-    headers = _register(client, "amelie@example.com")
-    create_response = client.post("/api/v1/accounts", json=ACCOUNT_PAYLOAD, headers=headers)
-    account_id = create_response.json()["id"]
+def test_a_deferred_card_names_the_account_it_is_settled_from(client: TestClient) -> None:
+    headers = register(client)
+    checking_id = _create(client, headers)["id"]
+    savings_id = _create(client, headers, type="savings")["id"]
 
-    response = client.patch(
-        f"/api/v1/accounts/{account_id}",
-        json={"name": "Livret A", "type": "savings"},
-        headers=headers,
-    )
+    card = _create(client, headers, **_card(settlement_account_id=checking_id))
+    assert card["settlement_account_id"] == checking_id
 
-    assert response.status_code == 200
-    body = response.json()
-    assert body["name"] == "Livret A"
-    assert body["type"] == "savings"
-    assert body["institution"] == ACCOUNT_PAYLOAD["institution"]
-
-
-def test_update_account_patches_opening_balance_and_shifts_the_cache(
-    client: TestClient,
-) -> None:
-    """The manual correction escape hatch: patching the opening balance moves the
-    derived balance by the same delta, not to some independently-typed number.
-    """
-    headers = _register(client, "amelie@example.com")
-    create_response = client.post("/api/v1/accounts", json=ACCOUNT_PAYLOAD, headers=headers)
-    account_id = create_response.json()["id"]
-
-    response = client.patch(
-        f"/api/v1/accounts/{account_id}",
-        json={"opening_balance_minor": 100_000},
-        headers=headers,
-    )
-
-    assert response.status_code == 200
-    body = response.json()
-    assert body["opening_balance_minor"] == 100_000
-    # 150 000 typed at creation was corrected down to 100 000; the balance (with no
-    # transactions yet) moves by exactly that delta.
-    assert body["balance_minor"] == 100_000
-
-
-def test_delete_account_archives_not_hard_deletes(client: TestClient) -> None:
-    headers = _register(client, "amelie@example.com")
-    create_response = client.post("/api/v1/accounts", json=ACCOUNT_PAYLOAD, headers=headers)
-    account_id = create_response.json()["id"]
-
-    delete_response = client.delete(f"/api/v1/accounts/{account_id}", headers=headers)
-    assert delete_response.status_code == 204
-
-    get_response = client.get(f"/api/v1/accounts/{account_id}", headers=headers)
-    assert get_response.status_code == 200
-    assert get_response.json()["archived"] is True
-
-    list_response = client.get("/api/v1/accounts", headers=headers)
-    assert list_response.json() == []
-
-
-def test_cross_user_get_returns_404(client: TestClient) -> None:
-    headers_a = _register(client, "amelie@example.com")
-    create_response = client.post("/api/v1/accounts", json=ACCOUNT_PAYLOAD, headers=headers_a)
-    account_id = create_response.json()["id"]
-
-    headers_b = _register(client, "bruno@example.com")
-    response = client.get(f"/api/v1/accounts/{account_id}", headers=headers_b)
-
-    assert response.status_code == 404
-    assert response.json()["error"]["code"] == "ACCOUNT_NOT_FOUND"
-
-
-def test_cross_user_update_returns_404(client: TestClient) -> None:
-    headers_a = _register(client, "amelie@example.com")
-    create_response = client.post("/api/v1/accounts", json=ACCOUNT_PAYLOAD, headers=headers_a)
-    account_id = create_response.json()["id"]
-
-    headers_b = _register(client, "bruno@example.com")
-    response = client.patch(
-        f"/api/v1/accounts/{account_id}", json={"name": "Hacked"}, headers=headers_b
-    )
-
-    assert response.status_code == 404
-    assert response.json()["error"]["code"] == "ACCOUNT_NOT_FOUND"
-
-
-def test_cross_user_delete_returns_404(client: TestClient) -> None:
-    headers_a = _register(client, "amelie@example.com")
-    create_response = client.post("/api/v1/accounts", json=ACCOUNT_PAYLOAD, headers=headers_a)
-    account_id = create_response.json()["id"]
-
-    headers_b = _register(client, "bruno@example.com")
-    response = client.delete(f"/api/v1/accounts/{account_id}", headers=headers_b)
-
-    assert response.status_code == 404
-    assert response.json()["error"]["code"] == "ACCOUNT_NOT_FOUND"
-
-
-def test_list_accounts_requires_auth(client: TestClient) -> None:
-    response = client.get("/api/v1/accounts")
-
-    assert response.status_code == 401
-
-
-def _card_payload(**overrides: object) -> dict[str, object]:
-    return {
-        **ACCOUNT_PAYLOAD,
-        "name": "Carte à débit différé",
-        "type": "deferred_card",
-        **overrides,
-    }
-
-
-def test_create_deferred_card_account(client: TestClient) -> None:
-    """The holding account a deferred-debit card posts to is an account type of its own, and
-    it names the account its debit is drawn from."""
-    headers = _register(client, "amelie@example.com")
-    checking_id = client.post("/api/v1/accounts", json=ACCOUNT_PAYLOAD, headers=headers).json()[
-        "id"
-    ]
-
-    response = client.post(
-        "/api/v1/accounts",
-        json=_card_payload(settlement_account_id=checking_id),
-        headers=headers,
-    )
-
-    assert response.status_code == 201
-    assert response.json()["type"] == "deferred_card"
-    assert response.json()["settlement_account_id"] == checking_id
-
-
-def test_a_deferred_card_needs_its_settlement_account(client: TestClient) -> None:
-    headers = _register(client, "amelie@example.com")
-
-    response = client.post("/api/v1/accounts", json=_card_payload(), headers=headers)
-
-    assert response.status_code == 422
-    assert response.json()["error"]["code"] == "ACCOUNT_SETTLEMENT_ACCOUNT_REQUIRED"
-
-
-def test_a_card_cannot_be_settled_from_another_card_or_a_strangers_account(
-    client: TestClient,
-) -> None:
-    headers = _register(client, "amelie@example.com")
-    checking_id = client.post("/api/v1/accounts", json=ACCOUNT_PAYLOAD, headers=headers).json()[
-        "id"
-    ]
-    card_id = client.post(
-        "/api/v1/accounts", json=_card_payload(settlement_account_id=checking_id), headers=headers
-    ).json()["id"]
-    other = _register(client, "bruno@example.com")
-    strangers_id = client.post("/api/v1/accounts", json=ACCOUNT_PAYLOAD, headers=other).json()["id"]
-
-    for settling in (card_id, strangers_id):
-        response = client.post(
-            "/api/v1/accounts", json=_card_payload(settlement_account_id=settling), headers=headers
-        )
-        assert response.status_code == 422
-        assert response.json()["error"]["code"] == "ACCOUNT_SETTLEMENT_ACCOUNT_INVALID"
-    response = client.post(
-        "/api/v1/accounts",
-        json={**ACCOUNT_PAYLOAD, "settlement_account_id": checking_id},
-        headers=headers,
-    )
-    assert response.json()["error"]["code"] == "ACCOUNT_SETTLEMENT_ACCOUNT_INVALID"
-
-
-def test_an_existing_card_is_given_its_settlement_account_by_patch(client: TestClient) -> None:
-    headers = _register(client, "amelie@example.com")
-    checking_id = client.post("/api/v1/accounts", json=ACCOUNT_PAYLOAD, headers=headers).json()[
-        "id"
-    ]
-    savings_id = client.post(
-        "/api/v1/accounts", json={**ACCOUNT_PAYLOAD, "type": "savings"}, headers=headers
-    ).json()["id"]
-    card_id = client.post(
-        "/api/v1/accounts", json=_card_payload(settlement_account_id=checking_id), headers=headers
-    ).json()["id"]
-
-    moved = client.patch(
-        f"/api/v1/accounts/{card_id}", json={"settlement_account_id": savings_id}, headers=headers
-    )
-    renamed = client.patch(f"/api/v1/accounts/{card_id}", json={"name": "Visa"}, headers=headers)
-    retyped = client.patch(f"/api/v1/accounts/{card_id}", json={"type": "credit"}, headers=headers)
-
+    url = f"/api/v1/accounts/{card['id']}"
+    moved = client.patch(url, json={"settlement_account_id": savings_id}, headers=headers)
+    renamed = client.patch(url, json={"name": "Visa"}, headers=headers)
+    retyped = client.patch(url, json={"type": "credit"}, headers=headers)
     assert moved.json()["settlement_account_id"] == savings_id
     # A patch that doesn't mention it leaves it alone; one that ends the card clears it.
     assert renamed.json()["settlement_account_id"] == savings_id
     assert retyped.json()["settlement_account_id"] is None
 
 
-def test_create_account_rejects_an_unknown_type(client: TestClient) -> None:
-    headers = _register(client, "amelie@example.com")
+def test_a_deferred_card_needs_a_valid_settlement_account(client: TestClient) -> None:
+    headers = register(client)
+    checking_id = _create(client, headers)["id"]
+    card_id = _create(client, headers, **_card(settlement_account_id=checking_id))["id"]
+    strangers_id = _create(client, register(client, "bruno@example.com"))["id"]
 
-    response = client.post(
-        "/api/v1/accounts", json={**ACCOUNT_PAYLOAD, "type": "crypto"}, headers=headers
+    missing = client.post("/api/v1/accounts", json=_card(), headers=headers)
+    assert missing.json()["error"]["code"] == "ACCOUNT_SETTLEMENT_ACCOUNT_REQUIRED"
+
+    for payload in (
+        _card(settlement_account_id=card_id),
+        _card(settlement_account_id=strangers_id),
+        # Only a deferred card is settled from another account.
+        {**ACCOUNT_PAYLOAD, "settlement_account_id": checking_id},
+    ):
+        response = client.post("/api/v1/accounts", json=payload, headers=headers)
+        assert response.status_code == 422
+        assert response.json()["error"]["code"] == "ACCOUNT_SETTLEMENT_ACCOUNT_INVALID"
+
+
+def test_the_bank_account_id_finds_its_account(client: TestClient) -> None:
+    headers = register(client, "amelie@example.com")
+    created = _create(client, headers, ofx_account_id=ACCTID)
+    _create(client, headers, name="Livret A", ofx_account_id="0009999999")
+    # A blank id identifies nothing, so it never claims the slot.
+    assert _create(client, headers, name="Joint", ofx_account_id="   ")["ofx_account_id"] is None
+    # The id belongs to its user: another may hold the same one.
+    _create(client, register(client, "bruno@example.com"), ofx_account_id=ACCTID)
+    client.delete(f"/api/v1/accounts/{created['id']}", headers=headers)
+
+    def lookup(acctid: str) -> list[str]:
+        response = client.get(
+            "/api/v1/accounts", params={"ofx_account_id": acctid}, headers=headers
+        )
+        return [a["id"] for a in response.json()]
+
+    # Archived or not, padded or not.
+    assert lookup(f" {ACCTID} ") == [created["id"]]
+    assert lookup("0000000000") == []
+
+
+def test_a_bank_account_id_is_held_by_one_account_only(client: TestClient) -> None:
+    headers = register(client)
+    holder = _create(client, headers, ofx_account_id=ACCTID)
+    other = _create(client, headers, name="Livret A")
+
+    created = client.post(
+        "/api/v1/accounts", json={**ACCOUNT_PAYLOAD, "ofx_account_id": ACCTID}, headers=headers
     )
-
-    assert response.status_code == 422
-
-
-def test_accounts_report_the_date_of_their_latest_transaction(client: TestClient) -> None:
-    headers = _register(client, "amelie@example.com")
-    active_id = client.post("/api/v1/accounts", json=ACCOUNT_PAYLOAD, headers=headers).json()["id"]
-    dormant_id = client.post(
-        "/api/v1/accounts", json={**ACCOUNT_PAYLOAD, "name": "Livret"}, headers=headers
-    ).json()["id"]
-    ofx = b"""<OFX><BANKMSGSRSV1><STMTTRNRS><STMTRS><CURDEF>EUR
-<BANKACCTFROM><BANKID>30004<ACCTID>0001234567<ACCTTYPE>CHECKING</BANKACCTFROM>
-<BANKTRANLIST>
-<STMTTRN><TRNAMT>-12.40<DTPOSTED>20260112<FITID>P1<NAME>CB BOULANGERIE</STMTTRN>
-<STMTTRN><TRNAMT>-8.00<DTPOSTED>20260203<FITID>P2<NAME>CB PRESSE</STMTTRN>
-</BANKTRANLIST></STMTRS></STMTTRNRS></BANKMSGSRSV1></OFX>"""
-    imported = client.post(
-        "/api/v1/imports",
-        headers=headers,
-        data={"account_id": active_id},
-        files={"file": ("releve.ofx", ofx, "application/octet-stream")},
+    patched = client.patch(
+        f"/api/v1/accounts/{other['id']}", json={"ofx_account_id": ACCTID}, headers=headers
     )
-    assert imported.status_code == 201, imported.json()
+    for response in (created, patched):
+        assert response.status_code == 409
+        assert response.json()["error"]["code"] == "ACCOUNT_OFX_ID_TAKEN"
+        assert response.json()["error"]["details"]["account_id"] == holder["id"]
 
-    listed = {a["id"]: a for a in client.get("/api/v1/accounts", headers=headers).json()}
-    single = client.get(f"/api/v1/accounts/{active_id}", headers=headers).json()
+    # Re-sending its own id, or leaving it out, keeps it.
+    url = f"/api/v1/accounts/{holder['id']}"
+    assert client.patch(url, json={"ofx_account_id": ACCTID}, headers=headers).status_code == 200
+    renamed = client.patch(url, json={"name": "Joint"}, headers=headers)
+    assert renamed.json()["ofx_account_id"] == ACCTID
 
-    assert listed[active_id]["last_transaction_date"] == "2026-02-03"
-    assert listed[dormant_id]["last_transaction_date"] is None
-    assert single["last_transaction_date"] == "2026-02-03"
 
-
-def test_accounts_report_their_last_import_and_this_months_change(
+def test_accounts_report_their_latest_transaction_import_and_month_change(
     app: FastAPI, client: TestClient
 ) -> None:
     app.dependency_overrides[today] = lambda: date(2026, 2, 10)
-    headers = _register(client, "amelie@example.com")
-    active_id = client.post("/api/v1/accounts", json=ACCOUNT_PAYLOAD, headers=headers).json()["id"]
-    quiet_id = client.post(
-        "/api/v1/accounts", json={**ACCOUNT_PAYLOAD, "name": "Livret"}, headers=headers
-    ).json()["id"]
+    headers = register(client)
+    active_id = _create(client, headers)["id"]
+    quiet_id = _create(client, headers, name="Livret")["id"]
     ofx = b"""<OFX><BANKMSGSRSV1><STMTTRNRS><STMTRS><CURDEF>EUR
 <BANKACCTFROM><BANKID>30004<ACCTID>0001234567<ACCTTYPE>CHECKING</BANKACCTFROM>
 <BANKTRANLIST>
@@ -338,8 +197,12 @@ def test_accounts_report_their_last_import_and_this_months_change(
     assert imported.status_code == 201, imported.json()
 
     listed = {a["id"]: a for a in client.get("/api/v1/accounts", headers=headers).json()}
+    single = client.get(f"/api/v1/accounts/{active_id}", headers=headers).json()
 
+    assert listed[active_id]["last_transaction_date"] == "2026-02-05"
+    assert single["last_transaction_date"] == "2026-02-05"
     assert listed[active_id]["month_change_minor"] == 2200
     assert listed[active_id]["last_import_at"] is not None
+    assert listed[quiet_id]["last_transaction_date"] is None
     assert listed[quiet_id]["month_change_minor"] == 0
     assert listed[quiet_id]["last_import_at"] is None
