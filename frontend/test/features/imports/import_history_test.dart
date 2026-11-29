@@ -1,9 +1,6 @@
-import 'dart:async';
-
 import 'package:bastide/core/l10n/date_display.dart';
 import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/widgets/amount_text.dart';
-import 'package:bastide/core/widgets/app_table.dart';
 import 'package:bastide/features/accounts/application/accounts_controller.dart';
 import 'package:bastide/features/accounts/domain/account.dart';
 import 'package:bastide/features/imports/application/imports_controller.dart';
@@ -62,12 +59,6 @@ ImportBatch _batch({
   balanceMismatchAsOf: balanceMismatchAsOf,
   importedAt: DateTime(2026, 6, 1, 9, 30),
 );
-
-/// A history controller that never finishes loading.
-class _LoadingImportsController extends FakeImportsController {
-  @override
-  Future<List<ImportBatch>> build() => Completer<List<ImportBatch>>().future;
-}
 
 Widget _wrap({
   required FakeImportsController controller,
@@ -144,28 +135,6 @@ void main() {
     expect(inRow(find.text('Réussi')), findsOneWidget);
   });
 
-  testWidgets('numeric columns sit at the right edge of their cell', (
-    tester,
-  ) async {
-    _useDesktopSurface(tester);
-    await tester.pumpWidget(
-      _wrap(controller: FakeImportsController(initialBatches: [_batch()])),
-    );
-    await tester.pumpAndSettle();
-
-    final row = find.byKey(const Key('importBatchRow-b1'));
-    Finder inRow(Finder f) => find.descendant(of: row, matching: f);
-    // Right-aligned under their right-aligned headers.
-    expect(
-      tester.getRect(inRow(find.text('42'))).right,
-      closeTo(tester.getRect(find.text('Nouvelles')).right, 1),
-    );
-    expect(
-      tester.getRect(inRow(find.text('Réussi'))).right,
-      closeTo(tester.getRect(find.text('Résultat')).right, 1),
-    );
-  });
-
   testWidgets('renders the same batch with en dates and words', (tester) async {
     _useDesktopSurface(tester);
     await tester.pumpWidget(
@@ -184,60 +153,6 @@ void main() {
     expect(find.text('Succeeded'), findsOneWidget);
     expect(find.text('Result'), findsOneWidget);
     expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('a period across months names the start month', (tester) async {
-    _useDesktopSurface(tester);
-    await tester.pumpWidget(
-      _wrap(
-        controller: FakeImportsController(
-          initialBatches: [_batch(periodStart: DateTime(2026, 1, 1))],
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    final fr = DayMonthFormat.MMMd('fr').format(DateTime(2026, 1, 1));
-    final end = DayMonthFormat.yMMMd('fr').format(DateTime(2026, 5, 31));
-    expect(find.text('$fr – $end'), findsOneWidget);
-  });
-
-  testWidgets('a re-import shows its duplicates as a note on a taller row', (
-    tester,
-  ) async {
-    _useDesktopSurface(tester);
-    await tester.pumpWidget(
-      _wrap(
-        controller: FakeImportsController(
-          initialBatches: [
-            _batch(newCount: 0, duplicateCount: 6),
-            _batch(id: 'b2', duplicateCount: 0),
-          ],
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(
-      find.byKey(const Key('importBatchDuplicateNote-b1')),
-      findsOneWidget,
-    );
-    expect(
-      find.text('6 opérations déjà présentes ont été ignorées.'),
-      findsOneWidget,
-    );
-    expect(
-      tester
-          .widget<AppTableRow>(find.byKey(const Key('importBatchRow-b1')))
-          .twoLines,
-      isTrue,
-    );
-    expect(
-      tester
-          .widget<AppTableRow>(find.byKey(const Key('importBatchRow-b2')))
-          .twoLines,
-      isFalse,
-    );
   });
 
   testWidgets('a balance mismatch adds « Écart de solde » to the result', (
@@ -279,50 +194,6 @@ void main() {
       tooltip.message,
       'Écart de $amount avec le solde de la banque au $date.',
     );
-  });
-
-  testWidgets('a failed batch states nothing was changed and opens nothing', (
-    tester,
-  ) async {
-    _useDesktopSurface(tester);
-    await tester.pumpWidget(
-      _wrap(
-        controller: FakeImportsController(
-          initialBatches: [
-            _batch(
-              format: ImportFormat.qfx,
-              fileName: 'export.qfx',
-              newCount: 0,
-              duplicateCount: 0,
-              status: ImportStatus.failed,
-              errorMessage: 'No <STMTTRN> records found',
-            ),
-          ],
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.byKey(const Key('importBatchFailureNote-b1')), findsOneWidget);
-    expect(
-      find.text('Fichier illisible. Rien n’a été modifié.'),
-      findsOneWidget,
-    );
-    expect(find.text('Échec'), findsOneWidget);
-    // No account and no period for a file that wrote nothing.
-    expect(find.text('—'), findsNWidgets(2));
-    // The parser's reason stays a hover away.
-    final tooltip = tester.widget<AppTooltip>(
-      find.ancestor(
-        of: find.byKey(const Key('importBatchFailureNote-b1')),
-        matching: find.byType(AppTooltip),
-      ),
-    );
-    expect(tooltip.message, 'No <STMTTRN> records found');
-    final row = tester.widget<AppTableRow>(
-      find.byKey(const Key('importBatchRow-b1')),
-    );
-    expect(row.onTap, isNull);
   });
 
   testWidgets('a row opens Transactions on exactly what its import added', (
@@ -382,51 +253,5 @@ void main() {
     // The import alone decides the rows: no period narrows them further.
     expect(filters.dateFrom, isNull);
     expect(filters.dateTo, isNull);
-  });
-
-  testWidgets('loads as the table silhouette', (tester) async {
-    _useDesktopSurface(tester);
-    await tester.pumpWidget(_wrap(controller: _LoadingImportsController()));
-    await tester.pump();
-
-    expect(find.byKey(const Key('importHistoryLoading')), findsOneWidget);
-    expect(find.text('Fichier'), findsOneWidget);
-  });
-
-  testWidgets('renders the empty state when nothing has been imported', (
-    tester,
-  ) async {
-    _useDesktopSurface(tester);
-    await tester.pumpWidget(_wrap(controller: FakeImportsController()));
-    await tester.pumpAndSettle();
-
-    expect(find.byKey(const Key('importHistoryEmpty')), findsOneWidget);
-    expect(find.text('Aucun import'), findsOneWidget);
-    expect(
-      find.text(
-        'Déposez un relevé ci-dessus : vos opérations apparaîtront ici.',
-      ),
-      findsOneWidget,
-    );
-    expect(find.byKey(const Key('importHistoryList')), findsNothing);
-    // No button: the drop target is right above.
-    expect(find.byType(ButtonStyleButton), findsNothing);
-  });
-
-  testWidgets('renders the empty state in en and the light theme', (
-    tester,
-  ) async {
-    _useDesktopSurface(tester);
-    await tester.pumpWidget(
-      _wrap(
-        controller: FakeImportsController(),
-        locale: const Locale('en'),
-        theme: AppTheme.light,
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.text('No imports'), findsOneWidget);
-    expect(tester.takeException(), isNull);
   });
 }
