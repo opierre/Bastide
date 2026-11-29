@@ -20,6 +20,7 @@ from app.features.networth.models import DeclaredBalance
 from app.features.placements.engine import Holding
 from app.features.placements.models import Investment, InvestmentMovement, InvestmentValuation
 from app.features.properties.models import Property
+from app.features.transactions.ledger import COUNTS_TOWARD_NET_WORTH
 
 
 class NetWorthRepository:
@@ -29,19 +30,19 @@ class NetWorthRepository:
         self._db = db
 
     def accounts(self, user_id: str) -> list[Account]:
-        """The user's non-archived accounts that net worth counts, oldest first.
+        """The user's accounts that net worth counts, oldest first.
 
-        Deferred cards are left out. What a card owes is at most one cycle, and the account it
-        is paid from settles it: counted too, a month's card spending would leave net worth
-        twice — once when bought, once when the debit lands.
+        `COUNTS_TOWARD_NET_WORTH`: archived accounts and deferred cards are left out. What a
+        card owes is at most one cycle, and the account it is paid from settles it: counted too,
+        a month's card spending would leave net worth twice — once when bought, once when the
+        debit lands.
         """
         return list(
             self._db.scalars(
                 select(Account)
                 .where(
                     Account.user_id == user_id,
-                    Account.archived.is_(False),
-                    Account.type != "deferred_card",
+                    COUNTS_TOWARD_NET_WORTH,
                 )
                 .order_by(Account.created_at)
             )
@@ -133,8 +134,7 @@ class NetWorthRepository:
                 .join(Account, Account.id == AccountBalanceSnapshot.account_id)
                 .where(
                     Account.user_id == user_id,
-                    Account.archived.is_(False),
-                    Account.type != "deferred_card",
+                    COUNTS_TOWARD_NET_WORTH,
                 )
                 .distinct()
             )
