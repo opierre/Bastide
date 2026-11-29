@@ -207,7 +207,7 @@ class SubscriptionsController extends AsyncNotifier<SubscriptionsState> {
   /// Puts a series away: it leaves the list, the summary and detection, keeps
   /// its status and history, and can be restored from the archived list.
   /// Resolves to whether the server took it; a refusal is kept as
-  /// [SubscriptionsState.actionError].
+  /// [SubscriptionsState.actionError] once the list has loaded.
   Future<bool> archive(String seriesId) =>
       _answer(() => _repository.archive(seriesId), seriesId: seriesId);
 
@@ -249,19 +249,29 @@ class SubscriptionsController extends AsyncNotifier<SubscriptionsState> {
   ///
   /// [seriesId] names the series the write changed, whose open detail is
   /// re-read with it.
+  ///
+  /// The write does not wait for the list: a detail opened from elsewhere
+  /// (the dashboard's « À venir ») archives before the list has ever loaded.
+  /// With no list to keep, a refusal has nowhere to be kept, and the load in
+  /// flight was read before the write, so the list starts over instead.
   Future<bool> _answer(
     Future<Object?> Function() write, {
     String? seriesId,
   }) async {
     final current = state.value;
-    if (current == null) return false;
     try {
       await write();
     } on Object catch (error) {
-      state = AsyncValue.data(current.copyWith(actionError: error));
+      if (current != null) {
+        state = AsyncValue.data(current.copyWith(actionError: error));
+      }
       return false;
     }
     if (seriesId != null) ref.invalidate(seriesDetailProvider(seriesId));
+    if (current == null) {
+      ref.invalidateSelf();
+      return true;
+    }
     state = await AsyncValue.guard(
       () => _load(
         current.statusFilter,
