@@ -10,8 +10,7 @@ from app.core.progress import ProgressBus, get_progress_bus
 from app.features.auth.deps import get_current_user
 from app.features.auth.models import User
 from app.features.categories.repository import CategoryRepository
-from app.features.rules.deps import get_logo_resolver
-from app.features.rules.logos import MAX_UPLOAD_BYTES, RuleLogoResolver
+from app.features.rules.logos import MAX_UPLOAD_BYTES
 from app.features.rules.models import CategorizationRule
 from app.features.rules.packs.download import LogoFetcher, get_logo_fetcher
 from app.features.rules.packs.runs import (
@@ -47,7 +46,6 @@ from app.features.rules.schemas import (
 )
 from app.features.rules.service import RuleService
 from app.features.transactions.repository import TransactionRepository
-from app.features.transactions.schemas import TransactionRead
 
 router = APIRouter(prefix="/api/v1/rules", tags=["rules"])
 
@@ -143,15 +141,10 @@ async def list_rule_match_counts(
 async def preview_rule(
     payload: RulePreviewRequest,
     service: Annotated[RuleService, Depends(_service)],
-    logos: Annotated[RuleLogoResolver, Depends(get_logo_resolver)],
     user: Annotated[User, Depends(get_current_user)],
 ) -> RulePreviewResult:
     """Count the transactions an unsaved rule would match, with up to three examples."""
-    match_count, samples = service.preview(user.id, payload)
-    return RulePreviewResult(
-        match_count=match_count,
-        samples=logos.fill_rows(TransactionRead.model_validate(sample) for sample in samples),
-    )
+    return service.preview(user.id, payload)
 
 
 @router.post(
@@ -189,24 +182,10 @@ async def list_builtin_packs(
 async def preview_pack(
     payload: RulePackSource,
     service: Annotated[RulePackService, Depends(_pack_service)],
-    logos: Annotated[RuleLogoResolver, Depends(get_logo_resolver)],
     user: Annotated[User, Depends(get_current_user)],
 ) -> RulePackPreviewResult:
     """Report what importing a pack would do, and how much of the backlog it would categorise."""
-    preview = service.preview(user.id, service.load_source(payload))
-    return RulePackPreviewResult(
-        name=preview.name,
-        total=preview.total,
-        new_count=preview.new_count,
-        duplicate_count=preview.duplicate_count,
-        unresolved=preview.unresolved,
-        would_match_count=preview.would_match_count,
-        logo_count=preview.logo_count,
-        logo_download_count=preview.logo_download_count,
-        samples=logos.fill_rows(
-            TransactionRead.model_validate(sample) for sample in preview.samples
-        ),
-    )
+    return service.preview(user.id, service.load_source(payload))
 
 
 @router.post("/packs/import", response_model=RulePackImportResult)

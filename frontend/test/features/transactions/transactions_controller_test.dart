@@ -263,6 +263,36 @@ void main() {
     expect(updated.categorizationSource, CategorizationSource.user);
   });
 
+  test('on « À vérifier » a filed row leaves the page and its total', () async {
+    when(
+      () => apiClient.get('/transactions', query: any(named: 'query')),
+    ).thenAnswer(
+      (_) async => _pageJson([
+        _transactionJson(id: 't1', needsReview: true),
+        _transactionJson(id: 't2', needsReview: true),
+      ], total: 2),
+    );
+    when(
+      () => apiClient.patch('/transactions/t1', body: any(named: 'body')),
+    ).thenAnswer(
+      (_) async => _transactionJson(
+        id: 't1',
+        category: _categoryJson(),
+        categorizationSource: 'user',
+      ),
+    );
+    container.read(transactionFiltersProvider.notifier).setNeedsReview(true);
+
+    final page = await container.read(transactionsControllerProvider.future);
+    await container
+        .read(transactionsControllerProvider.notifier)
+        .updateCategory(page.items.first, 'c1');
+
+    final after = container.read(transactionsControllerProvider).value!;
+    expect(after.items.map((transaction) => transaction.id), ['t2']);
+    expect(after.total, 1);
+  });
+
   test('transactionCategoriesProvider maps the category catalog', () async {
     when(
       () => apiClient.get('/categories'),

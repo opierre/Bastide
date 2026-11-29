@@ -5,7 +5,6 @@ a later rule edit would make that record stale anyway), so the logo is resolved 
 is read: the first enabled rule, in priority order, that has a logo and matches the row.
 """
 
-from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from http import HTTPStatus
@@ -70,17 +69,6 @@ class LogoCarrier(Protocol):
     logo_updated_at: datetime | None
 
 
-class TransactionCarrier(LogoCarrier, RuleSubject, Protocol):
-    """A transaction response: it shows a logo and is itself what the rules read."""
-
-
-class SeriesCarrier(LogoCarrier, Protocol):
-    """A series response, identified so its latest charge can be looked up."""
-
-    @property
-    def id(self) -> str: ...
-
-
 @dataclass(frozen=True)
 class LogoRef:
     """Which rule's logo to show, and its version, so a client can cache the picture by it."""
@@ -117,23 +105,3 @@ class RuleLogoResolver:
         ref = self.resolve(subject) if subject is not None else None
         carrier.logo_rule_id = ref.rule_id if ref is not None else None
         carrier.logo_updated_at = ref.updated_at if ref is not None else None
-
-    def fill_rows[T: TransactionCarrier](self, rows: Iterable[T]) -> list[T]:
-        """Fill each transaction response from its own fields; returns them as a list."""
-        filled = list(rows)
-        for row in filled:
-            self.fill(row, row)
-        return filled
-
-    def fill_series[T: SeriesCarrier](
-        self, rows: Iterable[T], latest: Mapping[str, RuleSubject]
-    ) -> list[T]:
-        """Fill each series response from its latest charge, keyed by series id in `latest`.
-
-        A series has no merchant of its own a rule could read, so it shows the logo its most
-        recent charge would; a series with no charge shows none.
-        """
-        filled = list(rows)
-        for row in filled:
-            self.fill(row, latest.get(row.id))
-        return filled

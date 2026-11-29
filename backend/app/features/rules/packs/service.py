@@ -43,9 +43,11 @@ from app.features.rules.packs.schema import (
     OmittedRuleRead,
     RulePack,
     RulePackEntry,
+    RulePackPreviewResult,
     RulePackSource,
     embedded_logo_size,
 )
+from app.features.rules.presenter import ReadPresenter
 from app.features.rules.repository import RuleRepository
 from app.features.rules.service import PREVIEW_SAMPLE_LIMIT, RuleService
 from app.features.transactions.models import Transaction
@@ -75,21 +77,6 @@ class RulePackInvalidError(ValidationError):
     """Raised when a bundled pack file on disk fails to parse — a packaging bug, not user input."""
 
     code = "RULE_PACK_INVALID"
-
-
-@dataclass(frozen=True)
-class PackPreview:
-    """What importing a pack would do, and how much of the backlog it would resolve."""
-
-    name: str
-    total: int
-    new_count: int
-    duplicate_count: int
-    unresolved: list[str]
-    would_match_count: int
-    samples: list[Transaction]
-    logo_count: int
-    logo_download_count: int
 
 
 @dataclass(frozen=True)
@@ -194,7 +181,7 @@ class RulePackService:
 
     # --- preview ----------------------------------------------------------------------------
 
-    def preview(self, user_id: str, pack: RulePack) -> PackPreview:
+    def preview(self, user_id: str, pack: RulePack) -> RulePackPreviewResult:
         """Report what an import would do, without writing anything.
 
         `new_count`, `duplicate_count` and `unresolved` are computed by the same code the import
@@ -219,14 +206,14 @@ class RulePackService:
             if len(samples) < PREVIEW_SAMPLE_LIMIT:
                 samples.append(transaction)
 
-        return PackPreview(
+        return RulePackPreviewResult(
             name=pack.name,
             total=len(pack.rules),
             new_count=len(plan.creatable),
             duplicate_count=plan.duplicate_count,
             unresolved=plan.unresolved,
             would_match_count=would_match_count,
-            samples=samples,
+            samples=ReadPresenter.for_user(self._rules, user_id).transactions(samples),
             logo_count=len(plan.logos),
             logo_download_count=sum(isinstance(p.logo, LinkedLogo) for p in plan.logos),
         )
