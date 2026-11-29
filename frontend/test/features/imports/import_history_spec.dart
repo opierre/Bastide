@@ -1,9 +1,8 @@
 import 'package:bastide/core/l10n/date_display.dart';
 import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/widgets/amount_text.dart';
-import 'package:bastide/features/accounts/application/accounts_controller.dart';
 import 'package:bastide/features/accounts/domain/account.dart';
-import 'package:bastide/features/imports/application/imports_controller.dart';
+import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/features/imports/domain/import_batch.dart';
 import 'package:bastide/features/imports/presentation/import_history.dart';
 import 'package:bastide/features/transactions/application/transactions_controller.dart';
@@ -15,8 +14,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
-import '../../support/fake_accounts_controller.dart';
-import '../../support/fake_imports_controllers.dart';
+import '../../support/accounts_api.dart';
+import '../../support/fake_api.dart';
+import '../../support/imports_api.dart';
 
 final _account = Account(
   id: 'a1',
@@ -61,15 +61,14 @@ ImportBatch _batch({
 );
 
 Widget _wrap({
-  required FakeImportsController controller,
+  required ImportsApi imports,
   Locale locale = const Locale('fr'),
   ThemeData? theme,
 }) {
   return ProviderScope(
     overrides: [
-      importsControllerProvider.overrideWith(() => controller),
-      accountsControllerProvider.overrideWith(
-        () => FakeAccountsController(initialAccounts: [_account]),
+      apiClientProvider.overrideWithValue(
+        AccountsApi(imports.api, accounts: [_account]).api,
       ),
     ],
     child: MaterialApp(
@@ -95,7 +94,7 @@ void main() {
   testWidgets('renders the spec columns and a batch in fr', (tester) async {
     _useDesktopSurface(tester);
     await tester.pumpWidget(
-      _wrap(controller: FakeImportsController(initialBatches: [_batch()])),
+      _wrap(imports: ImportsApi(FakeApi(), batches: [_batch()])),
     );
     await tester.pumpAndSettle();
 
@@ -139,7 +138,7 @@ void main() {
     _useDesktopSurface(tester);
     await tester.pumpWidget(
       _wrap(
-        controller: FakeImportsController(initialBatches: [_batch()]),
+        imports: ImportsApi(FakeApi(), batches: [_batch()]),
         locale: const Locale('en'),
       ),
     );
@@ -161,8 +160,9 @@ void main() {
     _useDesktopSurface(tester);
     await tester.pumpWidget(
       _wrap(
-        controller: FakeImportsController(
-          initialBatches: [
+        imports: ImportsApi(
+          FakeApi(),
+          batches: [
             _batch(
               status: ImportStatus.partial,
               balanceMismatchMinor: 5925,
@@ -224,11 +224,11 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          importsControllerProvider.overrideWith(
-            () => FakeImportsController(initialBatches: [_batch()]),
-          ),
-          accountsControllerProvider.overrideWith(
-            () => FakeAccountsController(initialAccounts: [_account]),
+          apiClientProvider.overrideWithValue(
+            AccountsApi(
+              ImportsApi(FakeApi(), batches: [_batch()]).api,
+              accounts: [_account],
+            ).api,
           ),
         ],
         child: MaterialApp.router(

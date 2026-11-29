@@ -5,12 +5,11 @@ import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/theme/tokens.dart';
 import 'package:bastide/core/widgets/motion/row_arrival.dart';
 import 'package:bastide/core/widgets/primary_button.dart';
-import 'package:bastide/features/accounts/application/accounts_controller.dart';
-import 'package:bastide/features/accounts/application/settlement_rule_controller.dart';
 import 'package:bastide/features/accounts/domain/account.dart';
 import 'package:bastide/features/accounts/domain/card_settlement_status.dart';
 import 'package:bastide/features/auth/domain/auth_user.dart';
 import 'package:bastide/features/imports/application/imports_controller.dart';
+import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/features/imports/domain/import_batch.dart';
 import 'package:bastide/features/imports/presentation/imports_screen.dart';
 import 'package:bastide/l10n/app_localizations.dart';
@@ -18,8 +17,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../support/fake_accounts_controller.dart';
-import '../../support/fake_imports_controllers.dart';
+import '../../support/accounts_api.dart';
+import '../../support/fake_api.dart';
+import '../../support/imports_api.dart';
 
 /// Hands the panel a fixed file instead of opening the native dialog.
 class FakeImportFilePicker extends ImportFilePicker {
@@ -119,22 +119,24 @@ final _cardOfxBytes = utf8.encode('''
 ''');
 
 Widget _wrap({
-  required FakeImportsController imports,
+  required ImportsApi imports,
   required PickedImportFile file,
-  FakeAccountsController? accounts,
+  AccountsApi? accounts,
+  List<Account>? accountList,
   Locale locale = const Locale('fr'),
   ThemeData? theme,
   List<CardSettlementIssue> settlements = const [],
 }) {
+  accounts ??= AccountsApi(
+    imports.api,
+    accounts: accountList ?? [_account],
+    settlements: settlements,
+  );
   return ProviderScope(
     overrides: [
-      accountsControllerProvider.overrideWith(
-        () => accounts ?? FakeAccountsController(initialAccounts: [_account]),
-      ),
+      apiClientProvider.overrideWithValue(imports.api),
       currentUserProvider.overrideWithValue(_user),
-      importsControllerProvider.overrideWith(() => imports),
       importFilePickerProvider.overrideWithValue(FakeImportFilePicker(file)),
-      cardSettlementStatusProvider.overrideWith((ref) async => settlements),
     ],
     child: MaterialApp(
       locale: locale,
@@ -204,7 +206,7 @@ void main() {
     tester,
   ) async {
     _useDesktopSurface(tester);
-    final imports = FakeImportsController(importResult: _batch());
+    final imports = ImportsApi(FakeApi(), importResult: _batch());
     await tester.pumpWidget(
       _wrap(
         imports: imports,
@@ -266,7 +268,7 @@ void main() {
     );
     await tester.pumpWidget(
       _wrap(
-        imports: FakeImportsController(importResult: failed),
+        imports: ImportsApi(FakeApi(), importResult: failed),
         file: PickedImportFile(name: 'releve.ofx', bytes: _ofxBytes),
       ),
     );
@@ -291,7 +293,7 @@ void main() {
     tester,
   ) async {
     _useDesktopSurface(tester);
-    final imports = FakeImportsController(importResult: _batch());
+    final imports = ImportsApi(FakeApi(), importResult: _batch());
     final other = Account(
       id: 'a2',
       name: 'Compte joint',
@@ -309,7 +311,7 @@ void main() {
         imports: imports,
         // Two checking accounts at the bank the statement names, and nothing in
         // the file to separate them — the one case the file can't settle alone.
-        accounts: FakeAccountsController(initialAccounts: [_account, other]),
+        accountList: [_account, other],
         file: PickedImportFile(name: 'releve.ofx', bytes: _ofxBytes),
       ),
     );
@@ -344,9 +346,10 @@ void main() {
     tester,
   ) async {
     _useDesktopSurface(tester);
-    final imports = FakeImportsController(importResult: _batch());
-    final accounts = FakeAccountsController(
-      initialAccounts: [
+    final imports = ImportsApi(FakeApi(), importResult: _batch());
+    final accounts = AccountsApi(
+      imports.api,
+      accounts: [
         Account(
           id: 'a2',
           name: 'Compte BNP',
@@ -360,7 +363,6 @@ void main() {
           updatedAt: DateTime.utc(2026, 1, 1),
         ),
       ],
-      createdAccount: _account,
     );
     await tester.pumpWidget(
       _wrap(
@@ -383,12 +385,12 @@ void main() {
     await tester.tap(find.byKey(const Key('accountFormSubmitButton')));
     await tester.pumpAndSettle();
 
-    expect(accounts.createCalls.single.institution, 'BOURSORAMA BANQUE');
-    expect(accounts.createCalls.single.type, AccountType.checking);
-    expect(accounts.createCalls.single.openingBalanceMinor, 123456);
+    expect(accounts.created.single['institution'], 'BOURSORAMA BANQUE');
+    expect(accounts.created.single['type'], 'checking');
+    expect(accounts.created.single['opening_balance_minor'], 123456);
     // The statement's own id is bound to the account, so the next import from
     // it matches on identity rather than on the bank's name.
-    expect(accounts.createCalls.single.ofxAccountId, _statement);
+    expect(accounts.created.single['ofx_account_id'], _statement);
 
     // The new account becomes the destination, and the file imports into it.
     expect(
@@ -399,7 +401,7 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    expect(imports.importCalls.single.accountId, 'a1');
+    expect(imports.importCalls.single.accountId, accounts.accounts.last['id']);
     await _settleTimers(tester);
   });
 
@@ -407,7 +409,7 @@ void main() {
     tester,
   ) async {
     _useDesktopSurface(tester);
-    final imports = FakeImportsController(importResult: _batch());
+    final imports = ImportsApi(FakeApi(), importResult: _batch());
     // The user's one account, at another bank: not the card's, but the only
     // account the card can be paid from.
     final lcl = Account(
@@ -422,10 +424,7 @@ void main() {
       createdAt: DateTime.utc(2026, 1, 1),
       updatedAt: DateTime.utc(2026, 1, 1),
     );
-    final accounts = FakeAccountsController(
-      initialAccounts: [lcl],
-      createdAccount: _account,
-    );
+    final accounts = AccountsApi(imports.api, accounts: [lcl]);
     await tester.pumpWidget(
       _wrap(
         imports: imports,
@@ -444,10 +443,10 @@ void main() {
     await tester.tap(find.byKey(const Key('accountFormSubmitButton')));
     await tester.pumpAndSettle();
 
-    expect(accounts.createCalls.single.type, AccountType.deferredCard);
-    expect(accounts.createCalls.single.openingBalanceMinor, -45210);
-    expect(accounts.createCalls.single.ofxAccountId, '5555444433339876');
-    expect(accounts.createCalls.single.settlementAccountId, 'lcl');
+    expect(accounts.created.single['type'], 'deferred_card');
+    expect(accounts.created.single['opening_balance_minor'], -45210);
+    expect(accounts.created.single['ofx_account_id'], '5555444433339876');
+    expect(accounts.created.single['settlement_account_id'], 'lcl');
   });
 
   testWidgets('renders under en without missing localized keys', (
@@ -456,7 +455,7 @@ void main() {
     _useDesktopSurface(tester);
     await tester.pumpWidget(
       _wrap(
-        imports: FakeImportsController(),
+        imports: ImportsApi(FakeApi()),
         file: PickedImportFile(name: 'releve.ofx', bytes: _ofxBytes),
         locale: const Locale('en'),
       ),
@@ -474,7 +473,8 @@ void main() {
     tester,
   ) async {
     _useDesktopSurface(tester);
-    final imports = FakeImportsController(
+    final imports = ImportsApi(
+      FakeApi(),
       importResults: [
         _batch(id: 'b1', accountId: 'a1', newCount: 2, duplicateCount: 0),
         _batch(id: 'b2', accountId: 'a2', newCount: 1, duplicateCount: 1),
@@ -483,12 +483,10 @@ void main() {
     await tester.pumpWidget(
       _wrap(
         imports: imports,
-        accounts: FakeAccountsController(
-          initialAccounts: [
-            _bound(_account, _statement),
-            _bound(_savings, '0007654321'),
-          ],
-        ),
+        accountList: [
+          _bound(_account, _statement),
+          _bound(_savings, '0007654321'),
+        ],
         file: PickedImportFile(name: 'releve.ofx', bytes: _multiOfxBytes),
       ),
     );
@@ -531,7 +529,8 @@ void main() {
     tester,
   ) async {
     _useDesktopSurface(tester);
-    final imports = FakeImportsController(
+    final imports = ImportsApi(
+      FakeApi(),
       importResults: [
         _batch(id: 'b1', accountId: 'a1', newCount: 2, duplicateCount: 0),
         _batch(id: 'b2', accountId: 'a2', newCount: 1, duplicateCount: 1),
@@ -540,12 +539,10 @@ void main() {
     await tester.pumpWidget(
       _wrap(
         imports: imports,
-        accounts: FakeAccountsController(
-          initialAccounts: [
-            _bound(_account, _statement),
-            _bound(_savings, '0007654321'),
-          ],
-        ),
+        accountList: [
+          _bound(_account, _statement),
+          _bound(_savings, '0007654321'),
+        ],
         file: PickedImportFile(name: 'releve.ofx', bytes: _multiOfxBytes),
       ),
     );
@@ -606,8 +603,8 @@ void main() {
     );
     await tester.pumpWidget(
       _wrap(
-        imports: FakeImportsController(importResult: _batch()),
-        accounts: FakeAccountsController(initialAccounts: [_account, card]),
+        imports: ImportsApi(FakeApi(), importResult: _batch()),
+        accountList: [_account, card],
         file: PickedImportFile(name: 'releve.ofx', bytes: _ofxBytes),
         settlements: const [
           CardSettlementIssue(
