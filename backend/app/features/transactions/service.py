@@ -9,10 +9,11 @@ from app.features.categories.service import CategoryInvalidError
 from app.features.recurring.models import RecurringSeries
 from app.features.rules.engine import matches
 from app.features.rules.models import CategorizationRule
+from app.features.rules.presenter import ReadPresenter
 from app.features.rules.repository import RuleRepository
 from app.features.transactions.models import Transaction
 from app.features.transactions.repository import TransactionRepository
-from app.features.transactions.schemas import TransactionUpdate
+from app.features.transactions.schemas import TransactionPage, TransactionRead, TransactionUpdate
 
 PAGE_SIZE = 50
 
@@ -64,7 +65,7 @@ class TransactionService:
         page: int,
         include_linked_cards: bool = False,
         import_batch_id: str | None = None,
-    ) -> tuple[list[Transaction], int, int]:
+    ) -> TransactionPage:
         """A filtered, paginated page of the user's transactions, the match count and the net.
 
         Page size is fixed. The net sums every matching row.
@@ -72,7 +73,7 @@ class TransactionService:
         `include_linked_cards` adds, to an account filter, the rows of the deferred cards
         settled on that account. `import_batch_id` keeps only the rows that import added.
         """
-        return self._repository.list_for_user(
+        items, total, net = self._repository.list_for_user(
             user_id,
             account_id=account_id,
             date_from=date_from,
@@ -85,19 +86,30 @@ class TransactionService:
             include_linked_cards=include_linked_cards,
             import_batch_id=import_batch_id,
         )
+        return TransactionPage(
+            items=ReadPresenter.for_user(self._rules, user_id).transactions(items),
+            page=page,
+            page_size=PAGE_SIZE,
+            total=total,
+            net_minor=net,
+        )
 
-    def get(self, user_id: str, transaction_id: str) -> Transaction:
+    def get(self, user_id: str, transaction_id: str) -> TransactionRead:
         """Fetch a single transaction the user owns (via its account).
 
         Raises:
             TransactionNotFoundError: no such transaction, or it belongs to another user.
         """
+        transaction = self._get(user_id, transaction_id)
+        return ReadPresenter.for_user(self._rules, user_id).transaction(transaction)
+
+    def _get(self, user_id: str, transaction_id: str) -> Transaction:
         transaction = self._repository.get_by_id_for_user(transaction_id, user_id)
         if transaction is None:
             raise TransactionNotFoundError("Transaction not found.")
         return transaction
 
-    def update(self, user_id: str, transaction_id: str, data: TransactionUpdate) -> Transaction:
+    def update(self, user_id: str, transaction_id: str, data: TransactionUpdate) -> TransactionRead:
         """Patch category/description/merchant.
 
         A `category_id` edit is a user categorization: it sets `categorization_source=user` and
@@ -107,7 +119,7 @@ class TransactionService:
             TransactionNotFoundError: no such transaction, or it belongs to another user.
             CategoryInvalidError: no such category, or it is another user's.
         """
-        transaction = self.get(user_id, transaction_id)
+        transaction = self._get(user_id, transaction_id)
         if data.category_id is not None:
             # The foreign key proves the category row exists, not that this user may see it —
             # without the visibility check a caller could stamp another user's private category
@@ -140,7 +152,7 @@ class TransactionService:
         Raises:
             TransactionNotFoundError: no such transaction, or it belongs to another user.
         """
-        transaction = self.get(user_id, transaction_id)
+        transaction = self._get(user_id, transaction_id)
         series_id = transaction.recurring_series_id
         return TransactionContext(
             import_batch_id=transaction.import_batch_id,

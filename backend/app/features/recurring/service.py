@@ -32,20 +32,31 @@ from app.features.recurring.detector import (
 from app.features.recurring.detector import detect as detect_candidates
 from app.features.recurring.models import RecurringOccurrence, RecurringSeries
 from app.features.recurring.normalize import merchant_key
-from app.features.recurring.preview import Grade, grade
+from app.features.recurring.preview import grade
 from app.features.recurring.repository import RecurringRepository
 from app.features.recurring.schemas import (
     MissedCharge,
     NextCharge,
+    OccurrenceRead,
     PriceIncrease,
+    RecurringPreviewRead,
     RecurringSummary,
     SeriesCreate,
+    SeriesDetailRead,
+    SeriesPreview,
+    SeriesRead,
     SeriesStatus,
     SeriesUpdate,
+    UpcomingCharge,
+    UpcomingCharges,
+    UpcomingMissedCharge,
 )
 from app.features.recurring.similarity import amounts_close, keys_alike
+from app.features.rules.presenter import ReadPresenter
+from app.features.rules.repository import RuleRepository
 from app.features.transactions.models import Transaction
 from app.features.transactions.repository import TransactionRepository
+from app.features.transactions.schemas import TransactionPage
 from app.features.transactions.service import TransactionNotFoundError
 
 #: The status a newly detected series starts in — the detector has found it, the user has not
@@ -56,48 +67,6 @@ INITIAL_STATUS: SeriesStatus = "detected"
 #: dismissed series would come straight back on the next import, and a cancelled subscription
 #: still has all of its history sitting in the ledger to be re-detected from.
 FROZEN_STATUSES: frozenset[str] = frozenset({"dismissed", "cancelled"})
-
-
-@dataclass(frozen=True, slots=True)
-class PreviewResult:
-    """What a preview found: a series already answering for the transaction, or a proposal."""
-
-    series: RecurringSeries | None = None
-    grade: Grade | None = None
-    #: With `series`: the charges it does not hold yet, oldest first. Empty when the
-    #: transaction is already one of its occurrences.
-    addable: tuple[Transaction, ...] = ()
-
-
-@dataclass(frozen=True, slots=True)
-class DueCharge:
-    """A series charging before the end of the month, with its recent price rise if any."""
-
-    series: RecurringSeries
-    #: Signed step, negative on an outflow that grew; `None` when the price has not risen lately.
-    price_increase_minor: int | None
-
-
-@dataclass(frozen=True, slots=True)
-class OverdueCharge:
-    """A series whose charge went missing, with the summary's verdict on it."""
-
-    series: RecurringSeries
-    missed: MissedCharge
-
-
-@dataclass(frozen=True, slots=True)
-class UpcomingResult:
-    """What is still due this month. The series travel along so the route can add their logos."""
-
-    #: The last day of the current month.
-    through: date
-    #: The due charges summed, signed; missed charges are not in it.
-    total_minor: int
-    #: Soonest first.
-    due: tuple[DueCharge, ...]
-    #: Oldest first.
-    missed: tuple[OverdueCharge, ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -514,11 +483,14 @@ class RecurringService:
         transactions: TransactionRepository,
         accounts: AccountService,
         categories: CategoryRepository,
+        rules: RuleRepository,
     ) -> None:
         self._repository = repository
         self._transactions = transactions
         self._accounts = accounts
         self._categories = categories
+        # Read only to find the logo each series and transaction shows.
+        self._rules = rules
 
     def list_for_user(
         self,
@@ -527,7 +499,7 @@ class RecurringService:
         status: str | None = None,
         account_id: str | None = None,
         archived: bool = False,
-    ) -> list[RecurringSeries]:
+    ) -> list[SeriesRead]:
         """The user's series, soonest charge first.
 
         Args:
@@ -538,9 +510,10 @@ class RecurringService:
         """
         if account_id is not None:
             self._accounts.get(user_id, account_id)
-        return self._repository.list_for_user(
+        series = self._repository.list_for_user(
             user_id, account_id=account_id, status=status, archived=archived
         )
+        return self.present(user_id, series)
 
     def get(self, user_id: str, series_id: str) -> RecurringSeries:
         """One series the user owns.
@@ -553,26 +526,50 @@ class RecurringService:
             raise SeriesNotFoundError("Recurring series not found.")
         return series
 
-    def occurrences(
-        self, user_id: str, series_id: str
-    ) -> tuple[RecurringSeries, list[tuple[RecurringOccurrence, Transaction]]]:
-        """A series and the transactions it was deduced from, newest first.
+    def detail(self, user_id: str, series_id: str) -> SeriesDetailRead:
+        """A series with the transactions it was deduced from, newest first.
 
         Raises:
             SeriesNotFoundError: no such series, or it belongs to another user.
         """
         series = self.get(user_id, series_id)
-        return series, self._repository.list_occurrences(series.id)
+        occurrences = self._repository.list_occurrences(series.id)
+        presenter = self._presenter(user_id)
+        transactions = presenter.transactions(transaction for _, transaction in occurrences)
+        return SeriesDetailRead(
+            **self._series_reads(presenter, [series])[0].model_dump(),
+            occurrences=[
+                OccurrenceRead(
+                    id=occurrence.id, created_at=occurrence.created_at, transaction=transaction
+                )
+                for (occurrence, _), transaction in zip(occurrences, transactions, strict=True)
+            ],
+        )
 
-    def latest_charges(self, series: Sequence[RecurringSeries]) -> dict[str, Transaction]:
+    def present(self, user_id: str, series: Sequence[RecurringSeries]) -> list[SeriesRead]:
+        """These series as the API returns them, in the same order, each with its logo.
+
+        Takes series already fetched for ``user_id``, so it is user-scoped through them.
+        """
+        return self._series_reads(self._presenter(user_id), series)
+
+    def _presenter(self, user_id: str) -> ReadPresenter:
+        return ReadPresenter.for_user(self._rules, user_id)
+
+    def _series_reads(
+        self, presenter: ReadPresenter, series: Sequence[RecurringSeries]
+    ) -> list[SeriesRead]:
+        """The series as responses, each showing the logo its latest charge would."""
+        return presenter.series(series, self._latest_charges(series))
+
+    def _latest_charges(self, series: Sequence[RecurringSeries]) -> dict[str, Transaction]:
         """The most recent charge of each of these series, keyed by series id.
 
-        What a rule reads to give a series its logo. Takes series already fetched for their
-        owner, so it is user-scoped through them.
+        What a rule reads to give a series its logo.
         """
         return self._repository.latest_charges([s.id for s in series])
 
-    def create(self, user_id: str, data: SeriesCreate) -> RecurringSeries:
+    def create(self, user_id: str, data: SeriesCreate) -> SeriesRead:
         """Create a series from the charges the user ticked in a preview.
 
         Those transactions become its occurrences and the observed columns are theirs. A series
@@ -615,11 +612,12 @@ class RecurringService:
             is_manual=True,
         )
         _seed_observations(series, data.cadence, selected)
-        return self._repository.add_with_occurrences(
+        created = self._repository.add_with_occurrences(
             series, [transaction.id for transaction in selected], alias_keys
         )
+        return self.present(user_id, [created])[0]
 
-    def preview(self, user_id: str, transaction_id: str) -> PreviewResult:
+    def preview(self, user_id: str, transaction_id: str) -> RecurringPreviewRead:
         """What series ``transaction_id`` would start, graded, or the series it is already in.
 
         The matches are the same account's outflows under the transaction's merchant key, plus
@@ -643,9 +641,10 @@ class RecurringService:
                 "Only an outflow can be marked as recurring.",
                 details={"transaction_id": seed.id},
             )
+        presenter = self._presenter(user_id)
         linked = self._repository.series_for_transaction(seed.id, user_id)
         if linked is not None:
-            return PreviewResult(series=linked)
+            return RecurringPreviewRead(series=self._series_reads(presenter, [linked])[0])
 
         aliases = self._repository.aliases_for_user(user_id)
         key = merchant_key(seed)
@@ -665,16 +664,32 @@ class RecurringService:
                 )
                 == tracked_side
             ]
-            return PreviewResult(series=tracked, addable=tuple(_with_seed(matches, seed)))
+            return RecurringPreviewRead(
+                series=self._series_reads(presenter, [tracked])[0],
+                addable_transactions=presenter.transactions(_with_seed(matches, seed)),
+            )
 
         matches = [
             transaction
             for transaction in outflows
             if _matches(seed, key, transaction, merchant_key(transaction))
         ]
-        return PreviewResult(grade=grade(_with_seed(matches, seed)))
+        graded = grade(_with_seed(matches, seed))
+        return RecurringPreviewRead(
+            preview=SeriesPreview(
+                confidence=graded.confidence,
+                reasons=list(graded.reasons),
+                cadence=graded.cadence,
+                median_interval_days=graded.median_interval_days,
+                label=graded.label,
+                expected_amount_minor=graded.expected_amount_minor,
+                currency=seed.currency,
+                account_id=seed.account_id,
+                transactions=presenter.transactions(graded.transactions),
+            )
+        )
 
-    def attach(self, user_id: str, series_id: str, transaction_ids: list[str]) -> RecurringSeries:
+    def attach(self, user_id: str, series_id: str, transaction_ids: list[str]) -> SeriesRead:
         """Add transactions to an existing series as occurrences.
 
         The series' observed dates, interval and count are recomputed from its whole history.
@@ -703,13 +718,14 @@ class RecurringService:
             if side != own and side not in taken
         ]
         _seed_observations(series, series.cadence, everything)
-        return self._repository.attach(
+        attached = self._repository.attach(
             series, [transaction.id for transaction in selected], aliases
         )
+        return self.present(user_id, [attached])[0]
 
     def candidates(
         self, user_id: str, series_id: str, *, q: str | None, page: int, page_size: int
-    ) -> tuple[list[Transaction], int]:
+    ) -> TransactionPage:
         """Outflows that could be added to a series, closest first, one page at a time.
 
         Every outflow of the user's that no series holds yet, on any account, since a series
@@ -725,7 +741,7 @@ class RecurringService:
             page: 1-based.
 
         Returns:
-            The page, and how many outflows match in all.
+            The page, with how many outflows match in all.
 
         Raises:
             SeriesNotFoundError: no such series, or it belongs to another user.
@@ -760,7 +776,12 @@ class RecurringService:
             key=rank,
         )
         start = (page - 1) * page_size
-        return matches[start : start + page_size], len(matches)
+        return TransactionPage(
+            items=self._presenter(user_id).transactions(matches[start : start + page_size]),
+            page=page,
+            page_size=page_size,
+            total=len(matches),
+        )
 
     def _unlinked_outflows(self, user_id: str, account_id: str | None) -> list[Transaction]:
         """Outflows no series holds yet, card settlements left out, oldest first.
@@ -819,7 +840,7 @@ class RecurringService:
         taken = {(row.account_id, row.merchant_key) for row in series}
         return taken | set(self._repository.aliases_for_user(user_id))
 
-    def update(self, user_id: str, series_id: str, data: SeriesUpdate) -> RecurringSeries:
+    def update(self, user_id: str, series_id: str, data: SeriesUpdate) -> SeriesRead:
         """Patch a series' user-owned fields, validating a status change against the lifecycle.
 
         Raises:
@@ -843,7 +864,7 @@ class RecurringService:
             series.cadence = data.cadence
         if data.expected_amount_minor is not None:
             series.expected_amount_minor = data.expected_amount_minor
-        return self._repository.save(series)
+        return self.present(user_id, [self._repository.save(series)])[0]
 
     def _require_assignable_category(self, user_id: str, category_id: str | None) -> None:
         """Reject a `category_id` the caller cannot see. `None` means "leave it alone".
@@ -880,7 +901,7 @@ class RecurringService:
         series.status = "dismissed"
         self._repository.save(series)
 
-    def set_archived(self, user_id: str, series_id: str, archived: bool) -> RecurringSeries:
+    def set_archived(self, user_id: str, series_id: str, archived: bool) -> SeriesRead:
         """Archive a series, or restore one, as accounts and goals are archived.
 
         Nothing else changes: the status, the occurrences and the merchant key stay, so a
@@ -891,7 +912,7 @@ class RecurringService:
         """
         series = self.get(user_id, series_id)
         series.archived = archived
-        return self._repository.save(series)
+        return self.present(user_id, [self._repository.save(series)])[0]
 
     def summary(self, user_id: str, currency: str, today: date) -> RecurringSummary:
         """The monthly burden, the counts, and the price-increase and missed-charge signals.
@@ -924,13 +945,14 @@ class RecurringService:
             currency=currency,
         )
 
-    def upcoming(self, user_id: str, today: date) -> UpcomingResult:
+    def upcoming(self, user_id: str, currency: str, today: date) -> UpcomingCharges:
         """The charges the active series still expect this month, and the missed ones.
 
         The same series and the same signals as `summary`: archived, dismissed and cancelled
         series count nowhere, and the price rise and missed charge follow its rules. A charge is
         due when its series' next expected date falls between ``today`` and the last day of
         ``today``'s month, both included. An irregular series has no expected date to fall there.
+        Each charge shows the logo its series does.
         """
         active = [
             row
@@ -939,21 +961,46 @@ class RecurringService:
         ]
         through = last_of_month(month_index(today))
         rises = {rise.series_id: rise.delta_minor for rise in _price_increases(active, today)}
-        due = tuple(
-            DueCharge(series=row, price_increase_minor=rises.get(row.id))
+        due = [
+            row
             for row in active
             if row.cadence != "irregular" and today <= row.next_expected_date <= through
-        )
+        ]
         by_id = {row.id: row for row in active}
-        missed = tuple(
-            OverdueCharge(series=by_id[charge.series_id], missed=charge)
-            for charge in self._missed(user_id, active, today)
-        )
-        return UpcomingResult(
+        overdue = [
+            (by_id[charge.series_id], charge) for charge in self._missed(user_id, active, today)
+        ]
+
+        charges = [
+            UpcomingCharge(
+                series_id=row.id,
+                label=row.label,
+                amount_minor=row.expected_amount_minor,
+                due_on=row.next_expected_date,
+                price_increase_minor=rises.get(row.id),
+            )
+            for row in due
+        ]
+        missed = [
+            UpcomingMissedCharge(
+                series_id=row.id,
+                label=row.label,
+                amount_minor=row.expected_amount_minor,
+                expected_on=charge.expected_on,
+                days_late=charge.days_late,
+            )
+            for row, charge in overdue
+        ]
+        latest = self._latest_charges([*due, *(row for row, _ in overdue)])
+        presenter = self._presenter(user_id)
+        for read in [*charges, *missed]:
+            presenter.attach_logo(read, latest.get(read.series_id))
+        return UpcomingCharges(
             through=through,
-            total_minor=sum(charge.series.expected_amount_minor for charge in due),
-            due=due,
+            total_minor=sum(row.expected_amount_minor for row in due),
+            charges=charges,
             missed=missed,
+            currency=currency,
         )
 
     def _missed(
