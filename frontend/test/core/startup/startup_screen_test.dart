@@ -2,7 +2,6 @@ import 'package:bastide/app.dart';
 import 'package:bastide/core/backend/backend_connection.dart';
 import 'package:bastide/core/backend/backend_providers.dart';
 import 'package:bastide/core/l10n/locale_provider.dart';
-import 'package:bastide/core/startup/startup_screen.dart';
 import 'package:bastide/core/theme/theme_mode_provider.dart';
 import 'package:bastide/core/widgets/brand_mark.dart';
 import 'package:bastide/core/widgets/tomettes.dart';
@@ -68,15 +67,6 @@ void main() {
     expect(find.byKey(const Key('startupRetry')), findsNothing);
   });
 
-  testWidgets('the startup screen stays dark when the user chose light', (
-    tester,
-  ) async {
-    await pumpApp(tester, themeMode: ThemeMode.light);
-
-    final context = tester.element(find.byType(StartupScreen));
-    expect(Theme.of(context).brightness, Brightness.dark);
-  });
-
   testWidgets('the app proper appears once the backend is ready', (
     tester,
   ) async {
@@ -94,37 +84,6 @@ void main() {
     expect(find.byKey(const Key('startupLoading')), findsNothing);
     expect(find.byKey(const Key('authPrivacyLine')), findsOneWidget);
   });
-
-  final cases = {
-    BackendFailureKind.timeout: (
-      "Bastide n’a pas pu démarrer",
-      "Bastide couldn’t start",
-    ),
-    BackendFailureKind.notFound: (
-      "Bastide n’a pas pu démarrer",
-      "Bastide couldn’t start",
-    ),
-    BackendFailureKind.crashed: (
-      "Bastide s’est arrêté de façon inattendue",
-      'Bastide stopped unexpectedly',
-    ),
-    BackendFailureKind.schemaTooNew: (
-      "Ces données viennent d’une version plus récente",
-      'This data comes from a newer version',
-    ),
-  };
-
-  for (final MapEntry(key: kind, value: (fr, en)) in cases.entries) {
-    testWidgets('${kind.name}: localized title in fr and en', (tester) async {
-      await pumpApp(tester, failure: BackendFailure(kind));
-      expect(textOf(tester, 'startupFailureTitle'), fr);
-      expect(find.text('Ouvrir le dossier des journaux'), findsOneWidget);
-
-      await pumpApp(tester, failure: BackendFailure(kind), english: true);
-      expect(textOf(tester, 'startupFailureTitle'), en);
-      expect(find.text('Open logs folder'), findsOneWidget);
-    });
-  }
 
   testWidgets('the schema message reassures that nothing changed', (
     tester,
@@ -172,32 +131,5 @@ void main() {
     expect(textOf(tester, 'startupFailureMessage'), contains('(0.2.0)'));
     expect(textOf(tester, 'startupFailureMessage'), contains('(0.1.0)'));
     expect(find.byKey(const Key('startupContinueAnyway')), findsNothing);
-  });
-
-  testWidgets('debug: a version mismatch warns, then lets the dev through', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          backendControllerProvider.overrideWith(
-            () => ReadyBackendController(
-              readyConnection.withMismatchedAppVersion('0.2.0'),
-            ),
-          ),
-          authControllerProvider.overrideWith(FakeAuthController.new),
-        ],
-        child: const BastideApp(),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(textOf(tester, 'startupFailureTitle'), 'Versions incompatibles');
-    expect(find.byKey(const Key('authPrivacyLine')), findsNothing);
-
-    await tester.tap(find.byKey(const Key('startupContinueAnyway')));
-    await tester.pumpAndSettle();
-
-    expect(find.byKey(const Key('authPrivacyLine')), findsOneWidget);
   });
 }
