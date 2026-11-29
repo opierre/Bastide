@@ -81,81 +81,89 @@ class _FilterRow extends ConsumerWidget {
       ),
       child: Row(
         children: [
-          _FilterSlot(
-            child: AppSelect<String?>.toolbar(
-              key: const Key('transactionsAccountFilter'),
-              value: filters.accountId,
-              onChanged: notifier.setAccount,
-              items: [
-                AppSelectItem(
-                  value: null,
-                  label: l10n.transactionsFilterAllAccounts,
-                ),
-                for (final account in accounts)
-                  AppSelectItem(value: account.id, label: account.name),
-              ],
-            ),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          _FilterSlot(
-            child: _PeriodSelect(
-              from: filters.dateFrom,
-              to: filters.dateTo,
-              onChanged: notifier.setDateRange,
-            ),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          _FilterSlot(
-            child: AppSelect<String?>.toolbar(
-              key: const Key('transactionsCategoryFilter'),
-              value: filters.categoryId,
-              onChanged: notifier.setCategory,
-              items: [
-                AppSelectItem(
-                  value: null,
-                  label: l10n.transactionsFilterAllCategories,
-                ),
-                for (final category in categories)
-                  AppSelectItem(
-                    value: category.id,
-                    label: localizedCategoryName(l10n, category.name),
-                    leading: _CategoryGlyph(category: category),
+          // The filters share the row's width up to the count, so the free
+          // width sits after them rather than squeezing them: a [Spacer]
+          // beside them would take a share of its own and starve a chip.
+          Expanded(
+            child: Row(
+              children: [
+                _FilterSlot(
+                  child: AppSelect<String?>.toolbar(
+                    key: const Key('transactionsAccountFilter'),
+                    value: filters.accountId,
+                    onChanged: notifier.setAccount,
+                    items: [
+                      AppSelectItem(
+                        value: null,
+                        label: l10n.transactionsFilterAllAccounts,
+                      ),
+                      for (final account in accounts)
+                        AppSelectItem(value: account.id, label: account.name),
+                    ],
                   ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                _FilterSlot(
+                  child: _PeriodSelect(
+                    from: filters.dateFrom,
+                    to: filters.dateTo,
+                    onChanged: notifier.setDateRange,
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                _FilterSlot(
+                  child: AppSelect<String?>.toolbar(
+                    key: const Key('transactionsCategoryFilter'),
+                    value: filters.categoryId,
+                    onChanged: notifier.setCategory,
+                    items: [
+                      AppSelectItem(
+                        value: null,
+                        label: l10n.transactionsFilterAllCategories,
+                      ),
+                      for (final category in categories)
+                        AppSelectItem(
+                          value: category.id,
+                          label: localizedCategoryName(l10n, category.name),
+                          leading: _CategoryGlyph(category: category),
+                        ),
+                    ],
+                  ),
+                ),
+                if (filters.importBatch case final batch?) ...[
+                  const SizedBox(width: AppSpacing.sm),
+                  _FilterSlot(
+                    child: _FilterChip(
+                      key: const Key('transactionsImportFilter'),
+                      removeKey: const Key('transactionsImportFilterRemove'),
+                      icon: LucideIcons300.download,
+                      label: l10n.transactionsFilterImport(batch.fileName),
+                      removeTooltip: l10n.transactionsFilterImportRemove,
+                      onRemove: notifier.clearImport,
+                    ),
+                  ),
+                ],
+                if ((filters.operationId, page.items.firstOrNull) case (
+                  _?,
+                  final transaction?,
+                )) ...[
+                  const SizedBox(width: AppSpacing.sm),
+                  _FilterSlot(
+                    child: _FilterChip(
+                      key: const Key('transactionsOperationFilter'),
+                      removeKey: const Key('transactionsOperationFilterRemove'),
+                      icon: LucideIcons300.arrowLeftRight,
+                      label: l10n.transactionsFilterOperation(
+                        transactionName(transaction),
+                      ),
+                      removeTooltip: l10n.transactionsFilterOperationRemove,
+                      onRemove: notifier.clearOperation,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
-          if (filters.importBatch case final batch?) ...[
-            const SizedBox(width: AppSpacing.sm),
-            _FilterSlot(
-              child: _FilterChip(
-                key: const Key('transactionsImportFilter'),
-                removeKey: const Key('transactionsImportFilterRemove'),
-                icon: LucideIcons300.download,
-                label: l10n.transactionsFilterImport(batch.fileName),
-                removeTooltip: l10n.transactionsFilterImportRemove,
-                onRemove: notifier.clearImport,
-              ),
-            ),
-          ],
-          if ((filters.operationId, page.items.firstOrNull) case (
-            _?,
-            final transaction?,
-          )) ...[
-            const SizedBox(width: AppSpacing.sm),
-            _FilterSlot(
-              child: _FilterChip(
-                key: const Key('transactionsOperationFilter'),
-                removeKey: const Key('transactionsOperationFilterRemove'),
-                icon: LucideIcons300.arrowLeftRight,
-                label: l10n.transactionsFilterOperation(
-                  transactionName(transaction),
-                ),
-                removeTooltip: l10n.transactionsFilterOperationRemove,
-                onRemove: notifier.clearOperation,
-              ),
-            ),
-          ],
-          const Spacer(),
           if (net != null && currency != null) ...[
             const SizedBox(width: AppSpacing.sm),
             Text(

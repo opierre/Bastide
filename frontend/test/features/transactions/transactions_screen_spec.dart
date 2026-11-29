@@ -356,9 +356,11 @@ void main() {
   });
 
   group('deep link', () {
-    testWidgets(
-      'selects the operation and opens the inspector',
-      (tester) async {
+    // In both languages: beside the inspector, the filter row still holds the
+    // operation chip.
+    for (final locale in const [Locale('fr'), Locale('en')]) {
+      testWidgets('selects the operation and opens the inspector '
+          '(${locale.languageCode})', (tester) async {
         await _pump(
           tester,
           items: [
@@ -366,15 +368,17 @@ void main() {
             _transaction(id: 't2', merchant: 'Cafe du Port'),
           ],
           operationId: 't2',
+          locale: locale,
         );
 
         expect(_container(tester).read(selectedTransactionProvider), 't2');
         expect(find.byKey(const Key('transactionInspector')), findsOneWidget);
-      },
-      // With the inspector open, the operation chip gets less width than its
-      // icon, padding and remove button need, and overflows the filter row.
-      skip: true,
-    );
+        expect(
+          find.byKey(const Key('transactionsOperationFilter')),
+          findsOneWidget,
+        );
+      });
+    }
   });
 
   group('search field', () {
