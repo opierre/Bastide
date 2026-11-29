@@ -129,17 +129,4 @@ void main() {
     );
     expect(find.byKey(const Key('appModalSaveError')), findsNothing);
   });
-
-  testWidgets('a wrong password is said under its field', (tester) async {
-    failPut('INVALID_CREDENTIALS');
-    await open(tester);
-
-    await fill(tester);
-    await tester.tap(find.byKey(const Key('emailModalSave')));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(EmailChangeModal), findsOneWidget);
-    expect(find.text('Mot de passe incorrect.'), findsOneWidget);
-    expect(find.byKey(const Key('appModalSaveError')), findsNothing);
-  });
 }

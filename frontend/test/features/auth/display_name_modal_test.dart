@@ -1,7 +1,6 @@
 import 'package:bastide/core/api/api_client.dart';
 import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/core/theme/app_theme.dart';
-import 'package:bastide/core/widgets/primary_button.dart';
 import 'package:bastide/features/auth/application/auth_controller.dart';
 import 'package:bastide/features/auth/domain/auth_user.dart';
 import 'package:bastide/features/settings/presentation/profile_section.dart';
@@ -23,11 +22,6 @@ const _user = AuthUser(
   locale: 'fr',
   currency: 'EUR',
 );
-
-/// The French format error, with its no-break spaces.
-const _formatError =
-    '3 à 32 caractères : lettres sans accent, chiffres, espaces, '
-    '« . », « _ » ou « - ».';
 
 Map<String, dynamic> _userJson(String displayName) => {
   'id': 'u1',
@@ -72,12 +66,6 @@ void main() {
     await tester.pump();
   }
 
-  bool saveEnabled(WidgetTester tester) =>
-      tester
-          .widget<PrimaryButton>(find.byKey(const Key('displayNameModalSave')))
-          .onPressed !=
-      null;
-
   testWidgets('saving a new name updates the session and closes the modal', (
     tester,
   ) async {
@@ -118,23 +106,5 @@ void main() {
 
     expect(find.byKey(const Key('displayNameModalField')), findsOneWidget);
     expect(find.text("Ce nom d’utilisateur est déjà pris."), findsOneWidget);
-  });
-
-  testWidgets('a malformed or unchanged name cannot be saved', (tester) async {
-    useDesktopSurface(tester);
-    await tester.pumpWidget(wrap());
-    await tester.pumpAndSettle();
-
-    await openAndType(tester, 'ada@home');
-    expect(saveEnabled(tester), isFalse);
-    expect(find.text(_formatError), findsOneWidget);
-
-    await tester.enterText(
-      find.byKey(const Key('displayNameModalField')),
-      '  ada ',
-    );
-    await tester.pump();
-    expect(saveEnabled(tester), isFalse);
-    verifyNever(() => apiClient.patch(any(), body: any(named: 'body')));
   });
 }

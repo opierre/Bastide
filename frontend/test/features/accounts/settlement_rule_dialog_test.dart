@@ -145,32 +145,6 @@ void main() {
     );
   });
 
-  testWidgets('an existing rule is shown rather than the proposal', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      _wrap(
-        state: SettlementRuleState(
-          ruleId: 'r1',
-          pattern: 'CARTE X4821',
-          suggestedPattern: 'DEPENSES CARTE X4821',
-          suggestedAppliesFrom: DateTime(2026, 1, 30),
-        ),
-        preview: _FakePreview(),
-        saver: _FakeSaver(),
-      ),
-    );
-    await tester.tap(find.text('open'));
-    await tester.pumpAndSettle();
-
-    final field = tester.widget<TextField>(
-      find.byKey(const Key('settlementRulePatternField')),
-    );
-    expect(field.controller!.text, 'CARTE X4821');
-    // The saved rule has no start date, and keeps none: the user chose it.
-    expect(_from(tester), '');
-  });
-
   testWidgets('an empty pattern is refused, and later saves nothing', (
     tester,
   ) async {

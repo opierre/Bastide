@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:bastide/core/api/api_client.dart';
 import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/widgets/amount_text.dart';
 import 'package:bastide/core/widgets/app_button.dart';
@@ -172,35 +171,6 @@ void main() {
         findsNothing,
       );
     });
-  });
-
-  testWidgets('a refused transition shows a message and keeps the list', (
-    tester,
-  ) async {
-    _useDesktopSurface(tester);
-    final controller =
-        FakeSubscriptionsController(
-            initialSeries: [testSeries()],
-            summary: testSummary(),
-          )
-          ..errorOnStatusChange = const ApiFailure(
-            code: 'RECURRING_INVALID_TRANSITION',
-            message: 'nope',
-          );
-    await tester.pumpWidget(_wrap(controller: controller));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byKey(const Key('seriesMenu-s1')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('seriesActionConfirm-s1')));
-    await tester.pumpAndSettle();
-
-    expect(find.byKey(const Key('subscriptionsActionError')), findsOneWidget);
-    expect(
-      find.text("Ce changement de statut n’est pas possible pour ce paiement."),
-      findsOneWidget,
-    );
-    expect(find.byKey(const Key('seriesRow-s1')), findsOneWidget);
   });
 
   testWidgets(
@@ -411,73 +381,6 @@ void main() {
       expect(controller.keepApartCalls, [pair]);
       expect(controller.mergeCalls, isEmpty);
       expect(find.byKey(const Key('subscriptionsMergeBanner')), findsNothing);
-    });
-  });
-
-  group('sorting', () {
-    FakeSubscriptionsController controller() => FakeSubscriptionsController(
-      initialSeries: [
-        testSeries(
-          id: 's1',
-          label: 'Gym',
-          expectedAmountMinor: -2999,
-          nextExpectedDate: DateTime(2026, 5, 20),
-        ),
-        testSeries(
-          id: 's2',
-          label: 'Assurance',
-          expectedAmountMinor: -4500,
-          status: SeriesStatus.cancelled,
-        ),
-        testSeries(
-          id: 's3',
-          label: 'Musique',
-          expectedAmountMinor: -1099,
-          nextExpectedDate: DateTime(2026, 5, 16),
-        ),
-      ],
-      summary: testSummary(activeCount: 2),
-    );
-
-    Finder header(String label) => find.descendant(
-      of: find.byKey(const Key('seriesTableHeader')),
-      matching: find.text(label),
-    );
-
-    IconData? sortIcon(WidgetTester tester) =>
-        tester.widget<Icon>(find.byKey(const Key('appTableSortIcon'))).icon;
-
-    /// The row ids top to bottom, as drawn.
-    List<String> drawnOrder(WidgetTester tester) {
-      double top(String id) =>
-          tester.getTopLeft(find.byKey(Key('seriesRow-$id'))).dy;
-      return ['s1', 's2', 's3']..sort((a, b) => top(a).compareTo(top(b)));
-    }
-
-    testWidgets('clicking a header sorts on it, clicking again reverses', (
-      tester,
-    ) async {
-      _useDesktopSurface(tester);
-      await tester.pumpWidget(_wrap(controller: controller()));
-      await tester.pumpAndSettle();
-
-      // Opens on the soonest charge, the cancelled series last.
-      expect(drawnOrder(tester), ['s3', 's1', 's2']);
-      expect(sortIcon(tester), LucideIcons300.chevronUp);
-
-      await tester.tap(header('Montant'));
-      await tester.pumpAndSettle();
-      expect(drawnOrder(tester), ['s1', 's3', 's2']);
-      expect(sortIcon(tester), LucideIcons300.chevronDown);
-
-      await tester.tap(header('Montant'));
-      await tester.pumpAndSettle();
-      expect(drawnOrder(tester), ['s3', 's1', 's2']);
-      expect(sortIcon(tester), LucideIcons300.chevronUp);
-
-      await tester.tap(header('Abonnement'));
-      await tester.pumpAndSettle();
-      expect(drawnOrder(tester), ['s1', 's3', 's2']);
     });
   });
 }

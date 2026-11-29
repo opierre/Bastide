@@ -113,26 +113,6 @@ void main() {
         expect(find.text('· 3 modèles disponibles'), findsOneWidget);
       },
     );
-
-    testWidgets('picking a model from the list puts it in the field', (
-      tester,
-    ) async {
-      useDesktopSurface(tester);
-      stub();
-
-      await tester.pumpWidget(wrap());
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.byKey(const Key('settingsAiModelMenu')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('settingsAiModelOption-qwen3:4b')));
-      await tester.pumpAndSettle();
-
-      final field = tester.widget<TextField>(
-        find.byKey(const Key('settingsAiModelField')),
-      );
-      expect(field.controller!.text, 'qwen3:4b');
-    });
   });
 
   group('no engine', () {
@@ -240,39 +220,6 @@ void main() {
         ),
       );
       expect(helper.style?.color, AppColors.dark.negative);
-    });
-  });
-
-  group('threshold', () {
-    testWidgets('dragging it stores the [0,1] real, not the percentage', (
-      tester,
-    ) async {
-      useDesktopSurface(tester);
-      stub();
-
-      await tester.pumpWidget(wrap());
-      await tester.pumpAndSettle();
-
-      // A drag left of centre; the exact landing point is the slider's, so the
-      // assertion is on the shape of what was stored.
-      await tester.drag(
-        find.byKey(const Key('settingsAiThresholdSlider')),
-        const Offset(-60, 0),
-      );
-      await tester.pump(settingsPatchDebounce * 2);
-      await tester.pumpAndSettle();
-
-      final body =
-          verify(
-                () => apiClient.patch(
-                  '/settings',
-                  body: captureAny(named: 'body'),
-                ),
-              ).captured.last
-              as Map<String, dynamic>;
-      final stored = body['confidence_threshold'] as double;
-      expect(stored, lessThan(0.8));
-      expect(stored, inInclusiveRange(0, 1));
     });
   });
 

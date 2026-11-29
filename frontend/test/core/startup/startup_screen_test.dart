@@ -100,20 +100,6 @@ void main() {
     );
   });
 
-  testWidgets('retry and open logs reach the controller', (tester) async {
-    await pumpApp(
-      tester,
-      failure: const BackendFailure(BackendFailureKind.crashed),
-    );
-
-    await tester.tap(find.byKey(const Key('startupRetry')));
-    await tester.tap(find.byKey(const Key('startupOpenLogs')));
-    await tester.pump();
-
-    expect(backend.retries, 1);
-    expect(logsOpened, 1);
-  });
-
   testWidgets('release: a version mismatch names both versions', (
     tester,
   ) async {

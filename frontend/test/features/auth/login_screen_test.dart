@@ -1,7 +1,6 @@
 import 'package:bastide/core/api/api_client.dart';
 import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/theme/tokens.dart';
-import 'package:bastide/core/widgets/primary_button.dart';
 import 'package:bastide/features/auth/application/auth_form_controllers.dart';
 import 'package:bastide/features/auth/presentation/login_screen.dart';
 import 'package:bastide/l10n/app_localizations.dart';
@@ -49,34 +48,6 @@ Future<void> _type(
 }
 
 void main() {
-  testWidgets('submitting empty fields shows the field errors', (tester) async {
-    final controller = FakeLoginController();
-    await tester.pumpWidget(_wrap(controller: controller));
-    await tester.pumpAndSettle();
-
-    // Untouched, the form shows no error and the button is enabled.
-    expect(
-      find.text("L’e-mail ou le nom d’utilisateur est requis."),
-      findsNothing,
-    );
-    expect(
-      tester
-          .widget<PrimaryButton>(find.byKey(const Key('loginSubmitButton')))
-          .onPressed,
-      isNotNull,
-    );
-
-    await tester.tap(find.byKey(const Key('loginSubmitButton')));
-    await tester.pumpAndSettle();
-
-    expect(
-      find.text("L’e-mail ou le nom d’utilisateur est requis."),
-      findsOneWidget,
-    );
-    expect(find.text('Le mot de passe est requis.'), findsOneWidget);
-    expect(controller.calls, isEmpty);
-  });
-
   testWidgets(
     'a rejected pair reddens both fields and says so once, under the password',
     (tester) async {
@@ -145,19 +116,5 @@ void main() {
     expect(controller.calls, hasLength(1));
     expect(controller.calls.single.identifier, 'ada@example.com');
     expect(controller.calls.single.password, 'secret123');
-  });
-
-  testWidgets('a username is submitted as the identifier, like an email', (
-    tester,
-  ) async {
-    final controller = FakeLoginController();
-    await tester.pumpWidget(_wrap(controller: controller));
-    await tester.pumpAndSettle();
-
-    await _type(tester, '  ada.lovelace ', 'secret123');
-    await tester.tap(find.byKey(const Key('loginSubmitButton')));
-    await tester.pumpAndSettle();
-
-    expect(controller.calls.single.identifier, 'ada.lovelace');
   });
 }

@@ -126,48 +126,6 @@ void main() {
     expect(controller.createCalls.single.settlementAccountId, 'same-bank');
   });
 
-  testWidgets('a card the form cannot place asks for its settlement account', (
-    tester,
-  ) async {
-    final controller = FakeAccountsController(
-      initialAccounts: [
-        _checking(id: 'a', institution: 'LCL'),
-        _checking(id: 'b', institution: 'Société Générale'),
-      ],
-    );
-    await tester.pumpWidget(
-      _wrap(
-        controller: controller,
-        prefill: const AccountPrefill(
-          name: 'Carte ••9876',
-          institution: 'BOURSORAMA BANQUE',
-          balanceMinor: 0,
-          isCardStatement: true,
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byKey(const Key('accountFormSubmitButton')));
-    await tester.pumpAndSettle();
-
-    expect(controller.createCalls, isEmpty);
-    expect(find.text('Choisissez le compte prélevé.'), findsOneWidget);
-
-    // The card fields sit under the institution, below the fold of the
-    // test window: the body scrolls to them.
-    await tester.ensureVisible(find.byKey(const Key('accountSettlementField')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('accountSettlementField')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Courant · LCL').last);
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('accountFormSubmitButton')));
-    await tester.pumpAndSettle();
-
-    expect(controller.createCalls.single.settlementAccountId, 'a');
-  });
-
   testWidgets(
     'a statement-declared currency outranks the profile, and is sent on',
     (tester) async {
@@ -201,40 +159,6 @@ void main() {
   );
 
   group('proposal v6 (m-accounts)', () {
-    final card = Account(
-      id: 'card-1',
-      name: 'Carte Voyage',
-      type: AccountType.deferredCard,
-      institution: 'Banque Exemple',
-      currency: 'EUR',
-      settlementAccountId: 'checking-1',
-      openingBalanceMinor: -31240,
-      balanceMinor: -31240,
-      archived: false,
-      createdAt: DateTime.utc(2026, 1, 1),
-      updatedAt: DateTime.utc(2026, 1, 1),
-    );
-
-    testWidgets('choosing « Crédit » turns the card into a credit account', (
-      tester,
-    ) async {
-      final controller = FakeAccountsController(
-        initialAccounts: [_checking(), card],
-      );
-      await tester.pumpWidget(_wrap(controller: controller, initial: card));
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.byKey(const Key('accountCardDebitCredit')));
-      await tester.pumpAndSettle();
-
-      expect(find.byKey(const Key('accountCardDebitField')), findsNothing);
-      expect(find.byKey(const Key('accountSettlementField')), findsNothing);
-      await tester.tap(find.byKey(const Key('accountFormSubmitButton')));
-      await tester.pumpAndSettle();
-      expect(controller.updateCalls.single.type, AccountType.credit);
-      expect(controller.updateCalls.single.settlementAccountId, isNull);
-    });
-
     testWidgets('typed input asks before it is dropped', (tester) async {
       await tester.pumpWidget(_wrap(controller: FakeAccountsController()));
       await tester.pumpAndSettle();

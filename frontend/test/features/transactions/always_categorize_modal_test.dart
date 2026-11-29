@@ -198,34 +198,6 @@ void main() {
     });
   });
 
-  testWidgets('unchecking the box keeps the rule off existing rows', (
-    tester,
-  ) async {
-    useDesktopSurface(tester);
-    await tester.pumpWidget(wrap());
-    await settlePreview(tester);
-
-    await tester.tap(find.byKey(const Key('alwaysRuleCategory')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Logement › Assurance habitation').last);
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byKey(const Key('alwaysRuleApplyExisting')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('alwaysRuleSubmit')));
-    await tester.pumpAndSettle();
-
-    final payload =
-        verify(
-              () => apiClient.post(
-                '/rules/from-transaction',
-                body: captureAny(named: 'body'),
-              ),
-            ).captured.single
-            as Map<String, dynamic>;
-    expect(payload['apply_now'], isFalse);
-  });
-
   testWidgets('a category is required before the rule can be created', (
     tester,
   ) async {

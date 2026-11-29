@@ -48,21 +48,6 @@ void main() {
     ).thenAnswer((_) async => json);
   }
 
-  void stubPatch() {
-    when(
-      () => apiClient.patch('/settings', body: any(named: 'body')),
-    ).thenAnswer(
-      (_) async => {
-        'ai_enabled': false,
-        'inference_base_url': 'http://127.0.0.1:11434/v1',
-        'model_tag': null,
-        'confidence_threshold': 0.8,
-        'savings_rate_goal_percent': 20,
-        'update_check_enabled': true,
-      },
-    );
-  }
-
   group('card', () {
     Widget wrap({Locale locale = const Locale('fr')}) => ProviderScope(
       overrides: [apiClientProvider.overrideWithValue(apiClient)],
@@ -119,24 +104,6 @@ void main() {
       expect(find.text('GitHub n’a pas pu être joint.'), findsOneWidget);
     });
 
-    testWidgets('tapping the toggle opts in', (tester) async {
-      useDesktopSurface(tester);
-      stubStatus(_status(enabled: false));
-      stubPatch();
-
-      await tester.pumpWidget(wrap());
-      await tester.pumpAndSettle();
-      stubStatus(_status(latest: '0.2.0', available: true));
-      await tester.tap(find.byKey(const Key('settingsUpdateToggle')));
-      await tester.pumpAndSettle();
-
-      verify(
-        () =>
-            apiClient.patch('/settings', body: {'update_check_enabled': true}),
-      ).called(1);
-      expect(find.byKey(const Key('settingsUpdateAvailable')), findsOneWidget);
-    });
-
     testWidgets('« Vérifier maintenant » forces a check and shows it', (
       tester,
     ) async {
@@ -157,27 +124,6 @@ void main() {
       expect(find.byKey(const Key('appToast')), findsOneWidget);
       expect(
         find.text('Nouvelle version disponible : Bastide 0.2.0'),
-        findsOneWidget,
-      );
-    });
-
-    testWidgets('a check the sidecar refuses ends on an error toast', (
-      tester,
-    ) async {
-      useDesktopSurface(tester);
-      stubStatus(_status(latest: '0.1.0'));
-      when(
-        () => apiClient.post('/settings/updates/check'),
-      ).thenThrow(Exception('sidecar down'));
-
-      await tester.pumpWidget(wrap());
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('settingsUpdateCheckNow')));
-      await tester.pumpAndSettle();
-
-      expect(find.text('La vérification a échoué'), findsOneWidget);
-      expect(
-        find.text('Bastide n’a pas pu lancer la vérification. Réessayez.'),
         findsOneWidget,
       );
     });

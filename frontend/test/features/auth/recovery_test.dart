@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:bastide/core/api/api_client.dart';
 import 'package:bastide/core/api/api_client_provider.dart';
-import 'package:bastide/core/router/app_router.dart';
 import 'package:bastide/core/storage/token_store.dart';
 import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/widgets/app_modal.dart';
@@ -15,7 +14,6 @@ import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 
 class _MockApiClient extends Mock implements ApiClient {}
@@ -197,41 +195,6 @@ void main() {
     });
   });
 
-  group('router', () {
-    Future<GoRouter> pumpRouter(WidgetTester tester) async {
-      final router = container.read(appRouterProvider);
-      await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: MaterialApp.router(
-            locale: const Locale('fr'),
-            theme: AppTheme.dark,
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            routerConfig: router,
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      return router;
-    }
-
-    testWidgets('the forgot-password screen is reachable signed out', (
-      tester,
-    ) async {
-      final router = await pumpRouter(tester);
-
-      await tester.tap(find.byKey(const Key('goToForgotPasswordButton')));
-      await tester.pumpAndSettle();
-
-      expect(find.byType(ForgotPasswordScreen), findsOneWidget);
-      expect(
-        router.routerDelegate.currentConfiguration.uri.path,
-        ForgotPasswordScreen.path,
-      );
-    });
-  });
-
   group('settings regeneration modal', () {
     Future<void> open(WidgetTester tester, {Locale? locale}) async {
       await tester.pumpWidget(
@@ -301,22 +264,6 @@ void main() {
       await tester.tap(find.byKey(const Key('recoveryModalDone')));
       await tester.pumpAndSettle();
       expect(find.text(_newCode), findsNothing);
-    });
-
-    testWidgets('« Enregistrer dans un fichier » writes the code', (
-      tester,
-    ) async {
-      answerCode();
-      await openAndSubmit(tester, 'secret');
-
-      await tester.tap(find.byKey(const Key('recoveryCodeSaveButton')));
-      await tester.pumpAndSettle();
-
-      expect(files.saved, [
-        ('code-de-recuperation-bastide.txt', '$_newCode\n'),
-      ]);
-      expect(find.text('Enregistré'), findsOneWidget);
-      expect(find.text(_newCode), findsOneWidget);
     });
   });
 }

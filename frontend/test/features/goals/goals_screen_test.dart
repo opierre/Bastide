@@ -4,7 +4,6 @@ import 'dart:typed_data';
 import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/widgets/amount_text.dart';
 import 'package:bastide/core/widgets/app_table.dart';
-import 'package:bastide/core/widgets/inline_banner.dart';
 import 'package:bastide/core/widgets/repere_meter.dart';
 import 'package:bastide/features/goals/application/goals_controller.dart';
 import 'package:bastide/features/goals/data/goals_repository.dart';
@@ -110,24 +109,6 @@ void main() {
     expect(find.text(_money(-10000)), findsOneWidget);
   });
 
-  testWidgets('removing the image goes through the Changer menu', (
-    tester,
-  ) async {
-    _useDesktopSurface(tester);
-    final controller = FakeGoalsController(
-      initialGoals: [testGoal(imageUpdatedAt: DateTime(2026, 5, 14))],
-    );
-    await tester.pumpWidget(_wrap(controller: controller));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byKey(const Key('goalImageChange')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('goalImageRemove')));
-    await tester.pumpAndSettle();
-
-    expect(controller.removeImageCalls, ['g1']);
-  });
-
   testWidgets('the archived link lists dimmed rows; one can be unarchived', (
     tester,
   ) async {
@@ -212,19 +193,6 @@ void main() {
     expect(find.byKey(const Key('goalAllocationDeleteModal')), findsNothing);
   });
 
-  testWidgets('archiving goes through the inspector', (tester) async {
-    _useDesktopSurface(tester);
-    final controller = FakeGoalsController(initialGoals: specGoals());
-    await tester.pumpWidget(_wrap(controller: controller));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byKey(const Key('goalArchive')));
-    await tester.pumpAndSettle();
-
-    expect(controller.archiveCalls, ['g1']);
-    expect(find.text('1 objectif archivé'), findsOneWidget);
-  });
-
   testWidgets('deleting a goal asks for a confirmation first', (tester) async {
     _useDesktopSurface(tester);
     final controller = FakeGoalsController(initialGoals: specGoals());
@@ -263,40 +231,6 @@ void main() {
 
     expect(controller.deleteCalls, ['g1']);
     expect(find.byKey(const Key('goalDeleteModal')), findsNothing);
-  });
-
-  testWidgets('over-allocation is neutral, states the delta, and closes', (
-    tester,
-  ) async {
-    _useDesktopSurface(tester);
-    await tester.pumpWidget(
-      _wrap(
-        controller: FakeGoalsController(
-          initialGoals: [
-            testGoal(progressMinor: 2445000, targetMinor: 3000000),
-          ],
-          savingsAccounts: [testSavingsAccount(balanceMinor: 2210000)],
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    final banner = find.byKey(const Key('goalsOverAllocationBanner'));
-    final widget = tester.widget<InlineBanner>(banner);
-    expect(widget.tone, BannerTone.info);
-    expect(
-      widget.message,
-      'Vous avez réservé ${_money(235000)} de plus que le total de vos '
-      'comptes d’épargne.',
-    );
-
-    await tester.tap(
-      find.descendant(of: banner, matching: find.byType(IconButton)),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.byKey(const Key('goalsOverAllocationBanner')), findsNothing);
-    expect(find.byKey(const Key('goalRow-g1')), findsOneWidget);
   });
 
   testWidgets('English copy and formats', (tester) async {

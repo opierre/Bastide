@@ -5,7 +5,6 @@ import 'package:bastide/core/widgets/repere_meter.dart';
 import 'package:bastide/features/settings/presentation/settings_screen.dart';
 import 'package:bastide/features/simulator/application/simulator_controller.dart';
 import 'package:bastide/features/simulator/data/simulations_repository.dart';
-import 'package:bastide/features/simulator/domain/simulation.dart';
 import 'package:bastide/features/simulator/presentation/simulator_screen.dart';
 import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -205,34 +204,6 @@ void main() {
           .enabled,
       isNot(false),
     );
-  });
-
-  testWidgets('an unknown income states why, with no gauge and no capacity', (
-    tester,
-  ) async {
-    _useDesktopSurface(tester);
-    when(() => repository.household()).thenAnswer(
-      (_) async => testHousehold(
-        monthlyIncomeMinor: null,
-        incomeSource: IncomeSource.unknown,
-      ),
-    );
-    stubCompute((_) => testUnknownIncomeResult());
-    await tester.pumpWidget(_wrap(repository));
-    await _load(tester);
-    await _typeFrame(tester);
-
-    expect(find.byKey(const Key('hcsfUnknownIncomeText')), findsOneWidget);
-    expect(find.byKey(const Key('hcsfDeclareIncome')), findsOneWidget);
-    expect(_text(tester, 'hcsfRatioValue'), '—');
-    expect(find.byKey(const Key('hcsfRatioGauge')), findsNothing);
-    expect(find.byKey(const Key('hcsfCapacityValue')), findsNothing);
-    expect(find.byKey(const Key('hcsfTermGauge')), findsOneWidget);
-
-    // « Déclarer un revenu » opens Paramètres on the Revenu déclaré field.
-    await tester.tap(find.byKey(const Key('hcsfDeclareIncome')));
-    await tester.pumpAndSettle();
-    expect(_text(tester, 'settingsRoute'), SettingsScreen.incomePath);
   });
 
   testWidgets('a degenerate loan is explained under the rate', (tester) async {

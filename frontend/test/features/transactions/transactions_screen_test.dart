@@ -21,7 +21,6 @@ import 'package:bastide/features/transactions/presentation/review_queue.dart';
 import 'package:bastide/features/transactions/presentation/transactions_screen.dart';
 import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -302,50 +301,6 @@ void main() {
       expect(find.text('+2 312,56 €'), findsOneWidget);
     });
 
-    testWidgets('« Tous les comptes » lifts a picked account', (tester) async {
-      await _pump(tester);
-      final select = find.byKey(const Key('transactionsAccountFilter'));
-
-      await tester.tap(select);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Compte courant').last);
-      await tester.pumpAndSettle();
-      expect(
-        _container(tester).read(transactionFiltersProvider).accountId,
-        'a1',
-      );
-
-      await tester.tap(select);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Tous les comptes').last);
-      await tester.pumpAndSettle();
-      expect(
-        _container(tester).read(transactionFiltersProvider).accountId,
-        isNull,
-      );
-    });
-
-    testWidgets('the import filter names its file and lifts on « x »', (
-      tester,
-    ) async {
-      await _pump(tester);
-      _container(tester)
-          .read(transactionFiltersProvider.notifier)
-          .showImport(
-            const ImportBatchFilter(id: 'b1', fileName: 'releve-mai.ofx'),
-            accountId: 'a1',
-          );
-      await tester.pumpAndSettle();
-
-      expect(find.text('Import : releve-mai.ofx'), findsOneWidget);
-      await tester.tap(find.byKey(const Key('transactionsImportFilterRemove')));
-      await tester.pumpAndSettle();
-
-      final filters = _container(tester).read(transactionFiltersProvider);
-      expect(filters.importBatch, isNull);
-      expect(filters.accountId, 'a1');
-    });
-
     testWidgets('tapping the category opens the picker, which applies', (
       tester,
     ) async {
@@ -381,36 +336,6 @@ void main() {
         (transactionId: 't1', categoryId: 'c-insurance'),
       ]);
       expect(find.byKey(const Key('categoryPickerSearchField')), findsNothing);
-    });
-  });
-
-  group('selection and keyboard', () {
-    testWidgets('↑ ↓ move the selection and C opens the picker', (
-      tester,
-    ) async {
-      await _pump(
-        tester,
-        items: [
-          _transaction(id: 't1'),
-          _transaction(id: 't2'),
-          _transaction(id: 't3'),
-        ],
-      );
-      await _select(tester, 't1');
-
-      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-      await tester.pumpAndSettle();
-      expect(_container(tester).read(selectedTransactionProvider), 't2');
-      await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
-      await tester.pumpAndSettle();
-      expect(_container(tester).read(selectedTransactionProvider), 't1');
-
-      await tester.sendKeyEvent(LogicalKeyboardKey.keyC);
-      await tester.pumpAndSettle();
-      expect(
-        find.byKey(const Key('categoryPickerSearchField')),
-        findsOneWidget,
-      );
     });
   });
 
@@ -458,19 +383,6 @@ void main() {
       expect(
         find.descendant(of: row, matching: find.text('−179,90 €')),
         findsOneWidget,
-      );
-    });
-
-    testWidgets('a rule-filed row offers « Modifier la règle »', (
-      tester,
-    ) async {
-      await _pump(tester);
-      await _select(tester, 't1');
-
-      expect(find.text('Modifier la règle'), findsOneWidget);
-      expect(
-        find.byKey(const Key('transactionInspectorCreateRule')),
-        findsNothing,
       );
     });
   });

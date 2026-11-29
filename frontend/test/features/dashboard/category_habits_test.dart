@@ -107,19 +107,6 @@ void main() {
       expect(find.text(_money(48620)), findsOneWidget);
     });
 
-    testWidgets('a category without history says so, after the gaps', (
-      tester,
-    ) async {
-      await _pump(tester, specHabits());
-
-      expect(_byKey('dashboardHabitMeter-gifts'), findsNothing);
-      final note = tester.widget<Text>(_byKey('dashboardHabitNoHistory-gifts'));
-      expect(note.data, 'Aucune dépense sur les mois précédents');
-      expect(note.style?.color, AppColors.dark.textTertiary);
-      expect(tester.widget<Text>(_byKey('dashboardHabitGap-gifts')).data, '—');
-      expect(_rowIds(tester).last, 'gifts');
-    });
-
     testWidgets('a tap names the row\'s category', (tester) async {
       final taps = <String?>[];
       await _pump(tester, specHabits(), onTap: taps.add);

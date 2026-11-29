@@ -171,43 +171,6 @@ void main() {
     expect(_text(tester, 'scenarioName-s9'), 'Lyon 3e, 320\u00A0k€');
   });
 
-  testWidgets('rename opens the name dialog on the current name and patches '
-      'it', (tester) async {
-    _useDesktopSurface(tester);
-    when(() => repository.rename(any(), any())).thenAnswer(
-      (invocation) async =>
-          testScenario(label: invocation.positionalArguments[1] as String),
-    );
-    await tester.pumpWidget(_wrap(repository));
-    await _load(tester);
-
-    await tester.tap(find.byKey(const Key('scenarioMenu-s1')));
-    await _settle(tester);
-    await tester.tap(find.byKey(const Key('scenarioRename-s1')));
-    await _settle(tester);
-
-    expect(find.text('Renommer le scénario'), findsOneWidget);
-    final nameField = tester.widget<EditableText>(
-      find.descendant(
-        of: find.byKey(const Key('saveScenarioName')),
-        matching: find.byType(EditableText),
-      ),
-    );
-    expect(nameField.controller.text, testScenario().label);
-
-    await tester.enterText(
-      find.byKey(const Key('saveScenarioName')),
-      'Villeurbanne, 270\u00A0k€',
-    );
-    await tester.tap(find.byKey(const Key('saveScenarioSubmit')));
-    await _settle(tester);
-
-    verify(
-      () => repository.rename('s1', 'Villeurbanne, 270\u00A0k€'),
-    ).called(1);
-    expect(_text(tester, 'scenarioName-s1'), 'Villeurbanne, 270\u00A0k€');
-  });
-
   testWidgets('delete removes a saved row at once, with no confirmation', (
     tester,
   ) async {

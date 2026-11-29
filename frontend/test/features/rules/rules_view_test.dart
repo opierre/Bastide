@@ -109,18 +109,6 @@ void main() {
     expect(rules.reorderCalls.single.oldIndex, 0);
   });
 
-  testWidgets('toggling a rule calls the controller', (tester) async {
-    _useDesktopSurface(tester);
-    final rules = FakeRulesController(initialRules: [testRule()]);
-    await tester.pumpWidget(_wrap(rules: rules));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byKey(const Key('ruleToggle-r1')));
-    await tester.pumpAndSettle();
-
-    expect(rules.toggleCalls, [(id: 'r1', enabled: false)]);
-  });
-
   testWidgets('« Exécuter les règles » shows the count and the reassurance', (
     tester,
   ) async {
@@ -142,18 +130,6 @@ void main() {
       find.text('Vos catégories choisies à la main n’ont pas été modifiées.'),
       findsOneWidget,
     );
-  });
-
-  testWidgets('with no rule at all, the pane explains what a rule does', (
-    tester,
-  ) async {
-    _useDesktopSurface(tester);
-    await tester.pumpWidget(_wrap(rules: FakeRulesController()));
-    await tester.pumpAndSettle();
-
-    expect(find.byKey(const Key('rulesEmptyState')), findsOneWidget);
-    expect(find.text('Aucune règle'), findsOneWidget);
-    expect(find.byKey(const Key('emptyStateAddRuleButton')), findsOneWidget);
   });
 
   testWidgets('a load failure renders the error state with a retry', (

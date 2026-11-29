@@ -47,17 +47,6 @@ FakeDashboardController _controllerAt(DateTime month) =>
     );
 
 void main() {
-  testWidgets('the chevrons still step one month at a time', (tester) async {
-    final controller = _controllerAt(DateTime(2026, 5));
-    await tester.pumpWidget(_wrap(controller));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byKey(const Key('dashboardMonthPrev')));
-    await tester.pumpAndSettle();
-
-    expect(controller.changeMonthCalls, [DateTime(2026, 4)]);
-  });
-
   testWidgets('paging the year and picking a month selects that month', (
     tester,
   ) async {

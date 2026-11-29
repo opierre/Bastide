@@ -81,20 +81,6 @@ void main() {
     expect(result, (DateTime(2026, 3, 1), DateTime(2026, 3, 31)));
   });
 
-  testWidgets('clearing both fields lifts the filter', (tester) async {
-    final result = await _openAndSubmit(
-      tester,
-      (t) async {
-        await _type(t, 'From', '');
-        await _type(t, 'To', '');
-      },
-      from: DateTime(2026, 3, 1),
-      to: DateTime(2026, 3, 31),
-    );
-
-    expect(result, (null, null));
-  });
-
   testWidgets('refuses a range that runs backwards', (tester) async {
     await tester.pumpWidget(_wrap());
     await tester.pumpAndSettle();

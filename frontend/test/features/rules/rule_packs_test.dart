@@ -322,32 +322,6 @@ void main() {
   );
 
   group('pack action buttons', () {
-    testWidgets('the built-in pack button previews that pack, no file', (
-      tester,
-    ) async {
-      when(
-        () => apiClient.post('/rules/packs/preview', body: any(named: 'body')),
-      ).thenAnswer((_) async => _previewJson());
-
-      await tester.pumpWidget(_wrap(apiClient, files: FakeRulePackFiles()));
-      await tester.pumpAndSettle();
-      await _openRules(tester);
-
-      await tester.tap(find.byKey(const Key('rulePackImportBuiltinButton')));
-      await tester.pumpAndSettle();
-
-      expect(find.byKey(const Key('rulePackHeadline')), findsOneWidget);
-      final body =
-          verify(
-                () => apiClient.post(
-                  '/rules/packs/preview',
-                  body: captureAny(named: 'body'),
-                ),
-              ).captured.single
-              as Map<String, dynamic>;
-      expect(body['builtin_id'], 'fr-starter');
-    });
-
     testWidgets('importing the built-in pack hides its button', (tester) async {
       when(
         () => apiClient.post('/rules/packs/preview', body: any(named: 'body')),

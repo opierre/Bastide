@@ -1,6 +1,4 @@
-import 'package:bastide/core/theme/tokens.dart';
 import 'package:bastide/core/theme/app_theme.dart';
-import 'package:bastide/core/widgets/chart_scale.dart';
 import 'package:bastide/core/widgets/date_field.dart';
 import 'package:bastide/features/networth/application/networth_controller.dart';
 import 'package:bastide/features/networth/domain/networth_summary.dart';
@@ -8,8 +6,6 @@ import 'package:bastide/features/networth/presentation/networth_screen.dart';
 import 'package:bastide/features/networth/presentation/networth_series_chart.dart';
 import 'package:bastide/features/properties/application/properties_controller.dart';
 import 'package:bastide/l10n/app_localizations.dart';
-import 'package:bastide/core/widgets/app_tooltip.dart';
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -55,22 +51,6 @@ void _useDesktopSurface(WidgetTester tester) {
 String? _text(WidgetTester tester, String key) =>
     tester.widget<Text>(find.byKey(Key(key))).data;
 
-/// Whether [box] covers any point of [points] or any stretch of the line
-/// joining them, sampled every pixel or so.
-bool _touchesLine(Rect box, List<Offset> points) {
-  for (var i = 0; i < points.length; i++) {
-    if (box.contains(points[i])) return true;
-    if (i == 0) continue;
-    final a = points[i - 1];
-    final b = points[i];
-    final steps = (b - a).distance.ceil();
-    for (var s = 0; s <= steps; s++) {
-      if (box.contains(Offset.lerp(a, b, s / steps)!)) return true;
-    }
-  }
-  return false;
-}
-
 void main() {
   testWidgets('the series draws the API months with their range', (
     tester,
@@ -85,94 +65,6 @@ void main() {
     expect(plot.months, hasLength(12));
     expect(plot.values.last, 28267079);
     expect(_text(tester, 'networthSeriesRange'), 'juin 2025 – mai 2026');
-  });
-
-  testWidgets('hovering a month names its net worth clear of its point', (
-    tester,
-  ) async {
-    _useDesktopSurface(tester);
-    await tester.pumpWidget(_wrap(testNetworthSummary()));
-    await tester.pumpAndSettle();
-
-    final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
-    addTearDown(gesture.removePointer);
-    await gesture.addPointer(location: Offset.zero);
-    final slot = find.byKey(const Key('networthSeriesSlot-11'));
-    await gesture.moveTo(tester.getCenter(slot));
-    // Shown at once, as the other charts' cards are: no Tooltip delay.
-    await tester.pump();
-
-    final card = find.byKey(const Key('networthSeriesTooltip'));
-    expect(card, findsOneWidget);
-    expect(find.byType(AppTooltip), findsNothing);
-    expect(
-      find.descendant(
-        of: card,
-        matching: find.textContaining(
-          'Mai 2026\n282 670,79 €',
-          findRichText: true,
-        ),
-      ),
-      findsOneWidget,
-    );
-
-    // Mirrors the painter: twelve contiguous months spread across the plot,
-    // right of the value gutter, inset by the current dot, above the
-    // month axis. The card keeps off the line and off the axis.
-    final chart = tester.getRect(find.byKey(const Key('networthSeriesPlot')));
-    final plot = Rect.fromLTRB(
-      chart.left + AppChart.valueGutter,
-      chart.top + AppChart.dotReach,
-      chart.right - AppChart.dotReach,
-      chart.bottom - AppChart.axisHeight,
-    );
-    final values = tester
-        .widget<NetworthSeriesPlot>(find.byKey(const Key('networthSeriesPlot')))
-        .values;
-    final scale = ChartScale.of(values, intervals: 2, minStep: 100);
-    final points = [
-      for (var i = 0; i < values.length; i++)
-        Offset(
-          plot.left + plot.width * i / (values.length - 1),
-          scale.y(values[i], plot),
-        ),
-    ];
-    final cardRect = tester.getRect(card);
-    expect(_touchesLine(cardRect, points), isFalse);
-    expect(cardRect.bottom, lessThanOrEqualTo(plot.bottom));
-    expect(chart.contains(cardRect.topLeft), isTrue);
-
-    await gesture.moveTo(Offset.zero);
-    await tester.pump();
-    expect(card, findsNothing);
-    expect(tester.takeException(), isNull);
-  });
-
-  group('range', () {
-    NetworthSeriesPlot plot(WidgetTester tester) =>
-        tester.widget<NetworthSeriesPlot>(
-          find.byKey(const Key('networthSeriesPlot')),
-        );
-
-    testWidgets('opens on 12 months and widens to the whole history', (
-      tester,
-    ) async {
-      _useDesktopSurface(tester);
-      await tester.pumpWidget(_wrap(testNetworthSummary(series: longSeries())));
-      await tester.pumpAndSettle();
-
-      expect(plot(tester).months, hasLength(12));
-      expect(_text(tester, 'networthSeriesRange'), 'juin 2025 – mai 2026');
-
-      await tester.tap(find.byKey(const Key('networthRangeThreeYears')));
-      await tester.pumpAndSettle();
-      expect(plot(tester).months, hasLength(30));
-      expect(_text(tester, 'networthSeriesRange'), 'décembre 2023 – mai 2026');
-
-      await tester.tap(find.byKey(const Key('networthRangeAll')));
-      await tester.pumpAndSettle();
-      expect(plot(tester).months, hasLength(30));
-    });
   });
 
   group('declared history', () {

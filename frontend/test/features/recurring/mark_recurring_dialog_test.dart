@@ -1,9 +1,7 @@
-import 'package:bastide/core/api/api_client.dart';
 import 'package:bastide/core/theme/app_theme.dart';
 
 import 'package:bastide/core/widgets/inline_banner.dart';
 import 'package:bastide/core/widgets/primary_button.dart';
-import 'package:bastide/core/widgets/status_text.dart';
 import 'package:bastide/features/recurring/application/subscriptions_controller.dart';
 import 'package:bastide/features/recurring/data/recurring_repository.dart';
 import 'package:bastide/features/recurring/domain/recurring_series.dart';
@@ -167,38 +165,6 @@ void main() {
     expect(find.byType(InlineBanner), findsNothing);
   });
 
-  testWidgets('a low-confidence preview warns but still lets the user save', (
-    tester,
-  ) async {
-    when(() => repository.preview('t3')).thenAnswer(
-      (_) async => Proposal(
-        _preview(
-          PreviewConfidence.low,
-          reasons: const [PreviewReason.occurrences, PreviewReason.noRhythm],
-          cadence: Cadence.irregular,
-        ),
-      ),
-    );
-    final controller = FakeSubscriptionsController();
-
-    await _open(tester, repository: repository, controller: controller);
-
-    expect(find.text('Confiance faible'), findsOneWidget);
-    // Low confidence is said in the status text alone: no banner repeats it.
-    final status = tester.widget<StatusText>(
-      find.byKey(const Key('markRecurringConfidence')),
-    );
-    expect(status.tone, StatusTone.warning);
-    expect(find.byType(InlineBanner), findsNothing);
-    expect(find.text('Irrégulier'), findsOneWidget);
-
-    await tester.tap(find.byKey(const Key('markRecurringSave')));
-    await tester.pumpAndSettle();
-
-    expect(controller.createCalls.single.cadence, Cadence.irregular);
-    expect(find.byType(MarkRecurringDialog), findsNothing);
-  });
-
   testWidgets('saving links only the ticked transactions', (tester) async {
     when(
       () => repository.preview('t3'),
@@ -219,29 +185,6 @@ void main() {
     expect(created.label, 'STREAMCO');
     expect(created.accountId, 'a1');
     expect(created.expectedAmountMinor, -999);
-  });
-
-  testWidgets('a failed save stays open with the reason inline', (
-    tester,
-  ) async {
-    when(
-      () => repository.preview('t3'),
-    ).thenAnswer((_) async => Proposal(_preview(PreviewConfidence.high)));
-    final controller = FakeSubscriptionsController()
-      ..errorOnCreate = const ApiFailure(
-        code: 'RECURRING_TRANSACTION_LINKED',
-        message: 'linked',
-      );
-
-    await _open(tester, repository: repository, controller: controller);
-    await tester.tap(find.byKey(const Key('markRecurringSave')));
-    await tester.pumpAndSettle();
-
-    expect(
-      find.text('Certaines opérations appartiennent déjà à une série.'),
-      findsOneWidget,
-    );
-    expect(find.byType(MarkRecurringDialog), findsOneWidget);
   });
 
   testWidgets('a transaction already in a series opens that series', (

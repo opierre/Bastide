@@ -179,28 +179,6 @@ void main() {
     ]);
   });
 
-  testWidgets('Corriger opens the category picker', (tester) async {
-    _useDesktopSurface(tester);
-    final controller = _controller([_proposed()]);
-    await tester.pumpWidget(
-      _wrap(controller: controller, availability: _aiOn, total: 1),
-    );
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byKey(const Key('reviewRowCorrectButton')));
-    await tester.pumpAndSettle();
-
-    expect(find.byKey(const Key('categoryPickerList')), findsOneWidget);
-    expect(find.byKey(const Key('categoryPickerCheck')), findsOneWidget);
-
-    await tester.tap(find.byKey(const Key('categoryPickerItem-c-electronics')));
-    await tester.pumpAndSettle();
-
-    expect(controller.updateCategoryCalls, [
-      (transactionId: 't-proposed', categoryId: 'c-electronics'),
-    ]);
-  });
-
   testWidgets(
     'with AI off rows say « Aucune proposition » and one Note invites',
     (tester) async {

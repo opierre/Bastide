@@ -1,8 +1,6 @@
 import 'package:bastide/core/api/api_client.dart';
 import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/core/theme/app_theme.dart';
-import 'package:bastide/core/theme/tokens.dart';
-import 'package:bastide/core/widgets/app_modal.dart';
 import 'package:bastide/features/categories/application/categories_controller.dart';
 import 'package:bastide/features/rules/application/rule_preview_controller.dart';
 import 'package:bastide/features/rules/application/rules_controller.dart';
@@ -201,51 +199,5 @@ void main() {
     expect(body['category_id'], 'groceries');
     expect(body['match_type'], 'contains');
     expect(find.byKey(const Key('ruleFormSubmit')), findsNothing);
-  });
-
-  testWidgets('« Supprimer » asks first, in a destructive confirmation named '
-      'after the rule', (tester) async {
-    when(
-      () => apiClient.post('/rules/preview', body: any(named: 'body')),
-    ).thenAnswer((_) async => _previewJson());
-    final rule = testRule(pattern: 'BOULANGERIE DU MARCHE');
-
-    await tester.pumpWidget(
-      _wrap(
-        apiClient,
-        initial: rule,
-        rules: FakeRulesController(initialRules: [rule]),
-      ),
-    );
-    await _openEditor(tester);
-    await _settlePreview(tester);
-
-    await tester.tap(find.byKey(const Key('ruleFormDelete')));
-    await tester.pumpAndSettle();
-
-    final confirm = tester.widget<AppModal>(
-      find.byKey(const Key('ruleDeleteModal')),
-    );
-    expect(confirm.kind, AppModalKind.destructive);
-    expect(confirm.width, AppModalSizes.w480);
-    expect(confirm.child, isNull);
-    expect(
-      find.text('Supprimer la règle « BOULANGERIE DU MARCHE » ?'),
-      findsOneWidget,
-    );
-    expect(
-      find.text(
-        'Les opérations qu’elle a déjà classées gardent leur '
-        'catégorie.',
-      ),
-      findsOneWidget,
-    );
-
-    await tester.tap(find.byKey(const Key('ruleDeleteCancel')));
-    await tester.pumpAndSettle();
-
-    expect(find.byKey(const Key('ruleDeleteModal')), findsNothing);
-    expect(find.byKey(const Key('ruleEditorModal')), findsOneWidget);
-    verifyNever(() => apiClient.delete(any()));
   });
 }

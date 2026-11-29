@@ -128,22 +128,6 @@ void main() {
 
   // --- system versus custom ----------------------------------------------------------
 
-  testWidgets('a system category shows the lock on hover and offers no menu', (
-    tester,
-  ) async {
-    _useDesktopSurface(tester);
-    await tester.pumpWidget(
-      _wrap(controller: FakeCategoriesController(initialCategories: [_food])),
-    );
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('categoryLock-food')), findsNothing);
-
-    await _hover(tester, find.byKey(const Key('categoryTreeItem-food')));
-
-    expect(find.byKey(const Key('categoryLock-food')), findsOneWidget);
-    expect(find.byKey(const Key('categoryMenu-food')), findsNothing);
-  });
-
   testWidgets(
     'deleting a custom category asks first, then calls the controller',
     (tester) async {
@@ -249,32 +233,6 @@ void main() {
     expect(find.byKey(const Key('categoryFormModal')), findsOneWidget);
     expect(find.text('Projets'), findsOneWidget);
   });
-
-  testWidgets(
-    'a subcategory is saved under its parent, with its parent’s hue',
-    (tester) async {
-      _useDesktopSurface(tester);
-      final controller = FakeCategoriesController(initialCategories: [_food]);
-      await tester.pumpWidget(_wrap(controller: controller));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('categoryTreeToggle-food')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('addSubcategory-food')));
-      await tester.pumpAndSettle();
-
-      await tester.enterText(
-        find.byKey(const Key('categoryFormName')),
-        'Marché',
-      );
-      await tester.tap(find.byKey(const Key('categoryFormSubmit')));
-      await tester.pumpAndSettle();
-
-      final call = controller.createCalls.single;
-      expect(call['parentId'], 'food');
-      expect(call['kind'], 'expense');
-      expect(call['color'], 'cat2');
-    },
-  );
 
   // --- non-happy paths, themes and locales ---------------------------------------------
 

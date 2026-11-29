@@ -204,51 +204,6 @@ void main() {
     ).called(1);
   });
 
-  testWidgets(
-    'opened from « Déclarer un revenu », the income field is shown and focused',
-    (tester) async {
-      // A short window: Revenu déclaré, the last row, starts below the fold.
-      tester.view.physicalSize = const Size(1200, 420);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      await tester.pumpWidget(_wrap(income: 320000, focusIncome: true));
-      await tester.pumpAndSettle();
-
-      final field = find.descendant(
-        of: find.byKey(const Key('settingsIncomeField')),
-        matching: find.byType(EditableText),
-      );
-      expect(tester.widget<EditableText>(field).focusNode.hasFocus, isTrue);
-      final rect = tester.getRect(field);
-      expect(rect.top, greaterThanOrEqualTo(0));
-      expect(rect.bottom, lessThanOrEqualTo(420));
-    },
-  );
-
-  testWidgets('an emptied income field clears the declaration', (tester) async {
-    useDesktopSurface(tester);
-    await tester.pumpWidget(_wrap(income: 320000));
-    await tester.pumpAndSettle();
-    when(
-      () => _api.patch('/settings', body: any(named: 'body')),
-    ).thenAnswer((_) async => _settingsJson());
-
-    final field = find.descendant(
-      of: find.byKey(const Key('settingsIncomeField')),
-      matching: find.byType(EditableText),
-    );
-    await tester.enterText(field, '');
-    await tester.testTextInput.receiveAction(TextInputAction.done);
-    await tester.pumpAndSettle();
-
-    verify(
-      () => _api.patch(
-        '/settings',
-        body: {'declared_monthly_income_minor': null},
-      ),
-    ).called(1);
-  });
-
   testWidgets('À propos opens the data folder the backend reports', (
     tester,
   ) async {

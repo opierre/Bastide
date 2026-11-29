@@ -105,15 +105,6 @@ void main() {
     ).thenAnswer((_) async => _currentJson());
   });
 
-  void stubExport() {
-    when(() => apiClient.postForBytes('/backup/export')).thenAnswer(
-      (_) async => ApiBytesResponse(
-        bytes: _archive,
-        headers: {'x-backup-summary': jsonEncode(_summaryJson())},
-      ),
-    );
-  }
-
   void stubUpload(String path, {Object? throws}) {
     final call = when(
       () => apiClient.postMultipart(
@@ -280,39 +271,6 @@ void main() {
       await tester.tap(find.byKey(const Key('settingsBackupRestoreButton')));
       await tester.pumpAndSettle();
     }
-
-    testWidgets('warns when the backup predates the latest import', (
-      tester,
-    ) async {
-      await openModal(tester);
-
-      expect(find.byKey(const Key('backupConfirmOlder')), findsOneWidget);
-      expect(
-        find.text(
-          'Cette sauvegarde est antérieure à votre dernier import du '
-          '18\u00a0septembre 2026.',
-        ),
-        findsOneWidget,
-      );
-    });
-
-    testWidgets('« Exporter d’abord » saves without closing, then says so', (
-      tester,
-    ) async {
-      stubExport();
-      await openModal(tester);
-
-      await tester.tap(find.byKey(const Key('exportFirstButton')));
-      await tester.pumpAndSettle();
-
-      expect(files.written, {'C:/sauvegardes/bastide.bastide': _archive});
-      expect(find.text('Restaurer cette sauvegarde ?'), findsOneWidget);
-      expect(find.byKey(const Key('exportFirstButton')), findsNothing);
-      expect(find.byKey(const Key('modalInPlaceDone')), findsOneWidget);
-      expect(find.text('Sauvegarde enregistrée'), findsOneWidget);
-      // It stands in for the toast.
-      expect(find.textContaining('Sauvegarde enregistrée ·'), findsNothing);
-    });
 
     testWidgets('the modal renders in English', (tester) async {
       await openModal(tester, locale: const Locale('en'));

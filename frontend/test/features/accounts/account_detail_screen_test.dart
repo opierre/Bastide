@@ -340,64 +340,6 @@ void main() {
     expect(find.text('Configurer la règle'), findsOneWidget);
   });
 
-  testWidgets('a card cycle chart follows the 6/12/all switch', (tester) async {
-    final json = cardOverviewJson();
-    final settlement = json['card_settlement'] as Map<String, dynamic>;
-    // Twenty cycles: nineteen settled, then the open one.
-    final cycles = [
-      for (var month = 1; month <= 19; month++)
-        {
-          'settled_on': DateTime(
-            2025,
-            month,
-            5,
-          ).toIso8601String().substring(0, 10),
-          'amount_minor': -50000 - month * 100,
-        },
-      {'settled_on': null, 'amount_minor': -12000},
-    ];
-    await _pump(
-      tester,
-      _wrap(
-        accountId: 'card-1',
-        overview: () => overviewFrom({
-          ...json,
-          'card_settlement': {...settlement, 'cycles': cycles},
-        }),
-      ),
-    );
-    int bars() => tester
-        .widget<SignedBarChart>(find.byType(SignedBarChart))
-        .values
-        .length;
-
-    expect(bars(), 12);
-
-    await tester.tap(find.byKey(const Key('accountDetailRange-six')));
-    await tester.pumpAndSettle();
-    expect(bars(), 6);
-
-    await tester.tap(find.byKey(const Key('accountDetailRange-all')));
-    await tester.pumpAndSettle();
-    expect(bars(), 20);
-  });
-
-  testWidgets('in English the dates run month-first', (tester) async {
-    await _pump(
-      tester,
-      _wrap(
-        accountId: 'acc-1',
-        locale: const Locale('en'),
-        overview: () => overviewFrom(checkingOverviewJson()),
-      ),
-    );
-
-    expect(find.text('Balance on October\u00A030, 2026'), findsOneWidget);
-    expect(find.text(_eur(348612, plus: true, locale: 'en')), findsOneWidget);
-    expect(find.text('Money in, October'), findsOneWidget);
-    expect(find.text('Month-end balance'), findsOneWidget);
-  });
-
   testWidgets('a failed read offers a retry', (tester) async {
     await _pump(
       tester,

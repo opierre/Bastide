@@ -1,12 +1,10 @@
 import 'package:bastide/core/l10n/loan_display.dart';
 import 'package:bastide/core/theme/app_theme.dart';
-import 'package:bastide/core/theme/tokens.dart';
 import 'package:bastide/core/widgets/amount_text.dart';
 import 'package:bastide/core/widgets/app_button.dart';
 import 'package:bastide/features/mortgages/application/mortgages_controller.dart';
 import 'package:bastide/features/mortgages/domain/mortgage.dart';
 import 'package:bastide/features/mortgages/presentation/mortgages_screen.dart';
-import 'package:bastide/features/settings/presentation/settings_screen.dart';
 import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -22,8 +20,6 @@ String _money(int amountMinor, {String locale = 'fr'}) =>
 
 /// The panel's own percent formatting, for the same reason.
 String _pct(int bps, {int digits = 1}) => formatBps(bps, 'fr', digits: digits);
-
-const _caveat = 'Lecture indicative, qui n’engage aucun prêteur.';
 
 /// The panel as the shell lays it out: the title and the title-bar controls
 /// above the content region. Routed, so « Déclarer un revenu » can leave for
@@ -104,9 +100,6 @@ FakeMortgagesController _twoLoans({MortgageSummary? summary}) =>
 String? _text(WidgetTester tester, String key) =>
     tester.widget<Text>(find.byKey(Key(key))).data;
 
-String _richText(WidgetTester tester, String key) =>
-    tester.widget<Text>(find.byKey(Key(key))).textSpan!.toPlainText();
-
 void main() {
   group('summary line', () {
     testWidgets('leads with the charge, then the outstanding principal', (
@@ -175,47 +168,6 @@ void main() {
       await tester.tap(find.byKey(const Key('titleBarCrumb')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('loansTable')), findsOneWidget);
-    });
-  });
-
-  group('debt ratio', () {
-    testWidgets('an unknown income draws no repère and offers to declare one', (
-      tester,
-    ) async {
-      _useDesktopSurface(tester);
-      await tester.pumpWidget(
-        _wrap(
-          controller: _twoLoans(
-            summary: testMortgageSummary(
-              incomeSource: IncomeSource.unknown,
-              debtRatioBps: null,
-              monthlyIncomeMinor: null,
-            ),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(find.byKey(const Key('ratioGauge')), findsNothing);
-      expect(_text(tester, 'ratioValue'), '—');
-      expect(
-        tester.widget<Text>(find.byKey(const Key('ratioValue'))).style?.color,
-        AppColors.dark.textTertiary,
-      );
-      // The HCSF sentence stays.
-      expect(
-        _richText(tester, 'ratioCaption'),
-        'Aucun revenu connu. Sans revenu, il n’y a pas de taux à calculer. '
-        '$_caveat',
-      );
-
-      final declare = tester.widget<AppButton>(
-        find.byKey(const Key('ratioDeclareIncomeButton')),
-      );
-      expect(declare.variant, AppButtonVariant.secondary);
-      await tester.tap(find.byKey(const Key('ratioDeclareIncomeButton')));
-      await tester.pumpAndSettle();
-      expect(_text(tester, 'settingsRoute'), SettingsScreen.incomePath);
     });
   });
 

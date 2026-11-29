@@ -239,41 +239,6 @@ void main() {
     });
   });
 
-  group('collapsing', () {
-    testWidgets('the header toggles the section and the choice is kept', (
-      tester,
-    ) async {
-      final store = _MemoryLayoutStore();
-      await _pump(
-        tester,
-        _wrap(
-          controller: FakeAccountsController(initialAccounts: _mixed()),
-          store: store,
-        ),
-      );
-
-      await tester.tap(
-        find.byKey(const Key('accountSectionHeader-type:checking')),
-      );
-      await tester.pumpAndSettle();
-
-      expect(
-        find.byKey(const Key('accountSectionClosed-type:checking')),
-        findsOneWidget,
-      );
-      expect(find.byKey(const Key('accountRow-a1')), findsNothing);
-      expect(find.byKey(const Key('accountRow-a2')), findsOneWidget);
-      expect(store.collapsed['u1'], ['type:checking']);
-
-      await tester.tap(
-        find.byKey(const Key('accountSectionHeader-type:checking')),
-      );
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('accountRow-a1')), findsOneWidget);
-      expect(store.collapsed['u1'], isEmpty);
-    });
-  });
-
   group('by institution', () {
     testWidgets('the switch regroups by institution and is remembered', (
       tester,

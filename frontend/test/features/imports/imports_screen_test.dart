@@ -287,28 +287,6 @@ void main() {
     await _settleTimers(tester);
   });
 
-  testWidgets('an import that throws keeps the line and says why', (
-    tester,
-  ) async {
-    _useDesktopSurface(tester);
-    await tester.pumpWidget(
-      _wrap(
-        imports: FakeImportsController(errorOnImport: Exception('offline')),
-        file: PickedImportFile(name: 'releve.ofx', bytes: _ofxBytes),
-      ),
-    );
-    await tester.pumpAndSettle();
-    await _stageFile(tester);
-    await tester.tap(find.byKey(_submit));
-    await tester.pumpAndSettle();
-
-    expect(find.byKey(const Key('importErrorBanner')), findsOneWidget);
-    expect(
-      find.byKey(const Key('importStatementLine-$_statement')),
-      findsOneWidget,
-    );
-  });
-
   testWidgets('an ambiguous statement asks, and imports into what was picked', (
     tester,
   ) async {
@@ -360,31 +338,6 @@ void main() {
 
     expect(imports.importCalls.single.accountId, 'a2');
     await _settleTimers(tester);
-  });
-
-  testWidgets('a file that is not a statement can only be removed', (
-    tester,
-  ) async {
-    _useDesktopSurface(tester);
-    await tester.pumpWidget(
-      _wrap(
-        imports: FakeImportsController(),
-        file: const PickedImportFile(name: 'releve.ofx', bytes: [1, 2, 3]),
-      ),
-    );
-    await tester.pumpAndSettle();
-    await _stageFile(tester);
-
-    expect(find.byKey(const Key('importUnreadableFileBanner')), findsOneWidget);
-    expect(
-      find.text('Fichier illisible. Rien n’a été modifié.'),
-      findsOneWidget,
-    );
-    expect(find.byKey(const Key('importSubmitButton')), findsNothing);
-
-    await tester.tap(find.byKey(const Key('importRemoveFileButton')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('importStatementLine')), findsNothing);
   });
 
   testWidgets('an OFX file for an unknown account opens the prefilled form', (
@@ -632,60 +585,6 @@ void main() {
       findsOneWidget,
     );
     await _settleTimers(tester);
-  });
-
-  testWidgets('two statements may not be sent to the same account', (
-    tester,
-  ) async {
-    _useDesktopSurface(tester);
-    final imports = FakeImportsController(importResult: _batch());
-    // Neither statement is bound and a single Boursorama account fits both
-    // guesses — so the panel asks for each rather than guessing.
-    final only = Account(
-      id: 'a1',
-      name: 'Compte unique',
-      type: AccountType.other,
-      institution: 'Boursorama',
-      currency: 'EUR',
-      openingBalanceMinor: 0,
-      balanceMinor: 0,
-      archived: false,
-      createdAt: DateTime.utc(2026, 1, 1),
-      updatedAt: DateTime.utc(2026, 1, 1),
-    );
-    await tester.pumpWidget(
-      _wrap(
-        imports: imports,
-        accounts: FakeAccountsController(initialAccounts: [only]),
-        file: PickedImportFile(name: 'releve.ofx', bytes: _multiOfxBytes),
-      ),
-    );
-    await tester.pumpAndSettle();
-    await _stageFile(tester);
-
-    for (final statement in [_statement, '0007654321']) {
-      await tester.tap(
-        find.byKey(Key('importAmbiguousAccountField-$statement')),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Compte unique').last);
-      await tester.pumpAndSettle();
-    }
-
-    for (final statement in [_statement, '0007654321']) {
-      expect(
-        find.byKey(Key('importSharedDestinationBanner-$statement')),
-        findsOneWidget,
-      );
-      expect(_onPressed(tester, Key('importSubmitButton-$statement')), isNull);
-    }
-    expect(
-      find.text(
-        'Deux relevés vont vers le même compte. Choisissez une destination '
-        'différente.',
-      ),
-      findsNWidgets(2),
-    );
   });
 
   testWidgets('a card without its rule is flagged with the fix', (

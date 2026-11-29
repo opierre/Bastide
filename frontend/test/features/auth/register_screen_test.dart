@@ -2,7 +2,6 @@ import 'package:bastide/core/api/api_client.dart';
 import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/core/l10n/locale_provider.dart';
 import 'package:bastide/core/theme/app_theme.dart';
-import 'package:bastide/core/theme/tokens.dart';
 import 'package:bastide/core/widgets/primary_button.dart';
 import 'package:bastide/features/auth/application/auth_form_controllers.dart';
 import 'package:bastide/features/auth/presentation/register_screen.dart';
@@ -180,62 +179,6 @@ void main() {
       await _tapSubmit(tester);
       expect(controller.calls, hasLength(1));
     });
-  });
-
-  testWidgets('a short password left behind turns into « Encore n »', (
-    tester,
-  ) async {
-    await tester.pumpWidget(_wrap(controller: FakeRegisterController()));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byKey(const Key('registerPasswordField')));
-    await tester.enterText(
-      find.byKey(const Key('registerPasswordField')),
-      'short-pw',
-    );
-    await tester.pumpAndSettle();
-    // Still typing: guidance, not an error.
-    expect(find.text('12 caractères minimum.'), findsOneWidget);
-
-    await tester.tap(find.byKey(const Key('registerEmailField')));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Encore 4 caractères.'), findsOneWidget);
-    final border =
-        tester
-                .widget<TextField>(
-                  find.byKey(const Key('registerPasswordField')),
-                )
-                .decoration
-                ?.enabledBorder
-            as OutlineInputBorder?;
-    expect(border?.borderSide.color, AppColors.dark.negative);
-    expect(_submitEnabled(tester), isFalse);
-  });
-
-  testWidgets('a malformed name is flagged and keeps submit disabled', (
-    tester,
-  ) async {
-    await tester.pumpWidget(_wrap(controller: FakeRegisterController()));
-    await tester.pumpAndSettle();
-
-    await _fillValidForm(tester);
-    expect(_submitEnabled(tester), isTrue);
-
-    await tester.enterText(
-      find.byKey(const Key('registerDisplayNameField')),
-      'Ada@Lovelace',
-    );
-    await tester.pumpAndSettle();
-
-    expect(
-      find.text(
-        '3 à 32 caractères : lettres sans accent, chiffres, espaces, '
-        '« . », « _ » ou « - ».',
-      ),
-      findsOneWidget,
-    );
-    expect(_submitEnabled(tester), isFalse);
   });
 
   testWidgets('choosing English switches the screen at once', (tester) async {

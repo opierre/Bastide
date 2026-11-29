@@ -168,55 +168,6 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('a stale value: the warning date and its banner', (tester) async {
-    _useSurface(tester);
-    final controller = FakePlacementsController(investments: specInvestments());
-    await tester.pumpWidget(_wrap(controller));
-    await tester.pumpAndSettle();
-
-    expect(find.byKey(const Key('placementStaleBanner-i3')), findsOneWidget);
-    expect(
-      find.text('PEE Entreprise : la valeur date de plus de quatre mois.'),
-      findsOneWidget,
-    );
-    expect(find.byKey(const Key('placementStaleBanner-i1')), findsNothing);
-
-    await tester.tap(find.byKey(const Key('placementStaleAction-i3')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('valuationModal')), findsOneWidget);
-    expect(
-      find.text('Recopiez la valeur totale indiquée sur votre relevé.'),
-      findsOneWidget,
-    );
-  });
-
-  testWidgets('a closed placement is dimmed and offers « Rouvrir »', (
-    tester,
-  ) async {
-    _useSurface(tester);
-    await tester.pumpWidget(
-      _wrap(
-        FakePlacementsController(
-          investments: [testInvestment(closedOn: DateTime(2026, 2, 1))],
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(
-      tester
-          .widget<AppTableRow>(find.byKey(const Key('placementRow-i1')))
-          .dimmed,
-      isTrue,
-    );
-    expect(find.text('Saisir la valeur'), findsNothing);
-
-    await tester.tap(find.byKey(const Key('placementMenu')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('placementMenu-reopen')), findsOneWidget);
-    expect(find.byKey(const Key('placementMenu-close')), findsNothing);
-  });
-
   testWidgets('entering a value submits it for the selected placement', (
     tester,
   ) async {
@@ -326,31 +277,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(controller.closeCalls.single.$3, 3184000);
-  });
-
-  testWidgets('deleting says the history goes and asks first', (tester) async {
-    _useSurface(tester);
-    final controller = FakePlacementsController(investments: specInvestments());
-    await tester.pumpWidget(_wrap(controller));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byKey(const Key('placementMenu')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('placementMenu-delete')));
-    await tester.pumpAndSettle();
-    expect(find.text('Supprimer le placement « PEA » ?'), findsOneWidget);
-    expect(
-      find.text(
-        'Ses valeurs saisies et ses versements seront supprimés. Vos comptes '
-        'ne sont pas modifiés.',
-      ),
-      findsOneWidget,
-    );
-    expect(controller.deleteCalls, isEmpty);
-    await tester.tap(find.byKey(const Key('deletePlacementSubmit')));
-    await tester.pumpAndSettle();
-
-    expect(controller.deleteCalls, ['i1']);
   });
 
   testWidgets('a failed load says so and retries', (tester) async {

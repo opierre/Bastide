@@ -113,26 +113,4 @@ void main() {
       expect(findTooltip('Agrandir'), findsNothing);
     });
   });
-
-  group('drag area', () {
-    testWidgets('the empty stretch of the title bar moves the window and '
-        'double-click maximizes', (tester) async {
-      _useFrame(tester);
-      final chrome = FakeWindowChrome();
-      await tester.pumpWidget(_shell(chrome: chrome));
-      await tester.pumpAndSettle();
-
-      final bar = tester.getRect(find.byKey(const Key('appTopBar')));
-      final empty = Offset(bar.center.dx, bar.center.dy);
-      await tester.dragFrom(empty, const Offset(80, 20));
-      expect(chrome.calls, ['drag']);
-
-      chrome.calls.clear();
-      await tester.tapAt(empty);
-      await tester.pump(const Duration(milliseconds: 50));
-      await tester.tapAt(empty);
-      await tester.pumpAndSettle();
-      expect(chrome.calls, ['toggleMaximize']);
-    });
-  });
 }

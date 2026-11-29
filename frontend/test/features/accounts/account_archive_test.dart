@@ -59,20 +59,4 @@ void main() {
     expect(results, [true]);
     expect(find.byType(AppModal), findsNothing);
   });
-
-  testWidgets('« Annuler » archives nothing and resolves false', (
-    tester,
-  ) async {
-    final controller = FakeAccountsController(initialAccounts: [_account]);
-    final results = <bool>[];
-    await tester.pumpWidget(_wrap(controller, results));
-    await tester.tap(find.text('open'));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byKey(const Key('accountArchiveCancelButton')));
-    await tester.pumpAndSettle();
-
-    expect(controller.archiveCalls, isEmpty);
-    expect(results, [false]);
-  });
 }

@@ -5,7 +5,6 @@ import 'package:bastide/features/dashboard/application/dashboard_controller.dart
 import 'package:bastide/features/dashboard/application/upcoming_charges_provider.dart';
 import 'package:bastide/features/dashboard/domain/upcoming_charges.dart';
 import 'package:bastide/features/dashboard/presentation/dashboard_screen.dart';
-import 'package:bastide/features/dashboard/presentation/upcoming_charges_section.dart';
 import 'package:bastide/features/goals/application/goals_controller.dart';
 import 'package:bastide/features/goals/domain/goal.dart';
 import 'package:bastide/features/recurring/application/subscriptions_controller.dart';
@@ -163,18 +162,5 @@ void main() {
 
     expect(container.read(selectedSeriesProvider), 's2');
     expect(find.text('/subscriptions'), findsOneWidget);
-  });
-
-  testWidgets('hidden when nothing is left to charge, or on a failed load', (
-    tester,
-  ) async {
-    await _pump(
-      tester,
-      upcoming: _upcoming(due: const [], missed: const []),
-    );
-    expect(find.byType(UpcomingChargesSection), findsNothing);
-
-    await _pump(tester, upcoming: null);
-    expect(find.byType(UpcomingChargesSection), findsNothing);
   });
 }

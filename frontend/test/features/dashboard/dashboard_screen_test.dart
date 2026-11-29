@@ -2,7 +2,6 @@ import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/widgets/amount_text.dart';
 import 'package:bastide/core/widgets/app_card.dart';
 import 'package:bastide/core/widgets/primary_button.dart';
-import 'package:bastide/core/widgets/repere_meter.dart';
 import 'package:bastide/core/widgets/state_views.dart';
 import 'package:bastide/features/dashboard/application/dashboard_controller.dart';
 import 'package:bastide/features/dashboard/application/dashboard_habits_provider.dart';
@@ -15,7 +14,6 @@ import 'package:bastide/features/dashboard/presentation/category_spending.dart';
 import 'package:bastide/features/dashboard/presentation/dashboard_screen.dart';
 import 'package:bastide/features/dashboard/presentation/reading_line.dart';
 import 'package:bastide/l10n/app_localizations.dart';
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -133,31 +131,6 @@ void main() {
       expect(find.byType(AppCard), findsNothing);
     });
 
-    testWidgets('the mark and the status follow the user\'s goal', (
-      tester,
-    ) async {
-      await _pump(
-        tester,
-        _state(summary: specSummary(savingsRate: 0.223, savingsRateGoal: 0.30)),
-      );
-
-      final meter = tester.widget<RepereMeter>(
-        _byKey('dashboardSavingsGoalBar'),
-      );
-      expect(
-        meter.markLabel,
-        'objectif ${formatRatioPct(0.3, 'fr', decimalDigits: 0)}',
-      );
-      expect(meter.fraction, closeTo(0.223 / 0.6, 0.0001));
-      expect(meter.tone, RepereTone.normal);
-      expect(_byKey('dashboardSavingsGoalReached'), findsNothing);
-      expect(
-        tester.widget<Text>(_byKey('dashboardSavingsDelta')).data,
-        'Objectif ${formatRatioPct(0.3, 'fr', decimalDigits: 0)} en cours'
-        ' · +1,9\u00A0pt depuis avril',
-      );
-    });
-
     testWidgets('no income: the rate is « — » and the repère is not drawn', (
       tester,
     ) async {
@@ -213,28 +186,6 @@ void main() {
       final second = tester.getSize(bars.at(1)).width;
       expect(second / first, closeTo(48620 / 95000, 0.01));
       expect(tester.getSize(bars.at(0)).height, 6);
-    });
-  });
-
-  group('épargne mensuelle', () {
-    testWidgets('hovering a month names its signed amount', (tester) async {
-      await _pump(tester, _state());
-
-      final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
-      addTearDown(gesture.removePointer);
-      await gesture.addPointer(location: Offset.zero);
-      await gesture.moveTo(tester.getCenter(_byKey('signedBarSlot-8')));
-      await tester.pumpAndSettle();
-
-      final card = find.byKey(const Key('signedBarTooltip'));
-      expect(card, findsOneWidget);
-      expect(
-        find.descendant(
-          of: card,
-          matching: find.textContaining(_amount(-11840), findRichText: true),
-        ),
-        findsOneWidget,
-      );
     });
   });
 

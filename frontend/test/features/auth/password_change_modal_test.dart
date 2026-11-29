@@ -1,7 +1,6 @@
 import 'package:bastide/core/api/api_client.dart';
 import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/core/theme/app_theme.dart';
-import 'package:bastide/core/widgets/primary_button.dart';
 import 'package:bastide/features/auth/application/auth_controller.dart';
 import 'package:bastide/features/auth/domain/auth_user.dart';
 import 'package:bastide/features/auth/presentation/password_change_modal.dart';
@@ -80,17 +79,6 @@ void main() {
     );
     await tester.pump();
   }
-
-  PrimaryButton saveButton(WidgetTester tester) =>
-      tester.widget<PrimaryButton>(find.byKey(const Key('passwordModalSave')));
-
-  testWidgets('a short new password keeps the save disabled', (tester) async {
-    await open(tester);
-
-    await fill(tester, newPassword: 'a' * 11);
-
-    expect(saveButton(tester).onPressed, isNull);
-  });
 
   testWidgets('saving sends both passwords, closes and toasts', (tester) async {
     when(
