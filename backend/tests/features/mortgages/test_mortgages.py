@@ -11,7 +11,6 @@ from typing import cast
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, func, inspect, select, text
 
 from app.features.mortgages.engine import RepaymentType, build_schedule, taeg_bps
 from app.features.mortgages.router import get_today
@@ -70,17 +69,6 @@ def insert_property(tmp_path: Path, user_id: str) -> str:
         session.commit()
         property_id = prop.id
     return property_id
-
-
-def row_counts(tmp_path: Path) -> dict[str, int]:
-    engine = create_engine(f"sqlite:///{tmp_path / 'test.db'}")
-    with engine.connect() as connection:
-        counts = {
-            table: int(connection.scalar(select(func.count()).select_from(text(table))) or 0)
-            for table in inspect(connection).get_table_names()
-        }
-    engine.dispose()
-    return counts
 
 
 # --- creation and derived figures -----------------------------------------------------------
