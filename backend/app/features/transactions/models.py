@@ -24,10 +24,13 @@ class Transaction(Base):
     __table_args__ = (
         Index("ix_transactions_account_fitid", "account_id", "fitid", unique=True),
         Index("ix_transactions_account_dedup_hash", "account_id", "dedup_hash"),
+        # Balances and every dashboard aggregate filter by accounts and a booked-date range;
+        # this index also serves the account-only lookups, so ``account_id`` has none alone.
+        Index("ix_transactions_account_booked", "account_id", "booked_date"),
     )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
-    account_id: Mapped[str] = mapped_column(String(36), ForeignKey("accounts.id"), index=True)
+    account_id: Mapped[str] = mapped_column(String(36), ForeignKey("accounts.id"))
     import_batch_id: Mapped[str] = mapped_column(
         String(36), ForeignKey("import_batches.id"), index=True
     )
