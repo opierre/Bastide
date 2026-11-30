@@ -7,7 +7,7 @@ from app.core.errors import NotFoundError
 from app.features.categories.repository import CategoryRepository
 from app.features.categories.service import CategoryInvalidError
 from app.features.recurring.models import RecurringSeries
-from app.features.rules.engine import matches
+from app.features.rules.engine import matches, prepare
 from app.features.rules.models import CategorizationRule
 from app.features.rules.presenter import ReadPresenter
 from app.features.rules.repository import RuleRepository
@@ -167,7 +167,7 @@ class TransactionService:
     def _filing_rule(self, user_id: str, transaction: Transaction) -> CategorizationRule | None:
         if transaction.categorization_source != "rule" or transaction.category_id is None:
             return None
-        for rule in self._rules.list_enabled_by_user(user_id):
+        for rule in prepare(self._rules.list_enabled_by_user(user_id)):
             if rule.category_id == transaction.category_id and matches(transaction, rule):
                 return rule
         return None

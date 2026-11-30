@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session
 from app.core.errors import NotFoundError, ValidationError
 from app.features.categories.models import Category
 from app.features.categories.repository import CategoryRepository
-from app.features.rules.engine import match_category
+from app.features.rules.engine import match_category, prepare
 from app.features.rules.logos import (
     LOGO_CONTENT_TYPE,
     RuleLogoInvalidImageError,
@@ -195,7 +195,7 @@ class RulePackService:
         plan = self._plan(user_id, pack)
         existing_enabled = self._rules.list_enabled_by_user(user_id)
         candidates = _candidate_rules(user_id, plan.creatable, self._rules.next_priority(user_id))
-        rules = [*existing_enabled, *candidates]
+        rules = prepare([*existing_enabled, *candidates])
 
         would_match_count = 0
         samples: list[Transaction] = []

@@ -11,7 +11,7 @@ from app.core.errors import NotFoundError, ValidationError
 from app.features.accounts.models import Account
 from app.features.categories.repository import CategoryRepository
 from app.features.categories.service import CategoryInvalidError
-from app.features.rules.engine import match_rule, matches
+from app.features.rules.engine import match_rule, matches, prepare
 from app.features.rules.logos import LOGO_CONTENT_TYPE, normalize_logo
 from app.features.rules.models import CategorizationRule, RuleLogo
 from app.features.rules.presenter import ReadPresenter
@@ -202,7 +202,7 @@ class RuleService:
         Returns the number of transactions whose category or review state changed; a row only
         re-attributed to another rule with the same category is updated but not counted.
         """
-        rules = self._repository.list_enabled_by_user(user_id)
+        rules = prepare(self._repository.list_enabled_by_user(user_id))
         transactions = list(self._db.scalars(self._transactions_query(user_id, account_id)))
 
         recategorized_count = 0

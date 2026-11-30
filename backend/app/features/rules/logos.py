@@ -12,7 +12,7 @@ from typing import Protocol
 
 from app.core import images
 from app.core.errors import ValidationError
-from app.features.rules.engine import RuleSubject, matches
+from app.features.rules.engine import RuleSubject, matches, prepare
 from app.features.rules.models import CategorizationRule
 from app.features.rules.repository import RuleRepository
 
@@ -91,7 +91,7 @@ class RuleLogoResolver:
             # Enabled, in priority order; `logo` comes with them, without its bytes.
             self._rules = [
                 rule
-                for rule in self._repository.list_enabled_by_user(self._user_id)
+                for rule in prepare(self._repository.list_enabled_by_user(self._user_id))
                 if rule.logo is not None
             ]
         for rule in self._rules:
