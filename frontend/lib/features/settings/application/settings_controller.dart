@@ -277,7 +277,7 @@ class SettingsController extends AsyncNotifier<SettingsState> {
         from: latest,
       ).copyWith(ollama: ollama),
     );
-    _syncReviewQueue();
+    _reportPreferences();
   }
 
   /// Points the engine address at the Ollama install detection found, then
@@ -359,8 +359,7 @@ class SettingsController extends AsyncNotifier<SettingsState> {
       state = AsyncData(
         latest.copyWith(settings: saved, clearBaseUrlError: true),
       );
-      if (aiEnabled != null) _syncReviewQueue();
-      if (savingsGoal != null) _syncDashboard();
+      if (aiEnabled != null || savingsGoal != null) _reportPreferences();
       return true;
     } catch (error) {
       final latest = state.value;
@@ -407,16 +406,13 @@ class SettingsController extends AsyncNotifier<SettingsState> {
     ollama: from?.ollama,
   );
 
-  /// Makes the review queue re-ask whether there is an AI to show.
+  /// Tells the views that cache a preference to re-read it.
   ///
-  /// Turning the toggle off has to return `07` to its
-  /// rules-only rendering with the calm invitation, not merely persist a boolean —
-  /// and that queue caches its answer until told a preference changed.
-  void _syncReviewQueue() => ref.reportChange(DataChange.preferences);
-
-  /// Makes the dashboard re-read its summary, which carries the goal its
-  /// repère and status measure against.
-  void _syncDashboard() => ref.reportChange(DataChange.preferences);
+  /// The review queue re-asks whether there is an AI to show: turning the
+  /// toggle off has to return `07` to its rules-only rendering with the calm
+  /// invitation, not merely persist a boolean. The dashboard re-reads its
+  /// summary, which carries the goal its repère and status measure against.
+  void _reportPreferences() => ref.reportChange(DataChange.preferences);
 }
 
 final settingsControllerProvider =

@@ -50,17 +50,15 @@ class DashboardController extends AsyncNotifier<DashboardState> {
           // New rows can be the first ones, or a later month: start over.
           ? ref.invalidateSelf()
           // Same months, new figures or names: stay on the month shown.
-          : unawaited(reloadSummary()),
+          : unawaited(refresh()),
     );
     return _fetch(null);
   }
 
   Future<void> changeMonth(DateTime month) => _load(month);
 
-  /// Re-reads the month on display, after something it carries changed elsewhere (the
-  /// savings-rate goal, in Préférences).
-  Future<void> reloadSummary() => _load(state.value?.month);
-
+  /// Re-reads the month on display: a retry, or something it carries changed
+  /// elsewhere (the savings-rate goal, in Préférences).
   Future<void> refresh() => _load(state.value?.month);
 
   Future<void> _load(DateTime? month) async {
