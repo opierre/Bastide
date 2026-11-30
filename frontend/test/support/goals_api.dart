@@ -13,8 +13,6 @@ Map<String, dynamic> goalJson(Goal goal) => {
   'target_minor': goal.targetMinor,
   'currency': goal.currency,
   'target_date': _day(goal.targetDate),
-  'icon': goal.icon,
-  'color': goal.color,
   'status': goal.status.wireValue,
   'progress_minor': goal.progressMinor,
   'progress_pct': goal.progressPct,

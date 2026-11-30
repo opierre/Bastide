@@ -25,8 +25,6 @@ class Goal(Base):
     target_minor: Mapped[int] = mapped_column(Integer)
     currency: Mapped[str] = mapped_column(String(3))
     target_date: Mapped[date | None] = mapped_column(Date, nullable=True)
-    icon: Mapped[str] = mapped_column(String(50))
-    color: Mapped[str] = mapped_column(String(20))
     status: Mapped[str] = mapped_column(String(10))
     created_at: Mapped[datetime] = mapped_column(UtcDateTime(), default=lambda: datetime.now(UTC))
     updated_at: Mapped[datetime] = mapped_column(

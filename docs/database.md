@@ -113,8 +113,6 @@ erDiagram
         int target_minor
         text currency
         date target_date "nullable"
-        text icon
-        text color
         text status
         datetime created_at
         datetime updated_at

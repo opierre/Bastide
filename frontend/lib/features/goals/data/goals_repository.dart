@@ -53,8 +53,6 @@ class GoalsRepository {
                 'name': name,
                 'target_minor': targetMinor,
                 'target_date': ?_isoOrNull(targetDate),
-                'icon': defaultGoalIcon,
-                'color': defaultGoalColor,
               },
             )
             as Map<String, dynamic>;
@@ -178,8 +176,6 @@ class GoalsRepository {
     targetDate: json['target_date'] == null
         ? null
         : DateTime.parse(json['target_date'] as String),
-    icon: json['icon'] as String,
-    color: json['color'] as String,
     status: GoalStatus.fromWire(json['status'] as String),
     progressMinor: json['progress_minor'] as int,
     progressPct: (json['progress_pct'] as num).toDouble(),

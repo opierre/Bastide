@@ -33,8 +33,6 @@ class Goal {
     required this.targetMinor,
     required this.currency,
     required this.targetDate,
-    required this.icon,
-    required this.color,
     required this.status,
     required this.progressMinor,
     required this.progressPct,
@@ -53,12 +51,6 @@ class Goal {
 
   final String currency;
   final DateTime? targetDate;
-
-  /// The stored glyph key; the v2 panel does not draw it.
-  final String icon;
-
-  /// The stored hue key; the v2 panel does not draw it.
-  final String color;
 
   final GoalStatus status;
 
@@ -128,14 +120,6 @@ class GoalImageRef {
   @override
   int get hashCode => Object.hash(goalId, updatedAt);
 }
-
-/// The glyph and hue a new goal is stored with.
-///
-/// The v2 panel draws neither (`docs/design/11-goals.md` §Removed from v1),
-/// but the API still requires both on create, so every new goal carries
-/// these wire values.
-const defaultGoalIcon = 'flag';
-const defaultGoalColor = '#8B8CF9';
 
 /// A savings account, as much of one as this feature needs: a balance to add
 /// into the total the over-allocation banner compares against.

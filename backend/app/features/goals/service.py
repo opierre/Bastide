@@ -127,8 +127,6 @@ class GoalService:
             target_minor=data.target_minor,
             currency=user.currency,
             target_date=data.target_date,
-            icon=data.icon,
-            color=data.color,
             status=ACTIVE,
         )
         return GoalView(self._repository.add(goal), 0, None)
@@ -152,10 +150,6 @@ class GoalService:
             goal.target_minor = data.target_minor
         if data.target_date is not None:
             goal.target_date = data.target_date
-        if data.icon is not None:
-            goal.icon = data.icon
-        if data.color is not None:
-            goal.color = data.color
         if data.status is not None:
             goal.status = data.status
         goal.status = _settled_status(goal, progress_minor)

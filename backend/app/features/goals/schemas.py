@@ -31,8 +31,6 @@ class GoalCreate(BaseModel):
     #: applies to movements, and a goal is not one.
     target_minor: int = Field(gt=0)
     target_date: date | None = None
-    icon: str = Field(min_length=1, max_length=50)
-    color: str = Field(min_length=1, max_length=20)
 
 
 class GoalUpdate(BaseModel):
@@ -47,8 +45,6 @@ class GoalUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=255)
     target_minor: int | None = Field(default=None, gt=0)
     target_date: date | None = None
-    icon: str | None = Field(default=None, min_length=1, max_length=50)
-    color: str | None = Field(default=None, min_length=1, max_length=20)
     status: GoalStatusPatch | None = None
 
 
@@ -60,8 +56,6 @@ class GoalRead(BaseModel):
     target_minor: int
     currency: str
     target_date: date | None
-    icon: str
-    color: str
     status: GoalStatus
     #: The signed sum of the goal's allocations, so it falls again when money is taken back out.
     progress_minor: int

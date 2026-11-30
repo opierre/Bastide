@@ -311,8 +311,6 @@ def upgrade() -> None:
         sa.Column("target_minor", sa.Integer(), nullable=False),
         sa.Column("currency", sa.String(length=3), nullable=False),
         sa.Column("target_date", sa.Date(), nullable=True),
-        sa.Column("icon", sa.String(length=50), nullable=False),
-        sa.Column("color", sa.String(length=20), nullable=False),
         sa.Column("status", sa.String(length=10), nullable=False),
         _timestamp("created_at"),
         _timestamp("updated_at"),
