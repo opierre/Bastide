@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/features/accounts/domain/account.dart';
@@ -31,17 +33,21 @@ final _account = Account(
   updatedAt: DateTime.utc(2026, 1, 1),
 );
 
-Transaction _row(String id) => Transaction(
+Transaction _row(
+  String id, {
+  String label = 'CB NOVATECH SAS 12/05',
+  String merchant = 'Novatech',
+}) => Transaction(
   id: id,
   accountId: 'a1',
   bookedDate: DateTime(2026, 5, 12),
   valueDate: null,
   amountMinor: -4990,
   currency: 'EUR',
-  descriptionRaw: 'CB NOVATECH SAS 12/05',
-  descriptionClean: 'Novatech',
+  descriptionRaw: label,
+  descriptionClean: merchant,
   memo: null,
-  merchant: 'Novatech',
+  merchant: merchant,
   category: null,
   categorizationSource: CategorizationSource.uncategorized,
   categorizationConfidence: null,
@@ -99,11 +105,17 @@ class _ReviewFilters extends TransactionFiltersNotifier {
   TransactionFilters build() => const TransactionFilters(needsReview: true);
 }
 
-Widget _wrap(FakeApi api, {Locale locale = const Locale('fr')}) {
+/// [updates] is what the run's socket says; by default its first snapshot
+/// does not know the run.
+Widget _wrap(
+  FakeApi api, {
+  Locale locale = const Locale('fr'),
+  Stream<RunUpdate>? updates,
+}) {
   final progress = MockRunProgressClient();
-  when(
-    () => progress.watch(any()),
-  ).thenAnswer((_) => Stream<RunUpdate>.value(const RunResync(null)));
+  when(() => progress.watch(any())).thenAnswer(
+    (_) => updates ?? Stream<RunUpdate>.value(const RunResync(null)),
+  );
   return ProviderScope(
     overrides: [
       apiClientProvider.overrideWithValue(api),
@@ -189,6 +201,63 @@ void main() {
       findsOneWidget,
     );
     expect(find.byKey(const Key('reviewQueueList')), findsOneWidget);
+  });
+
+  testWidgets('a run reporting many batches reloads the queue a few times, '
+      'and shows its final state once done', (tester) async {
+    _useDesktopSurface(tester);
+    final api = _api(ended: _run(status: 'success', total: 20, processed: 20))
+      ..reply(
+        'POST',
+        '/categorization/runs',
+        _run(
+          status: 'running',
+          total: 20,
+          processed: 0,
+          assigned: 0,
+          deferred: 0,
+        ),
+      );
+    serveTransactions(api, [
+      _row('t1'),
+      _row('t2', label: 'CB BOULANGERIE LUNE', merchant: 'Boulangerie Lune'),
+    ]);
+    final socket = StreamController<RunUpdate>();
+    addTearDown(socket.close);
+    RunEvent event(RunEventType type, int done) => RunEvent(
+      runId: 'run-1',
+      kind: 'categorization',
+      type: type,
+      done: done,
+      total: 20,
+      counts: {'assigned': done},
+      occurredAt: DateTime.utc(2026, 5, 14, 10),
+    );
+
+    await tester.pumpWidget(_wrap(api, updates: socket.stream));
+    await tester.pumpAndSettle();
+    final before = api.callsTo('GET', '/transactions').length;
+
+    await tester.tap(find.byKey(const Key('reviewQueueRunButton')));
+    await tester.pump();
+    // Twenty batches land over four seconds; the last one settles the
+    // Novatech row.
+    for (var done = 1; done <= 20; done++) {
+      socket.add(RunEventUpdate(event(RunEventType.progress, done)));
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    serveTransactions(api, [
+      _row('t2', label: 'CB BOULANGERIE LUNE', merchant: 'Boulangerie Lune'),
+    ]);
+    socket.add(RunEventUpdate(event(RunEventType.finished, 20)));
+    await tester.pumpAndSettle();
+
+    // A reload per batch would be twenty-one: one per two seconds of run,
+    // plus the final one.
+    final reloads = api.callsTo('GET', '/transactions').length - before;
+    expect(reloads, lessThanOrEqualTo(5));
+    expect(find.text('CB NOVATECH SAS 12/05'), findsNothing);
+    expect(find.text('CB BOULANGERIE LUNE'), findsOneWidget);
   });
 
   testWidgets('with AI off there is no run control at all', (tester) async {
