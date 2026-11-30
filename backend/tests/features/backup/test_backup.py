@@ -9,24 +9,31 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import select, update
+from sqlalchemy import inspect, select, update
 from sqlalchemy.orm import Session
 
 from app import __version__
-from app.features.accounts.models import Account
+from app.features.accounts.models import Account, AccountBalanceSnapshot
 from app.features.auth.models import User
 from app.features.categories.models import Category
 from app.features.categorization.models import CategorizationRun
-from app.features.goals.models import Goal, GoalAllocation
+from app.features.goals.models import Goal, GoalAllocation, GoalImage
 from app.features.imports.models import ImportBatch
 from app.features.mortgages.models import Mortgage, MortgageSimulation
+from app.features.networth.models import DeclaredBalance
 from app.features.placements.models import (
     Investment,
     InvestmentMovement,
     InvestmentValuation,
 )
 from app.features.properties.models import Property
-from app.features.rules.models import CategorizationRule
+from app.features.recurring.models import (
+    RecurringMerchantAlias,
+    RecurringMergeDismissal,
+    RecurringOccurrence,
+    RecurringSeries,
+)
+from app.features.rules.models import CategorizationRule, RuleLogo, RulePackImport
 from app.features.transactions.models import Transaction
 from tests.api import register as _register
 from tests.db import open_session
@@ -732,3 +739,89 @@ def test_database_summary_of_an_empty_profile_has_no_import(client: TestClient) 
 
     assert body["last_import_at"] is None
     assert set(body["counts"].values()) == {0}
+
+
+_NOW = datetime(2026, 8, 31, 12, tzinfo=UTC)
+
+
+def _seed_the_rest(db: Session, ids: dict[str, str]) -> None:
+    """A row in each table `_seed`, `_seed_patrimoine` and `_seed_placement` leave empty."""
+    user_id, account_id = ids["user"], ids["account"]
+    rules = select(CategorizationRule.id).where(CategorizationRule.user_id == user_id)
+    rule_id = db.scalars(rules).one()
+    goal_id = db.scalars(select(Goal.id).where(Goal.user_id == user_id)).one()
+    series = RecurringSeries(
+        user_id=user_id,
+        account_id=account_id,
+        merchant_key="streamco",
+        label="StreamCo",
+        cadence="monthly",
+        median_interval_days=30,
+        expected_amount_minor=-1_399,
+        currency="EUR",
+        first_seen_date=date(2026, 6, 14),
+        last_seen_date=date(2026, 8, 14),
+        next_expected_date=date(2026, 9, 13),
+        occurrence_count=3,
+        status="active",
+    )
+    db.add(series)
+    db.flush()
+    png = bytes(range(16))  # stored and served back as-is: any bytes do
+    db.add_all(
+        [
+            AccountBalanceSnapshot(
+                account_id=account_id, period_end=date(2026, 7, 31), balance_minor=100_000
+            ),
+            RuleLogo(rule_id=rule_id, image=png, content_type="image/png", updated_at=_NOW),
+            RulePackImport(user_id=user_id, builtin_id="fr-banques"),
+            RecurringOccurrence(series_id=series.id, transaction_id=ids["transaction"]),
+            RecurringMerchantAlias(
+                user_id=user_id,
+                account_id=account_id,
+                series_id=series.id,
+                merchant_key="stream co",
+            ),
+            RecurringMergeDismissal(
+                user_id=user_id,
+                first_account_id=account_id,
+                first_key="cafe du port",
+                second_account_id=account_id,
+                second_key="streamco",
+            ),
+            GoalImage(goal_id=goal_id, image=png, content_type="image/png", updated_at=_NOW),
+            DeclaredBalance(
+                user_id=user_id, period_end=date(2025, 12, 31), amount_minor=80_000, currency="EUR"
+            ),
+        ]
+    )
+    db.commit()
+
+
+def test_backup_round_trips_every_user_table(client: TestClient, tmp_path: Path) -> None:
+    headers = _register(client, "amelie@example.com")
+    with _session(tmp_path) as db:
+        ids = _seed(db, "amelie@example.com")
+        _seed_patrimoine(db, ids["user"])
+        _seed_placement(db, ids["user"], ids["transaction"])
+        _seed_the_rest(db, ids)
+        schema = set(inspect(db.get_bind()).get_table_names())
+    content = _export(client, headers)
+    archive = zipfile.ZipFile(io.BytesIO(content))
+    tables = json.loads(archive.read("manifest.json"))["tables"]
+
+    # Every table but the profile's is archived, without a list to keep up to date; the seed
+    # gives each one a row, so a new table fails here until it is seeded and round-trips.
+    assert set(tables) == schema - {"users", "auth_tokens", "user_avatars", "alembic_version"}
+    assert [name for name, count in tables.items() if count == 0] == []
+
+    assert _upload(client, "restore", headers, content).status_code == 200
+
+    again = zipfile.ZipFile(io.BytesIO(_export(client, headers)))
+    for name in tables:
+        if name == "user_settings":
+            continue  # carries the install's last-backup time, which each export moves
+        member = f"{name}.jsonl"
+        assert sorted(again.read(member).splitlines()) == sorted(
+            archive.read(member).splitlines()
+        ), name
