@@ -40,11 +40,16 @@ class DashboardController extends AsyncNotifier<DashboardState> {
   @override
   Future<DashboardState> build() {
     ref.reloadOn(
-      const {DataChange.ledger, DataChange.labels, DataChange.preferences},
+      const {
+        DataChange.ledger,
+        DataChange.labels,
+        DataChange.categories,
+        DataChange.preferences,
+      },
       refresh: (change) => change == DataChange.ledger
           // New rows can be the first ones, or a later month: start over.
           ? ref.invalidateSelf()
-          // Same months, new figures: stay on the month on display.
+          // Same months, new figures or names: stay on the month shown.
           : unawaited(reloadSummary()),
     );
     return _fetch(null);
