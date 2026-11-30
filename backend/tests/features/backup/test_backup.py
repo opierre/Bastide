@@ -484,6 +484,23 @@ def test_restore_rejects_a_float_amount(client: TestClient, tmp_path: Path) -> N
     assert response.json()["error"]["code"] == "BACKUP_INVALID"
 
 
+def test_restore_rejects_a_category_colour_that_is_not_a_hue_slot(
+    client: TestClient, tmp_path: Path
+) -> None:
+    headers = _register(client, "amelie@example.com")
+    with _session(tmp_path) as db:
+        _seed(db, "amelie@example.com")
+    content = _export(client, headers)
+    line = json.loads(zipfile.ZipFile(io.BytesIO(content)).read("categories.jsonl"))
+    line["color"] = "#8B5CF6"
+    crafted = _rewrite(content, categories_jsonl=json.dumps(line).encode())
+
+    response = _upload(client, "restore", headers, crafted)
+
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "BACKUP_INVALID"
+
+
 def test_restore_into_another_user_conflicts_while_the_source_still_exists(
     client: TestClient, tmp_path: Path
 ) -> None:

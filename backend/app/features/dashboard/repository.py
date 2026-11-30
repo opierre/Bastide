@@ -1,12 +1,12 @@
 """Data access for the dashboard: monthly income/expense and category aggregation."""
 
 from datetime import date
-from typing import Any
+from typing import Any, cast
 
 from sqlalchemy import ColumnElement, case, func, select
 from sqlalchemy.orm import Session, aliased
 
-from app.features.categories.hues import CategoryHue, slot_for
+from app.features.categories.hues import CategoryHue
 from app.features.categories.models import Category
 from app.features.settings.models import UserSettings
 from app.features.transactions.ledger import (
@@ -146,5 +146,5 @@ class DashboardRepository:
             if category_id is None:
                 result.append((None, UNCATEGORIZED_KEY, UNCATEGORIZED_HUE, month, amount))
             else:
-                result.append((category_id, name, slot_for(color), month, amount))
+                result.append((category_id, name, cast(CategoryHue, color), month, amount))
         return result
