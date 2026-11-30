@@ -49,10 +49,41 @@ class _ChangeCount extends Notifier<int> {
 
   final DataChange change;
 
-  @override
-  int build() => 0;
+  /// Open while a throttled report has bumped the count and the next one must
+  /// wait; [_due] says one came in meanwhile.
+  Timer? _window;
+  bool _due = false;
 
-  void bump() => state++;
+  @override
+  int build() {
+    ref.onDispose(() => _window?.cancel());
+    return 0;
+  }
+
+  /// Bumps now. Covers any throttled report still waiting, so that one is
+  /// dropped rather than reloading every view a second time.
+  void bump() {
+    _window?.cancel();
+    _window = null;
+    _due = false;
+    state++;
+  }
+
+  /// Bumps now if no throttled bump happened in the last [interval], else once
+  /// when it has elapsed, however many reports came in meanwhile.
+  void bumpAtMostEvery(Duration interval) {
+    if (_window != null) {
+      _due = true;
+      return;
+    }
+    state++;
+    _window = Timer(interval, () {
+      _window = null;
+      if (!_due) return;
+      _due = false;
+      bumpAtMostEvery(interval);
+    });
+  }
 }
 
 final _changeCountProvider =
@@ -67,8 +98,20 @@ ProviderListenable<int> dataChangeCount(DataChange change) =>
 extension DataChanges on Ref {
   /// Tells every view depending on [change] that it is stale. Call it once the
   /// write has landed.
-  void reportChange(DataChange change) =>
-      read(_changeCountProvider(change).notifier).bump();
+  ///
+  /// A writer that reports in a stream — a categorization run, once per batch
+  /// — passes [atMostEvery]: the views then reload at most once per interval,
+  /// the reports in between coalesced into one at its end. Its last report
+  /// goes without it, so the views reload right away on the final state and
+  /// the coalesced one still waiting is dropped.
+  void reportChange(DataChange change, {Duration? atMostEvery}) {
+    final count = read(_changeCountProvider(change).notifier);
+    if (atMostEvery == null) {
+      count.bump();
+    } else {
+      count.bumpAtMostEvery(atMostEvery);
+    }
+  }
 
   /// Reloads the provider calling this — from its `build`, before any
   /// `await` — whenever one of [changes] is reported, and always on
@@ -83,8 +126,8 @@ extension DataChanges on Ref {
   ///
   /// While nobody watches the provider, [refresh] waits until someone does,
   /// once per kind however many reports came in meanwhile: a categorization
-  /// run reports every batch, and a hidden panel has no reason to re-fetch
-  /// each time.
+  /// run reports as its batches land, and a hidden panel has no reason to
+  /// re-fetch each time.
   void reloadOn(
     Set<DataChange> changes, {
     void Function(DataChange change)? refresh,

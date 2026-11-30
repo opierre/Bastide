@@ -64,6 +64,10 @@ class RunState {
 /// `autoDispose` on purpose: the subscription belongs to the panel that is
 /// watching it, and the shared socket closes once nobody watches any run.
 class RunController extends Notifier<RunState> {
+  /// The views showing labels reload at most this often while a run commits
+  /// batches.
+  static const progressReloadInterval = Duration(seconds: 2);
+
   StreamSubscription<RunUpdate>? _progress;
   bool _refreshing = false;
 
@@ -170,15 +174,20 @@ class RunController extends Notifier<RunState> {
 
     // Progress is committed per batch, so a moved `processed_count` means rows
     // have actually changed server-side — that is what lets rows leave the
-    // queue while the user watches. A terminal status refreshes once more, for
-    // the last batch.
+    // queue while the user watches. Every view showing labels reloads on it,
+    // so batches are coalesced to one reload per interval. A terminal status
+    // reports at once, for the last batch.
     final advanced =
         previous == null || previous.processedCount != next.processedCount;
     final finished =
         previous != null &&
         previous.status.isInFlight &&
         next.status.isTerminal;
-    if (advanced || finished) ref.reportChange(DataChange.labels);
+    if (finished) {
+      ref.reportChange(DataChange.labels);
+    } else if (advanced) {
+      ref.reportChange(DataChange.labels, atMostEvery: progressReloadInterval);
+    }
   }
 
   void _watch(String runId) {
