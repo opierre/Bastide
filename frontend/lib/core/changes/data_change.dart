@@ -43,6 +43,10 @@ enum DataChange {
   /// toggle.
   preferences,
 
+  /// The declared monthly income the debt ratio runs on, which Crédits and
+  /// Simulateur both compute with.
+  income,
+
   /// The whole profile was replaced (a restore) or emptied (a reset). Every
   /// view that subscribes to anything also reloads on this one.
   profile,

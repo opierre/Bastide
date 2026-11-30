@@ -4,8 +4,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/changes/data_change.dart';
-import '../../mortgages/application/mortgages_controller.dart';
-import '../../simulator/application/simulator_controller.dart';
 import '../data/settings_repository.dart';
 import '../domain/user_settings.dart';
 
@@ -213,7 +211,7 @@ class SettingsController extends AsyncNotifier<SettingsState> {
   /// focus. Returns whether the backend accepted it; on a refusal the stored
   /// value is left as it was.
   ///
-  /// Crédits and Simulateur read the same value, so both are told to re-read.
+  /// Reports [DataChange.income] once saved, for the views computing with it.
   Future<bool> declareIncome(int? monthlyIncomeMinor) async {
     final current = state.value;
     if (current == null) return false;
@@ -233,9 +231,7 @@ class SettingsController extends AsyncNotifier<SettingsState> {
           ),
         ),
       );
-      ref
-        ..invalidate(mortgagesControllerProvider)
-        ..invalidate(simulatorControllerProvider);
+      ref.reportChange(DataChange.income);
       return true;
     } catch (_) {
       return false;

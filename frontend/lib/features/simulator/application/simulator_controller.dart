@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/changes/data_change.dart';
 import '../data/simulations_repository.dart';
 import '../domain/simulation.dart';
 import '../domain/simulation_result.dart';
@@ -181,8 +182,14 @@ class SimulatorController extends AsyncNotifier<SimulatorState> {
   int _generation = 0;
 
   @override
-  Future<SimulatorState> build() async {
-    ref.onDispose(() => _timer?.cancel());
+  Future<SimulatorState> build() {
+    ref
+      ..onDispose(() => _timer?.cancel())
+      ..reloadOn(const {DataChange.income});
+    return _load();
+  }
+
+  Future<SimulatorState> _load() async {
     final household = await _repository.household();
     final scenarios = await _repository.list();
     unawaited(_loadInstalments(scenarios));
@@ -197,7 +204,7 @@ class SimulatorController extends AsyncNotifier<SimulatorState> {
     _timer?.cancel();
     _generation++;
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(build);
+    state = await AsyncValue.guard(_load);
   }
 
   void setPropertyPrice(int? minor) => _edit(
