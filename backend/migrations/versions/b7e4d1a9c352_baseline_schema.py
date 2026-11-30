@@ -6,8 +6,6 @@ Create Date: 2026-11-05 00:00:00.000000
 
 The 20 migrations up to v0.1.0's head, squashed into one. The revision ID is that head's, so every
 released install (v0.1.0 sits here, v0.1.1 and v0.1.2 are past it) carries on from it unchanged.
-A database still stamped with one of the revisions folded in here is refused at startup: see
-`SQUASHED_REVISIONS` in `app/core/schema.py`.
 
 It builds the schema the old chain left at this revision, column order included, minus what
 that chain added and then dropped again (CSV templates, tax tables, the rent fields) and the
