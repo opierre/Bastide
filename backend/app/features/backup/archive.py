@@ -14,36 +14,14 @@ from typing import Any
 from app.features.backup.errors import BackupInvalidError
 
 FORMAT_MARKER = "bastide-backup"
-# Bump when the archive layout or a table's columns change in a way an older build cannot read.
-# 2: properties, mortgages and simulations — an older build would restore such an archive
-# and silently drop them.
-# 3: declared month-end balances, for the same reason.
-# 4: recurring merges — the aliases a merge left and the pairs the user kept apart.
-# 5: the logos users gave their rules.
-# 6: the built-in rule packs a user has imported.
-# 7: placements, their movements and declared values.
-# 8: the banner images users gave their goals.
-FORMAT_VERSION = 8
+# Bump when the archive layout or a table's columns change in a way an older build cannot read,
+# and list each bump here with what it added.
+FORMAT_VERSION = 1
 MANIFEST_NAME = "manifest.json"
 
 #: The format version that first archived each table; tables absent here date from version 1.
-#: An older archive has no member for a newer table, and restores it as empty. A member for a
-#: table that no longer exists (the format-2 `tax_*` tables) is ignored: restore reads only the
-#: tables this build knows.
-TABLE_SINCE_VERSION: dict[str, int] = {
-    "properties": 2,
-    "mortgages": 2,
-    "mortgage_simulations": 2,
-    "declared_balances": 3,
-    "recurring_merchant_aliases": 4,
-    "recurring_merge_dismissals": 4,
-    "rule_logos": 5,
-    "rule_pack_imports": 6,
-    "investments": 7,
-    "investment_movements": 7,
-    "investment_valuations": 7,
-    "goal_images": 8,
-}
+#: An older archive has no member for a newer table, and restores it as empty.
+TABLE_SINCE_VERSION: dict[str, int] = {}
 
 
 def table_member(table: str) -> str:
