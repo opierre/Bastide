@@ -5,6 +5,10 @@ a database reset deletes them (`docs/design/09-settings.md` §Zone de danger)
 — so the table order, the ownership predicate and the column specs live here instead of in
 either one. Working on the Core metadata rather than on each feature's ORM classes also means a
 column added later is carried without this file changing.
+
+The tables themselves are derived from the schema, not listed: a table is user data when it
+has a foreign key to `users`, or a required foreign key to a table that is, unless it belongs to
+the profile. A new table is therefore carried by backups and resets without editing anything.
 """
 
 import base64
@@ -17,62 +21,59 @@ from sqlalchemy.sql.schema import ScalarElementColumnDefault
 
 from app.core.db import Base
 
-# Imported for their side effect: registering every one of these tables on `Base.metadata`.
-from app.features.accounts import models as _accounts_models  # noqa: F401
-from app.features.categories import models as _categories_models  # noqa: F401
-from app.features.categorization import models as _categorization_models  # noqa: F401
-from app.features.goals import models as _goals_models  # noqa: F401
-from app.features.imports import models as _imports_models  # noqa: F401
-from app.features.mortgages import models as _mortgages_models  # noqa: F401
-from app.features.networth import models as _networth_models  # noqa: F401
-from app.features.placements import models as _placements_models  # noqa: F401
-from app.features.properties import models as _properties_models  # noqa: F401
-from app.features.recurring import models as _recurring_models  # noqa: F401
-from app.features.rules import models as _rules_models  # noqa: F401
-from app.features.settings import models as _settings_models  # noqa: F401
-from app.features.transactions import models as _transactions_models  # noqa: F401
+#: The account itself rather than its contents: neither a backup nor a reset touches them.
+PROFILE_TABLES: frozenset[str] = frozenset({"users", "auth_tokens", "user_avatars"})
 
-# Insert order: each table after every table its foreign keys point at. Deletion runs it
-# backwards. `users` and `auth_tokens` are deliberately absent — they are the account itself,
-# not its contents.
-USER_DATA_TABLES: tuple[str, ...] = (
-    "categories",
-    "accounts",
-    "account_balance_snapshots",
-    "import_batches",
-    "categorization_rules",
-    "rule_logos",
-    "transactions",
-    "rule_pack_imports",
-    "recurring_series",
-    "recurring_occurrences",
-    "recurring_merchant_aliases",
-    "recurring_merge_dismissals",
-    "goals",
-    "goal_allocations",
-    "goal_images",
-    "categorization_runs",
-    "properties",
-    "mortgages",
-    "mortgage_simulations",
-    "declared_balances",
-    "investments",
-    "investment_movements",
-    "investment_valuations",
-    "user_settings",
-)
 
-# Tables with no `user_id` of their own, scoped through the parent that has one.
-_SCOPED_THROUGH: dict[str, tuple[str, str]] = {
-    "account_balance_snapshots": ("account_id", "accounts"),
-    "transactions": ("account_id", "accounts"),
-    "recurring_occurrences": ("series_id", "recurring_series"),
-    "goal_allocations": ("goal_id", "goals"),
-    "goal_images": ("goal_id", "goals"),
-    "rule_logos": ("rule_id", "categorization_rules"),
-    "investment_movements": ("investment_id", "investments"),
-    "investment_valuations": ("investment_id", "investments"),
-}
+@dataclass(frozen=True)
+class _Owner:
+    """How a table's rows reach their user: a column, and the table it points at."""
+
+    column: str
+    parent: str  # `users` for a direct owner
+    parent_column: str
+
+
+def _owners() -> dict[str, _Owner]:
+    """Every user-data table, in insert order, with its first step towards `users`.
+
+    Read from the metadata on each call rather than once at import: every feature's models
+    must be registered first, and they are by the time a request is served.
+    """
+    owners: dict[str, _Owner] = {}
+    for candidate in Base.metadata.sorted_tables:
+        if candidate.name in PROFILE_TABLES:
+            continue
+        owner = _owner_of(candidate, owners)
+        if owner is not None:
+            owners[candidate.name] = owner
+    return owners
+
+
+def _owner_of(candidate: Table, owners: dict[str, _Owner]) -> _Owner | None:
+    """A direct foreign key to `users` first; otherwise the first required one to a table
+    already known to be user data, since a nullable one could leave a row with no owner."""
+    links = [
+        (column, foreign)
+        for column in candidate.columns
+        for foreign in column.foreign_keys
+        if foreign.column.table is not candidate
+    ]
+    for column, foreign in links:
+        if foreign.column.table.name == "users":
+            return _Owner(column.name, "users", foreign.column.name)
+    for column, foreign in links:
+        if not column.nullable and foreign.column.table.name in owners:
+            return _Owner(column.name, foreign.column.table.name, foreign.column.name)
+    return None
+
+
+def user_data_tables() -> tuple[str, ...]:
+    """Every table holding a user's data, each after every table its foreign keys point at.
+
+    Deletion runs it backwards.
+    """
+    return tuple(_owners())
 
 
 @dataclass(frozen=True)
@@ -93,12 +94,18 @@ def table(name: str) -> Table:
 
 def owned_by(name: str, user_id: str) -> ColumnElement[bool]:
     """The predicate selecting the rows of `name` that belong to `user_id`."""
+    return _owned_by(name, user_id, _owners())
+
+
+def _owned_by(name: str, user_id: str, owners: dict[str, _Owner]) -> ColumnElement[bool]:
     target = table(name)
-    if name in _SCOPED_THROUGH:
-        column, parent_name = _SCOPED_THROUGH[name]
-        parent = table(parent_name)
-        return target.c[column].in_(select(parent.c.id).where(parent.c.user_id == user_id))
-    return target.c.user_id == user_id
+    owner = owners[name]
+    if owner.parent == "users":
+        return target.c[owner.column] == user_id
+    parent = table(owner.parent)
+    return target.c[owner.column].in_(
+        select(parent.c[owner.parent_column]).where(_owned_by(owner.parent, user_id, owners))
+    )
 
 
 def latest_import(user_id: str) -> Select[tuple[datetime | None]]:

@@ -25,9 +25,9 @@ from app.features.backup.errors import (
     BackupTooNewError,
 )
 from app.features.backup.repository import (
-    BACKUP_TABLES,
     BackupRepository,
     ColumnSpec,
+    backup_tables,
     describe,
 )
 from app.features.backup.schemas import BackupCounts, BackupSummary
@@ -68,7 +68,7 @@ class BackupService:
         }
         content = write_archive(
             manifest,
-            ((name, self._repository.iter_rows(name, user.id)) for name in BACKUP_TABLES),
+            ((name, self._repository.iter_rows(name, user.id)) for name in backup_tables()),
         )
         # Stamped after the archive exists, so a failed build never reports a backup.
         self._settings.record_backup(user.id, exported_at)
@@ -114,7 +114,7 @@ class BackupService:
         try:
             self._repository.delete_user_data(user.id)
             known: dict[str, set[str]] = {"categories": self._repository.system_category_ids()}
-            for name in BACKUP_TABLES:
+            for name in backup_tables():
                 if manifest["format_version"] < TABLE_SINCE_VERSION.get(name, 1):
                     continue  # the archive predates this table: it has nothing to restore
                 specs = describe(name)

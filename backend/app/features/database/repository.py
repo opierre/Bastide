@@ -9,12 +9,17 @@ from datetime import datetime
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
-from app.core.user_data import USER_DATA_TABLES, latest_import, owned_by, table
+from app.core.user_data import latest_import, owned_by, table, user_data_tables
 
-#: Deleted by a reset, in insert order; deletion runs it backwards. `user_settings` is absent:
-#: the locale, the AI configuration and the last-backup stamp survive a reset by design
-#: (`docs/design/09-settings.md` §Zone de danger).
-RESET_TABLES: tuple[str, ...] = tuple(name for name in USER_DATA_TABLES if name != "user_settings")
+
+def reset_tables() -> tuple[str, ...]:
+    """Deleted by a reset, in insert order; deletion runs it backwards.
+
+    `user_settings` is absent: the locale, the AI configuration and the last-backup stamp
+    survive a reset by design (`docs/design/09-settings.md` §Zone de danger).
+    """
+    return tuple(name for name in user_data_tables() if name != "user_settings")
+
 
 #: The counts the confirmation modal lists, and the tables each one sums.
 COUNTED_TABLES: dict[str, tuple[str, ...]] = {
@@ -64,7 +69,7 @@ class DatabaseRepository:
 
     def delete_user_data(self, user_id: str) -> None:
         """Delete every resettable row the user owns, children first. Not committed."""
-        for name in reversed(RESET_TABLES):
+        for name in reversed(reset_tables()):
             target = table(name)
             if name == "categories":
                 # Subcategories before their parents, for databases that enforce the FK.
