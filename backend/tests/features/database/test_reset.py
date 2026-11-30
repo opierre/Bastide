@@ -98,8 +98,6 @@ def _seed(db: Session, email: str) -> dict[str, str]:
         name="Vacances",
         target_minor=150_000,
         currency="EUR",
-        icon="sun",
-        color="#4FD1E8",
         status="active",
     )
     series = RecurringSeries(

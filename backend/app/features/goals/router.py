@@ -36,8 +36,6 @@ def _to_read(goal: Goal, progress_minor: int, reached_on: date | None) -> GoalRe
         target_minor=goal.target_minor,
         currency=goal.currency,
         target_date=goal.target_date,
-        icon=goal.icon,
-        color=goal.color,
         # ty: ignore[invalid-argument-type] — column is a plain str; the Literal is
         # enforced by the service, which is the only writer of this field.
         status=goal.status,

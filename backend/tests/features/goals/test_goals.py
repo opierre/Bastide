@@ -12,8 +12,6 @@ from tests.api import register
 GOAL_PAYLOAD = {
     "name": "Fonds d'urgence",
     "target_minor": 1_000_000,
-    "icon": "shield",
-    "color": "iris",
 }
 
 
@@ -111,7 +109,7 @@ def test_patching_edits_the_goal(client: TestClient) -> None:
 
     response = client.patch(
         f"/api/v1/goals/{goal['id']}",
-        json={"name": "Nouvelle cuisine", "target_minor": 800_000, "icon": "kitchen"},
+        json={"name": "Nouvelle cuisine", "target_minor": 800_000},
         headers=headers,
     )
 
@@ -119,8 +117,6 @@ def test_patching_edits_the_goal(client: TestClient) -> None:
     patched = response.json()
     assert patched["name"] == "Nouvelle cuisine"
     assert patched["target_minor"] == 800_000
-    assert patched["icon"] == "kitchen"
-    assert patched["color"] == GOAL_PAYLOAD["color"]
 
 
 def test_patching_refuses_an_account_and_a_non_positive_target(client: TestClient) -> None:

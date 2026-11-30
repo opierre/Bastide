@@ -235,7 +235,7 @@ def test_a_funded_goal_is_not_counted(client: TestClient) -> None:
         client,
         "/api/v1/goals",
         headers,
-        {"name": "Voyage", "target_minor": 500_000, "icon": "plane", "color": "#5AA9FF"},
+        {"name": "Voyage", "target_minor": 500_000},
     )
     post(
         client,
