@@ -214,7 +214,6 @@ class _RunProgress:
     def __init__(self, run: PackImportRun, reporter: RunReporter) -> None:
         self._run = run
         self._reporter = reporter
-        self._download_failed = 0
 
     def rules_imported(self, rules: ImportedRules, logo_total: int) -> None:
         run = self._run
