@@ -77,9 +77,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get userMenuLogout => 'Se déconnecter';
 
   @override
-  String get comingSoonTitle => 'Bientôt disponible';
-
-  @override
   String get settingsSectionProfile => 'Profil';
 
   @override
@@ -388,10 +385,6 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get settingsAboutPrivacy =>
       'Toutes vos données restent sur cet ordinateur. Bastide ne se connecte à aucune banque et n’envoie rien sur Internet, hormis la vérification des mises à jour si vous l’activez.';
-
-  @override
-  String get comingSoonBody =>
-      'Cet écran arrive dans une prochaine étape. En attendant, ajoutez vos comptes pour préparer le terrain.';
 
   @override
   String get authPrivacyLine => 'Vos données restent sur cet ordinateur.';
@@ -1752,10 +1745,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get categoriesEmptyTitle => 'Aucune catégorie';
 
   @override
-  String get categoriesEmptyBody =>
-      'Les catégories classent vos dépenses. Créez-en une pour commencer.';
-
-  @override
   String get categoriesRetry => 'Réessayer';
 
   @override
@@ -3043,23 +3032,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get subscriptionsColumnStatus => 'État';
 
   @override
-  String get subscriptionsSortByName => 'Trier par nom';
-
-  @override
-  String get subscriptionsSortByAmount => 'Trier par montant';
-
-  @override
-  String get subscriptionsSortByNext => 'Trier par prochaine échéance';
-
-  @override
-  String get subscriptionsSortedAscending =>
-      'Tri croissant. Cliquez pour inverser.';
-
-  @override
-  String get subscriptionsSortedDescending =>
-      'Tri décroissant. Cliquez pour inverser.';
-
-  @override
   String get subscriptionsValueNone => '—';
 
   @override
@@ -3788,9 +3760,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get mortgageRateLabel => 'Taux nominal';
-
-  @override
-  String get mortgageInsuranceLabel => 'Assurance';
 
   @override
   String get mortgageNextLabel => 'Prochaine échéance';
@@ -4822,9 +4791,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get authRecoveryCodeLabel => 'Code de récupération';
 
   @override
-  String get authRecoveryCodeRequired => 'Le code de récupération est requis.';
-
-  @override
   String get authNewPasswordLabel => 'Nouveau mot de passe';
 
   @override
@@ -5329,9 +5295,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get markRecurringAction => 'Marquer comme récurrent';
-
-  @override
-  String get markRecurringOpenSeriesAction => 'Déjà récurrent : voir la série';
 
   @override
   String get recurringSeriesGoneTitle => 'Ce paiement récurrent n’existe plus';
