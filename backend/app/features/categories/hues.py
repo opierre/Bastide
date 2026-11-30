@@ -23,23 +23,5 @@ CategoryHue = Literal[
     "income",
 ]
 
-#: The v1 hex values the app stored before slots, mapped to the slot that replaced each.
-V1_HEX_TO_SLOT: dict[str, CategoryHue] = {
-    "#4FD1E8": "cat1",  # Logement
-    "#5AA9FF": "cat2",  # Alimentation
-    "#2DD4BF": "cat3",  # Transport
-    "#FFB84D": "cat4",  # Abonnements
-    "#F472B6": "cat5",  # Loisirs
-    "#A3E635": "cat6",  # Santé
-    "#64748B": "cat0",  # Autres, Épargne
-    "#4ADE80": "income",  # Revenus
-}
-
-_SLOTS: frozenset[str] = frozenset(get_args(CategoryHue))
-
-
-def slot_for(value: str) -> CategoryHue:
-    """The slot a stored value stands for: itself if it is one, else its v1 hex's, else cat0."""
-    if value in _SLOTS:
-        return value  # ty: ignore[invalid-return-type] — membership in _SLOTS narrows to the Literal
-    return V1_HEX_TO_SLOT.get(value.upper(), "cat0")
+#: Every slot, to check a value read from outside the API (a restored archive).
+HUES: frozenset[str] = frozenset(get_args(CategoryHue))
