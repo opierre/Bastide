@@ -62,7 +62,6 @@ class _LinkCardDialogState extends ConsumerState<LinkCardDialog> {
       await ref
           .read(accountsControllerProvider.notifier)
           .linkCard(card.id, widget.account.id);
-      ref.invalidate(accountOverviewProvider(widget.account.id));
       if (mounted) Navigator.of(context).pop(card);
     } catch (_) {
       if (mounted) setState(() => _errorText = l10n.linkCardFailed);

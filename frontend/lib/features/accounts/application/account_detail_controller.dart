@@ -15,9 +15,9 @@ const recentTransactionCount = 8;
 /// The account detail panel's data, one read per account.
 ///
 /// Auto-disposed: the panel reads it afresh each time it opens. While open, it
-/// follows imports, relabelled rows and balance changes made elsewhere. The
-/// panel's own edits — the account form, a settlement rule — invalidate it
-/// when they close.
+/// follows imports, relabelled rows and balance changes, the panel's own edits
+/// included: the account form and a linked card report balances, a settlement
+/// rule relabels rows.
 final accountOverviewProvider = FutureProvider.autoDispose
     .family<AccountOverview, String>((ref, accountId) {
       ref.reloadOn(const {

@@ -718,7 +718,7 @@ class _LinkedCardRow extends ConsumerWidget {
                   child: GestureDetector(
                     key: Key('accountDetailRuleMissing-${card.accountId}'),
                     behavior: HitTestBehavior.opaque,
-                    onTap: () => _openRule(context, ref, cardAccount),
+                    onTap: () => _openRule(context, cardAccount),
                     child: StatusText(
                       label: l10n.accountDetailRuleMissing,
                       tone: StatusTone.warning,
@@ -760,19 +760,10 @@ class _LinkedCardRow extends ConsumerWidget {
     );
   }
 
-  Future<void> _openRule(
-    BuildContext context,
-    WidgetRef ref,
-    Account cardAccount,
-  ) async {
+  Future<void> _openRule(BuildContext context, Account cardAccount) async {
     // Opened from the « Règle de règlement à configurer » warning: Bastide
     // proposed the task.
-    final saved = await showSettlementRuleDialog(
-      context,
-      cardAccount,
-      proposed: true,
-    );
-    if (saved) ref.invalidate(accountOverviewProvider(accountId));
+    await showSettlementRuleDialog(context, cardAccount, proposed: true);
   }
 }
 
@@ -873,8 +864,7 @@ class _SettlementBlock extends ConsumerWidget {
                   ? l10n.accountDetailSetUpRule
                   : l10n.accountDetailEditRule,
               onPressed: () async {
-                final saved = await showSettlementRuleDialog(context, card);
-                if (saved) ref.invalidate(accountOverviewProvider(card.id));
+                await showSettlementRuleDialog(context, card);
               },
             ),
           ],
