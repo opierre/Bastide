@@ -241,9 +241,7 @@ details?}}`. Model names refer to the Pydantic schemas in `backend/app/features/
 
 | Method | Path | Query | Body | Response |
 |--------|------|-------|------|----------|
-| `GET` | `/investments/envelopes` |  |  | 200 [`EnvelopeRead`] |
 | `GET` | `/investments/summary` |  |  | 200 `InvestmentSummary` |
-| `GET` | `/investments/series` |  |  | 200 `InvestmentSeries` |
 | `GET` | `/investments` |  |  | 200 [`InvestmentRead`] |
 | `POST` | `/investments` |  | `InvestmentCreate` | 201 `InvestmentDetail` |
 | `GET` | `/investments/{investment_id}` |  |  | 200 `InvestmentDetail` |

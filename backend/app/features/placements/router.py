@@ -14,12 +14,10 @@ from app.features.auth.deps import get_current_user
 from app.features.auth.models import User
 from app.features.placements.repository import PlacementRepository
 from app.features.placements.schemas import (
-    EnvelopeRead,
     InvestmentClose,
     InvestmentCreate,
     InvestmentDetail,
     InvestmentRead,
-    InvestmentSeries,
     InvestmentSummary,
     InvestmentUpdate,
     LinkCandidate,
@@ -30,7 +28,7 @@ from app.features.placements.schemas import (
     ValuationRead,
     ValuationUpdate,
 )
-from app.features.placements.service import PlacementService, envelope_catalogue
+from app.features.placements.service import PlacementService
 
 router = APIRouter(prefix="/api/v1/investments", tags=["investments"])
 
@@ -49,22 +47,10 @@ Today = Annotated[date, Depends(get_today)]
 ServiceDep = Annotated[PlacementService, Depends(_service)]
 
 
-@router.get("/envelopes", response_model=list[EnvelopeRead])
-async def list_envelopes(user: CurrentUser) -> list[EnvelopeRead]:
-    """The envelope catalogue with its indicative ceilings and age milestones."""
-    return envelope_catalogue(user.currency)
-
-
 @router.get("/summary", response_model=InvestmentSummary)
 async def get_summary(service: ServiceDep, user: CurrentUser, today: Today) -> InvestmentSummary:
     """Declared value, net payments and unrealised gain over the open placements."""
     return service.summary(user, today)
-
-
-@router.get("/series", response_model=InvestmentSeries)
-async def get_series(service: ServiceDep, user: CurrentUser, today: Today) -> InvestmentSeries:
-    """The placements' value and net payments at each closed month end, as net worth counts."""
-    return service.series(user, today)
 
 
 @router.get("", response_model=list[InvestmentRead])

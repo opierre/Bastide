@@ -156,27 +156,9 @@ def test_ceiling_is_hidden_for_a_user_outside_the_euro(client: TestClient) -> No
     headers = register(client, currency="chf")
 
     created = create(client, headers)
-    envelopes = {e["key"]: e for e in get(client, "envelopes", headers)}
 
     assert created["payment_ceiling_minor"] is None
-    assert envelopes["pea"]["payment_ceiling_minor"] is None
-    assert envelopes["pea"]["milestone_years"] == 5
-
-
-def test_envelope_catalogue_lists_every_envelope(client: TestClient) -> None:
-    headers = register(client)
-
-    envelopes = get(client, "envelopes", headers)
-
-    assert [e["key"] for e in envelopes] == [
-        "pea",
-        "pea_pme",
-        "life_insurance",
-        "per",
-        "pee",
-        "securities_account",
-        "other",
-    ]
+    assert created["milestone_years"] == 5
 
 
 def test_a_value_older_than_four_months_is_stale(client: TestClient) -> None:
@@ -397,7 +379,7 @@ def test_history_after_the_closing_is_refused(client: TestClient) -> None:
     assert error_code(response, 422) == "INVESTMENT_DATE_AFTER_CLOSING"
 
 
-# --- summary and series ----------------------------------------------------------------------
+# --- summary ---------------------------------------------------------------------------------
 
 
 def test_summary_covers_open_placements_only(client: TestClient) -> None:
@@ -434,51 +416,6 @@ def test_summary_covers_open_placements_only(client: TestClient) -> None:
         "last_valued_on": "2026-04-30",
         "currency": "EUR",
     }
-
-
-def test_series_holds_values_flat_and_counts_payments_before_any(client: TestClient) -> None:
-    headers = register(client)
-    inv = create(client, headers, opened_on="2026-01-20", initial_payments_minor=100_000)
-    post(
-        client,
-        f"{inv['id']}/valuations",
-        headers,
-        {"valued_on": "2026-02-28", "value_minor": 104_000},
-    )
-    post(
-        client,
-        f"{inv['id']}/movements",
-        headers,
-        {"occurred_on": "2026-03-05", "amount_minor": 20_000},
-    )
-
-    series = get(client, "series", headers)
-
-    assert series["points"] == [
-        {"month": "2026-01", "value_minor": 100_000, "net_payments_minor": 100_000},
-        {"month": "2026-02", "value_minor": 104_000, "net_payments_minor": 100_000},
-        {"month": "2026-03", "value_minor": 104_000, "net_payments_minor": 120_000},
-        {"month": "2026-04", "value_minor": 104_000, "net_payments_minor": 120_000},
-    ]
-
-
-def test_series_drops_a_placement_from_its_closing_month(client: TestClient) -> None:
-    headers = register(client)
-    inv = create(client, headers, opened_on="2026-02-01", initial_payments_minor=100_000)
-    post(
-        client,
-        f"{inv['id']}/close",
-        headers,
-        {"closed_on": "2026-03-10", "final_amount_minor": 100_000},
-    )
-
-    points = get(client, "series", headers)["points"]
-
-    assert [(p["month"], p["value_minor"]) for p in points] == [
-        ("2026-02", 100_000),
-        ("2026-03", 0),
-        ("2026-04", 0),
-    ]
 
 
 # --- the link to an imported transaction ------------------------------------------------------

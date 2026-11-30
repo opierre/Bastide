@@ -35,15 +35,6 @@ Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max
 MovementAmount = Annotated[int, AfterValidator(_not_zero)]
 
 
-class EnvelopeRead(BaseModel):
-    """One entry of the envelope catalogue, with its indicative milestones."""
-
-    key: Envelope
-    #: `null` for an envelope without a ceiling, or for a user whose currency is not the euro.
-    payment_ceiling_minor: int | None
-    milestone_years: int | None
-
-
 class InvestmentCreate(BaseModel):
     """`POST /investments`: a new placement, optionally with its history so far.
 
@@ -223,21 +214,6 @@ class InvestmentSummary(BaseModel):
     stale_count: int
     #: The most recent date a value was declared on, over the open placements.
     last_valued_on: date | None
-    currency: str
-
-
-class InvestmentSeriesPoint(BaseModel):
-    """The placements at one closed month end (`YYYY-MM`), as net worth counts them."""
-
-    month: str
-    value_minor: int
-    net_payments_minor: int
-
-
-class InvestmentSeries(BaseModel):
-    """`GET /investments/series`: every closed month from the first opening to last month."""
-
-    points: list[InvestmentSeriesPoint]
     currency: str
 
 
