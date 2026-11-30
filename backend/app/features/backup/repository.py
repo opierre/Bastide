@@ -13,19 +13,22 @@ from sqlalchemy import delete, func, insert, select
 from sqlalchemy.orm import Session
 
 from app.core.user_data import (
-    USER_DATA_TABLES,
     ColumnSpec,
     describe,
     encode,
     latest_import,
     owned_by,
     table,
+    user_data_tables,
 )
 
-__all__ = ["BACKUP_TABLES", "BackupRepository", "ColumnSpec", "describe"]
+__all__ = ["BackupRepository", "ColumnSpec", "backup_tables", "describe"]
 
-#: The archived tables, in insert order. A restore writes them forwards, deletes backwards.
-BACKUP_TABLES: tuple[str, ...] = USER_DATA_TABLES
+
+def backup_tables() -> tuple[str, ...]:
+    """The archived tables, in insert order. A restore writes them forwards, deletes backwards."""
+    return user_data_tables()
+
 
 _INSERT_CHUNK = 500
 
@@ -68,7 +71,7 @@ class BackupRepository:
 
     def delete_user_data(self, user_id: str) -> None:
         """Delete every archived row the user owns, children first. Not committed."""
-        for name in reversed(BACKUP_TABLES):
+        for name in reversed(backup_tables()):
             target = table(name)
             if name == "categories":
                 # Subcategories before their parents, for databases that enforce the FK.
