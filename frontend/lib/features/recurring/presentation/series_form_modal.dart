@@ -11,6 +11,7 @@ import '../../../core/widgets/modal_parts.dart';
 import '../../../core/widgets/money_field.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../categories/application/categories_controller.dart';
 import '../../categories/domain/category.dart';
 import '../application/subscriptions_controller.dart';
 import '../domain/recurring_series.dart';
@@ -140,7 +141,7 @@ class _SeriesFormModalState extends ConsumerState<SeriesFormModal> {
     final l10n = AppLocalizations.of(context)!;
     final accounts = ref.watch(subscriptionAccountsProvider).value ?? const [];
     final categories =
-        ref.watch(subscriptionCategoriesProvider).value ?? const [];
+        ref.watch(categoriesControllerProvider).value ?? const [];
     final accountName = accounts
         .where((account) => account.id == widget.initial.accountId)
         .firstOrNull

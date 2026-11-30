@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/changes/data_change.dart';
 import '../data/transactions_repository.dart';
+import '../../categories/application/categories_controller.dart';
 import '../../categories/domain/category.dart' show AppCategory;
 import '../domain/transaction.dart';
 import 'review_count_provider.dart';
@@ -415,19 +416,12 @@ final transactionsHaveNoneProvider = Provider<bool>((ref) {
   };
 });
 
-/// The category catalog for the picker (system + the caller's own). Loaded
-/// once per session — categories change rarely enough that a `FutureProvider`
-/// without manual refresh is the right amount of machinery here.
-final transactionCategoriesProvider = FutureProvider<List<AppCategory>>((ref) {
-  return ref.read(transactionsRepositoryProvider).listCategories();
-});
-
 /// The categories the list's category filter offers: main categories only.
 /// Picking one also matches its sub-categories (the API widens the filter), so
 /// listing them too would only make the menu long and hard to scan.
 final transactionFilterCategoriesProvider = Provider<List<AppCategory>>((ref) {
   final categories =
-      ref.watch(transactionCategoriesProvider).value ?? const <AppCategory>[];
+      ref.watch(categoriesControllerProvider).value ?? const <AppCategory>[];
   return [
     for (final category in categories)
       if (category.parentId == null) category,

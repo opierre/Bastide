@@ -3,20 +3,14 @@ import 'package:intl/intl.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_client_provider.dart';
-import '../../categories/domain/category.dart';
 import '../domain/transaction.dart';
 import '../../../core/logos/logo_ref.dart';
 
 final _isoDate = DateFormat('yyyy-MM-dd');
 
-/// Calls the `/transactions` and `/categories` endpoints and maps the wire
-/// JSON to domain models.
-///
-/// The foreign call serves an affordance that belongs to *this* panel — the
-/// category picker — so it stays here rather than reaching into the categories
-/// controller, which holds the state of a panel this one never shows. Only the
-/// [AppCategory] shape is shared, because a second shape for the same resource
-/// is the one thing worse than a shared one.
+/// Calls the `/transactions` endpoints and maps the wire JSON to domain
+/// models. The category picker reads the shared catalog
+/// (`categoriesControllerProvider`), never `/categories` from here.
 class TransactionsRepository {
   TransactionsRepository(this._apiClient);
 
@@ -120,13 +114,6 @@ class TransactionsRepository {
           ),
       ],
     );
-  }
-
-  Future<List<AppCategory>> listCategories() async {
-    final json = await _apiClient.get('/categories') as List<dynamic>;
-    return json
-        .map((entry) => AppCategory.fromJson(entry as Map<String, dynamic>))
-        .toList();
   }
 
   Transaction _parse(Map<String, dynamic> json) {

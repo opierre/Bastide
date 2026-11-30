@@ -7,11 +7,10 @@ import '../domain/categorization_run.dart';
 /// Calls `/categorization/runs` and, for the availability check, `/settings`
 /// and `/settings/inference/health`.
 ///
-/// The two settings calls live here rather than in a settings repository for
-/// the reason `TransactionsRepository` reaches for `/categories`: they serve an
-/// affordance that belongs to *this* feature — whether to show any stage-2 UI
-/// at all — and the settings panel that owns those endpoints holds state this
-/// feature never renders.
+/// The two settings calls live here rather than in a settings repository
+/// because they serve an affordance that belongs to *this* feature — whether
+/// to show any stage-2 UI at all — and the settings panel that owns those
+/// endpoints holds state this feature never renders.
 class CategorizationRepository {
   CategorizationRepository(this._apiClient);
 

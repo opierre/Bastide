@@ -6,8 +6,8 @@ import '../../../core/l10n/date_display.dart';
 import '../../../core/widgets/category_label.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../categories/application/categories_controller.dart';
 import '../application/transaction_selection.dart';
-import '../application/transactions_controller.dart';
 import '../domain/transaction.dart';
 
 /// Whether no rule or import named this operation's merchant: the panel then
@@ -98,7 +98,7 @@ class TransactionCategoryLabel extends ConsumerWidget {
         onTap: onTap,
       );
     }
-    final catalog = ref.watch(transactionCategoriesProvider).value;
+    final catalog = ref.watch(categoriesControllerProvider).value;
     final lineage = catalog == null
         ? null
         : categoryLineage(catalog, category.id);

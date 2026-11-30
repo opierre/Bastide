@@ -12,6 +12,7 @@ import '../../../core/widgets/inline_banner.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../categories/application/categories_controller.dart';
 import '../application/recurring_detection.dart';
 import '../application/subscriptions_controller.dart';
 import '../domain/recurring_series.dart';
@@ -352,7 +353,7 @@ class _SeriesTable extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
-    final categories = ref.watch(subscriptionCategoriesByIdProvider);
+    final categories = ref.watch(categoriesByIdProvider);
     final controller = ref.read(subscriptionsControllerProvider.notifier);
     final archivedRows = state.showArchived
         ? state.archivedRows
