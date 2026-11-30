@@ -116,8 +116,7 @@ reads at a glance; a subcategory inherits its main category's slot.
 | — | Revenus | = `positive` | = `positive` |
 
 A custom category picks one of `cat1`–`cat10` or `cat0`. A category therefore stores a
-**slot**, not a hex: the v1 hex values held in the database (`backend/app/core/seed.py` and
-user categories) are mapped to their slot once, and the theme resolves the slot to a colour. Category hues are marks (dots, bars,
+**slot**, not a hex, and the theme resolves the slot to a colour. Category hues are marks (dots, bars,
 a subcategory's glyph in the categories tree), never text colour. The net-worth composition bar
 reuses `cat1`–`cat6` in order for its segments.
 
