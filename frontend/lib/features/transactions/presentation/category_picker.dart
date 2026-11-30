@@ -11,6 +11,7 @@ import '../../../core/widgets/focus_ring.dart';
 import '../../../core/widgets/inline_banner.dart';
 import '../../../core/widgets/picker_search_field.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../categories/application/categories_controller.dart';
 import '../application/transaction_selection.dart';
 import '../application/transactions_controller.dart';
 import '../domain/transaction.dart';
@@ -76,7 +77,7 @@ class _CategoryPickerBodyState extends ConsumerState<_CategoryPickerBody> {
     final l10n = AppLocalizations.of(context)!;
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
-    final categoriesAsync = ref.watch(transactionCategoriesProvider);
+    final categoriesAsync = ref.watch(categoriesControllerProvider);
     final note = textTheme.bodySmall?.copyWith(color: colors.textSecondary);
 
     return Column(

@@ -32,6 +32,13 @@ enum DataChange {
   /// rule). The rules panel's own writes patch its list in place.
   rules,
 
+  /// The category catalog: a category created, renamed, recoloured, moved or
+  /// deleted. Readers of the catalog itself (`categoriesControllerProvider`)
+  /// see the write at once; this is for views that carry a category's name or
+  /// colour in their own payload, such as the dashboard's spending by
+  /// category.
+  categories,
+
   /// A preference a derived view computes with: the savings-rate goal, the AI
   /// toggle.
   preferences,

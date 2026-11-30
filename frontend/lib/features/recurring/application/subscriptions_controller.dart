@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/changes/data_change.dart';
 import '../../../core/api/api_client.dart';
-import '../../categories/domain/category.dart';
 import '../data/recurring_repository.dart';
 import '../domain/recurring_series.dart';
 import '../domain/recurring_summary.dart';
@@ -470,20 +469,6 @@ final subscriptionsControllerProvider =
 /// the name the detail header prints.
 final subscriptionAccountsProvider = FutureProvider<List<SeriesAccount>>((ref) {
   return ref.watch(recurringRepositoryProvider).listAccounts();
-});
-
-/// The category catalog behind the rows' chips and the form's picker.
-final subscriptionCategoriesProvider = FutureProvider<List<AppCategory>>((ref) {
-  return ref.watch(recurringRepositoryProvider).listCategories();
-});
-
-/// The catalog keyed by id, so a row can resolve its chip without scanning.
-final subscriptionCategoriesByIdProvider = Provider<Map<String, AppCategory>>((
-  ref,
-) {
-  final categories =
-      ref.watch(subscriptionCategoriesProvider).value ?? const [];
-  return {for (final category in categories) category.id: category};
 });
 
 /// Which series the panel is showing in detail, or `null` for the list.

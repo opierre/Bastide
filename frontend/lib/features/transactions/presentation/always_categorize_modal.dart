@@ -11,6 +11,7 @@ import '../../../core/widgets/modal_parts.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../categories/application/categories_controller.dart';
 import '../../categories/domain/category.dart';
 import '../../rules/application/rule_preview_controller.dart';
 import '../../rules/application/rules_controller.dart';
@@ -19,7 +20,6 @@ import '../../rules/presentation/rule_error_localizer.dart';
 import '../../rules/presentation/rule_labels.dart';
 import '../../rules/presentation/rule_match_preview_banner.dart';
 import '../../rules/presentation/rule_row.dart';
-import '../application/transactions_controller.dart';
 import '../domain/transaction.dart';
 
 /// Opens « Toujours catégoriser ainsi » for [transaction]. Resolves to what
@@ -160,7 +160,7 @@ class _AlwaysCategorizeModalState extends ConsumerState<AlwaysCategorizeModal> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final categories =
-        ref.watch(transactionCategoriesProvider).value ?? const <AppCategory>[];
+        ref.watch(categoriesControllerProvider).value ?? const <AppCategory>[];
     final suggestion = ref.watch(ruleSuggestionProvider(widget.transaction.id));
     final previewState = ref.watch(rulePreviewControllerProvider);
 

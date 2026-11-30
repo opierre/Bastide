@@ -28,7 +28,14 @@ final expandedCategoriesProvider =
       ExpandedCategoriesNotifier.new,
     );
 
-/// The category catalog: system rows plus the caller's own.
+/// The category catalog: system rows plus the caller's own, and the app's
+/// only `GET /categories` cache. The categories panel edits it; every other
+/// feature (the transaction picker and labels, « Toujours catégoriser », the
+/// subscriptions' chips and form) watches it too, or [categoriesByIdProvider],
+/// so a category created or renamed here reaches them at once.
+///
+/// Every write reports [DataChange.categories] once it has landed, for the
+/// views that carry category names in their own payload.
 ///
 /// Mutations replace `state` only on success, so a rejected edit surfaces to the
 /// form as a thrown [ApiFailure] without blanking the loaded list — and a
@@ -65,6 +72,7 @@ class CategoriesController extends AsyncNotifier<List<AppCategory>> {
           parentId: parentId,
         );
     state = AsyncValue.data([...?state.value, created]);
+    ref.reportChange(DataChange.categories);
     return created;
   }
 
@@ -92,6 +100,7 @@ class CategoriesController extends AsyncNotifier<List<AppCategory>> {
       for (final category in state.value ?? const <AppCategory>[])
         if (category.id == id) updated else category,
     ]);
+    ref.reportChange(DataChange.categories);
     return updated;
   }
 
@@ -104,6 +113,7 @@ class CategoriesController extends AsyncNotifier<List<AppCategory>> {
       for (final category in state.value ?? const <AppCategory>[])
         if (category.id != id && category.parentId != id) category,
     ]);
+    ref.reportChange(DataChange.categories);
   }
 }
 
@@ -111,6 +121,13 @@ final categoriesControllerProvider =
     AsyncNotifierProvider<CategoriesController, List<AppCategory>>(
       CategoriesController.new,
     );
+
+/// The catalog keyed by id, empty while it loads or failed to.
+final categoriesByIdProvider = Provider<Map<String, AppCategory>>((ref) {
+  final categories =
+      ref.watch(categoriesControllerProvider).value ?? const <AppCategory>[];
+  return {for (final category in categories) category.id: category};
+});
 
 /// The flat catalog arranged as parents-with-children, ready to render.
 ///

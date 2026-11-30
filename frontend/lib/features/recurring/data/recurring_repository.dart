@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_client_provider.dart';
-import '../../categories/domain/category.dart';
 import '../domain/recurring_series.dart';
 import '../domain/recurring_summary.dart';
 import '../domain/series_preview.dart';
@@ -12,12 +11,10 @@ import '../../../core/logos/logo_ref.dart';
 /// Calls the `/recurring` endpoints and maps the wire JSON to domain models.
 /// The only place in this feature that knows the response shapes.
 ///
-/// It also reads `/accounts` and `/categories`, for the creation form and the
-/// row chips. Those are foreign resources but the affordances are *this*
-/// panel's, so the calls stay here rather than reaching into another feature's
-/// controller — the same arrangement the transactions repository uses for its
-/// category picker. Only the shared [AppCategory] shape is reused; the accounts
-/// response maps to this panel's own narrow [SeriesAccount].
+/// It also reads `/accounts`, for the creation form's Compte select, mapped to
+/// this panel's own narrow [SeriesAccount]. Categories come from the shared
+/// catalog (`categoriesControllerProvider`), so a category created or renamed
+/// in the categories panel reaches the chips and the form without a reload.
 class RecurringRepository {
   RecurringRepository(this._apiClient);
 
@@ -255,13 +252,6 @@ class RecurringRepository {
           currency: entry['currency'] as String,
         ),
     ];
-  }
-
-  Future<List<AppCategory>> listCategories() async {
-    final json = await _apiClient.get('/categories') as List<dynamic>;
-    return json
-        .map((entry) => AppCategory.fromJson(entry as Map<String, dynamic>))
-        .toList();
   }
 
   RecurringSeries _parseSeries(Map<String, dynamic> json) => RecurringSeries(
