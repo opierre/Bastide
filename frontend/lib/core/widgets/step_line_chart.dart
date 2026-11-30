@@ -60,11 +60,13 @@ class StepLineChart extends StatelessWidget {
 
     return ChartFrame(
       scaleValues: [...values, ...?second],
-      labels: labels,
+      axis: ChartAxis.periods(labels.length),
+      axisLabels: ChartAxisLabels.slots(labels),
       valueLabel: valueLabel,
       tooltips: tooltips,
       minStep: minStep,
-      joinsLine: true,
+      line: ChartLine.straight,
+      hover: ChartHover.nearest,
       slotKeyPrefix: 'stepLineSlot',
       tooltipKey: const Key('stepLineTooltip'),
       anchors: (g) => [

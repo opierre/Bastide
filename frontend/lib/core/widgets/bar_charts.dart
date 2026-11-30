@@ -72,7 +72,8 @@ class SignedBarChart extends StatelessWidget {
       builder: (context, shown, _) => ChartFrame(
         scaleValues: values,
         scale: scale,
-        labels: labels,
+        axis: ChartAxis.periods(labels.length),
+        axisLabels: ChartAxisLabels.slots(labels),
         valueLabel: valueLabel,
         tooltips: tooltips,
         minStep: minStep,
@@ -161,7 +162,8 @@ class StackedBarChart extends StatelessWidget {
       tween: BarHeightsTween.new,
       builder: (context, shown, _) => ChartFrame(
         scaleValues: [...totals, 0],
-        labels: labels,
+        axis: ChartAxis.periods(labels.length),
+        axisLabels: ChartAxisLabels.slots(labels),
         valueLabel: valueLabel,
         tooltips: tooltips,
         minStep: minStep,
