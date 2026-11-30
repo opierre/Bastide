@@ -10,24 +10,11 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from app.features.imports.models import ImportBatch
-from app.features.transactions.models import Transaction
 from tests.api import register as _register
-from tests.db import open_session
+from tests.factories import create_account, insert_transaction
 
 START = date(2026, 1, 15)
 MONTHLY_OFFSETS = (0, 30, 60)
-ACCOUNT_PAYLOAD = {
-    "name": "Compte courant",
-    "type": "checking",
-    "institution": "BNP Paribas",
-    "opening_balance_minor": 100_000,
-}
-
-
-def _create_account(client: TestClient, headers: dict[str, str], name: str = "Compte") -> str:
-    payload = {**ACCOUNT_PAYLOAD, "name": name}
-    return client.post("/api/v1/accounts", json=payload, headers=headers).json()["id"]
 
 
 def _insert_subscription(
@@ -42,42 +29,16 @@ def _insert_subscription(
     """Insert one merchant's charges straight into the client's database, as an import would."""
     amounts = amounts if amounts is not None else (-1799,) * len(offsets)
     descriptions = descriptions or tuple(f"{label} REF {offset}0114887" for offset in offsets)
-    session = open_session(tmp_path / "test.db")
-    batch = ImportBatch(
-        user_id="unused",
-        account_id=account_id,
-        source_format="ofx",
-        file_name="test.ofx",
-        file_hash=f"hash-{account_id}-{label}-{offsets}",
-        period_start=START,
-        period_end=START + timedelta(days=max(offsets)),
-        transaction_count=len(offsets),
-        new_count=len(offsets),
-        duplicate_count=0,
-        status="success",
-    )
-    session.add(batch)
-    session.flush()
-    ids = []
-    for offset, amount, description in zip(offsets, amounts, descriptions, strict=True):
-        transaction = Transaction(
-            account_id=account_id,
-            import_batch_id=batch.id,
+    return [
+        insert_transaction(
+            tmp_path,
+            account_id,
             booked_date=START + timedelta(days=offset),
             amount_minor=amount,
-            currency="EUR",
-            description_raw=description,
             description_clean=description,
-            categorization_source="uncategorized",
-            needs_review=True,
-            dedup_hash=f"dedup-{account_id}-{description}-{offset}-{amount}",
         )
-        session.add(transaction)
-        session.flush()
-        ids.append(transaction.id)
-    session.commit()
-    session.close()
-    return ids
+        for offset, amount, description in zip(offsets, amounts, descriptions, strict=True)
+    ]
 
 
 def _detect(client: TestClient, headers: dict[str, str], **payload: object) -> dict:
@@ -166,7 +127,7 @@ def test_detection_finds_a_series_only_in_a_regular_rhythm_of_steady_charges(
     cadence: str | None,
 ) -> None:
     headers = _register(client)
-    account_id = _create_account(client, headers)
+    account_id = create_account(client, headers)
     _insert_subscription(tmp_path, account_id, offsets=offsets, amounts=amounts)
 
     result = _detect(client, headers)
@@ -181,7 +142,7 @@ def test_a_detected_series_carries_its_charges_and_next_date(
     client: TestClient, tmp_path: Path
 ) -> None:
     headers = _register(client)
-    account_id = _create_account(client, headers)
+    account_id = create_account(client, headers)
     # The bank varies the label from one month to the next: still one merchant.
     transaction_ids = _insert_subscription(
         tmp_path,
@@ -213,8 +174,8 @@ def test_each_merchant_and_each_account_is_its_own_series(
     client: TestClient, tmp_path: Path
 ) -> None:
     headers = _register(client)
-    checking = _create_account(client, headers)
-    savings = _create_account(client, headers, name="Livret")
+    checking = create_account(client, headers)
+    savings = create_account(client, headers, name="Livret")
     _insert_subscription(tmp_path, checking)
     _insert_subscription(tmp_path, checking, label="PRLV SEPA SPOTIFY", amounts=(-999,) * 3)
     _insert_subscription(tmp_path, savings, amounts=(-1999,) * 3)
@@ -224,25 +185,6 @@ def test_each_merchant_and_each_account_is_its_own_series(
     assert len(_listed(client, headers, account_id=checking)) == 2
 
 
-def test_a_card_settlement_is_never_taken_for_a_subscription(
-    client: TestClient, tmp_path: Path
-) -> None:
-    # Three near-equal monthly debits, filed as the card's settlement: a transfer, not a charge.
-    headers = _register(client)
-    account_id = _create_account(client, headers)
-    ids = _insert_subscription(tmp_path, account_id, label="PRLV MENSUEL VISA PREMIER")
-    categories = client.get("/api/v1/categories", headers=headers).json()
-    settlement = next(c for c in categories if c["name"] == "category.finance.card_settlement")
-    for transaction_id in ids:
-        client.patch(
-            f"/api/v1/transactions/{transaction_id}",
-            json={"category_id": settlement["id"]},
-            headers=headers,
-        )
-
-    assert _detect(client, headers) == {"created_count": 0, "updated_count": 0}
-
-
 # --- re-running -------------------------------------------------------------------------------
 
 
@@ -250,7 +192,7 @@ def test_re_running_updates_in_place_and_a_new_charge_refreshes_the_series(
     client: TestClient, tmp_path: Path
 ) -> None:
     headers = _register(client)
-    account_id = _create_account(client, headers)
+    account_id = create_account(client, headers)
     first_ids = _insert_subscription(tmp_path, account_id)
     _detect(client, headers)
     first = _only(client, headers)
@@ -278,7 +220,7 @@ def test_re_running_updates_in_place_and_a_new_charge_refreshes_the_series(
 
 def test_what_the_user_edited_survives_re_detection(client: TestClient, tmp_path: Path) -> None:
     headers = _register(client)
-    account_id = _create_account(client, headers)
+    account_id = create_account(client, headers)
     _insert_subscription(tmp_path, account_id)
     _detect(client, headers)
     category_id = client.post(
@@ -304,7 +246,7 @@ def test_a_series_the_user_ruled_out_is_left_alone(
     client: TestClient, tmp_path: Path, ruling: str
 ) -> None:
     headers = _register(client)
-    account_id = _create_account(client, headers)
+    account_id = create_account(client, headers)
     _insert_subscription(tmp_path, account_id)
     _detect(client, headers)
     series_id = _only(client, headers)["id"]
@@ -335,7 +277,7 @@ def test_a_manual_series_picks_up_its_next_charges_but_keeps_what_the_user_decla
     client: TestClient, tmp_path: Path
 ) -> None:
     headers = _register(client)
-    account_id = _create_account(client, headers)
+    account_id = create_account(client, headers)
     # Two routes for one subscription, plus a one-off far off in date and amount, all ticked.
     ticked = [
         *_insert_subscription(tmp_path, account_id, offsets=(0, 30)),
@@ -367,7 +309,7 @@ def test_a_price_change_on_a_manual_series_is_recorded_not_applied(
     client: TestClient, tmp_path: Path
 ) -> None:
     headers = _register(client)
-    account_id = _create_account(client, headers)
+    account_id = create_account(client, headers)
     ticked = _insert_subscription(tmp_path, account_id, offsets=(0, 30))
     _create_manual(client, headers, account_id, ticked)
     _insert_subscription(tmp_path, account_id, offsets=(60,), amounts=(-2199,))
@@ -385,7 +327,7 @@ def test_a_price_change_on_a_manual_series_is_recorded_not_applied(
 def test_detection_keeps_to_the_users_own_accounts(client: TestClient, tmp_path: Path) -> None:
     amelie = _register(client, "amelie@example.com")
     bruno = _register(client, "bruno@example.com")
-    brunos_account = _create_account(client, bruno)
+    brunos_account = create_account(client, bruno)
     _insert_subscription(tmp_path, brunos_account)
 
     assert _detect(client, amelie) == {"created_count": 0, "updated_count": 0}

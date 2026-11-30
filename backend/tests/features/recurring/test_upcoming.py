@@ -9,10 +9,10 @@ from app.core.months import last_of_month, month_index
 from app.features.recurring.schemas import UpcomingCharges
 from tests.api import RegisteredUser as Owner
 from tests.api import register_user as register
+from tests.factories import insert_transaction
 from tests.features.recurring.factories import (
     create_account,
     insert_series,
-    insert_transaction,
     pinned_today,
 )
 
@@ -179,7 +179,7 @@ def test_a_late_charge_that_landed_since_is_not_missed(client: TestClient, tmp_p
         account_id,
         booked_date=date(2026, 5, 4),
         amount_minor=-990,
-        description="LATE MAG",
+        description_clean="LATE MAG",
     )
 
     assert _upcoming(client, owner).missed == []

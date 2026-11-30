@@ -8,14 +8,18 @@ dashboard reads the ledger.
 from collections.abc import Sequence
 from datetime import date
 
-from sqlalchemy import extract, func, select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.features.accounts.models import Account
-from app.features.categories.models import Category
 from app.features.mortgages.models import Mortgage, MortgageSimulation
 from app.features.properties.models import Property
 from app.features.settings.models import UserSettings
+from app.features.transactions.ledger import (
+    ACTIVE_ACCOUNT,
+    INCOME_BY_CATEGORY,
+    ledger_rows,
+    month_bucket,
+)
 from app.features.transactions.models import Transaction
 
 
@@ -70,20 +74,16 @@ class MortgageRepository:
     def monthly_income_totals(self, user_id: str, start: date, end: date) -> list[int]:
         """Income-kind category totals per month over `[start, end)`, non-archived accounts.
 
-        Only months holding at least one income-kind transaction appear. Grouped with
-        `extract()` so the query stays portable to PostgreSQL (see the dashboard repository).
+        Picks `INCOME_BY_CATEGORY` rather than the dashboard's income by sign: the ratio is read
+        against what the user earns, so a refund or an uncategorized inflow must not lift it.
+        Only months holding at least one income-kind transaction appear.
         """
-        year = extract("year", Transaction.booked_date)
-        month = extract("month", Transaction.booked_date)
+        year, month = month_bucket()
         rows = self._db.execute(
-            select(year, month, func.sum(Transaction.amount_minor))
-            .select_from(Transaction)
-            .join(Account, Account.id == Transaction.account_id)
-            .join(Category, Category.id == Transaction.category_id)
+            ledger_rows(user_id, year, month, func.sum(Transaction.amount_minor))
             .where(
-                Account.user_id == user_id,
-                Account.archived.is_(False),
-                Category.kind == "income",
+                ACTIVE_ACCOUNT,
+                INCOME_BY_CATEGORY,
                 Transaction.booked_date >= start,
                 Transaction.booked_date < end,
             )

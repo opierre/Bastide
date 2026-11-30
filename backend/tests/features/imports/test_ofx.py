@@ -6,20 +6,10 @@ import pytest
 from fastapi.testclient import TestClient
 
 from tests.api import register
+from tests.factories import create_account
 
 FIXTURES = Path(__file__).resolve().parent.parent.parent / "fixtures" / "imports"
 MULTI_ACCOUNT = FIXTURES / "sample_sgml_multi_account.ofx"
-
-ACCOUNT_PAYLOAD = {
-    "name": "Compte courant",
-    "type": "checking",
-    "institution": "BNP Paribas",
-    "opening_balance_minor": 100_000,
-}
-
-
-def _create_account(client: TestClient, headers: dict[str, str]) -> str:
-    return client.post("/api/v1/accounts", json=ACCOUNT_PAYLOAD, headers=headers).json()["id"]
 
 
 def _upload(
@@ -90,7 +80,7 @@ def test_an_imported_statement_reads_back_as_canonical_transactions(
     client: TestClient, content: Path | bytes, expected: list[tuple]
 ) -> None:
     headers = register(client)
-    account_id = _create_account(client, headers)
+    account_id = create_account(client, headers)
 
     response = _upload(client, headers, account_id, content)
 
@@ -114,7 +104,7 @@ def test_a_first_import_takes_the_declared_balance_and_a_reimport_adds_nothing(
     client: TestClient,
 ) -> None:
     headers = register(client)
-    account_id = _create_account(client, headers)
+    account_id = create_account(client, headers)
 
     first = _upload(client, headers, account_id, FIXTURES / "sample_sgml.ofx")
 
@@ -140,7 +130,7 @@ def test_a_first_import_takes_the_declared_balance_and_a_reimport_adds_nothing(
 
 def test_an_overlapping_statement_skips_the_rows_already_held(client: TestClient) -> None:
     headers = register(client)
-    account_id = _create_account(client, headers)
+    account_id = create_account(client, headers)
     _upload(client, headers, account_id, FIXTURES / "sample_sgml.ofx")
 
     response = _upload(client, headers, account_id, FIXTURES / "sample_sgml_overlap.ofx")
@@ -163,7 +153,7 @@ def test_a_first_import_without_a_full_declared_balance(
     client: TestClient, fixture: str, opening: int, balance: int
 ) -> None:
     headers = register(client)
-    account_id = _create_account(client, headers)
+    account_id = create_account(client, headers)
 
     _upload(client, headers, account_id, FIXTURES / fixture)
 
@@ -184,7 +174,7 @@ def test_a_later_statement_reports_a_gap_instead_of_rewriting_history(
     client: TestClient, fixture: str, balance: int, mismatch: int | None, as_of: str | None
 ) -> None:
     headers = register(client)
-    account_id = _create_account(client, headers)
+    account_id = create_account(client, headers)
     _upload(client, headers, account_id, FIXTURES / "sample_sgml.ofx", "jan.ofx")
 
     response = _upload(client, headers, account_id, FIXTURES / fixture)
@@ -199,7 +189,7 @@ def test_filling_a_gap_settles_its_mismatch_and_the_balances_after_it(
     client: TestClient,
 ) -> None:
     headers = register(client)
-    account_id = _create_account(client, headers)
+    account_id = create_account(client, headers)
     _upload(client, headers, account_id, FIXTURES / "sample_sgml.ofx", "jan.ofx")
     after_gap = _upload(client, headers, account_id, FIXTURES / "sample_sgml_after_gap.ofx").json()
     assert after_gap["balance_mismatch_minor"] == -5_000
@@ -218,7 +208,7 @@ def test_filling_a_gap_settles_its_mismatch_and_the_balances_after_it(
 
 def test_a_file_that_is_not_ofx_records_a_failed_batch(client: TestClient) -> None:
     headers = register(client)
-    account_id = _create_account(client, headers)
+    account_id = create_account(client, headers)
 
     response = _upload(client, headers, account_id, FIXTURES / "not_ofx.txt", "not_ofx.txt")
 
@@ -234,8 +224,8 @@ def test_each_statement_of_a_multi_account_file_lands_in_its_own_account(
     client: TestClient,
 ) -> None:
     headers = register(client)
-    checking_id = _create_account(client, headers)
-    savings_id = _create_account(client, headers)
+    checking_id = create_account(client, headers)
+    savings_id = create_account(client, headers)
 
     checking = _upload(client, headers, checking_id, MULTI_ACCOUNT, "all.ofx", "0001234567")
     savings = _upload(client, headers, savings_id, MULTI_ACCOUNT, "all.ofx", "0007654321")
@@ -258,7 +248,7 @@ def test_an_import_with_no_target_statement_or_account_is_refused(
     client: TestClient, account: str, statement: str | None, status: int, code: str
 ) -> None:
     headers = register(client)
-    account_id = _create_account(client, headers) if account == "mine" else "does-not-exist"
+    account_id = create_account(client, headers) if account == "mine" else "does-not-exist"
 
     response = _upload(client, headers, account_id, MULTI_ACCOUNT, "all.ofx", statement)
 

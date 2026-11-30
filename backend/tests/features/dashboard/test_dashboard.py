@@ -5,111 +5,17 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from app.features.accounts.models import Account
 from app.features.dashboard.repository import DashboardRepository
 from app.features.dashboard.schemas import DashboardMonth
 from app.features.dashboard.service import DashboardService
-from app.features.imports.models import ImportBatch
-from app.features.transactions.models import Transaction
 from tests.api import register as _register
 from tests.db import open_session
-
-ACCOUNT_PAYLOAD = {
-    "name": "Compte courant",
-    "type": "checking",
-    "institution": "BNP Paribas",
-    "opening_balance_minor": 100_000,
-}
-
-_counter = 0
-
-
-def _next_unique() -> int:
-    global _counter
-    _counter += 1
-    return _counter
-
-
-def _create_account(client: TestClient, headers: dict[str, str]) -> str:
-    response = client.post("/api/v1/accounts", json=ACCOUNT_PAYLOAD, headers=headers)
-    return response.json()["id"]
-
-
-def _create_category(
-    client: TestClient,
-    headers: dict[str, str],
-    *,
-    kind: str,
-    name: str = "Category",
-    color: str = "cat3",
-    parent_id: str | None = None,
-) -> str:
-    response = client.post(
-        "/api/v1/categories",
-        json={
-            "name": name,
-            "kind": kind,
-            "icon": "category",
-            "color": color,
-            "parent_id": parent_id,
-        },
-        headers=headers,
-    )
-    assert response.status_code == 201, response.text
-    return response.json()["id"]
+from tests.factories import create_account, create_category, insert_transaction
 
 
 def _system_category_id(client: TestClient, headers: dict[str, str], key: str) -> str:
     response = client.get("/api/v1/categories", headers=headers)
     return next(row["id"] for row in response.json() if row["name"] == key)
-
-
-def _insert_transaction(
-    tmp_path: Path,
-    account_id: str,
-    *,
-    amount_minor: int,
-    booked_date: date,
-    category_id: str | None = None,
-) -> str:
-    """Insert a transaction straight into the client's SQLite file (no import pipeline here)."""
-    session = open_session(tmp_path / "test.db")
-    unique = f"{_next_unique()}-{amount_minor}-{booked_date.isoformat()}"
-    account = session.get(Account, account_id)
-    assert account is not None
-    batch = ImportBatch(
-        user_id=account.user_id,
-        account_id=account_id,
-        source_format="ofx",
-        file_name="test.ofx",
-        file_hash=f"hash-{unique}",
-        period_start=booked_date,
-        period_end=booked_date,
-        transaction_count=1,
-        new_count=1,
-        duplicate_count=0,
-        status="success",
-    )
-    session.add(batch)
-    session.flush()
-    transaction = Transaction(
-        account_id=account_id,
-        import_batch_id=batch.id,
-        booked_date=booked_date,
-        amount_minor=amount_minor,
-        currency="EUR",
-        description_raw="TX",
-        description_clean="TX",
-        category_id=category_id,
-        categorization_source="user" if category_id is not None else "uncategorized",
-        needs_review=category_id is None,
-        dedup_hash=f"dedup-{unique}",
-    )
-    session.add(transaction)
-    session.commit()
-    transaction_id = transaction.id
-    session.close()
-    return transaction_id
 
 
 def _summary(client: TestClient, headers: dict[str, str], month: str) -> dict:
@@ -125,25 +31,25 @@ def test_summary_computes_income_expense_net_and_savings_rate(
     client: TestClient, tmp_path: Path
 ) -> None:
     headers = _register(client)
-    account_id = _create_account(client, headers)
-    income_category = _create_category(client, headers, kind="income", name="Salaire")
-    expense_category = _create_category(client, headers, kind="expense", name="Courses")
+    account_id = create_account(client, headers)
+    income_category = create_category(client, headers, kind="income", name="Salaire")
+    expense_category = create_category(client, headers, kind="expense", name="Courses")
 
-    _insert_transaction(
+    insert_transaction(
         tmp_path,
         account_id,
         amount_minor=300_000,
         booked_date=date(2026, 3, 5),
         category_id=income_category,
     )
-    _insert_transaction(
+    insert_transaction(
         tmp_path,
         account_id,
         amount_minor=-5_000,
         booked_date=date(2026, 3, 10),
         category_id=expense_category,
     )
-    _insert_transaction(
+    insert_transaction(
         tmp_path,
         account_id,
         amount_minor=-3_000,
@@ -162,10 +68,10 @@ def test_summary_computes_income_expense_net_and_savings_rate(
 
 def test_savings_rate_is_zero_when_no_income(client: TestClient, tmp_path: Path) -> None:
     headers = _register(client)
-    account_id = _create_account(client, headers)
-    expense_category = _create_category(client, headers, kind="expense")
+    account_id = create_account(client, headers)
+    expense_category = create_category(client, headers, kind="expense")
 
-    _insert_transaction(
+    insert_transaction(
         tmp_path,
         account_id,
         amount_minor=-4_000,
@@ -189,64 +95,37 @@ def test_summary_carries_the_users_savings_goal(client: TestClient) -> None:
     assert _summary(client, bob, "2026-03")["savings_rate_goal_percent"] == 20
 
 
-def test_transfers_excluded_from_income_and_expense(client: TestClient, tmp_path: Path) -> None:
-    headers = _register(client)
-    account_id = _create_account(client, headers)
-    transfer_category = _create_category(client, headers, kind="transfer", name="Virement")
-    expense_category = _create_category(client, headers, kind="expense")
-
-    _insert_transaction(
-        tmp_path,
-        account_id,
-        amount_minor=-50_000,
-        booked_date=date(2026, 3, 5),
-        category_id=transfer_category,
-    )
-    _insert_transaction(
-        tmp_path,
-        account_id,
-        amount_minor=-2_000,
-        booked_date=date(2026, 3, 6),
-        category_id=expense_category,
-    )
-
-    body = _summary(client, headers, "2026-03")
-
-    assert body["expense_minor"] == 2_000
-    assert body["income_minor"] == 0
-
-
 # --- month-over-month deltas -------------------------------------------------------------------
 
 
 def test_mom_deltas_computed_against_previous_month(client: TestClient, tmp_path: Path) -> None:
     headers = _register(client)
-    account_id = _create_account(client, headers)
-    income_category = _create_category(client, headers, kind="income")
-    expense_category = _create_category(client, headers, kind="expense")
+    account_id = create_account(client, headers)
+    income_category = create_category(client, headers, kind="income")
+    expense_category = create_category(client, headers, kind="expense")
 
-    _insert_transaction(
+    insert_transaction(
         tmp_path,
         account_id,
         amount_minor=100_000,
         booked_date=date(2026, 2, 5),
         category_id=income_category,
     )
-    _insert_transaction(
+    insert_transaction(
         tmp_path,
         account_id,
         amount_minor=-10_000,
         booked_date=date(2026, 2, 5),
         category_id=expense_category,
     )
-    _insert_transaction(
+    insert_transaction(
         tmp_path,
         account_id,
         amount_minor=150_000,
         booked_date=date(2026, 3, 5),
         category_id=income_category,
     )
-    _insert_transaction(
+    insert_transaction(
         tmp_path,
         account_id,
         amount_minor=-15_000,
@@ -277,19 +156,19 @@ def test_net_delta_keeps_its_sign_when_the_previous_month_was_negative(
     pill report an improvement as a red, downward move.
     """
     headers = _register(client)
-    account_id = _create_account(client, headers)
-    income_category = _create_category(client, headers, kind="income")
-    expense_category = _create_category(client, headers, kind="expense")
+    account_id = create_account(client, headers)
+    income_category = create_category(client, headers, kind="income")
+    expense_category = create_category(client, headers, kind="expense")
 
     # February ends at −20 000 minor units: income 10 000, expense 30 000.
-    _insert_transaction(
+    insert_transaction(
         tmp_path,
         account_id,
         amount_minor=10_000,
         booked_date=date(2026, 2, 5),
         category_id=income_category,
     )
-    _insert_transaction(
+    insert_transaction(
         tmp_path,
         account_id,
         amount_minor=-30_000,
@@ -297,14 +176,14 @@ def test_net_delta_keeps_its_sign_when_the_previous_month_was_negative(
         category_id=expense_category,
     )
     # March recovers to +40 000.
-    _insert_transaction(
+    insert_transaction(
         tmp_path,
         account_id,
         amount_minor=50_000,
         booked_date=date(2026, 3, 5),
         category_id=income_category,
     )
-    _insert_transaction(
+    insert_transaction(
         tmp_path,
         account_id,
         amount_minor=-10_000,
@@ -323,10 +202,10 @@ def test_mom_delta_is_safe_when_previous_month_is_absent(
     client: TestClient, tmp_path: Path
 ) -> None:
     headers = _register(client)
-    account_id = _create_account(client, headers)
-    income_category = _create_category(client, headers, kind="income")
+    account_id = create_account(client, headers)
+    income_category = create_category(client, headers, kind="income")
 
-    _insert_transaction(
+    insert_transaction(
         tmp_path,
         account_id,
         amount_minor=100_000,
@@ -349,18 +228,18 @@ def test_by_category_breakdown_sums_to_expense_total_and_pcts_sum_to_100(
     client: TestClient, tmp_path: Path
 ) -> None:
     headers = _register(client)
-    account_id = _create_account(client, headers)
-    groceries = _create_category(client, headers, kind="expense", name="Courses")
-    transport = _create_category(client, headers, kind="expense", name="Transport")
+    account_id = create_account(client, headers)
+    groceries = create_category(client, headers, kind="expense", name="Courses")
+    transport = create_category(client, headers, kind="expense", name="Transport")
 
-    _insert_transaction(
+    insert_transaction(
         tmp_path,
         account_id,
         amount_minor=-6_000,
         booked_date=date(2026, 3, 5),
         category_id=groceries,
     )
-    _insert_transaction(
+    insert_transaction(
         tmp_path,
         account_id,
         amount_minor=-4_000,
@@ -383,17 +262,17 @@ def test_uncategorized_expenses_are_bucketed_and_counted(
     client: TestClient, tmp_path: Path
 ) -> None:
     headers = _register(client)
-    account_id = _create_account(client, headers)
-    groceries = _create_category(client, headers, kind="expense", name="Courses")
+    account_id = create_account(client, headers)
+    groceries = create_category(client, headers, kind="expense", name="Courses")
 
-    _insert_transaction(
+    insert_transaction(
         tmp_path,
         account_id,
         amount_minor=-6_000,
         booked_date=date(2026, 3, 5),
         category_id=groceries,
     )
-    _insert_transaction(
+    insert_transaction(
         tmp_path,
         account_id,
         amount_minor=-4_000,
@@ -414,17 +293,17 @@ def test_subcategory_spending_rolls_up_to_its_top_level_category(
     client: TestClient, tmp_path: Path
 ) -> None:
     headers = _register(client)
-    account_id = _create_account(client, headers)
-    hobbies = _create_category(client, headers, kind="expense", name="Atelier", color="cat5")
-    paint = _create_category(
+    account_id = create_account(client, headers)
+    hobbies = create_category(client, headers, kind="expense", name="Atelier", color="cat5")
+    paint = create_category(
         client, headers, kind="expense", name="Peinture", color="cat5", parent_id=hobbies
     )
-    wood = _create_category(
+    wood = create_category(
         client, headers, kind="expense", name="Bois", color="cat5", parent_id=hobbies
     )
 
     for amount, category in ((-1_250, hobbies), (-2_500, paint), (-3_750, wood)):
-        _insert_transaction(
+        insert_transaction(
             tmp_path,
             account_id,
             amount_minor=amount,
@@ -449,15 +328,15 @@ def test_system_subcategories_roll_up_to_their_bucket_with_its_hue(
     client: TestClient, tmp_path: Path
 ) -> None:
     headers = _register(client)
-    account_id = _create_account(client, headers)
+    account_id = create_account(client, headers)
     housing = _system_category_id(client, headers, "category.housing")
     rent = _system_category_id(client, headers, "category.housing.rent")
     utilities = _system_category_id(client, headers, "category.housing.utilities")
 
-    _insert_transaction(
+    insert_transaction(
         tmp_path, account_id, amount_minor=-50_000, booked_date=date(2026, 3, 1), category_id=rent
     )
-    _insert_transaction(
+    insert_transaction(
         tmp_path,
         account_id,
         amount_minor=-8_000,
@@ -476,17 +355,17 @@ def test_system_subcategories_roll_up_to_their_bucket_with_its_hue(
 
 def test_custom_top_level_category_carries_its_own_hue(client: TestClient, tmp_path: Path) -> None:
     headers = _register(client)
-    account_id = _create_account(client, headers)
-    garden = _create_category(client, headers, kind="expense", name="Jardin", color="cat6")
-    plain = _create_category(client, headers, kind="expense", name="Divers", color="cat0")
+    account_id = create_account(client, headers)
+    garden = create_category(client, headers, kind="expense", name="Jardin", color="cat6")
+    plain = create_category(client, headers, kind="expense", name="Divers", color="cat0")
 
-    _insert_transaction(
+    insert_transaction(
         tmp_path, account_id, amount_minor=-3_000, booked_date=date(2026, 3, 2), category_id=garden
     )
-    _insert_transaction(
+    insert_transaction(
         tmp_path, account_id, amount_minor=-1_000, booked_date=date(2026, 3, 3), category_id=plain
     )
-    _insert_transaction(
+    insert_transaction(
         tmp_path, account_id, amount_minor=-500, booked_date=date(2026, 3, 4), category_id=None
     )
 
@@ -501,9 +380,9 @@ def test_custom_top_level_category_carries_its_own_hue(client: TestClient, tmp_p
 
 def test_summary_is_user_scoped(client: TestClient, tmp_path: Path) -> None:
     headers_a = _register(client, "amelie@example.com")
-    account_id_a = _create_account(client, headers_a)
-    income_category_a = _create_category(client, headers_a, kind="income")
-    _insert_transaction(
+    account_id_a = create_account(client, headers_a)
+    income_category_a = create_category(client, headers_a, kind="income")
+    insert_transaction(
         tmp_path,
         account_id_a,
         amount_minor=100_000,
@@ -512,9 +391,9 @@ def test_summary_is_user_scoped(client: TestClient, tmp_path: Path) -> None:
     )
 
     headers_b = _register(client, "bruno@example.com")
-    account_id_b = _create_account(client, headers_b)
-    income_category_b = _create_category(client, headers_b, kind="income")
-    _insert_transaction(
+    account_id_b = create_account(client, headers_b)
+    income_category_b = create_category(client, headers_b, kind="income")
+    insert_transaction(
         tmp_path,
         account_id_b,
         amount_minor=500_000,
@@ -560,11 +439,11 @@ def _month_view(
 
 def test_month_view_opens_on_the_latest_month_with_data(client: TestClient, tmp_path: Path) -> None:
     headers = _register(client)
-    account_id = _create_account(client, headers)
-    _insert_transaction(tmp_path, account_id, amount_minor=-2_500, booked_date=date(2025, 12, 3))
+    account_id = create_account(client, headers)
+    insert_transaction(tmp_path, account_id, amount_minor=-2_500, booked_date=date(2025, 12, 3))
     # The latest transaction, two months before today: the dashboard opens there, not on an
     # empty current month.
-    _insert_transaction(tmp_path, account_id, amount_minor=-1_200, booked_date=date(2026, 3, 18))
+    insert_transaction(tmp_path, account_id, amount_minor=-1_200, booked_date=date(2026, 3, 18))
 
     view = _month_view(client, headers, tmp_path, date(2026, 5, 20))
 
@@ -577,7 +456,7 @@ def test_month_view_opens_on_the_latest_month_with_data(client: TestClient, tmp_
 
 def test_month_view_opens_on_today_without_data(client: TestClient, tmp_path: Path) -> None:
     headers = _register(client)
-    _create_account(client, headers)
+    create_account(client, headers)
 
     view = _month_view(client, headers, tmp_path, date(2026, 5, 20))
 
@@ -591,8 +470,8 @@ def test_month_view_marks_the_month_in_progress_on_the_server_clock(
     client: TestClient, tmp_path: Path
 ) -> None:
     headers = _register(client)
-    account_id = _create_account(client, headers)
-    _insert_transaction(tmp_path, account_id, amount_minor=-900, booked_date=date(2026, 1, 9))
+    account_id = create_account(client, headers)
+    insert_transaction(tmp_path, account_id, amount_minor=-900, booked_date=date(2026, 1, 9))
 
     current = _month_view(client, headers, tmp_path, date(2026, 5, 1), month="2026-05")
     past = _month_view(client, headers, tmp_path, date(2026, 5, 1), month="2026-04")
@@ -609,7 +488,7 @@ def test_savings_series_covers_the_twelve_months_ending_with_the_month(
     client: TestClient, tmp_path: Path
 ) -> None:
     headers = _register(client)
-    _create_account(client, headers)
+    create_account(client, headers)
 
     view = _month_view(client, headers, tmp_path, date(2026, 5, 20), month="2026-02")
 
@@ -631,33 +510,33 @@ def test_savings_series_covers_the_twelve_months_ending_with_the_month(
 
 def test_savings_series_carries_each_months_own_net(client: TestClient, tmp_path: Path) -> None:
     headers = _register(client)
-    account_id = _create_account(client, headers)
-    income_category = _create_category(client, headers, kind="income")
-    expense_category = _create_category(client, headers, kind="expense")
+    account_id = create_account(client, headers)
+    income_category = create_category(client, headers, kind="income")
+    expense_category = create_category(client, headers, kind="expense")
 
     # Before the 12-month window: counted nowhere, since no point is a running total.
-    _insert_transaction(
+    insert_transaction(
         tmp_path,
         account_id,
         amount_minor=500_000,
         booked_date=date(2025, 5, 1),
         category_id=income_category,
     )
-    _insert_transaction(
+    insert_transaction(
         tmp_path,
         account_id,
         amount_minor=-40_000,
         booked_date=date(2026, 3, 9),
         category_id=expense_category,
     )
-    _insert_transaction(
+    insert_transaction(
         tmp_path,
         account_id,
         amount_minor=100_000,
         booked_date=date(2026, 4, 1),
         category_id=income_category,
     )
-    _insert_transaction(
+    insert_transaction(
         tmp_path,
         account_id,
         amount_minor=63_565,
@@ -677,46 +556,27 @@ def test_savings_series_carries_each_months_own_net(client: TestClient, tmp_path
 
 def test_savings_average_rounds_halves_away_from_zero(client: TestClient, tmp_path: Path) -> None:
     rises = _register(client, "amelie@example.com")
-    rises_account = _create_account(client, rises)
+    rises_account = create_account(client, rises)
     falls = _register(client, "bruno@example.com")
-    falls_account = _create_account(client, falls)
+    falls_account = create_account(client, falls)
     # 30 / 12 = 2.5 and −30 / 12 = −2.5: both round away from zero.
-    _insert_transaction(tmp_path, rises_account, amount_minor=30, booked_date=date(2026, 4, 2))
-    _insert_transaction(tmp_path, falls_account, amount_minor=-30, booked_date=date(2026, 4, 2))
+    insert_transaction(tmp_path, rises_account, amount_minor=30, booked_date=date(2026, 4, 2))
+    insert_transaction(tmp_path, falls_account, amount_minor=-30, booked_date=date(2026, 4, 2))
 
     today = date(2026, 5, 20)
     assert _month_view(client, rises, tmp_path, today, "2026-05").savings.average_minor == 3
     assert _month_view(client, falls, tmp_path, today, "2026-05").savings.average_minor == -3
 
 
-def test_savings_series_excludes_transfers(client: TestClient, tmp_path: Path) -> None:
-    headers = _register(client)
-    account_id = _create_account(client, headers)
-    transfer_category = _create_category(client, headers, kind="transfer", name="Virement")
-
-    _insert_transaction(
-        tmp_path,
-        account_id,
-        amount_minor=-50_000,
-        booked_date=date(2026, 5, 5),
-        category_id=transfer_category,
-    )
-
-    view = _month_view(client, headers, tmp_path, date(2026, 5, 20), "2026-05")
-
-    assert view.savings.series[-1].saved_minor == 0
-    assert view.savings.average_minor == 0
-
-
 def test_month_view_is_user_scoped(client: TestClient, tmp_path: Path) -> None:
     headers_a = _register(client, "amelie@example.com")
-    account_id_a = _create_account(client, headers_a)
-    _insert_transaction(tmp_path, account_id_a, amount_minor=100_000, booked_date=date(2026, 2, 5))
+    account_id_a = create_account(client, headers_a)
+    insert_transaction(tmp_path, account_id_a, amount_minor=100_000, booked_date=date(2026, 2, 5))
 
     headers_b = _register(client, "bruno@example.com")
-    account_id_b = _create_account(client, headers_b)
+    account_id_b = create_account(client, headers_b)
     # Bruno's later month must not decide where Amélie's dashboard opens.
-    _insert_transaction(tmp_path, account_id_b, amount_minor=500_000, booked_date=date(2026, 4, 5))
+    insert_transaction(tmp_path, account_id_b, amount_minor=500_000, booked_date=date(2026, 4, 5))
 
     view = _month_view(client, headers_a, tmp_path, date(2026, 5, 20))
 
@@ -754,7 +614,7 @@ def _spend(
     tmp_path: Path, account_id: str, amount: int, day: date, category_id: str | None = None
 ) -> None:
     """Insert an outflow of `amount` minor units (given as a positive magnitude)."""
-    _insert_transaction(
+    insert_transaction(
         tmp_path, account_id, amount_minor=-amount, booked_date=day, category_id=category_id
     )
 
@@ -763,8 +623,8 @@ def test_habits_averages_the_twelve_months_before_the_selected_one(
     client: TestClient, tmp_path: Path
 ) -> None:
     headers = _register(client)
-    account_id = _create_account(client, headers)
-    groceries = _create_category(client, headers, kind="expense", name="Courses")
+    account_id = create_account(client, headers)
+    groceries = create_category(client, headers, kind="expense", name="Courses")
 
     # Thirteen months back: outside the window, so it must not weigh on the average.
     _spend(tmp_path, account_id, 900_000, date(2025, 4, 3), groceries)
@@ -800,12 +660,12 @@ def test_habits_averages_only_the_months_a_newer_user_has(
     client: TestClient, tmp_path: Path
 ) -> None:
     headers = _register(client)
-    account_id = _create_account(client, headers)
-    groceries = _create_category(client, headers, kind="expense", name="Courses")
-    salary = _create_category(client, headers, kind="income", name="Salaire")
+    account_id = create_account(client, headers)
+    groceries = create_category(client, headers, kind="expense", name="Courses")
+    salary = create_category(client, headers, kind="income", name="Salaire")
 
     # The user's first transaction, an income, opens the counted range in 2026-02.
-    _insert_transaction(
+    insert_transaction(
         tmp_path, account_id, amount_minor=250_000, booked_date=date(2026, 2, 1), category_id=salary
     )
     # 2026-03 has no groceries: it still counts, as zero.
@@ -824,9 +684,9 @@ def test_habits_averages_only_the_months_a_newer_user_has(
 
 def test_habits_category_without_history_has_no_average(client: TestClient, tmp_path: Path) -> None:
     headers = _register(client)
-    account_id = _create_account(client, headers)
-    groceries = _create_category(client, headers, kind="expense", name="Courses")
-    travel = _create_category(client, headers, kind="expense", name="Voyages", color="cat5")
+    account_id = create_account(client, headers)
+    groceries = create_category(client, headers, kind="expense", name="Courses")
+    travel = create_category(client, headers, kind="expense", name="Voyages", color="cat5")
 
     _spend(tmp_path, account_id, 4_000, date(2026, 4, 10), groceries)
     _spend(tmp_path, account_id, 5_000, date(2026, 5, 10), groceries)
@@ -848,8 +708,8 @@ def test_habits_first_month_of_data_has_no_averages_and_no_total(
     client: TestClient, tmp_path: Path
 ) -> None:
     headers = _register(client)
-    account_id = _create_account(client, headers)
-    groceries = _create_category(client, headers, kind="expense", name="Courses")
+    account_id = create_account(client, headers)
+    groceries = create_category(client, headers, kind="expense", name="Courses")
     _spend(tmp_path, account_id, 5_000, date(2026, 5, 10), groceries)
 
     body = _habits(client, headers, "2026-05")
@@ -859,31 +719,14 @@ def test_habits_first_month_of_data_has_no_averages_and_no_total(
     assert body["total_gap_minor"] is None
 
 
-def test_habits_excludes_transfers(client: TestClient, tmp_path: Path) -> None:
-    headers = _register(client)
-    account_id = _create_account(client, headers)
-    groceries = _create_category(client, headers, kind="expense", name="Courses")
-    transfer = _create_category(client, headers, kind="transfer", name="Virement")
-    _spend(tmp_path, account_id, 50_000, date(2026, 4, 1), transfer)
-    _spend(tmp_path, account_id, 3_000, date(2026, 4, 9), groceries)
-    _spend(tmp_path, account_id, 70_000, date(2026, 5, 1), transfer)
-    _spend(tmp_path, account_id, 3_000, date(2026, 5, 9), groceries)
-
-    body = _habits(client, headers, "2026-05")
-
-    assert [row["category_id"] for row in body["rows"]] == [groceries]
-    assert _row(body, groceries)["average_minor"] == 3_000
-    assert body["total_gap_minor"] == 0
-
-
 def test_habits_month_with_no_spending_has_no_rows(client: TestClient, tmp_path: Path) -> None:
     headers = _register(client)
-    account_id = _create_account(client, headers)
-    groceries = _create_category(client, headers, kind="expense", name="Courses")
-    salary = _create_category(client, headers, kind="income", name="Salaire")
+    account_id = create_account(client, headers)
+    groceries = create_category(client, headers, kind="expense", name="Courses")
+    salary = create_category(client, headers, kind="income", name="Salaire")
     _spend(tmp_path, account_id, 4_000, date(2026, 3, 10), groceries)
     # Income only in the selected month: not spending.
-    _insert_transaction(
+    insert_transaction(
         tmp_path, account_id, amount_minor=250_000, booked_date=date(2026, 5, 1), category_id=salary
     )
 
@@ -898,9 +741,9 @@ def test_habits_rolls_up_subcategories_and_buckets_uncategorised(
     client: TestClient, tmp_path: Path
 ) -> None:
     headers = _register(client)
-    account_id = _create_account(client, headers)
-    food = _create_category(client, headers, kind="expense", name="Alimentation")
-    bakery = _create_category(client, headers, kind="expense", name="Boulangerie", parent_id=food)
+    account_id = create_account(client, headers)
+    food = create_category(client, headers, kind="expense", name="Alimentation")
+    bakery = create_category(client, headers, kind="expense", name="Boulangerie", parent_id=food)
     _spend(tmp_path, account_id, 2_000, date(2026, 4, 10), food)
     _spend(tmp_path, account_id, 1_000, date(2026, 5, 10), food)
     _spend(tmp_path, account_id, 1_500, date(2026, 5, 11), bakery)
@@ -927,10 +770,10 @@ def test_habits_orders_rows_by_gap_size_rises_and_falls_mixed(
     client: TestClient, tmp_path: Path
 ) -> None:
     headers = _register(client)
-    account_id = _create_account(client, headers)
-    small_rise = _create_category(client, headers, kind="expense", name="A")
-    big_fall = _create_category(client, headers, kind="expense", name="B")
-    mid_rise = _create_category(client, headers, kind="expense", name="C")
+    account_id = create_account(client, headers)
+    small_rise = create_category(client, headers, kind="expense", name="A")
+    big_fall = create_category(client, headers, kind="expense", name="B")
+    mid_rise = create_category(client, headers, kind="expense", name="C")
     for category_id, before, now in (
         (small_rise, 1_000, 1_100),
         (big_fall, 9_000, 1_000),
@@ -948,10 +791,10 @@ def test_habits_orders_rows_by_gap_size_rises_and_falls_mixed(
 def test_habits_is_user_scoped(client: TestClient, tmp_path: Path) -> None:
     alice = _register(client, "amelie@example.com")
     bob = _register(client, "bruno@example.com")
-    account_a = _create_account(client, alice)
-    account_b = _create_account(client, bob)
-    groceries_a = _create_category(client, alice, kind="expense", name="Courses")
-    groceries_b = _create_category(client, bob, kind="expense", name="Courses")
+    account_a = create_account(client, alice)
+    account_b = create_account(client, bob)
+    groceries_a = create_category(client, alice, kind="expense", name="Courses")
+    groceries_b = create_category(client, bob, kind="expense", name="Courses")
     _spend(tmp_path, account_a, 1_000, date(2026, 5, 10), groceries_a)
     # Bob's earlier history must neither open Alice's counted range nor appear in her rows.
     _spend(tmp_path, account_b, 9_000, date(2026, 1, 10), groceries_b)

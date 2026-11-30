@@ -3,13 +3,21 @@
 from datetime import date
 from typing import Any
 
-from sqlalchemy import ColumnElement, case, extract, func, or_, select
+from sqlalchemy import ColumnElement, case, func, select
 from sqlalchemy.orm import Session, aliased
 
-from app.features.accounts.models import Account
 from app.features.categories.hues import CategoryHue, slot_for
 from app.features.categories.models import Category
 from app.features.settings.models import UserSettings
+from app.features.transactions.ledger import (
+    ANY_ACCOUNT,
+    EXPENSE_BY_SIGN,
+    INCOME_BY_SIGN,
+    NOT_A_TRANSFER,
+    bucket_key,
+    ledger_rows,
+    month_bucket,
+)
 from app.features.transactions.models import Transaction
 
 # Bucket key for expense transactions with no category (`category_id IS NULL`). Mirrors the
@@ -23,8 +31,9 @@ UNCATEGORIZED_HUE: CategoryHue = "cat0"
 class DashboardRepository:
     """Aggregates a user's transactions for the dashboard summary.
 
-    A transaction counts toward income/expense unless its category's `kind` is `transfer`;
-    transactions with no category (`category_id IS NULL`) are still counted, by amount sign.
+    Which rows count is picked from the named ledger filters: every account, archived ones
+    included (`ANY_ACCOUNT`); every row but transfers (`NOT_A_TRANSFER`); income and expense by
+    amount sign (`INCOME_BY_SIGN`, `EXPENSE_BY_SIGN`), so uncategorized rows count too.
     """
 
     def __init__(self, db: Session) -> None:
@@ -42,36 +51,25 @@ class DashboardRepository:
         """`(year, month)` → `(income, expense)` for every month in `[start, end)` that has rows.
 
         Income sums the positive amounts and expense the magnitude of the negative ones, both in
-        minor units, excluding `kind=transfer` rows. Grouped per month so a summary and its
-        comparison month, or a whole trend series, cost one query. Months with no transactions
-        are simply absent from the mapping; the caller decides what a gap means (zero, so far).
-
-        Grouped with `extract()` rather than `strftime()` so the query keeps working on
-        PostgreSQL — SQLAlchemy compiles it to each backend's own dialect.
+        minor units, excluding transfers. Grouped per month so a summary and its comparison
+        month, or a whole trend series, cost one query. Months with no transactions are simply
+        absent from the mapping; the caller decides what a gap means (zero, so far).
         """
-        year = extract("year", Transaction.booked_date)
-        month = extract("month", Transaction.booked_date)
-        income_expr = func.sum(
-            case((Transaction.amount_minor > 0, Transaction.amount_minor), else_=0)
-        )
-        expense_expr = func.sum(
-            case((Transaction.amount_minor < 0, -Transaction.amount_minor), else_=0)
-        )
+        year, month = month_bucket()
+        income_expr = func.sum(case((INCOME_BY_SIGN, Transaction.amount_minor), else_=0))
+        expense_expr = func.sum(case((EXPENSE_BY_SIGN, -Transaction.amount_minor), else_=0))
         rows = self._db.execute(
-            select(year, month, income_expr, expense_expr)
-            .select_from(Transaction)
-            .join(Account, Account.id == Transaction.account_id)
-            .outerjoin(Category, Category.id == Transaction.category_id)
+            ledger_rows(user_id, year, month, income_expr, expense_expr)
             .where(
-                Account.user_id == user_id,
+                ANY_ACCOUNT,
+                NOT_A_TRANSFER,
                 Transaction.booked_date >= start,
                 Transaction.booked_date < end,
-                or_(Category.kind.is_(None), Category.kind != "transfer"),
             )
             .group_by(year, month)
         ).all()
         return {
-            (int(row_year), int(row_month)): (income or 0, expense or 0)
+            bucket_key(row_year, row_month): (income or 0, expense or 0)
             for row_year, row_month, income, expense in rows
         }
 
@@ -104,19 +102,13 @@ class DashboardRepository:
     def first_booked_date(self, user_id: str) -> date | None:
         """The booking date of the user's earliest transaction, any kind; `None` with none."""
         return self._db.scalar(
-            select(func.min(Transaction.booked_date))
-            .select_from(Transaction)
-            .join(Account, Account.id == Transaction.account_id)
-            .where(Account.user_id == user_id)
+            ledger_rows(user_id, func.min(Transaction.booked_date)).where(ANY_ACCOUNT)
         )
 
     def last_booked_date(self, user_id: str) -> date | None:
         """The booking date of the user's latest transaction, any kind; `None` with none."""
         return self._db.scalar(
-            select(func.max(Transaction.booked_date))
-            .select_from(Transaction)
-            .join(Account, Account.id == Transaction.account_id)
-            .where(Account.user_id == user_id)
+            ledger_rows(user_id, func.max(Transaction.booked_date)).where(ANY_ACCOUNT)
         )
 
     def _expense_by_top_category(
@@ -133,29 +125,23 @@ class DashboardRepository:
         amount_expr = func.sum(-Transaction.amount_minor)
         group_columns: list[ColumnElement[Any]] = [top_id, top_name, top_color]
         if by_month:
-            group_columns += [
-                extract("year", Transaction.booked_date),
-                extract("month", Transaction.booked_date),
-            ]
+            group_columns += month_bucket()
         rows = self._db.execute(
-            select(*group_columns, amount_expr)
-            .select_from(Transaction)
-            .join(Account, Account.id == Transaction.account_id)
-            .outerjoin(Category, Category.id == Transaction.category_id)
+            ledger_rows(user_id, *group_columns, amount_expr)
             .outerjoin(parent, parent.id == Category.parent_id)
             .where(
-                Account.user_id == user_id,
+                ANY_ACCOUNT,
+                NOT_A_TRANSFER,
+                EXPENSE_BY_SIGN,
                 Transaction.booked_date >= start,
                 Transaction.booked_date < end,
-                Transaction.amount_minor < 0,
-                or_(Category.kind.is_(None), Category.kind != "transfer"),
             )
             .group_by(*group_columns)
         ).all()
         result: list[tuple[str | None, str, CategoryHue, tuple[int, int], int]] = []
         for row in rows:
             category_id, name, color = row[0], row[1], row[2]
-            month = (int(row[3]), int(row[4])) if by_month else (0, 0)
+            month = bucket_key(row[3], row[4]) if by_month else (0, 0)
             amount = int(row[-1])
             if category_id is None:
                 result.append((None, UNCATEGORIZED_KEY, UNCATEGORIZED_HUE, month, amount))

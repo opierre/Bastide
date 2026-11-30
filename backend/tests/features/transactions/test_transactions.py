@@ -5,106 +5,17 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy.orm import Session
 
-from app.features.accounts.models import Account
-from app.features.imports.models import ImportBatch
 from app.features.transactions.models import Transaction
 from tests.api import register_user
 from tests.db import open_session
+from tests.factories import create_account, create_category, insert_transaction
 from tests.features.recurring.factories import insert_series, link_occurrence
-
-ACCOUNT_PAYLOAD = {
-    "name": "Compte courant",
-    "type": "checking",
-    "institution": "BNP Paribas",
-    "opening_balance_minor": 100_000,
-}
-
-CATEGORY_PAYLOAD = {
-    "name": "Courses",
-    "kind": "expense",
-    "icon": "shopping_cart",
-    "color": "cat3",
-}
-
-_counter = 0
-
-
-def _next_unique() -> int:
-    global _counter
-    _counter += 1
-    return _counter
 
 
 def _register(client: TestClient, email: str = "amelie@example.com") -> tuple[dict[str, str], str]:
     user = register_user(client, email)
     return user.headers, user.user_id
-
-
-def _create_account(client: TestClient, headers: dict[str, str], **overrides: object) -> str:
-    response = client.post(
-        "/api/v1/accounts", json={**ACCOUNT_PAYLOAD, **overrides}, headers=headers
-    )
-    return response.json()["id"]
-
-
-def _create_category(client: TestClient, headers: dict[str, str], **overrides: object) -> str:
-    response = client.post(
-        "/api/v1/categories", json={**CATEGORY_PAYLOAD, **overrides}, headers=headers
-    )
-    return response.json()["id"]
-
-
-def _insert_transaction(
-    tmp_path: Path,
-    account_id: str,
-    *,
-    booked_date: date = date(2026, 1, 15),
-    description_clean: str = "PAIEMENT CARREFOUR MARKET",
-    merchant: str | None = None,
-    amount_minor: int = -1000,
-    category_id: str | None = None,
-    categorization_source: str = "uncategorized",
-    needs_review: bool = True,
-) -> str:
-    """Insert a transaction straight into the client's SQLite file (no import pipeline here)."""
-    session = open_session(tmp_path / "test.db")
-    unique = f"{_next_unique()}-{description_clean}-{amount_minor}-{booked_date.isoformat()}"
-    batch = ImportBatch(
-        user_id=_account_user_id(session, account_id),
-        account_id=account_id,
-        source_format="ofx",
-        file_name="test.ofx",
-        file_hash=f"hash-{unique}",
-        period_start=booked_date,
-        period_end=booked_date,
-        transaction_count=1,
-        new_count=1,
-        duplicate_count=0,
-        status="success",
-    )
-    session.add(batch)
-    session.flush()
-    transaction = Transaction(
-        account_id=account_id,
-        import_batch_id=batch.id,
-        booked_date=booked_date,
-        amount_minor=amount_minor,
-        currency="EUR",
-        description_raw=description_clean,
-        description_clean=description_clean,
-        merchant=merchant,
-        category_id=category_id,
-        categorization_source=categorization_source,
-        needs_review=needs_review,
-        dedup_hash=f"dedup-{unique}",
-    )
-    session.add(transaction)
-    session.commit()
-    transaction_id = transaction.id
-    session.close()
-    return transaction_id
 
 
 def _batch_id(tmp_path: Path, transaction_id: str) -> str:
@@ -117,12 +28,6 @@ def _batch_id(tmp_path: Path, transaction_id: str) -> str:
     return batch_id
 
 
-def _account_user_id(session: Session, account_id: str) -> str:
-    account = session.get(Account, account_id)
-    assert account is not None
-    return account.user_id
-
-
 # --- list ------------------------------------------------------------------------------------
 
 
@@ -130,12 +35,12 @@ def _account_user_id(session: Session, account_id: str) -> str:
 def ledger(client: TestClient, tmp_path: Path) -> dict[str, str]:
     """A small ledger across two accounts, plus a row of another user's."""
     headers, _ = _register(client)
-    ids = {"checking": _create_account(client, headers)}
-    ids["savings"] = _create_account(client, headers, name="Livret A")
-    ids["courses"] = _create_category(client, headers)
-    ids["maison"] = _create_category(client, headers, name="Maison")
-    ids["travaux"] = _create_category(client, headers, name="Travaux", parent_id=ids["maison"])
-    ids["market"] = _insert_transaction(
+    ids = {"checking": create_account(client, headers)}
+    ids["savings"] = create_account(client, headers, name="Livret A")
+    ids["courses"] = create_category(client, headers)
+    ids["maison"] = create_category(client, headers, name="Maison")
+    ids["travaux"] = create_category(client, headers, name="Travaux", parent_id=ids["maison"])
+    ids["market"] = insert_transaction(
         tmp_path,
         ids["checking"],
         description_clean="PAIEMENT CARREFOUR MARKET",
@@ -143,10 +48,10 @@ def ledger(client: TestClient, tmp_path: Path) -> dict[str, str]:
         categorization_source="user",
         needs_review=False,
     )
-    ids["drive"] = _insert_transaction(
+    ids["drive"] = insert_transaction(
         tmp_path, ids["checking"], description_clean="PAIEMENT CARREFOUR DRIVE", amount_minor=-4_250
     )
-    ids["salary"] = _insert_transaction(
+    ids["salary"] = insert_transaction(
         tmp_path,
         ids["checking"],
         description_clean="VIREMENT SALAIRE",
@@ -156,7 +61,7 @@ def ledger(client: TestClient, tmp_path: Path) -> dict[str, str]:
         categorization_source="user",
         needs_review=False,
     )
-    ids["works"] = _insert_transaction(
+    ids["works"] = insert_transaction(
         tmp_path,
         ids["checking"],
         description_clean="BRICOLAGE",
@@ -165,7 +70,7 @@ def ledger(client: TestClient, tmp_path: Path) -> dict[str, str]:
         categorization_source="user",
         needs_review=False,
     )
-    ids["house"] = _insert_transaction(
+    ids["house"] = insert_transaction(
         tmp_path,
         ids["savings"],
         description_clean="ASSURANCE HABITATION",
@@ -175,7 +80,7 @@ def ledger(client: TestClient, tmp_path: Path) -> dict[str, str]:
         needs_review=False,
     )
     other_headers, _ = _register(client, "bruno@example.com")
-    ids["foreign"] = _insert_transaction(tmp_path, _create_account(client, other_headers))
+    ids["foreign"] = insert_transaction(tmp_path, create_account(client, other_headers))
     return {**ids, "token": headers["Authorization"]}
 
 
@@ -229,9 +134,9 @@ def test_the_list_reports_the_net_of_every_matching_row(
 
 def test_list_pagination_is_stable_and_bounded(client: TestClient, tmp_path: Path) -> None:
     headers, _ = _register(client)
-    account_id = _create_account(client, headers)
+    account_id = create_account(client, headers)
     for i in range(60):
-        _insert_transaction(
+        insert_transaction(
             tmp_path, account_id, description_clean=f"TX {i}", booked_date=date(2026, 1, 1)
         )
 
@@ -251,9 +156,9 @@ def test_another_users_or_a_missing_transaction_is_a_404(
     client: TestClient, tmp_path: Path
 ) -> None:
     owner, _ = _register(client, "amelie@example.com")
-    transaction_id = _insert_transaction(tmp_path, _create_account(client, owner))
+    transaction_id = insert_transaction(tmp_path, create_account(client, owner))
     stranger, _ = _register(client, "bruno@example.com")
-    category_id = _create_category(client, stranger)
+    category_id = create_category(client, stranger)
     url = f"/api/v1/transactions/{transaction_id}"
 
     for response in (
@@ -269,9 +174,9 @@ def test_another_users_or_a_missing_transaction_is_a_404(
 def test_filing_a_transaction_by_hand(client: TestClient, tmp_path: Path) -> None:
     user = register_user(client, "amelie@example.com")
     headers = user.headers
-    account_id = _create_account(client, headers)
-    category_id = _create_category(client, headers)
-    transaction_id = _insert_transaction(tmp_path, account_id, description_clean="STREAMCO")
+    account_id = create_account(client, headers)
+    category_id = create_category(client, headers)
+    transaction_id = insert_transaction(tmp_path, account_id, description_clean="STREAMCO")
     series_id = insert_series(
         tmp_path, user, account_id, label="STREAMCO", next_expected_date=date(2026, 2, 15)
     )
@@ -304,11 +209,11 @@ def test_a_category_filed_by_hand_is_never_overridden_by_a_rule(
     client: TestClient, tmp_path: Path
 ) -> None:
     headers, _ = _register(client)
-    account_id = _create_account(client, headers)
-    rule_category_id = _create_category(client, headers, name="Auto-cat")
-    user_category_id = _create_category(client, headers, name="User pick")
+    account_id = create_account(client, headers)
+    rule_category_id = create_category(client, headers, name="Auto-cat")
+    user_category_id = create_category(client, headers, name="User pick")
     client.post("/api/v1/rules", json=_rule_payload(rule_category_id), headers=headers)
-    transaction_id = _insert_transaction(tmp_path, account_id, description_clean="CARREFOUR")
+    transaction_id = insert_transaction(tmp_path, account_id, description_clean="CARREFOUR")
     client.patch(
         f"/api/v1/transactions/{transaction_id}",
         json={"category_id": user_category_id},
@@ -325,9 +230,9 @@ def test_a_category_filed_by_hand_is_never_overridden_by_a_rule(
 
 def test_another_users_category_cannot_be_filed(client: TestClient, tmp_path: Path) -> None:
     headers_a, _ = _register(client, "amelie@example.com")
-    transaction_id = _insert_transaction(tmp_path, _create_account(client, headers_a))
+    transaction_id = insert_transaction(tmp_path, create_account(client, headers_a))
     headers_b, _ = _register(client, "bruno@example.com")
-    category_id_b = _create_category(client, headers_b)
+    category_id_b = create_category(client, headers_b)
 
     response = client.patch(
         f"/api/v1/transactions/{transaction_id}",
@@ -351,10 +256,10 @@ def test_context_lists_earlier_operations_of_the_same_merchant(
     client: TestClient, tmp_path: Path
 ) -> None:
     headers, _ = _register(client)
-    account_id = _create_account(client, headers)
-    other_account_id = _create_account(client, headers, name="Livret A")
+    account_id = create_account(client, headers)
+    other_account_id = create_account(client, headers, name="Livret A")
     for day in range(1, 8):
-        _insert_transaction(
+        insert_transaction(
             tmp_path,
             account_id,
             booked_date=date(2026, 1, day),
@@ -362,18 +267,18 @@ def test_context_lists_earlier_operations_of_the_same_merchant(
             description_clean=f"CB CAFE DU PORT {day:02d}/01",
             amount_minor=-300 - day,
         )
-    _insert_transaction(
+    insert_transaction(
         tmp_path,
         other_account_id,
         booked_date=date(2026, 1, 8),
         merchant="CAFE DU PORT",
         amount_minor=-450,
     )
-    later = _insert_transaction(
+    later = insert_transaction(
         tmp_path, account_id, booked_date=date(2026, 3, 1), merchant="Cafe du Port"
     )
-    _insert_transaction(tmp_path, account_id, booked_date=date(2026, 1, 9), merchant="Autre")
-    selected = _insert_transaction(
+    insert_transaction(tmp_path, account_id, booked_date=date(2026, 1, 9), merchant="Autre")
+    selected = insert_transaction(
         tmp_path, account_id, booked_date=date(2026, 1, 10), merchant="Cafe du Port"
     )
 
@@ -396,14 +301,14 @@ def test_context_matches_the_label_when_there_is_no_merchant(
     client: TestClient, tmp_path: Path
 ) -> None:
     headers, _ = _register(client)
-    account_id = _create_account(client, headers)
-    earlier = _insert_transaction(
+    account_id = create_account(client, headers)
+    earlier = insert_transaction(
         tmp_path, account_id, booked_date=date(2026, 1, 2), description_clean="PRLV SEPA XYZ"
     )
-    _insert_transaction(
+    insert_transaction(
         tmp_path, account_id, booked_date=date(2026, 1, 3), description_clean="PRLV SEPA ABC"
     )
-    selected = _insert_transaction(
+    selected = insert_transaction(
         tmp_path, account_id, booked_date=date(2026, 1, 5), description_clean="PRLV SEPA XYZ"
     )
 
@@ -428,9 +333,9 @@ def test_context_names_the_import_file_and_the_rule_that_filed_the_row(
     client: TestClient, tmp_path: Path
 ) -> None:
     headers, _ = _register(client)
-    account_id = _create_account(client, headers)
-    category_id = _create_category(client, headers)
-    other_category_id = _create_category(client, headers, name="Loisirs")
+    account_id = create_account(client, headers)
+    category_id = create_category(client, headers)
+    other_category_id = create_category(client, headers, name="Loisirs")
     # Matches first by priority, but files another category: not the rule behind this row.
     client.post(
         "/api/v1/rules",
@@ -440,7 +345,7 @@ def test_context_names_the_import_file_and_the_rule_that_filed_the_row(
     rule = client.post(
         "/api/v1/rules", json=_rule_payload(category_id, priority=2), headers=headers
     ).json()
-    by_rule = _insert_transaction(
+    by_rule = insert_transaction(
         tmp_path,
         account_id,
         description_clean="PAIEMENT CARREFOUR MARKET",
@@ -448,7 +353,7 @@ def test_context_names_the_import_file_and_the_rule_that_filed_the_row(
         categorization_source="rule",
         needs_review=False,
     )
-    by_hand = _insert_transaction(
+    by_hand = insert_transaction(
         tmp_path,
         account_id,
         category_id=category_id,
@@ -472,9 +377,9 @@ def test_context_names_the_import_file_and_the_rule_that_filed_the_row(
 
 def test_a_recurring_charge_carries_its_series(client: TestClient, tmp_path: Path) -> None:
     user = register_user(client, "amelie@example.com")
-    account_id = _create_account(client, user.headers)
-    linked_id = _insert_transaction(tmp_path, account_id, description_clean="STREAMCO")
-    unlinked_id = _insert_transaction(tmp_path, account_id, description_clean="BOULANGERIE")
+    account_id = create_account(client, user.headers)
+    linked_id = insert_transaction(tmp_path, account_id, description_clean="STREAMCO")
+    unlinked_id = insert_transaction(tmp_path, account_id, description_clean="BOULANGERIE")
     series_id = insert_series(
         tmp_path,
         user,

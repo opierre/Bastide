@@ -20,8 +20,8 @@ from app.core.db import get_db
 from app.features.accounts.models import AccountBalanceSnapshot
 from app.features.mortgages.engine import RepaymentType, build_schedule
 from tests.api import register
+from tests.factories import insert_transaction
 from tests.features.networth.conftest import TODAY
-from tests.features.recurring.factories import insert_transaction
 
 LOAN_PAYLOAD = {
     "label": "Appartement Lyon 3e",
@@ -196,41 +196,6 @@ def test_money_stays_integer(client: TestClient) -> None:
 # --- exclusions ------------------------------------------------------------------------------
 
 
-def test_an_archived_account_is_excluded(client: TestClient) -> None:
-    headers = register(client)
-    create_account(client, headers, 100_000)
-    archived = create_account(client, headers, 900_000, "savings")
-    client.delete(f"/api/v1/accounts/{archived['id']}", headers=headers)
-
-    body = summary(client, headers)
-
-    assert body["assets"]["accounts_minor"] == 100_000
-    assert [e["key"] for e in body["composition"]] == ["checking"]
-
-
-def test_a_deferred_card_is_excluded(client: TestClient) -> None:
-    # What the card owes is settled by the account it is paid from, which already counts.
-    headers = register(client)
-    checking = create_account(client, headers, 100_000)
-    post(
-        client,
-        "/api/v1/accounts",
-        headers,
-        {
-            "name": "Carte",
-            "type": "deferred_card",
-            "institution": "BNP Paribas",
-            "opening_balance_minor": -32_040,
-            "settlement_account_id": checking["id"],
-        },
-    )
-
-    body = summary(client, headers)
-
-    assert body["assets"]["accounts_minor"] == 100_000
-    assert [e["key"] for e in body["composition"]] == ["checking"]
-
-
 def test_an_archived_property_is_excluded(client: TestClient) -> None:
     headers = register(client)
     archived = create_property(client, headers)
@@ -291,7 +256,7 @@ def test_an_active_subscription_is_not_counted(client: TestClient, tmp_path: Pat
         account["id"],
         booked_date=TODAY,
         amount_minor=-1_799,
-        description="PRLV SEPA NETFLIX.COM",
+        description_clean="PRLV SEPA NETFLIX.COM",
     )
     before = summary(client, headers)
     post(

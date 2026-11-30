@@ -15,14 +15,12 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.features.accounts.models import Account
 from app.features.categories.models import Category
-from app.features.imports.models import ImportBatch
 from app.features.mortgages.router import get_today
 from app.features.settings.models import UserSettings
-from app.features.transactions.models import Transaction
 from tests.api import register
 from tests.db import open_session
+from tests.factories import create_account, insert_transaction
 
 TODAY = date(2026, 5, 15)
 
@@ -89,21 +87,6 @@ def declare_income(tmp_path: Path, user_id: str, amount_minor: int) -> None:
         session.commit()
 
 
-def create_account(client: TestClient, headers: dict[str, str]) -> str:
-    response = client.post(
-        "/api/v1/accounts",
-        json={
-            "name": "Compte courant",
-            "type": "checking",
-            "institution": "BNP Paribas",
-            "opening_balance_minor": 100_000,
-        },
-        headers=headers,
-    )
-    assert response.status_code == 201, response.json()
-    return str(response.json()["id"])
-
-
 def category_of_kind(tmp_path: Path, kind: str) -> str:
     with db(tmp_path) as session:
         category_id = session.scalar(
@@ -116,42 +99,17 @@ def category_of_kind(tmp_path: Path, kind: str) -> str:
 def book(
     tmp_path: Path, account_id: str, booked_on: date, amount_minor: int, category_id: str | None
 ) -> None:
-    """Insert one ledger row straight into the client's database (no import pipeline here)."""
-    with db(tmp_path) as session:
-        account = session.get(Account, account_id)
-        assert account is not None
-        unique = f"{account_id}-{booked_on.isoformat()}-{amount_minor}-{category_id}"
-        batch = ImportBatch(
-            user_id=account.user_id,
-            account_id=account_id,
-            source_format="ofx",
-            file_name="test.ofx",
-            file_hash=f"hash-{unique}",
-            period_start=booked_on,
-            period_end=booked_on,
-            transaction_count=1,
-            new_count=1,
-            duplicate_count=0,
-            status="success",
-        )
-        session.add(batch)
-        session.flush()
-        session.add(
-            Transaction(
-                account_id=account_id,
-                import_batch_id=batch.id,
-                booked_date=booked_on,
-                amount_minor=amount_minor,
-                currency="EUR",
-                description_raw="VIREMENT",
-                description_clean="VIREMENT",
-                category_id=category_id,
-                categorization_source="user",
-                needs_review=False,
-                dedup_hash=f"dedup-{unique}",
-            )
-        )
-        session.commit()
+    """Book one ledger row, filed by the user under ``category_id``."""
+    insert_transaction(
+        tmp_path,
+        account_id,
+        booked_date=booked_on,
+        amount_minor=amount_minor,
+        description_clean="VIREMENT",
+        category_id=category_id,
+        categorization_source="user",
+        needs_review=False,
+    )
 
 
 def book_salaries(
@@ -214,29 +172,14 @@ def test_the_median_sums_each_month_before_ranking(client: TestClient, tmp_path:
     assert summary(client, headers)["monthly_income_minor"] == 250_000
 
 
-def test_only_complete_months_of_income_on_live_accounts_count(
-    client: TestClient, tmp_path: Path
-) -> None:
+def test_only_complete_months_of_the_last_twelve_count(client: TestClient, tmp_path: Path) -> None:
+    # Which rows count as income (category kind, live accounts) is tested with the ledger filters.
     headers = register(client)
     account_id = create_account(client, headers)
-    archived_account = create_account(client, headers)
     salary = category_of_kind(tmp_path, "income")
     book_salaries(tmp_path, account_id, salary, [300_000] * 3, COMPLETE_MONTHS[-3:])
-    noise = [
-        (account_id, TODAY, 9_000_000, salary),  # the current, incomplete month
-        (account_id, date(2025, 4, 30), 9_000_000, salary),  # thirteen months back
-        (account_id, date(2026, 4, 10), 9_000_000, category_of_kind(tmp_path, "transfer")),
-        (account_id, date(2026, 4, 11), -50_000, category_of_kind(tmp_path, "expense")),
-        (account_id, date(2026, 4, 12), 9_000_000, None),  # uncategorised
-        (archived_account, date(2026, 4, 13), 9_000_000, salary),
-    ]
-    for row in noise:
-        book(tmp_path, *row)
-    with db(tmp_path) as session:
-        account = session.get(Account, archived_account)
-        assert account is not None
-        account.archived = True
-        session.commit()
+    book(tmp_path, account_id, TODAY, 9_000_000, salary)  # the current, incomplete month
+    book(tmp_path, account_id, date(2025, 4, 30), 9_000_000, salary)  # thirteen months back
 
     body = summary(client, headers)
 

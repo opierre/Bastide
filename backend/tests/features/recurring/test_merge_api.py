@@ -11,7 +11,8 @@ from fastapi.testclient import TestClient
 
 from tests.api import RegisteredUser as Owner
 from tests.api import register_user as register
-from tests.features.recurring.factories import create_account, insert_series, insert_transaction
+from tests.factories import insert_transaction
+from tests.features.recurring.factories import create_account, insert_series
 
 START = date(2025, 11, 4)
 OLD_LABEL = "PRLV SEPA STREAMCO"
@@ -26,7 +27,7 @@ def _renamed_subscription(tmp_path: Path, account_id: str) -> None:
             account_id,
             booked_date=START + timedelta(days=30 * month),
             amount_minor=-2499,
-            description=OLD_LABEL if month < 3 else NEW_LABEL,
+            description_clean=OLD_LABEL if month < 3 else NEW_LABEL,
         )
 
 
@@ -94,7 +95,7 @@ def test_merging_rebuilds_one_series_that_later_passes_keep(
         account_id,
         booked_date=START + timedelta(days=180),
         amount_minor=-2499,
-        description=OLD_LABEL,
+        description_clean=OLD_LABEL,
     )
     _detect(client, owner)
 
@@ -178,7 +179,7 @@ def test_a_subscription_moved_to_another_account_merges_into_one(
             first if month < 3 else second,
             booked_date=START + timedelta(days=30 * month),
             amount_minor=-2499,
-            description=OLD_LABEL if month < 3 else NEW_LABEL,
+            description_clean=OLD_LABEL if month < 3 else NEW_LABEL,
         )
     _detect(client, owner)
     [suggestion] = _suggestions(client, owner)

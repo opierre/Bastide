@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 
 from app.features.rules.packs.schema import LinkedLogo, is_allowed_logo_url
 from app.features.rules.packs.service import _load_builtin_packs
+from tests.factories import create_account, create_category, insert_transaction
 from tests.features.rules.packs.helpers import (
     GROCERIES,
     SALARY,
@@ -17,10 +18,7 @@ from tests.features.rules.packs.helpers import (
     preview,
 )
 from tests.features.rules.test_rules import (
-    _create_account,
-    _create_category,
     _create_rule,
-    _insert_transaction,
     _register,
 )
 
@@ -36,7 +34,7 @@ def _rules(client: TestClient, headers: dict[str, str]) -> list[dict]:
 
 def test_a_pack_imports_in_order_after_the_users_existing_rules(client: TestClient) -> None:
     headers, _ = _register(client)
-    own_category = _create_category(client, headers)
+    own_category = create_category(client, headers)
     _create_rule(client, headers, own_category, priority=1, pattern="MON MAGASIN")
     _create_rule(client, headers, own_category, priority=2, pattern="MON AUTRE")
 
@@ -116,18 +114,19 @@ def test_apply_now_never_overrides_a_user_categorized_row(
     client: TestClient, tmp_path: Path
 ) -> None:
     headers, user_id = _register(client)
-    account_id = _create_account(client, headers)
-    own_category = _create_category(client, headers)
-    _insert_transaction(
+    account_id = create_account(client, headers)
+    own_category = create_category(client, headers)
+    insert_transaction(
         tmp_path,
-        user_id,
         account_id,
-        "CB CARREFOUR CITY",
+        description_clean="CB CARREFOUR CITY",
         category_id=own_category,
         categorization_source="user",
         needs_review=False,
     )
-    _insert_transaction(tmp_path, user_id, account_id, "PAIEMENT CARREFOUR", amount_minor=-2500)
+    insert_transaction(
+        tmp_path, account_id, description_clean="PAIEMENT CARREFOUR", amount_minor=-2500
+    )
 
     _, body = import_pack(client, headers, pack=pack(entry("CARREFOUR", GROCERIES)), apply_now=True)
 
@@ -143,25 +142,30 @@ def test_apply_now_never_overrides_a_user_categorized_row(
 
 def test_preview_counts_what_the_pack_would_categorize(client: TestClient, tmp_path: Path) -> None:
     headers, user_id = _register(client)
-    account_id = _create_account(client, headers)
-    _insert_transaction(tmp_path, user_id, account_id, "PAIEMENT CARREFOUR MARKET")
-    _insert_transaction(tmp_path, user_id, account_id, "CB CARREFOUR CITY", amount_minor=-2500)
-    _insert_transaction(tmp_path, user_id, account_id, "SNCF CONNECT", amount_minor=-4500)
-    _insert_transaction(tmp_path, user_id, account_id, "MYSTERE", amount_minor=-100)
+    account_id = create_account(client, headers)
+    insert_transaction(tmp_path, account_id, description_clean="PAIEMENT CARREFOUR MARKET")
+    insert_transaction(
+        tmp_path, account_id, description_clean="CB CARREFOUR CITY", amount_minor=-2500
+    )
+    insert_transaction(tmp_path, account_id, description_clean="SNCF CONNECT", amount_minor=-4500)
+    insert_transaction(tmp_path, account_id, description_clean="MYSTERE", amount_minor=-100)
     for index in range(3):
-        _insert_transaction(tmp_path, user_id, account_id, "CB CARREFOUR", -100 * (index + 2))
-    _insert_transaction(
+        insert_transaction(
+            tmp_path, account_id, description_clean="CB CARREFOUR", amount_minor=-100 * (index + 2)
+        )
+    insert_transaction(
         tmp_path,
-        user_id,
         account_id,
-        "CARREFOUR DRIVE",
-        -900,
-        category_id=_create_category(client, headers),
+        description_clean="CARREFOUR DRIVE",
+        amount_minor=-900,
+        category_id=create_category(client, headers),
         categorization_source="user",
         needs_review=False,
     )
     other_headers, other_id = _register(client, "bruno@example.com")
-    _insert_transaction(tmp_path, other_id, _create_account(client, other_headers), "SNCF", -10)
+    insert_transaction(
+        tmp_path, create_account(client, other_headers), description_clean="SNCF", amount_minor=-10
+    )
 
     # « CB » and « CARREFOUR » both match a « CB CARREFOUR » row: it counts once. A row the
     # user filed by hand, or another user's, counts for nothing.
@@ -268,10 +272,14 @@ def test_every_bundled_pack_logo_is_a_licensed_wikimedia_link() -> None:
 
 def test_the_bundled_pack_imports_and_applies(client: TestClient, tmp_path: Path) -> None:
     headers, user_id = _register(client)
-    account_id = _create_account(client, headers)
-    _insert_transaction(tmp_path, user_id, account_id, "RETRAIT DAB 12/01 PARIS")
-    _insert_transaction(tmp_path, user_id, account_id, "VIREMENT SALAIRE", amount_minor=285_000)
-    _insert_transaction(tmp_path, user_id, account_id, "VIR EMIS M DUPONT", amount_minor=-3000)
+    account_id = create_account(client, headers)
+    insert_transaction(tmp_path, account_id, description_clean="RETRAIT DAB 12/01 PARIS")
+    insert_transaction(
+        tmp_path, account_id, description_clean="VIREMENT SALAIRE", amount_minor=285_000
+    )
+    insert_transaction(
+        tmp_path, account_id, description_clean="VIR EMIS M DUPONT", amount_minor=-3000
+    )
 
     _, body = import_pack(client, headers, builtin_id=BUILTIN_ID, apply_now=True)
 
