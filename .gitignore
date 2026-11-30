@@ -66,6 +66,11 @@ htmlcov/
 # Frontend build
 frontend/web/
 frontend/macos/Flutter/GeneratedPluginRegistrant.swift
+# Plugin registrants: Flutter regenerates them on every pub get and build.
+frontend/windows/flutter/generated_plugin_registrant.*
+frontend/windows/flutter/generated_plugins.cmake
+frontend/linux/flutter/generated_plugin_registrant.*
+frontend/linux/flutter/generated_plugins.cmake
 
 # OS
 Thumbs.db
