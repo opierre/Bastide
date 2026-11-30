@@ -108,9 +108,6 @@ class ChartGeometry {
   /// The horizontal position of a [share] of the plot's width.
   double xAt(double share) => plot.left + plot.width * share;
 
-  /// The horizontal position of [date] on a calendar axis.
-  double xOf(DateTime date) => xAt(axis.at(date));
-
   /// Where [value] is drawn.
   double y(num value) => scale.y(value, plot);
 
