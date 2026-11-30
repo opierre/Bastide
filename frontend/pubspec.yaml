@@ -93,9 +93,12 @@ flutter:
   # Third-party notices the app registers with Flutter's LicenseRegistry
   # (`lib/core/third_party_licenses.dart`). Lucide's ISC notice must travel
   # with every copy of the icons; the package that ships the font carries only
-  # its own MIT licence.
+  # its own MIT licence. The SIL OFL likewise requires its text to ship with
+  # the bundled Geist and Geist Mono fonts.
   assets:
     - assets/licenses/lucide/LICENSE
+    - assets/fonts/Geist/OFL.txt
+    - assets/fonts/GeistMono/OFL.txt
 
   # Geist carries the whole UI at 400, 500 and 600; Geist Mono 400 sets raw bank
   # labels, rule patterns, file names and URLs. Space Grotesk is gone.
