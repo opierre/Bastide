@@ -12,9 +12,6 @@ import '../theme/tokens.dart';
 class BrandMark extends StatelessWidget {
   const BrandMark({super.key, this.size = 20});
 
-  /// The smallest size the spec allows.
-  static const minSize = 16.0;
-
   final double size;
 
   @override

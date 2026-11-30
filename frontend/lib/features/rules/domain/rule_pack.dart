@@ -29,9 +29,6 @@ class RulePackLogo {
     _ => null,
   };
 
-  /// Whether the logo is a link the import downloads only when asked to.
-  bool get isLinked => _json.containsKey('url');
-
   /// The embedded picture's bytes, or `null` when the logo is linked or its
   /// base64 doesn't decode — the preview then falls back to the monogram.
   late final Uint8List? embeddedBytes = _decode();
