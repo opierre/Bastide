@@ -8,6 +8,8 @@ import 'package:bastide/features/accounts/presentation/account_detail_screen.dar
 import 'package:bastide/core/l10n/formats.dart';
 import 'package:bastide/core/widgets/app_modal.dart';
 import 'package:bastide/core/widgets/bar_charts.dart';
+import 'package:bastide/core/widgets/chart_frame.dart';
+import 'package:bastide/core/widgets/chart_scale.dart';
 import 'package:bastide/features/accounts/presentation/link_card_dialog.dart';
 import 'package:bastide/features/transactions/domain/transaction.dart';
 import 'package:bastide/l10n/app_localizations.dart';
@@ -24,6 +26,22 @@ import 'account_overview_fixtures.dart';
 /// A euro amount as the panel formats it.
 String _eur(int minor, {bool plus = false, String locale = 'fr'}) =>
     AppFormats.forLocale(locale).money(minor, currency: 'EUR', signed: plus);
+
+/// The figures [chart] writes beside its gridlines, top to bottom as the user
+/// reads them: the frame's ticks through its own label.
+List<String> _axisFigures(WidgetTester tester, Finder chart) {
+  final frame = tester.widget<ChartFrame>(
+    find.descendant(of: chart, matching: find.byType(ChartFrame)),
+  );
+  final scale =
+      frame.scale ??
+      ChartScale.of(
+        frame.scaleValues,
+        intervals: frame.gridlines,
+        minStep: frame.minStep,
+      );
+  return scale.ticks.map(frame.valueLabel!).toList();
+}
 
 Transaction _transaction(
   String id,
@@ -310,6 +328,32 @@ void main() {
     expect(find.text('Modifier la règle'), findsOneWidget);
     expect(find.text('Cartes rattachées'), findsNothing);
   });
+
+  for (final locale in const [Locale('fr'), Locale('en')]) {
+    testWidgets(
+      'a card\'s spending axis writes its amounts with a minus sign '
+      '(${locale.languageCode})',
+      (tester) async {
+        await _pump(
+          tester,
+          _wrap(
+            accountId: 'card-1',
+            overview: () => cardOverviewJson(),
+            locale: locale,
+          ),
+        );
+
+        final figures = _axisFigures(
+          tester,
+          find.byKey(const Key('accountDetailCycleChart')),
+        );
+        // Every cycle is an outflow, so the axis runs below zero.
+        final negative = figures.where((figure) => figure.contains('−'));
+        expect(negative, isNotEmpty);
+        expect(figures.where((figure) => figure.contains('-')), isEmpty);
+      },
+    );
+  }
 
   testWidgets('a card without a rule says so and offers to set it up', (
     tester,
