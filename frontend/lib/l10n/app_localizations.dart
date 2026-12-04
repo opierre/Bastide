@@ -218,12 +218,6 @@ abstract class AppLocalizations {
   /// **'Se déconnecter'**
   String get userMenuLogout;
 
-  /// Placeholder heading on panels whose feature isn't built yet.
-  ///
-  /// In fr, this message translates to:
-  /// **'Bientôt disponible'**
-  String get comingSoonTitle;
-
   /// Settings section nav item for the user's profile.
   ///
   /// In fr, this message translates to:
@@ -739,12 +733,6 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Toutes vos données restent sur cet ordinateur. Bastide ne se connecte à aucune banque et n’envoie rien sur Internet, hormis la vérification des mises à jour si vous l’activez.'**
   String get settingsAboutPrivacy;
-
-  /// Encouraging placeholder body on panels whose feature isn't built yet.
-  ///
-  /// In fr, this message translates to:
-  /// **'Cet écran arrive dans une prochaine étape. En attendant, ajoutez vos comptes pour préparer le terrain.'**
-  String get comingSoonBody;
 
   /// Privacy line on the signed-out screens, beside a lock glyph. One of the three places the privacy promise appears.
   ///
@@ -2845,12 +2833,6 @@ abstract class AppLocalizations {
   /// **'Aucune catégorie'**
   String get categoriesEmptyTitle;
 
-  /// Reassuring line under the categories empty-state heading.
-  ///
-  /// In fr, this message translates to:
-  /// **'Les catégories classent vos dépenses. Créez-en une pour commencer.'**
-  String get categoriesEmptyBody;
-
   /// Retry button shown when the category catalog fails to load.
   ///
   /// In fr, this message translates to:
@@ -4734,36 +4716,6 @@ abstract class AppLocalizations {
   /// **'État'**
   String get subscriptionsColumnStatus;
 
-  /// Tooltip on the subscriptions table's name header while it is not the sort column.
-  ///
-  /// In fr, this message translates to:
-  /// **'Trier par nom'**
-  String get subscriptionsSortByName;
-
-  /// Tooltip on the subscriptions table's amount header while it is not the sort column.
-  ///
-  /// In fr, this message translates to:
-  /// **'Trier par montant'**
-  String get subscriptionsSortByAmount;
-
-  /// Tooltip on the subscriptions table's next-charge header while it is not the sort column.
-  ///
-  /// In fr, this message translates to:
-  /// **'Trier par prochaine échéance'**
-  String get subscriptionsSortByNext;
-
-  /// Tooltip on the header the subscriptions table is sorted on, ascending.
-  ///
-  /// In fr, this message translates to:
-  /// **'Tri croissant. Cliquez pour inverser.'**
-  String get subscriptionsSortedAscending;
-
-  /// Tooltip on the header the subscriptions table is sorted on, descending.
-  ///
-  /// In fr, this message translates to:
-  /// **'Tri décroissant. Cliquez pour inverser.'**
-  String get subscriptionsSortedDescending;
-
   /// Placeholder in a cell with nothing to state — a cancelled row's next charge.
   ///
   /// In fr, this message translates to:
@@ -5932,12 +5884,6 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Taux nominal'**
   String get mortgageRateLabel;
-
-  /// Insurance label in the loan card footer. Rendered uppercase.
-  ///
-  /// In fr, this message translates to:
-  /// **'Assurance'**
-  String get mortgageInsuranceLabel;
 
   /// Next instalment label (loan card footer and detail header). Rendered uppercase.
   ///
@@ -7538,12 +7484,6 @@ abstract class AppLocalizations {
   /// **'Code de récupération'**
   String get authRecoveryCodeLabel;
 
-  /// Validation message when the recovery code field is left empty.
-  ///
-  /// In fr, this message translates to:
-  /// **'Le code de récupération est requis.'**
-  String get authRecoveryCodeRequired;
-
   /// Label for the new password field on the password reset form.
   ///
   /// In fr, this message translates to:
@@ -8377,12 +8317,6 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Marquer comme récurrent'**
   String get markRecurringAction;
-
-  /// Tooltip of the same row action on an outflow that already belongs to a recurring series: it opens that series in Abonnements.
-  ///
-  /// In fr, this message translates to:
-  /// **'Déjà récurrent : voir la série'**
-  String get markRecurringOpenSeriesAction;
 
   /// Toast title when a row's series was deleted since the list loaded, instead of opening it.
   ///

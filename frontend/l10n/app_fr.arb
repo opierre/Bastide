@@ -85,10 +85,6 @@
   "@userMenuLogout": {
     "description": "Item in the sidebar user menu that ends the session."
   },
-  "comingSoonTitle": "Bientôt disponible",
-  "@comingSoonTitle": {
-    "description": "Placeholder heading on panels whose feature isn't built yet."
-  },
   "settingsSectionProfile": "Profil",
   "@settingsSectionProfile": {
     "description": "Settings section nav item for the user's profile."
@@ -491,10 +487,6 @@
   "settingsAboutPrivacy": "Toutes vos données restent sur cet ordinateur. Bastide ne se connecte à aucune banque et n’envoie rien sur Internet, hormis la vérification des mises à jour si vous l’activez.",
   "@settingsAboutPrivacy": {
     "description": "Local-privacy statement in the About section."
-  },
-  "comingSoonBody": "Cet écran arrive dans une prochaine étape. En attendant, ajoutez vos comptes pour préparer le terrain.",
-  "@comingSoonBody": {
-    "description": "Encouraging placeholder body on panels whose feature isn't built yet."
   },
   "authPrivacyLine": "Vos données restent sur cet ordinateur.",
   "@authPrivacyLine": {
@@ -2195,10 +2187,6 @@
   "@categoriesEmptyTitle": {
     "description": "Heading of the categories empty state."
   },
-  "categoriesEmptyBody": "Les catégories classent vos dépenses. Créez-en une pour commencer.",
-  "@categoriesEmptyBody": {
-    "description": "Reassuring line under the categories empty-state heading."
-  },
   "categoriesRetry": "Réessayer",
   "@categoriesRetry": {
     "description": "Retry button shown when the category catalog fails to load."
@@ -3758,26 +3746,6 @@
   "@subscriptionsColumnStatus": {
     "description": "Table header over the status-pill column, which is empty for a healthy row."
   },
-  "subscriptionsSortByName": "Trier par nom",
-  "@subscriptionsSortByName": {
-    "description": "Tooltip on the subscriptions table's name header while it is not the sort column."
-  },
-  "subscriptionsSortByAmount": "Trier par montant",
-  "@subscriptionsSortByAmount": {
-    "description": "Tooltip on the subscriptions table's amount header while it is not the sort column."
-  },
-  "subscriptionsSortByNext": "Trier par prochaine échéance",
-  "@subscriptionsSortByNext": {
-    "description": "Tooltip on the subscriptions table's next-charge header while it is not the sort column."
-  },
-  "subscriptionsSortedAscending": "Tri croissant. Cliquez pour inverser.",
-  "@subscriptionsSortedAscending": {
-    "description": "Tooltip on the header the subscriptions table is sorted on, ascending."
-  },
-  "subscriptionsSortedDescending": "Tri décroissant. Cliquez pour inverser.",
-  "@subscriptionsSortedDescending": {
-    "description": "Tooltip on the header the subscriptions table is sorted on, descending."
-  },
   "subscriptionsValueNone": "—",
   "@subscriptionsValueNone": {
     "description": "Placeholder in a cell with nothing to state — a cancelled row's next charge."
@@ -4802,10 +4770,6 @@
   "mortgageRateLabel": "Taux nominal",
   "@mortgageRateLabel": {
     "description": "Nominal rate label (loan card footer and cost row). Rendered uppercase on the card."
-  },
-  "mortgageInsuranceLabel": "Assurance",
-  "@mortgageInsuranceLabel": {
-    "description": "Insurance label in the loan card footer. Rendered uppercase."
   },
   "mortgageNextLabel": "Prochaine échéance",
   "@mortgageNextLabel": {
@@ -6229,10 +6193,6 @@
   "@authRecoveryCodeLabel": {
     "description": "Label for the recovery code field on the password reset form."
   },
-  "authRecoveryCodeRequired": "Le code de récupération est requis.",
-  "@authRecoveryCodeRequired": {
-    "description": "Validation message when the recovery code field is left empty."
-  },
   "authNewPasswordLabel": "Nouveau mot de passe",
   "@authNewPasswordLabel": {
     "description": "Label for the new password field on the password reset form."
@@ -6948,10 +6908,6 @@
   "markRecurringAction": "Marquer comme récurrent",
   "@markRecurringAction": {
     "description": "Tooltip of the row action opening the « Marquer comme récurrent » dialog on an outflow."
-  },
-  "markRecurringOpenSeriesAction": "Déjà récurrent : voir la série",
-  "@markRecurringOpenSeriesAction": {
-    "description": "Tooltip of the same row action on an outflow that already belongs to a recurring series: it opens that series in Abonnements."
   },
   "recurringSeriesGoneTitle": "Ce paiement récurrent n’existe plus",
   "@recurringSeriesGoneTitle": {

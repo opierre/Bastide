@@ -77,9 +77,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get userMenuLogout => 'Log out';
 
   @override
-  String get comingSoonTitle => 'Coming soon';
-
-  @override
   String get settingsSectionProfile => 'Profile';
 
   @override
@@ -386,10 +383,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get settingsAboutPrivacy =>
       'All your data stays on this computer. Bastide connects to no bank and sends nothing over the internet, apart from the update check if you turn it on.';
-
-  @override
-  String get comingSoonBody =>
-      'This screen arrives in a later step. In the meantime, add your accounts to get set up.';
 
   @override
   String get authPrivacyLine => 'Your data stays on this computer.';
@@ -1742,10 +1735,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get categoriesEmptyTitle => 'No categories';
 
   @override
-  String get categoriesEmptyBody =>
-      'Categories sort your spending. Create one to get started.';
-
-  @override
   String get categoriesRetry => 'Try again';
 
   @override
@@ -3027,23 +3016,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get subscriptionsColumnStatus => 'Status';
 
   @override
-  String get subscriptionsSortByName => 'Sort by name';
-
-  @override
-  String get subscriptionsSortByAmount => 'Sort by amount';
-
-  @override
-  String get subscriptionsSortByNext => 'Sort by next charge';
-
-  @override
-  String get subscriptionsSortedAscending =>
-      'Sorted ascending. Click to reverse.';
-
-  @override
-  String get subscriptionsSortedDescending =>
-      'Sorted descending. Click to reverse.';
-
-  @override
   String get subscriptionsValueNone => '—';
 
   @override
@@ -3762,9 +3734,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mortgageRateLabel => 'Nominal rate';
-
-  @override
-  String get mortgageInsuranceLabel => 'Insurance';
 
   @override
   String get mortgageNextLabel => 'Next instalment';
@@ -4790,9 +4759,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get authRecoveryCodeLabel => 'Recovery code';
 
   @override
-  String get authRecoveryCodeRequired => 'The recovery code is required.';
-
-  @override
   String get authNewPasswordLabel => 'New password';
 
   @override
@@ -5292,10 +5258,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get markRecurringAction => 'Mark as recurring';
-
-  @override
-  String get markRecurringOpenSeriesAction =>
-      'Already recurring: view the series';
 
   @override
   String get recurringSeriesGoneTitle =>
