@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
+import '../../../core/clock/clock_provider.dart';
 import '../../../core/l10n/formats.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/tokens.dart';
@@ -69,7 +70,7 @@ class DashboardTopBarActions extends ConsumerWidget {
 /// The browsed year is local UI state rather than controller state: paging to
 /// 2025 and closing the popover without choosing must not move the dashboard,
 /// so the year only becomes a selection once a month is tapped.
-class MonthPickerAnchor extends StatefulWidget {
+class MonthPickerAnchor extends ConsumerStatefulWidget {
   const MonthPickerAnchor({
     super.key,
     required this.month,
@@ -83,10 +84,10 @@ class MonthPickerAnchor extends StatefulWidget {
   final ValueChanged<DateTime> onSelected;
 
   @override
-  State<MonthPickerAnchor> createState() => _MonthPickerAnchorState();
+  ConsumerState<MonthPickerAnchor> createState() => _MonthPickerAnchorState();
 }
 
-class _MonthPickerAnchorState extends State<MonthPickerAnchor> {
+class _MonthPickerAnchorState extends ConsumerState<MonthPickerAnchor> {
   final _menuController = MenuController();
 
   /// Null until the popover is first opened, at which point it is seeded from
@@ -95,7 +96,9 @@ class _MonthPickerAnchorState extends State<MonthPickerAnchor> {
   int? _browsedYear;
 
   void _open() {
-    setState(() => _browsedYear = widget.month?.year ?? DateTime.now().year);
+    setState(
+      () => _browsedYear = widget.month?.year ?? ref.read(clockProvider)().year,
+    );
     _menuController.open();
   }
 

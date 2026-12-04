@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/changes/data_change.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/api/wire_dates.dart';
+import '../../../core/clock/clock_provider.dart';
 import '../data/backup_repository.dart';
 import '../data/database_repository.dart';
 import '../domain/backup.dart';
@@ -95,7 +96,7 @@ class BackupController extends Notifier<BackupState> {
   /// committed to, and the server only stamps a backup the user asked for.
   Future<BackupSummary?> export() async {
     if (state.isExporting) return null;
-    final date = formatWireDate(DateTime.now());
+    final date = formatWireDate(ref.read(clockProvider)());
     final path = await ref
         .read(backupFilesProvider)
         .chooseSaveLocation('bastide-$date.$backupExtension');

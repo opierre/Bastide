@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
+import '../../../core/clock/clock_provider.dart';
 import '../../../core/l10n/card_display.dart';
 import '../../../core/l10n/category_display.dart';
 import '../../../core/l10n/date_display.dart';
@@ -126,13 +127,13 @@ const _chevronColumn = AppSizes.icon + AppSpacing.smPlus;
 
 // ── 1. Summary line ─────────────────────────────────────────────────────────
 
-class _SummaryLine extends StatelessWidget {
+class _SummaryLine extends ConsumerWidget {
   const _SummaryLine({required this.overview});
 
   final AccountOverview overview;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final textTheme = Theme.of(context).textTheme;
     final locale = _locale(context);
@@ -161,7 +162,7 @@ class _SummaryLine extends StatelessWidget {
           ? l10n.accountDetailBalanceOn(
               DayMonthFormat.yMMMMd(
                 locale,
-              ).format(overview.balanceDate ?? DateTime.now()),
+              ).format(overview.balanceDate ?? ref.watch(clockProvider)()),
             )
           : l10n.accountDetailCycleLabel,
       figure: AmountText(
@@ -495,7 +496,7 @@ class _CycleChart extends ConsumerWidget {
     // The open cycle is labelled by the month it will be debited in, else
     // the month after the last settlement.
     String label(SettlementCycle cycle) => formats.monthAxis(
-      cycle.settledOn ?? settlement.nextDebitDate ?? DateTime.now(),
+      cycle.settledOn ?? settlement.nextDebitDate ?? ref.watch(clockProvider)(),
     );
 
     return SignedBarChart(

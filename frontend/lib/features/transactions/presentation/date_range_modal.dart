@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/clock/clock_provider.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_modal.dart';
 import '../../../core/widgets/date_field.dart';
@@ -34,17 +36,17 @@ Future<(DateTime?, DateTime?)?> showTransactionDateRange(
 /// header and typography, none of which the app's theme reaches — a second
 /// calendar the user would have to learn. Two fields keep one calendar in the
 /// app, and let someone who knows the dates type them without opening it at all.
-class DateRangeModal extends StatefulWidget {
+class DateRangeModal extends ConsumerStatefulWidget {
   const DateRangeModal({super.key, this.from, this.to});
 
   final DateTime? from;
   final DateTime? to;
 
   @override
-  State<DateRangeModal> createState() => _DateRangeModalState();
+  ConsumerState<DateRangeModal> createState() => _DateRangeModalState();
 }
 
-class _DateRangeModalState extends State<DateRangeModal>
+class _DateRangeModalState extends ConsumerState<DateRangeModal>
     with FormSession<DateRangeModal, Never> {
   late final _fromController = textInput();
   late final _toController = textInput();
@@ -56,9 +58,9 @@ class _DateRangeModalState extends State<DateRangeModal>
 
   /// The calendar's bounds — the same decade back and year forward the filter
   /// has always offered, since a range is asked of history, not of the future.
-  static final _now = DateTime.now();
-  static final _firstDate = DateTime(_now.year - 10);
-  static final _lastDate = DateTime(_now.year + 1);
+  late final _now = ref.read(clockProvider)();
+  late final _firstDate = DateTime(_now.year - 10);
+  late final _lastDate = DateTime(_now.year + 1);
 
   @override
   void didChangeDependencies() {
