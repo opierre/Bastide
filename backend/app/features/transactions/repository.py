@@ -188,7 +188,6 @@ class TransactionRepository:
                 select(Transaction)
                 .join(Account, Account.id == Transaction.account_id)
                 .where(Account.user_id == user_id, Transaction.category_id.is_(None))
-                .options(selectinload(Transaction.category))
                 .order_by(Transaction.booked_date.desc(), Transaction.id.desc())
             )
         )
