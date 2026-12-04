@@ -7,6 +7,7 @@ import '../../../core/api/api_client.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/amount_text.dart';
 import '../../../core/widgets/app_modal.dart';
+import '../../../core/widgets/form_session.dart';
 import '../../../core/widgets/date_field.dart';
 import '../../../core/widgets/labeled_field.dart';
 import '../../../core/widgets/modal_parts.dart';
@@ -75,82 +76,75 @@ class DeclaredBalancesModal extends ConsumerStatefulWidget {
       _DeclaredBalancesModalState();
 }
 
-class _DeclaredBalancesModalState extends ConsumerState<DeclaredBalancesModal> {
-  final _formKey = GlobalKey<FormState>();
-  final _monthController = TextEditingController();
-  final _amountController = TextEditingController();
+/// The one field a refused declaration can point at.
+enum _DeclaredField { month }
+
+class _DeclaredBalancesModalState extends ConsumerState<DeclaredBalancesModal>
+    with FormSession<DeclaredBalancesModal, _DeclaredField> {
+  late final _monthController = textInput();
+  late final _amountController = textInput();
   final _monthFocus = FocusNode();
-  bool _isSubmitting = false;
-  String? _monthError;
-  String? _bannerError;
 
   String get _locale => Localizations.localeOf(context).toString();
 
   @override
   void dispose() {
-    _monthController.dispose();
-    _amountController.dispose();
     _monthFocus.dispose();
     super.dispose();
   }
 
-  Future<void> _submit() async {
-    if (_isSubmitting) return;
-    if (!(_formKey.currentState?.validate() ?? false)) return;
+  static _DeclaredField? _fieldOf(Object error) =>
+      isDeclaredMonthError(error) ? _DeclaredField.month : null;
+
+  Future<void> _submit() {
     final l10n = AppLocalizations.of(context)!;
-    final month = parseMonthInput(_monthController.text)!;
-    final amount = parseMoneyMinor(
-      _amountController.text,
-      _locale,
-      allowNegative: true,
-    )!;
-    setState(() {
-      _isSubmitting = true;
-      _monthError = _bannerError = null;
-    });
-    try {
-      await ref
+    return submit<(DateTime, int), void>(
+      draft: () {
+        final month = parseMonthInput(_monthController.text);
+        final amount = parseMoneyMinor(
+          _amountController.text,
+          _locale,
+          allowNegative: true,
+        );
+        return month == null || amount == null ? null : (month, amount);
+      },
+      save: (draft) => ref
           .read(declaredBalancesControllerProvider.notifier)
-          .declare(month, amount);
-      if (!mounted) return;
-      _monthController.clear();
-      _amountController.clear();
-      setState(() => _isSubmitting = false);
-      // The fields were out of the focus order while the save ran: back to
-      // the entry row's first field once they return, for the next month.
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _monthFocus.requestFocus();
-      });
-    } catch (error) {
-      if (!mounted) return;
-      _fail(l10n, error);
-    }
+          .declare(draft.$1, draft.$2),
+      describe: (error) => localizeDeclaredError(l10n, error),
+      fieldOf: _fieldOf,
+      onDone: (_) {
+        _monthController.clear();
+        _amountController.clear();
+        // The fields were out of the focus order while the save ran: back to
+        // the entry row's first field once they return, for the next month.
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _monthFocus.requestFocus();
+        });
+      },
+    );
   }
 
+  /// Removes a month in place: the entry row stays usable meanwhile.
   Future<void> _remove(DateTime month) async {
     final l10n = AppLocalizations.of(context)!;
-    setState(() => _bannerError = null);
+    showBannerError(null);
     try {
       await ref.read(declaredBalancesControllerProvider.notifier).remove(month);
     } catch (error) {
-      if (mounted) _fail(l10n, error);
+      if (!mounted) return;
+      final message = localizeDeclaredError(l10n, error);
+      switch (_fieldOf(error)) {
+        case final field?:
+          showFieldError(field, message);
+        case null:
+          showBannerError(message);
+      }
     }
   }
 
-  void _fail(AppLocalizations l10n, Object error) {
-    final message = localizeDeclaredError(l10n, error);
-    setState(() {
-      _isSubmitting = false;
-      if (isDeclaredMonthError(error)) {
-        _monthError = message;
-      } else {
-        _bannerError = message;
-      }
-    });
-  }
-
   void _edit(DeclaredBalance entry) {
-    setState(() => _monthError = null);
+    showFieldError(_DeclaredField.month, null);
     _monthController.text = formatMonthInput(entry.month);
     _amountController.text = formatMoneyInput(entry.amountMinor, _locale);
   }
@@ -166,18 +160,18 @@ class _DeclaredBalancesModalState extends ConsumerState<DeclaredBalancesModal> {
       subtitle: Text(l10n.networthDeclaredSubtitle),
       width: AppModalSizes.w560,
       kind: AppModalKind.listEditor,
-      busy: _isSubmitting,
-      saveError: _bannerError,
+      busy: busy,
+      saveError: bannerError,
       onSubmit: _submit,
       actions: const [AppModalClose(primary: false)],
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Form(
-            key: _formKey,
+            key: formKey,
             child: _EntryRow(
               monthLabel: l10n.networthDeclaredMonth,
-              monthError: _monthError,
+              monthError: fieldError(_DeclaredField.month),
               month: MonthField(
                 key: const Key('declaredMonth'),
                 controller: _monthController,
@@ -214,8 +208,8 @@ class _DeclaredBalancesModalState extends ConsumerState<DeclaredBalancesModal> {
               save: PrimaryButton(
                 key: const Key('declaredSave'),
                 label: l10n.networthDeclaredSave,
-                isLoading: _isSubmitting,
-                onPressed: _isSubmitting ? null : _submit,
+                isLoading: busy,
+                onPressed: busy ? null : _submit,
               ),
             ),
           ),
