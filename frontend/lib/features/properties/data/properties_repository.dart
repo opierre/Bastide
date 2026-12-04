@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_client_provider.dart';
+import '../../../core/api/wire_dates.dart';
 import '../domain/property.dart';
 
 /// Calls the `/properties` endpoints and maps the wire JSON to domain models.
@@ -57,7 +58,7 @@ class PropertiesRepository {
               '/properties/$propertyId',
               body: {
                 'market_value_minor': marketValueMinor,
-                'valued_on': _date(valuedOn),
+                'valued_on': formatWireDate(valuedOn),
               },
             )
             as Map<String, dynamic>;
@@ -83,20 +84,12 @@ class PropertiesRepository {
     'address': draft.address,
     'kind': draft.kind.wireValue,
     'market_value_minor': draft.marketValueMinor,
-    'valued_on': _date(draft.valuedOn),
+    'valued_on': formatWireDate(draft.valuedOn),
     'ownership_bps': draft.ownershipBps,
     'acquisition_price_minor': ?draft.acquisitionPriceMinor,
     if (draft.acquiredOn case final acquiredOn?)
-      'acquired_on': _date(acquiredOn),
+      'acquired_on': formatWireDate(acquiredOn),
   };
-
-  static String _date(DateTime date) =>
-      '${date.year.toString().padLeft(4, '0')}-'
-      '${date.month.toString().padLeft(2, '0')}-'
-      '${date.day.toString().padLeft(2, '0')}';
-
-  static DateTime? _optionalDate(Object? value) =>
-      value == null ? null : DateTime.parse(value as String);
 
   Property _parse(Map<String, dynamic> json) => Property(
     id: json['id'] as String,
@@ -107,7 +100,7 @@ class PropertiesRepository {
     valuedOn: DateTime.parse(json['valued_on'] as String),
     ownershipBps: json['ownership_bps'] as int,
     acquisitionPriceMinor: json['acquisition_price_minor'] as int?,
-    acquiredOn: _optionalDate(json['acquired_on']),
+    acquiredOn: parseOptionalWireDate(json['acquired_on']),
     archived: json['archived'] as bool,
     currency: json['currency'] as String,
     userShareValueMinor: json['user_share_value_minor'] as int,

@@ -1,12 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_client_provider.dart';
+import '../../../core/api/wire_dates.dart';
 import '../domain/transaction.dart';
 import '../../../core/logos/logo_ref.dart';
-
-final _isoDate = DateFormat('yyyy-MM-dd');
 
 /// Calls the `/transactions` endpoints and maps the wire JSON to domain
 /// models. The category picker reads the shared catalog
@@ -32,8 +30,8 @@ class TransactionsRepository {
       'account_id': ?accountId,
       // Widens the account filter to the deferred cards settled on it.
       if (includeLinkedCards) 'include_linked_cards': 'true',
-      if (dateFrom != null) 'from': _isoDate.format(dateFrom),
-      if (dateTo != null) 'to': _isoDate.format(dateTo),
+      if (dateFrom != null) 'from': formatWireDate(dateFrom),
+      if (dateTo != null) 'to': formatWireDate(dateTo),
       'category_id': ?categoryId,
       if (needsReview != null) 'needs_review': '$needsReview',
       'import_batch_id': ?importBatchId,
