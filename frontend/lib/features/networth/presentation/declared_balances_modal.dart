@@ -30,17 +30,6 @@ Future<void> showDeclaredBalances(
   );
 }
 
-/// Whether [month] has ended as of [today] — the only months the API accepts.
-bool isClosedMonth(DateTime month, DateTime today) =>
-    month.year * 12 + month.month < today.year * 12 + today.month;
-
-/// The last day of the month before today's: the latest day the month
-/// calendar offers.
-DateTime _lastClosedMonth() {
-  final today = DateTime.now();
-  return DateTime(today.year, today.month, 0);
-}
-
 /// Whether a refused write belongs under the month field.
 bool isDeclaredMonthError(Object? error) =>
     error is ApiFailure && error.code == 'DECLARED_MONTH_NOT_CLOSED';
@@ -179,7 +168,7 @@ class _DeclaredBalancesModalState extends ConsumerState<DeclaredBalancesModal>
                 // Only an ended month can be declared, so the calendar stops
                 // at the last one.
                 firstDate: DateTime(1970),
-                lastDate: _lastClosedMonth(),
+                lastDate: ref.watch(declarableMonthsProvider).lastDay,
                 hintText: l10n.networthDeclaredMonthHint,
                 calendarTooltip: l10n.networthDeclaredMonthPick,
                 validator: (value) {
@@ -187,7 +176,7 @@ class _DeclaredBalancesModalState extends ConsumerState<DeclaredBalancesModal>
                   if (month == null) {
                     return l10n.networthDeclaredMonthInvalid;
                   }
-                  return isClosedMonth(month, DateTime.now())
+                  return ref.read(declarableMonthsProvider).isClosed(month)
                       ? null
                       : l10n.networthDeclaredMonthNotClosed;
                 },

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/changes/data_change.dart';
+import '../../../core/clock/clock_provider.dart';
 import '../data/networth_repository.dart';
 import '../domain/networth_summary.dart';
 
@@ -108,3 +109,29 @@ final declaredBalancesControllerProvider =
     AsyncNotifierProvider<DeclaredBalancesController, List<DeclaredBalance>>(
       DeclaredBalancesController.new,
     );
+
+/// Which months a declared total can be for, on the app's clock: only those
+/// that have ended, the only ones the API accepts. Each read asks the clock,
+/// so a modal left open across midnight follows the new day.
+class DeclarableMonths {
+  const DeclarableMonths(this._clock);
+
+  final DateTime Function() _clock;
+
+  /// The last day of the month before today's: the latest day the month
+  /// calendar offers.
+  DateTime get lastDay {
+    final today = _clock();
+    return DateTime(today.year, today.month, 0);
+  }
+
+  /// Whether [month] has ended.
+  bool isClosed(DateTime month) {
+    final today = _clock();
+    return month.year * 12 + month.month < today.year * 12 + today.month;
+  }
+}
+
+final declarableMonthsProvider = Provider<DeclarableMonths>(
+  (ref) => DeclarableMonths(ref.watch(clockProvider)),
+);

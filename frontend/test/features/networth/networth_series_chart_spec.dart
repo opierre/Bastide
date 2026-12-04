@@ -1,6 +1,6 @@
+import 'package:bastide/core/clock/clock_provider.dart';
 import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/l10n/formats.dart';
-import 'package:bastide/core/widgets/date_field.dart';
 import 'package:bastide/features/networth/domain/networth_summary.dart';
 import 'package:bastide/features/networth/presentation/networth_screen.dart';
 import 'package:bastide/features/networth/presentation/networth_series_chart.dart';
@@ -17,16 +17,23 @@ import '../../support/networth_api.dart';
 import '../../support/networth_fixtures.dart';
 import '../../support/properties_fixtures.dart';
 
+/// Today in these stories, unless one pins its own.
+final _today = DateTime(2026, 5, 14);
+
 Widget _wrap(
   NetWorthSummary summary, {
   Locale locale = const Locale('fr'),
   NetworthApi? networth,
+  DateTime? today,
 }) {
   final api = networth?.api ?? FakeApi();
   networth ?? NetworthApi(api, summary: summary);
   PropertiesApi(api, properties: [testProperty(), testStudio()]);
   return ProviderScope(
-    overrides: [apiClientProvider.overrideWithValue(api)],
+    overrides: [
+      apiClientProvider.overrideWithValue(api),
+      clockProvider.overrideWithValue(() => today ?? _today),
+    ],
     child: MaterialApp(
       locale: locale,
       theme: AppTheme.dark,
@@ -115,6 +122,7 @@ void main() {
       WidgetTester tester, {
       bool failDeclare = false,
       Locale locale = const Locale('fr'),
+      DateTime? today,
     }) async {
       _useDesktopSurface(tester);
       final declared = NetworthApi(
@@ -124,7 +132,12 @@ void main() {
         failDeclare: failDeclare,
       );
       await tester.pumpWidget(
-        _wrap(testNetworthSummary(), networth: declared, locale: locale),
+        _wrap(
+          testNetworthSummary(),
+          networth: declared,
+          locale: locale,
+          today: today,
+        ),
       );
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('networthDeclaredOpen')));
@@ -160,11 +173,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Saisissez un mois au format MM/AAAA.'), findsOneWidget);
 
-      final now = DateTime.now();
-      await tester.enterText(
-        find.byKey(const Key('declaredMonth')),
-        formatMonthInput(DateTime(now.year, now.month)),
-      );
+      await tester.enterText(find.byKey(const Key('declaredMonth')), '05/2026');
       await tester.tap(find.byKey(const Key('declaredSave')));
       await tester.pumpAndSettle();
       expect(
@@ -173,6 +182,31 @@ void main() {
       );
       expect(declared.declaredWrites, isEmpty);
     });
+
+    for (final (label, today, closed) in [
+      ('on its last evening', DateTime(2026, 5, 31, 23, 59), false),
+      ('the next morning', DateTime(2026, 6, 1, 0, 1), true),
+    ]) {
+      testWidgets('a month can be declared once it ends: May, $label', (
+        tester,
+      ) async {
+        final declared = await open(tester, today: today);
+
+        await tester.enterText(
+          find.byKey(const Key('declaredMonth')),
+          '05/2026',
+        );
+        await tester.enterText(find.byKey(const Key('declaredAmount')), '100');
+        await tester.tap(find.byKey(const Key('declaredSave')));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text('Seul un mois terminé peut être déclaré.'),
+          closed ? findsNothing : findsOneWidget,
+        );
+        expect(declared.declaredWrites, closed ? [('2026-05', 10000)] : []);
+      });
+    }
 
     testWidgets('edit loads a month into the form, delete removes it', (
       tester,
