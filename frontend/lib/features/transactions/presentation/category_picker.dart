@@ -8,6 +8,7 @@ import '../../../core/widgets/app_popover.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../core/widgets/category_label.dart';
 import '../../../core/widgets/focus_ring.dart';
+import '../../../core/widgets/form_session.dart';
 import '../../../core/widgets/inline_banner.dart';
 import '../../../core/widgets/picker_search_field.dart';
 import '../../../l10n/app_localizations.dart';
@@ -49,27 +50,26 @@ class _CategoryPickerBody extends ConsumerStatefulWidget {
       _CategoryPickerBodyState();
 }
 
-class _CategoryPickerBodyState extends ConsumerState<_CategoryPickerBody> {
+class _CategoryPickerBodyState extends ConsumerState<_CategoryPickerBody>
+    with FormSession<_CategoryPickerBody, Never> {
   String _query = '';
-  bool _isSaving = false;
 
-  Future<void> _select(String categoryId) async {
-    if (_isSaving) return;
-    setState(() => _isSaving = true);
+  /// A popover, not a form: the session only guards the one write, and a
+  /// refusal is a toast since the picker has no banner.
+  Future<void> _select(String categoryId) {
     final l10n = AppLocalizations.of(context)!;
     final notifier = ref.read(transactionsControllerProvider.notifier);
-    try {
-      await notifier.updateCategory(widget.transaction, categoryId);
-      if (mounted) Navigator.of(context).pop();
-    } catch (error) {
-      if (!mounted) return;
-      setState(() => _isSaving = false);
-      showAppToast(
-        context,
-        title: localizeTransactionError(l10n, error),
-        tone: BannerTone.error,
-      );
-    }
+    return perform<void>(
+      () => notifier.updateCategory(widget.transaction, categoryId),
+      onError: (error) {
+        if (!mounted) return;
+        showAppToast(
+          context,
+          title: localizeTransactionError(l10n, error),
+          tone: BannerTone.error,
+        );
+      },
+    );
   }
 
   @override
@@ -98,7 +98,7 @@ class _CategoryPickerBodyState extends ConsumerState<_CategoryPickerBody> {
             AsyncData(:final value) => _CategoryList(
               entries: _filter(l10n, pickerOrder(value)),
               currentCategoryId: widget.transaction.category?.id,
-              isSaving: _isSaving,
+              isSaving: busy,
               onSelect: _select,
             ),
             AsyncError() => Padding(

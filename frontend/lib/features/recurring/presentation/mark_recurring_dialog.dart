@@ -8,6 +8,7 @@ import '../../../core/theme/tokens.dart';
 import '../../../core/l10n/formats.dart';
 import '../../../core/widgets/app_modal.dart';
 import '../../../core/widgets/app_toast.dart';
+import '../../../core/widgets/form_session.dart';
 import '../../../core/widgets/inline_banner.dart';
 import '../../../core/widgets/modal_parts.dart';
 import '../../../core/widgets/primary_button.dart';
@@ -106,76 +107,61 @@ class MarkRecurringDialog extends ConsumerStatefulWidget {
       _MarkRecurringDialogState();
 }
 
-class _MarkRecurringDialogState extends ConsumerState<MarkRecurringDialog> {
-  bool _isSaving = false;
-  String? _saveError;
-
+class _MarkRecurringDialogState extends ConsumerState<MarkRecurringDialog>
+    with FormSession<MarkRecurringDialog, Never> {
   /// Whether the series picker replaces the preview. Purely which pane the
   /// dialog shows: the picker's own state lives in its controller.
   bool _picking = false;
 
-  void _setPicking(bool picking) => setState(() {
-    _picking = picking;
-    _saveError = null;
-  });
+  void _setPicking(bool picking) {
+    setState(() => _picking = picking);
+    showBannerError(null);
+  }
 
   /// Adds the transaction to [series], which learns its label, and closes.
   /// Either way a toast says how it went; on a failure the dialog stays open
   /// so the user can pick another series or cancel.
-  Future<void> _confirm(RecurringSeries series) async {
-    if (_isSaving) return;
+  Future<void> _confirm(RecurringSeries series) {
     final l10n = AppLocalizations.of(context)!;
     // Looked up now: the toast outlives the dialog, whose context is gone by
     // the time a success is due.
     final overlay = Overlay.maybeOf(context, rootOverlay: true);
-    setState(() {
-      _isSaving = true;
-      _saveError = null;
-    });
-    try {
-      final saved = await ref
-          .read(seriesPickerControllerProvider.notifier)
-          .pick(series.id, widget.transactionId);
-      if (overlay != null && overlay.mounted) {
-        showAppToastOn(overlay, title: l10n.seriesPickerAdded(saved.label));
-      }
-      if (!mounted) return;
-      Navigator.of(context).pop(SeriesSaved(saved));
-    } catch (error) {
-      if (overlay != null && overlay.mounted) {
-        showAppToastOn(
-          overlay,
-          title: l10n.seriesPickerAddFailed,
-          message: localizeRecurringError(l10n, error),
-          tone: BannerTone.error,
-        );
-      }
-      if (!mounted) return;
-      setState(() => _isSaving = false);
-    }
+    return perform<MarkRecurringResult>(
+      () async {
+        final saved = await ref
+            .read(seriesPickerControllerProvider.notifier)
+            .pick(series.id, widget.transactionId);
+        if (overlay != null && overlay.mounted) {
+          showAppToastOn(overlay, title: l10n.seriesPickerAdded(saved.label));
+        }
+        return SeriesSaved(saved);
+      },
+      onError: (error) {
+        if (overlay != null && overlay.mounted) {
+          showAppToastOn(
+            overlay,
+            title: l10n.seriesPickerAddFailed,
+            message: localizeRecurringError(l10n, error),
+            tone: BannerTone.error,
+          );
+        }
+      },
+    );
   }
 
-  Future<void> _save() async {
-    if (_isSaving) return;
+  Future<void> _save() {
     final l10n = AppLocalizations.of(context)!;
-    setState(() {
-      _isSaving = true;
-      _saveError = null;
-    });
-    try {
-      final saved = await ref
-          .read(markRecurringControllerProvider(widget.transactionId).notifier)
-          .save();
-      if (!mounted) return;
-      Navigator.of(context).pop(SeriesSaved(saved));
-    } catch (error) {
-      if (!mounted) return;
-      // The ticks stay as they were; the frame shows the banner.
-      setState(() {
-        _isSaving = false;
-        _saveError = localizeRecurringError(l10n, error);
-      });
-    }
+    // The ticks stay as they were on a failure; the frame shows the banner.
+    return perform<MarkRecurringResult>(
+      () async => SeriesSaved(
+        await ref
+            .read(
+              markRecurringControllerProvider(widget.transactionId).notifier,
+            )
+            .save(),
+      ),
+      describe: (error) => localizeRecurringError(l10n, error),
+    );
   }
 
   @override
@@ -201,7 +187,7 @@ class _MarkRecurringDialogState extends ConsumerState<MarkRecurringDialog> {
       AlreadyInSeries(:final series) => series,
       _ => null,
     };
-    final canSave = !_isSaving && (loaded?.selected.isNotEmpty ?? false);
+    final canSave = !busy && (loaded?.selected.isNotEmpty ?? false);
 
     return AppModal(
       key: const Key('markRecurringModal'),
@@ -218,8 +204,8 @@ class _MarkRecurringDialogState extends ConsumerState<MarkRecurringDialog> {
       width: AppModalSizes.w520,
       // Unticking a proposed charge is the user's input.
       dirty: loaded != null && loaded.ticked.length != loaded.candidates.length,
-      busy: _isSaving,
-      saveError: _saveError,
+      busy: busy,
+      saveError: bannerError,
       actions: [
         const AppModalCancel(key: Key('markRecurringCancel')),
         PrimaryButton(
@@ -227,7 +213,7 @@ class _MarkRecurringDialogState extends ConsumerState<MarkRecurringDialog> {
           label: existing != null
               ? l10n.markRecurringAddToSeries
               : l10n.markRecurringSave,
-          isLoading: _isSaving,
+          isLoading: busy,
           onPressed: canSave ? _save : null,
         ),
       ],
@@ -262,7 +248,7 @@ class _MarkRecurringDialogState extends ConsumerState<MarkRecurringDialog> {
       title: l10n.markRecurringTitle,
       subtitle: Text(l10n.seriesPickerIntro),
       width: AppModalSizes.w520,
-      busy: _isSaving,
+      busy: busy,
       leadingAction: AppButton(
         key: const Key('seriesPickerBack'),
         label: l10n.seriesPickerBack,
@@ -275,8 +261,8 @@ class _MarkRecurringDialogState extends ConsumerState<MarkRecurringDialog> {
         PrimaryButton(
           key: const Key('seriesPickerConfirm'),
           label: l10n.seriesPickerConfirm,
-          isLoading: _isSaving,
-          onPressed: selected != null && !_isSaving
+          isLoading: busy,
+          onPressed: selected != null && !busy
               ? () => _confirm(selected)
               : null,
         ),

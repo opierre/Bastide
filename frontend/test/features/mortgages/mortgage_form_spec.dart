@@ -1,12 +1,14 @@
 import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/l10n/formats.dart';
 import 'package:bastide/core/widgets/app_button.dart';
+import 'package:bastide/core/widgets/app_modal.dart';
 import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/features/mortgages/application/mortgages_controller.dart';
 import 'package:bastide/features/mortgages/domain/mortgage.dart';
 import 'package:bastide/features/mortgages/presentation/mortgage_form_modal.dart';
 import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -266,4 +268,61 @@ void main() {
       expect(controller.archivedIds, ['m1']);
     },
   );
+
+  testWidgets(
+    'an edited loan asks before Escape drops it, and only once it differs',
+    (tester) async {
+      _useDesktopSurface(tester);
+      final controller = MortgagesApi(FakeApi(), mortgages: [testMortgage()]);
+      await tester.pumpWidget(
+        _wrap(controller: controller, initial: testMortgage()),
+      );
+      await tester.pumpAndSettle();
+      await _settlePreview(tester);
+
+      await tester.enterText(
+        find.byKey(const Key('mortgageFormLabel')),
+        'Appartement Lyon 7e',
+      );
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('appModalDiscard')), findsOneWidget);
+
+      // « Continuer la saisie » returns to the form as typed.
+      await tester.tap(find.byKey(const Key('appModalDiscardContinue')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('appModalDiscard')), findsNothing);
+      expect(find.text('Appartement Lyon 7e'), findsOneWidget);
+
+      // Typed back to what it opened with, the form holds nothing to lose.
+      await tester.enterText(
+        find.byKey(const Key('mortgageFormLabel')),
+        testMortgage().label,
+      );
+      await tester.pump();
+      expect(tester.widget<AppModal>(find.byType(AppModal)).dirty, isFalse);
+    },
+  );
+
+  testWidgets('two quick clicks on « Enregistrer » send one request', (
+    tester,
+  ) async {
+    _useDesktopSurface(tester);
+    final controller = MortgagesApi(FakeApi());
+    await tester.pumpWidget(_wrap(controller: controller));
+    await tester.pumpAndSettle();
+    await _fillWorksLoan(tester);
+    await _settlePreview(tester);
+    final pending = controller.api.hold('POST', '/mortgages');
+
+    await tester.tap(find.byKey(const Key('mortgageFormSubmit')));
+    await tester.tap(find.byKey(const Key('mortgageFormSubmit')));
+    await tester.pump();
+
+    expect(controller.api.callsTo('POST', '/mortgages'), hasLength(1));
+    pending.completeError(StateError('stop'));
+    await tester.pumpAndSettle();
+  });
 }

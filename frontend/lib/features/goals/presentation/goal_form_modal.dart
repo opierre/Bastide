@@ -8,12 +8,14 @@ import '../../../core/session/current_user_provider.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_modal.dart';
 import '../../../core/widgets/date_field.dart';
+import '../../../core/widgets/form_session.dart';
 import '../../../core/widgets/labeled_field.dart';
 import '../../../core/widgets/modal_parts.dart';
 import '../../../core/widgets/money_field.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../l10n/app_localizations.dart';
 import '../application/goal_image_controller.dart';
+import '../application/goal_inputs.dart';
 import '../application/goals_controller.dart';
 import '../data/goals_repository.dart';
 import '../domain/goal.dart';
@@ -49,18 +51,14 @@ class GoalFormModal extends ConsumerStatefulWidget {
   ConsumerState<GoalFormModal> createState() => _GoalFormModalState();
 }
 
-class _GoalFormModalState extends ConsumerState<GoalFormModal> {
-  final _formKey = GlobalKey<FormState>();
-  late final _nameController = TextEditingController(
-    text: widget.initial?.name,
-  );
-  final _targetController = TextEditingController();
-  late final _dateController = TextEditingController(
-    text: switch (widget.initial?.targetDate) {
-      final date? => formatMonthInput(date),
-      null => null,
-    },
-  );
+class _GoalFormModalState extends ConsumerState<GoalFormModal>
+    with FormSession<GoalFormModal, Never> {
+  late final _nameController = textInput(widget.initial?.name);
+  late final _targetController = textInput();
+  late final _dateController = textInput(switch (widget.initial?.targetDate) {
+    final date? => formatMonthInput(date),
+    null => null,
+  });
 
   /// Guards the one-time locale-aware fill of the amount field. Done in
   /// [didChangeDependencies] because it must round-trip through the same
@@ -77,11 +75,10 @@ class _GoalFormModalState extends ConsumerState<GoalFormModal> {
   /// Why the last picked file was refused, under the image field.
   String? _imageError;
 
-  bool _dirty = false;
-  bool _isSubmitting = false;
-  String? _errorText;
-
   bool get _isEditing => widget.initial != null;
+
+  @override
+  List<Object?> get editedValues => [_image, _removeImage];
 
   @override
   void didChangeDependencies() {
@@ -94,83 +91,45 @@ class _GoalFormModalState extends ConsumerState<GoalFormModal> {
     _targetController.text = formatMoneyInput(goal.targetMinor, locale);
   }
 
-  @override
-  void dispose() {
-    _nameController.dispose();
-    _targetController.dispose();
-    _dateController.dispose();
-    super.dispose();
-  }
-
-  /// The target in minor units, or `null` when the field doesn't hold a
-  /// positive amount. A target is what the user is aiming at, so zero is not
-  /// one — and the field itself refuses a minus sign.
-  int? _parseTarget(String text, String locale) {
-    final minor = parseMoneyMinor(text, locale);
-    return (minor != null && minor > 0) ? minor : null;
-  }
-
-  /// Whether the optional deadline holds something usable: an empty one is a
-  /// valid no-deadline goal, a filled one has to read as a month.
-  bool _monthIsValid(String text) =>
-      text.trim().isEmpty || parseMonthInput(text) != null;
-
-  void _markDirty() {
-    if (!_dirty) setState(() => _dirty = true);
-  }
-
-  Future<void> _submit() async {
-    if (_isSubmitting) return;
-    if (!(_formKey.currentState?.validate() ?? false)) return;
-
+  Future<void> _submit() {
+    final l10n = AppLocalizations.of(context)!;
     final locale = Localizations.localeOf(context).toString();
-    final target = _parseTarget(_targetController.text, locale);
-    final date = parseMonthInput(_dateController.text);
-    if (target == null) return;
-
-    setState(() {
-      _isSubmitting = true;
-      _errorText = null;
-    });
-
     final controller = ref.read(goalsControllerProvider.notifier);
-    try {
-      final saved = _isEditing
-          ? await controller.updateGoal(
+    return submit<GoalDraft, Goal>(
+      draft: () => goalDraftFromInputs(
+        name: _nameController.text,
+        target: _targetController.text,
+        deadline: _dateController.text,
+        locale: locale,
+      ),
+      save: (draft) => _isEditing
+          ? controller.updateGoal(
               widget.initial!.id,
-              name: _nameController.text.trim(),
-              targetMinor: target,
-              targetDate: date,
+              name: draft.name,
+              targetMinor: draft.targetMinor,
+              targetDate: draft.targetDate,
               image: _image,
               removeImage: _removeImage,
             )
-          : await controller.create(
-              name: _nameController.text.trim(),
-              targetMinor: target,
-              targetDate: date,
+          : controller.create(
+              name: draft.name,
+              targetMinor: draft.targetMinor,
+              targetDate: draft.targetDate,
               image: _image,
-            );
-      if (!mounted) return;
-      Navigator.of(context).pop(saved);
-    } catch (error) {
-      if (!mounted) return;
-      setState(() {
-        _isSubmitting = false;
-        _errorText = localizeGoalError(AppLocalizations.of(context)!, error);
-      });
-    }
+            ),
+      describe: (error) => localizeGoalError(l10n, error),
+    );
   }
 
   Future<void> _pickImage() async {
     final png = await pickGoalImageBytes(context, ref);
     if (!mounted) return;
     final failure = ref.read(goalImageControllerProvider).failure;
-    setState(() {
+    edit(() {
       if (png != null) {
         _image = png;
         _removeImage = false;
         _imageError = null;
-        _dirty = true;
       } else if (failure != null) {
         _imageError = goalImageFailureText(
           AppLocalizations.of(context)!,
@@ -180,11 +139,10 @@ class _GoalFormModalState extends ConsumerState<GoalFormModal> {
     });
   }
 
-  void _dropImage() => setState(() {
+  void _dropImage() => edit(() {
     _image = null;
     _removeImage = widget.initial?.hasImage ?? false;
     _imageError = null;
-    _dirty = true;
   });
 
   @override
@@ -204,22 +162,21 @@ class _GoalFormModalState extends ConsumerState<GoalFormModal> {
       key: const Key('goalFormModal'),
       title: _isEditing ? l10n.goalFormEditTitle : l10n.goalFormCreateTitle,
       width: AppModalSizes.w440,
-      dirty: _dirty,
-      busy: _isSubmitting,
-      saveError: _errorText,
+      dirty: dirty,
+      busy: busy,
+      saveError: bannerError,
       onSubmit: _submit,
       actions: [
         const AppModalCancel(key: Key('goalFormCancel')),
         PrimaryButton(
           key: const Key('goalFormSubmit'),
           label: l10n.goalFormSave,
-          isLoading: _isSubmitting,
-          onPressed: _isSubmitting ? null : _submit,
+          isLoading: busy,
+          onPressed: busy ? null : _submit,
         ),
       ],
       child: Form(
-        key: _formKey,
-        onChanged: _markDirty,
+        key: formKey,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -243,7 +200,7 @@ class _GoalFormModalState extends ConsumerState<GoalFormModal> {
                   controller: _targetController,
                   currency: currency,
                   validator: (value) =>
-                      _parseTarget(value ?? '', locale) == null
+                      parseGoalTarget(value ?? '', locale) == null
                       ? l10n.goalFormTargetInvalid
                       : null,
                 ),
@@ -257,8 +214,7 @@ class _GoalFormModalState extends ConsumerState<GoalFormModal> {
                   lastDate: DateTime(2100, 12, 31),
                   hintText: l10n.goalFormDateHint,
                   calendarTooltip: l10n.goalFormDatePick,
-                  onChanged: (_) => _markDirty(),
-                  validator: (value) => _monthIsValid(value ?? '')
+                  validator: (value) => goalDeadlineIsValid(value ?? '')
                       ? null
                       : l10n.goalFormDateInvalid,
                 ),
@@ -271,8 +227,8 @@ class _GoalFormModalState extends ConsumerState<GoalFormModal> {
               child: _ImageField(
                 image: _image,
                 existing: _removeImage ? null : widget.initial?.imageRef,
-                onPick: _isSubmitting ? null : _pickImage,
-                onRemove: _isSubmitting ? null : _dropImage,
+                onPick: busy ? null : _pickImage,
+                onRemove: busy ? null : _dropImage,
               ),
             ),
           ],

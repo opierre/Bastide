@@ -10,12 +10,14 @@ import '../../../core/l10n/formats.dart';
 import '../../../core/widgets/app_modal.dart';
 import '../../../core/widgets/app_select.dart';
 import '../../../core/widgets/date_field.dart';
+import '../../../core/widgets/form_session.dart';
 import '../../../core/widgets/labeled_field.dart';
 import '../../../core/widgets/modal_parts.dart';
 import '../../../core/widgets/money_field.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../l10n/app_localizations.dart';
 import '../application/properties_controller.dart';
+import '../application/property_inputs.dart';
 import '../domain/property.dart';
 
 /// Opens the create/edit property modal. [currency] is the user's, for the
@@ -37,21 +39,6 @@ Future<Property?> showRevalueForm(BuildContext context, Property property) {
     context: context,
     builder: (_) => PropertyRevalueModal(property: property),
   );
-}
-
-/// Reads a typed ownership percent as basis points — « 50 » → 5000,
-/// « 33,33 » → 3333.
-///
-/// The one place ownership changes unit (shares are bps).
-/// Done on the digits rather than through a double, so 33,33 can never come
-/// out as 3332. Accepts a comma or a point, at most two decimals, and only a
-/// share the API accepts: above 0 and at most 100 %.
-int? parseOwnershipBps(String raw) {
-  final match = RegExp(r'^\s*(\d{1,3})(?:[.,](\d{0,2}))?\s*$').firstMatch(raw);
-  if (match == null) return null;
-  final fraction = (match.group(2) ?? '').padRight(2, '0');
-  final bps = int.parse(match.group(1)!) * 100 + int.parse(fraction);
-  return bps < 1 || bps > fullOwnershipBps ? null : bps;
 }
 
 /// The inverse, for prefilling the field in the locale's own spelling —
@@ -76,6 +63,12 @@ String propertyKindLabel(AppLocalizations l10n, PropertyKind kind) =>
 /// the server refuses on its own (a date in the future).
 bool isValuationDateError(Object? error) =>
     error is ApiFailure && error.code == 'PROPERTY_VALUATION_IN_FUTURE';
+
+/// The fields a refused property write can point at.
+enum PropertyErrorField { valuedOn }
+
+PropertyErrorField? _propertyErrorField(Object error) =>
+    isValuationDateError(error) ? PropertyErrorField.valuedOn : null;
 
 /// Maps the properties feature's stable error `code`s (see
 /// `backend/app/features/properties/service.py`) to a localized message.
@@ -106,19 +99,15 @@ class PropertyFormModal extends ConsumerStatefulWidget {
   ConsumerState<PropertyFormModal> createState() => _PropertyFormModalState();
 }
 
-class _PropertyFormModalState extends ConsumerState<PropertyFormModal> {
-  final _formKey = GlobalKey<FormState>();
-  late final _labelController = TextEditingController(
-    text: widget.initial?.label,
-  );
-  late final _addressController = TextEditingController(
-    text: widget.initial?.address,
-  );
-  final _valueController = TextEditingController();
-  final _valuedOnController = TextEditingController();
-  final _ownershipController = TextEditingController();
-  final _priceController = TextEditingController();
-  final _acquiredOnController = TextEditingController();
+class _PropertyFormModalState extends ConsumerState<PropertyFormModal>
+    with FormSession<PropertyFormModal, PropertyErrorField> {
+  late final _labelController = textInput(widget.initial?.label);
+  late final _addressController = textInput(widget.initial?.address);
+  late final _valueController = textInput();
+  late final _valuedOnController = textInput();
+  late final _ownershipController = textInput();
+  late final _priceController = textInput();
+  late final _acquiredOnController = textInput();
 
   late PropertyKind _kind =
       widget.initial?.kind ?? PropertyKind.primaryResidence;
@@ -126,42 +115,20 @@ class _PropertyFormModalState extends ConsumerState<PropertyFormModal> {
   /// Guards the one-time locale-aware fill, which needs the active locale and
   /// so cannot run in `initState`.
   bool _filled = false;
-  bool _isSubmitting = false;
-  String? _valuedOnError;
-  String? _bannerError;
 
   bool get _isEditing => widget.initial != null;
 
   String get _locale => Localizations.localeOf(context).toString();
 
-  /// Every text input, for the listeners and for [_dirty].
-  List<TextEditingController> get _inputs => [
-    _labelController,
-    _addressController,
-    _valueController,
-    _valuedOnController,
-    _ownershipController,
-    _priceController,
-    _acquiredOnController,
-  ];
-
-  /// What the form held once filled: input differing from it is unsaved.
-  List<String> _pristine = const [];
-
-  bool get _dirty =>
-      _kind != (widget.initial?.kind ?? PropertyKind.primaryResidence) ||
-      [
-        for (final c in _inputs) c.text,
-      ].indexed.any((entry) => entry.$2 != _pristine[entry.$1]);
+  @override
+  List<Object?> get editedValues => [_kind];
 
   @override
   void initState() {
     super.initState();
-    // The live « part : … » label and the unsaved-input state follow every
-    // input.
-    for (final controller in _inputs) {
-      controller.addListener(_onInputChanged);
-    }
+    // The live « part : … » label follows the value and the share.
+    _valueController.addListener(_onInputChanged);
+    _ownershipController.addListener(_onInputChanged);
   }
 
   @override
@@ -170,7 +137,6 @@ class _PropertyFormModalState extends ConsumerState<PropertyFormModal> {
     if (_filled) return;
     _filled = true;
     _fill();
-    _pristine = [for (final c in _inputs) c.text];
   }
 
   void _fill() {
@@ -197,14 +163,6 @@ class _PropertyFormModalState extends ConsumerState<PropertyFormModal> {
     }
   }
 
-  @override
-  void dispose() {
-    for (final controller in _inputs) {
-      controller.dispose();
-    }
-    super.dispose();
-  }
-
   void _onInputChanged() {
     if (mounted) setState(() {});
   }
@@ -218,52 +176,27 @@ class _PropertyFormModalState extends ConsumerState<PropertyFormModal> {
     return previewHeldShareMinor(value, ownership);
   }
 
-  Future<void> _submit() async {
-    if (!(_formKey.currentState?.validate() ?? false)) return;
+  Future<void> _submit() {
     final l10n = AppLocalizations.of(context)!;
-    final locale = _locale;
-    final priceText = _priceController.text.trim();
-    final acquiredText = _acquiredOnController.text.trim();
-    final addressText = _addressController.text.trim();
-    final draft = PropertyDraft(
-      label: _labelController.text.trim(),
-      address: addressText.isEmpty ? null : addressText,
-      kind: _kind,
-      marketValueMinor: parseMoneyMinor(_valueController.text, locale)!,
-      valuedOn: parseDateInput(_valuedOnController.text, locale)!,
-      ownershipBps: parseOwnershipBps(_ownershipController.text)!,
-      acquisitionPriceMinor: priceText.isEmpty
-          ? null
-          : parseMoneyMinor(priceText, locale),
-      acquiredOn: acquiredText.isEmpty
-          ? null
-          : parseDateInput(acquiredText, locale),
-    );
-
-    setState(() {
-      _isSubmitting = true;
-      _valuedOnError = _bannerError = null;
-    });
-
     final controller = ref.read(propertiesControllerProvider.notifier);
-    try {
-      final saved = _isEditing
-          ? await controller.updateProperty(widget.initial!.id, draft)
-          : await controller.create(draft);
-      if (!mounted) return;
-      Navigator.of(context).pop(saved);
-    } catch (error) {
-      if (!mounted) return;
-      final message = localizePropertyError(l10n, error);
-      setState(() {
-        _isSubmitting = false;
-        if (isValuationDateError(error)) {
-          _valuedOnError = message;
-        } else {
-          _bannerError = message;
-        }
-      });
-    }
+    return submit<PropertyDraft, Property>(
+      draft: () => propertyDraftFromInputs(
+        label: _labelController.text,
+        address: _addressController.text,
+        kind: _kind,
+        value: _valueController.text,
+        valuedOn: _valuedOnController.text,
+        ownership: _ownershipController.text,
+        price: _priceController.text,
+        acquiredOn: _acquiredOnController.text,
+        locale: _locale,
+      ),
+      save: (draft) => _isEditing
+          ? controller.updateProperty(widget.initial!.id, draft)
+          : controller.create(draft),
+      describe: (error) => localizePropertyError(l10n, error),
+      fieldOf: _propertyErrorField,
+    );
   }
 
   @override
@@ -286,23 +219,23 @@ class _PropertyFormModalState extends ConsumerState<PropertyFormModal> {
           ? l10n.propertyFormEditTitle
           : l10n.propertyFormCreateTitle,
       width: AppModalSizes.w620,
-      dirty: _dirty,
-      busy: _isSubmitting,
-      saveError: _bannerError,
+      dirty: dirty,
+      busy: busy,
+      saveError: bannerError,
       onSubmit: _submit,
       actions: [
         const AppModalCancel(),
         PrimaryButton(
           key: const Key('propertyFormSubmit'),
           label: l10n.propertyFormSave,
-          isLoading: _isSubmitting,
-          onPressed: _isSubmitting ? null : _submit,
+          isLoading: busy,
+          onPressed: busy ? null : _submit,
         ),
       ],
       // Libellé and Adresse full width, then three pairs, so the grid leaves
       // no empty cell (mockup `#panel=m-networth`).
       child: Form(
-        key: _formKey,
+        key: formKey,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -339,7 +272,7 @@ class _PropertyFormModalState extends ConsumerState<PropertyFormModal> {
                 input: AppSelect<PropertyKind>(
                   key: const Key('propertyFormKind'),
                   value: _kind,
-                  onChanged: (value) => setState(() => _kind = value),
+                  onChanged: (value) => edit(() => _kind = value),
                   items: [
                     for (final kind in PropertyKind.values)
                       AppSelectItem(
@@ -408,7 +341,7 @@ class _PropertyFormModalState extends ConsumerState<PropertyFormModal> {
               ),
               end: ModalFieldCell(
                 label: l10n.propertyFormValuedOn,
-                errorText: _valuedOnError,
+                errorText: fieldError(PropertyErrorField.valuedOn),
                 input: DateField(
                   key: const Key('propertyFormValuedOn'),
                   controller: _valuedOnController,
@@ -473,68 +406,31 @@ class PropertyRevalueModal extends ConsumerStatefulWidget {
       _PropertyRevalueModalState();
 }
 
-class _PropertyRevalueModalState extends ConsumerState<PropertyRevalueModal> {
-  final _formKey = GlobalKey<FormState>();
-  final _valueController = TextEditingController();
-  final _valuedOnController = TextEditingController();
-  bool _isSubmitting = false;
-  String? _valuedOnError;
-  String? _bannerError;
+class _PropertyRevalueModalState extends ConsumerState<PropertyRevalueModal>
+    with FormSession<PropertyRevalueModal, PropertyErrorField> {
+  late final _valueController = textInput();
+  late final _valuedOnController = textInput();
 
   String get _locale => Localizations.localeOf(context).toString();
 
-  /// Both inputs open empty: anything typed is unsaved.
-  bool get _dirty =>
-      _valueController.text.isNotEmpty || _valuedOnController.text.isNotEmpty;
-
-  @override
-  void initState() {
-    super.initState();
-    _valueController.addListener(_onInputChanged);
-    _valuedOnController.addListener(_onInputChanged);
-  }
-
-  void _onInputChanged() {
-    if (mounted) setState(() {});
-  }
-
-  @override
-  void dispose() {
-    _valueController.dispose();
-    _valuedOnController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _submit() async {
-    if (!(_formKey.currentState?.validate() ?? false)) return;
+  Future<void> _submit() {
     final l10n = AppLocalizations.of(context)!;
-    final locale = _locale;
-    setState(() {
-      _isSubmitting = true;
-      _valuedOnError = _bannerError = null;
-    });
-    try {
-      final saved = await ref
+    return submit<RevalueDraft, Property>(
+      draft: () => revalueDraftFromInputs(
+        value: _valueController.text,
+        valuedOn: _valuedOnController.text,
+        locale: _locale,
+      ),
+      save: (draft) => ref
           .read(propertiesControllerProvider.notifier)
           .revalue(
             widget.property.id,
-            marketValueMinor: parseMoneyMinor(_valueController.text, locale)!,
-            valuedOn: parseDateInput(_valuedOnController.text, locale)!,
-          );
-      if (!mounted) return;
-      Navigator.of(context).pop(saved);
-    } catch (error) {
-      if (!mounted) return;
-      final message = localizePropertyError(l10n, error);
-      setState(() {
-        _isSubmitting = false;
-        if (isValuationDateError(error)) {
-          _valuedOnError = message;
-        } else {
-          _bannerError = message;
-        }
-      });
-    }
+            marketValueMinor: draft.marketValueMinor,
+            valuedOn: draft.valuedOn,
+          ),
+      describe: (error) => localizePropertyError(l10n, error),
+      fieldOf: _propertyErrorField,
+    );
   }
 
   @override
@@ -558,21 +454,21 @@ class _PropertyRevalueModalState extends ConsumerState<PropertyRevalueModal> {
         key: const Key('propertyRevalueSubtitle'),
       ),
       width: AppModalSizes.w420,
-      dirty: _dirty,
-      busy: _isSubmitting,
-      saveError: _bannerError,
+      dirty: dirty,
+      busy: busy,
+      saveError: bannerError,
       onSubmit: _submit,
       actions: [
         const AppModalCancel(),
         PrimaryButton(
           key: const Key('propertyRevalueSubmit'),
           label: l10n.propertyFormSave,
-          isLoading: _isSubmitting,
-          onPressed: _isSubmitting ? null : _submit,
+          isLoading: busy,
+          onPressed: busy ? null : _submit,
         ),
       ],
       child: Form(
-        key: _formKey,
+        key: formKey,
         child: ModalFieldRow(
           start: ModalFieldCell(
             label: l10n.propertyFormValue,
@@ -590,7 +486,7 @@ class _PropertyRevalueModalState extends ConsumerState<PropertyRevalueModal> {
           ),
           end: ModalFieldCell(
             label: l10n.propertyFormValuedOn,
-            errorText: _valuedOnError,
+            errorText: fieldError(PropertyErrorField.valuedOn),
             input: DateField(
               key: const Key('propertyRevalueValuedOn'),
               controller: _valuedOnController,

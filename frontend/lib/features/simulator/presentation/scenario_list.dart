@@ -12,6 +12,7 @@ import '../../../core/widgets/app_checkbox.dart';
 import '../../../core/widgets/app_modal.dart';
 import '../../../core/widgets/app_menu.dart';
 import '../../../core/widgets/app_popover.dart';
+import '../../../core/widgets/form_session.dart';
 import '../../../core/widgets/inline_banner.dart';
 import '../../../core/widgets/labeled_field.dart';
 import '../../../core/widgets/note_line.dart';
@@ -365,15 +366,12 @@ class SaveScenarioModal extends ConsumerStatefulWidget {
   ConsumerState<SaveScenarioModal> createState() => _SaveScenarioModalState();
 }
 
-class _SaveScenarioModalState extends ConsumerState<SaveScenarioModal> {
-  final _name = TextEditingController();
-
-  /// The prefilled name: the form is dirty once the field leaves it.
-  String _initialName = '';
+class _SaveScenarioModalState extends ConsumerState<SaveScenarioModal>
+    with FormSession<SaveScenarioModal, Never> {
+  /// Prefilled once mounted: the form is dirty once the field leaves it.
+  late final _name = textInput();
   bool _filled = false;
-  bool _isSubmitting = false;
   bool _nameMissing = false;
-  String? _saveError;
 
   @override
   void initState() {
@@ -382,10 +380,10 @@ class _SaveScenarioModalState extends ConsumerState<SaveScenarioModal> {
   }
 
   void _onNameChanged() {
-    // Typing clears the field error; the dirty flag follows the text.
-    setState(() {
-      if (_name.text.trim().isNotEmpty) _nameMissing = false;
-    });
+    // Typing clears the field error.
+    if (_nameMissing && _name.text.trim().isNotEmpty) {
+      setState(() => _nameMissing = false);
+    }
   }
 
   @override
@@ -394,7 +392,6 @@ class _SaveScenarioModalState extends ConsumerState<SaveScenarioModal> {
     if (_filled) return;
     _filled = true;
     if (widget.renaming case final scenario?) {
-      _initialName = scenario.label;
       _name.value = TextEditingValue(
         text: scenario.label,
         selection: TextSelection(
@@ -412,53 +409,32 @@ class _SaveScenarioModalState extends ConsumerState<SaveScenarioModal> {
     if (price == null) return;
     final l10n = AppLocalizations.of(context)!;
     final locale = Localizations.localeOf(context).toString();
-    _initialName = l10n.simulatorSaveNamePrefill(
+    final prefill = l10n.simulatorSaveNamePrefill(
       scenarioPriceLabel(l10n, locale, price),
     );
     _name.value = TextEditingValue(
-      text: _initialName,
+      text: prefill,
       // The place goes first: the caret waits in front of the comma.
       selection: const TextSelection.collapsed(offset: 0),
     );
   }
 
-  @override
-  void dispose() {
-    _name.dispose();
-    super.dispose();
-  }
-
-  Future<void> _submit() async {
-    if (_isSubmitting) return;
-    final name = _name.text.trim();
-    if (name.isEmpty) {
-      setState(() => _nameMissing = true);
-      return;
-    }
-    setState(() {
-      _isSubmitting = true;
-      _saveError = null;
-    });
+  Future<void> _submit() {
+    final l10n = AppLocalizations.of(context)!;
     final controller = ref.read(simulatorControllerProvider.notifier);
-    try {
-      if (widget.renaming case final scenario?) {
-        await controller.renameScenario(scenario.id, name);
-      } else {
-        await controller.saveScenario(name);
-      }
-      if (!mounted) return;
-      Navigator.of(context).pop();
-    } catch (error) {
-      if (!mounted) return;
-      // The input stays as it was; the frame shows the banner.
-      setState(() {
-        _isSubmitting = false;
-        _saveError = localizeSimulatorError(
-          AppLocalizations.of(context)!,
-          error,
-        );
-      });
-    }
+    return submit<String, void>(
+      draft: () {
+        final name = _name.text.trim();
+        if (name.isNotEmpty) return name;
+        setState(() => _nameMissing = true);
+        return null;
+      },
+      save: (name) => switch (widget.renaming) {
+        final scenario? => controller.renameScenario(scenario.id, name),
+        null => controller.saveScenario(name),
+      },
+      describe: (error) => localizeSimulatorError(l10n, error),
+    );
   }
 
   @override
@@ -472,9 +448,9 @@ class _SaveScenarioModalState extends ConsumerState<SaveScenarioModal> {
           ? l10n.simulatorSaveScenario
           : l10n.simulatorRenameTitle,
       width: AppModalSizes.w420,
-      dirty: _name.text != _initialName,
-      busy: _isSubmitting,
-      saveError: _saveError,
+      dirty: dirty,
+      busy: busy,
+      saveError: bannerError,
       onSubmit: _submit,
       actions: [
         const AppModalCancel(key: Key('saveScenarioCancel')),
@@ -482,7 +458,7 @@ class _SaveScenarioModalState extends ConsumerState<SaveScenarioModal> {
           key: const Key('saveScenarioSubmit'),
           label: l10n.simulatorSaveSubmit,
           variant: AppButtonVariant.primary,
-          isLoading: _isSubmitting,
+          isLoading: busy,
           onPressed: _submit,
         ),
       ],

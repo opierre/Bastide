@@ -5,6 +5,7 @@ import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_modal.dart';
 import '../../../core/widgets/app_select.dart';
 import '../../../core/widgets/app_toast.dart';
+import '../../../core/widgets/form_session.dart';
 import '../../../core/widgets/institution_avatar.dart';
 import '../../../core/widgets/labeled_field.dart';
 import '../../../core/widgets/primary_button.dart';
@@ -45,29 +46,20 @@ class LinkCardDialog extends ConsumerStatefulWidget {
   ConsumerState<LinkCardDialog> createState() => _LinkCardDialogState();
 }
 
-class _LinkCardDialogState extends ConsumerState<LinkCardDialog> {
+class _LinkCardDialogState extends ConsumerState<LinkCardDialog>
+    with FormSession<LinkCardDialog, Never> {
   String? _cardId;
-  bool _isSaving = false;
-  String? _errorText;
 
   Future<void> _link(List<Account> cards) async {
     final l10n = AppLocalizations.of(context)!;
     final card = cards.where((card) => card.id == _cardId).firstOrNull;
-    if (card == null || _isSaving) return;
-    setState(() {
-      _isSaving = true;
-      _errorText = null;
-    });
-    try {
+    if (card == null) return;
+    await perform<Account>(() async {
       await ref
           .read(accountsControllerProvider.notifier)
           .linkCard(card.id, widget.account.id);
-      if (mounted) Navigator.of(context).pop(card);
-    } catch (_) {
-      if (mounted) setState(() => _errorText = l10n.linkCardFailed);
-    } finally {
-      if (mounted) setState(() => _isSaving = false);
-    }
+      return card;
+    }, describe: (_) => l10n.linkCardFailed);
   }
 
   @override
@@ -76,7 +68,7 @@ class _LinkCardDialogState extends ConsumerState<LinkCardDialog> {
     final cards = ref.watch(linkableCardsProvider);
     // A card linked meanwhile (from its own form) drops out of the choice.
     final selected = cards.any((card) => card.id == _cardId) ? _cardId : null;
-    final link = selected == null || _isSaving ? null : () => _link(cards);
+    final link = selected == null || busy ? null : () => _link(cards);
 
     return AppModal(
       key: const Key('linkCardModal'),
@@ -86,8 +78,8 @@ class _LinkCardDialogState extends ConsumerState<LinkCardDialog> {
       subtitle: Text(l10n.linkCardBody(widget.account.name)),
       // A chosen card is unsaved input: the scrim no longer drops it.
       dirty: selected != null,
-      busy: _isSaving,
-      saveError: _errorText,
+      busy: busy,
+      saveError: bannerError,
       onSubmit: link,
       actions: [
         AppModalCancel(
@@ -97,7 +89,7 @@ class _LinkCardDialogState extends ConsumerState<LinkCardDialog> {
         PrimaryButton(
           key: const Key('linkCardConfirmButton'),
           label: l10n.linkCardConfirm,
-          isLoading: _isSaving,
+          isLoading: busy,
           onPressed: link,
         ),
       ],

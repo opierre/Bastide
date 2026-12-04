@@ -6,6 +6,7 @@ import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_modal.dart';
 import '../../../core/widgets/app_select.dart';
 import '../../../core/widgets/category_label.dart';
+import '../../../core/widgets/form_session.dart';
 import '../../../core/widgets/labeled_field.dart';
 import '../../../core/widgets/modal_parts.dart';
 import '../../../core/widgets/money_field.dart';
@@ -13,6 +14,7 @@ import '../../../core/widgets/primary_button.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../categories/application/categories_controller.dart';
 import '../../categories/domain/category.dart';
+import '../application/series_inputs.dart';
 import '../application/subscriptions_controller.dart';
 import '../domain/recurring_series.dart';
 import 'recurring_error_localizer.dart';
@@ -48,12 +50,10 @@ class SeriesFormModal extends ConsumerStatefulWidget {
   ConsumerState<SeriesFormModal> createState() => _SeriesFormModalState();
 }
 
-class _SeriesFormModalState extends ConsumerState<SeriesFormModal> {
-  final _formKey = GlobalKey<FormState>();
-  late final _labelController = TextEditingController(
-    text: widget.initial.label,
-  );
-  final _amountController = TextEditingController();
+class _SeriesFormModalState extends ConsumerState<SeriesFormModal>
+    with FormSession<SeriesFormModal, Never> {
+  late final _labelController = textInput(widget.initial.label);
+  late final _amountController = textInput();
 
   /// Guards the one-time locale-aware fill of [_amountController]: it needs
   /// the active locale, which is unavailable before the widget is mounted.
@@ -62,12 +62,8 @@ class _SeriesFormModalState extends ConsumerState<SeriesFormModal> {
   late Cadence _cadence = widget.initial.cadence;
   late String? _categoryId = widget.initial.categoryId;
 
-  bool _isSubmitting = false;
-
-  /// The user has changed a field: Escape and « Annuler » then ask before
-  /// dropping the input, and the scrim no longer closes the modal.
-  bool _dirty = false;
-  String? _saveError;
+  @override
+  List<Object?> get editedValues => [_cadence, _categoryId];
 
   @override
   void didChangeDependencies() {
@@ -83,57 +79,24 @@ class _SeriesFormModalState extends ConsumerState<SeriesFormModal> {
     _amountFilled = true;
   }
 
-  @override
-  void dispose() {
-    _labelController.dispose();
-    _amountController.dispose();
-    super.dispose();
-  }
+  String get _locale => Localizations.localeOf(context).toString();
 
-  void _touch() {
-    if (!_dirty) setState(() => _dirty = true);
-  }
-
-  /// The typed amount in minor units, or `null` unless it is above zero.
-  int? _magnitude(String text) {
-    final locale = Localizations.localeOf(context).toString();
-    final minor = parseMoneyMinor(text, locale);
-    return minor != null && minor > 0 ? minor : null;
-  }
-
-  Future<void> _submit() async {
-    if (_isSubmitting) return;
-    if (!(_formKey.currentState?.validate() ?? false)) return;
-    final magnitude = _magnitude(_amountController.text);
-    if (magnitude == null) return;
+  Future<void> _submit() {
     final l10n = AppLocalizations.of(context)!;
-
-    setState(() {
-      _isSubmitting = true;
-      _saveError = null;
-    });
-
     final controller = ref.read(subscriptionsControllerProvider.notifier);
-    try {
+    return submit<int, RecurringSeries>(
+      draft: () => parseSeriesMagnitude(_amountController.text, _locale),
       // Stored negative: a subscription is an outflow, and the ledger's sign
       // convention is not something a form may opt out of.
-      final saved = await controller.updateSeries(
+      save: (magnitude) => controller.updateSeries(
         widget.initial.id,
         label: _labelController.text.trim(),
         categoryId: _categoryId,
         cadence: _cadence,
         expectedAmountMinor: -magnitude,
-      );
-      if (!mounted) return;
-      Navigator.of(context).pop(saved);
-    } catch (error) {
-      if (!mounted) return;
-      // The input stays as it was; the frame shows the banner.
-      setState(() {
-        _isSubmitting = false;
-        _saveError = localizeRecurringError(l10n, error);
-      });
-    }
+      ),
+      describe: (error) => localizeRecurringError(l10n, error),
+    );
   }
 
   @override
@@ -152,21 +115,21 @@ class _SeriesFormModalState extends ConsumerState<SeriesFormModal> {
       key: const Key('seriesFormModal'),
       title: l10n.subscriptionFormEditTitle,
       width: AppModalSizes.w480,
-      dirty: _dirty,
-      busy: _isSubmitting,
-      saveError: _saveError,
+      dirty: dirty,
+      busy: busy,
+      saveError: bannerError,
       onSubmit: _submit,
       actions: [
         const AppModalCancel(key: Key('seriesFormCancel')),
         PrimaryButton(
           key: const Key('seriesFormSubmit'),
           label: l10n.subscriptionFormSave,
-          isLoading: _isSubmitting,
-          onPressed: _isSubmitting ? null : _submit,
+          isLoading: busy,
+          onPressed: busy ? null : _submit,
         ),
       ],
       child: Form(
-        key: _formKey,
+        key: formKey,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -176,7 +139,6 @@ class _SeriesFormModalState extends ConsumerState<SeriesFormModal> {
                 key: const Key('seriesFormName'),
                 controller: _labelController,
                 autofocus: true,
-                onChanged: (_) => _touch(),
                 validator: (value) => (value == null || value.trim().isEmpty)
                     ? l10n.subscriptionFormNameRequired
                     : null,
@@ -198,8 +160,8 @@ class _SeriesFormModalState extends ConsumerState<SeriesFormModal> {
                   key: const Key('seriesFormAmount'),
                   controller: _amountController,
                   currency: widget.initial.currency,
-                  onChanged: (_) => _touch(),
-                  validator: (value) => _magnitude(value ?? '') == null
+                  validator: (value) =>
+                      parseSeriesMagnitude(value ?? '', _locale) == null
                       ? l10n.subscriptionFormAmountInvalid
                       : null,
                 ),
@@ -209,10 +171,7 @@ class _SeriesFormModalState extends ConsumerState<SeriesFormModal> {
                 input: AppSelect<Cadence>(
                   key: const Key('seriesFormCadence'),
                   value: _cadence,
-                  onChanged: (value) => setState(() {
-                    _cadence = value;
-                    _dirty = true;
-                  }),
+                  onChanged: (value) => edit(() => _cadence = value),
                   items: [
                     for (final cadence in Cadence.values)
                       AppSelectItem(
@@ -229,10 +188,7 @@ class _SeriesFormModalState extends ConsumerState<SeriesFormModal> {
               child: AppSelect<String?>(
                 key: const Key('seriesFormCategory'),
                 value: _categoryId,
-                onChanged: (value) => setState(() {
-                  _categoryId = value;
-                  _dirty = true;
-                }),
+                onChanged: (value) => edit(() => _categoryId = value),
                 items: [
                   AppSelectItem(
                     value: null,

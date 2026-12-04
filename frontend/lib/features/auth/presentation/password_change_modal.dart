@@ -5,6 +5,7 @@ import '../../../core/api/api_client.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_modal.dart';
 import '../../../core/widgets/app_toast.dart';
+import '../../../core/widgets/form_session.dart';
 import '../../../core/widgets/labeled_field.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../l10n/app_localizations.dart';
@@ -29,10 +30,14 @@ class PasswordChangeModal extends ConsumerStatefulWidget {
       _PasswordChangeModalState();
 }
 
-class _PasswordChangeModalState extends ConsumerState<PasswordChangeModal> {
-  final _currentController = TextEditingController();
-  final _newController = TextEditingController();
-  final _confirmController = TextEditingController();
+/// The one field a refused password change can point at.
+enum _PasswordField { current }
+
+class _PasswordChangeModalState extends ConsumerState<PasswordChangeModal>
+    with FormSession<PasswordChangeModal, _PasswordField> {
+  late final _currentController = textInput();
+  late final _newController = textInput();
+  late final _confirmController = textInput();
   final _newFocus = FocusNode();
 
   /// Set once the user leaves the new password, as on registration.
@@ -55,17 +60,9 @@ class _PasswordChangeModalState extends ConsumerState<PasswordChangeModal> {
 
   @override
   void dispose() {
-    _currentController.dispose();
-    _newController.dispose();
-    _confirmController.dispose();
     _newFocus.dispose();
     super.dispose();
   }
-
-  bool get _dirty =>
-      _currentController.text.isNotEmpty ||
-      _newController.text.isNotEmpty ||
-      _confirmController.text.isNotEmpty;
 
   bool get _confirmMismatch =>
       _confirmController.text.isNotEmpty &&
@@ -77,35 +74,38 @@ class _PasswordChangeModalState extends ConsumerState<PasswordChangeModal> {
       _confirmController.text == _newController.text;
 
   Future<void> _submit() async {
-    if (!_isValid || ref.read(passwordChangeControllerProvider).isLoading) {
-      return;
-    }
+    if (!_isValid) return;
     // Looked up before the await: the modal is gone when the toast is due.
     final overlay = Overlay.maybeOf(context, rootOverlay: true);
     final l10n = AppLocalizations.of(context)!;
-    await ref
-        .read(passwordChangeControllerProvider.notifier)
-        .change(
-          currentPassword: _currentController.text,
-          newPassword: _newController.text,
-        );
-    if (!mounted || ref.read(passwordChangeControllerProvider).hasError) {
-      return;
-    }
-    Navigator.of(context).pop();
-    if (overlay != null && overlay.mounted) {
-      showAppToastOn(overlay, title: l10n.settingsPasswordChanged);
-    }
+    await perform<void>(
+      () => ref
+          .read(passwordChangeControllerProvider)
+          .change(
+            currentPassword: _currentController.text,
+            newPassword: _newController.text,
+          ),
+      describe: (error) => _isWrongCurrent(error)
+          ? l10n.settingsPasswordWrongPassword
+          : localizeAuthError(l10n, error),
+      fieldOf: (error) =>
+          _isWrongCurrent(error) ? _PasswordField.current : null,
+      onDone: (_) {
+        Navigator.of(context).pop();
+        if (overlay != null && overlay.mounted) {
+          showAppToastOn(overlay, title: l10n.settingsPasswordChanged);
+        }
+      },
+    );
   }
+
+  static bool _isWrongCurrent(Object error) =>
+      error is ApiFailure && error.code == 'INVALID_CREDENTIALS';
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final state = ref.watch(passwordChangeControllerProvider);
-    final isSaving = state.isLoading;
-    final error = state.hasError ? state.error : null;
-    final wrongCurrent =
-        error is ApiFailure && error.code == 'INVALID_CREDENTIALS';
+    final currentError = fieldError(_PasswordField.current);
     final newPassword = _newController.text;
 
     void refresh(String _) => setState(() {});
@@ -115,18 +115,16 @@ class _PasswordChangeModalState extends ConsumerState<PasswordChangeModal> {
       title: l10n.settingsPasswordModalTitle,
       subtitle: Text(l10n.settingsPasswordModalLead),
       width: AppModalSizes.w420,
-      dirty: _dirty,
-      busy: isSaving,
-      saveError: error == null || wrongCurrent
-          ? null
-          : localizeAuthError(l10n, error),
+      dirty: dirty,
+      busy: busy,
+      saveError: bannerError,
       onSubmit: _submit,
       actions: [
         const AppModalCancel(key: Key('passwordModalCancel')),
         PrimaryButton(
           key: const Key('passwordModalSave'),
           label: l10n.settingsPasswordModalSave,
-          isLoading: isSaving,
+          isLoading: busy,
           onPressed: _isValid ? _submit : null,
         ),
       ],
@@ -135,11 +133,11 @@ class _PasswordChangeModalState extends ConsumerState<PasswordChangeModal> {
         children: [
           LabeledField(
             label: l10n.settingsPasswordCurrentLabel,
-            errorText: wrongCurrent ? l10n.settingsPasswordWrongPassword : null,
+            errorText: currentError,
             child: PasswordField(
               fieldKey: const Key('passwordModalCurrentField'),
               controller: _currentController,
-              hasError: wrongCurrent,
+              hasError: currentError != null,
               onChanged: refresh,
             ),
           ),

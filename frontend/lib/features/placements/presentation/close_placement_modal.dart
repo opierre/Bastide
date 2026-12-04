@@ -4,13 +4,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_modal.dart';
 import '../../../core/widgets/date_field.dart';
+import '../../../core/widgets/form_session.dart';
 import '../../../core/widgets/modal_parts.dart';
 import '../../../core/widgets/money_field.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../l10n/app_localizations.dart';
+import '../application/placement_inputs.dart';
 import '../application/placements_controller.dart';
 import '../domain/investment.dart';
-import 'placement_form_modal.dart';
 import 'placement_labels.dart';
 
 Future<void> showClosePlacementModal(
@@ -37,14 +38,11 @@ class ClosePlacementModal extends ConsumerStatefulWidget {
       _ClosePlacementModalState();
 }
 
-class _ClosePlacementModalState extends ConsumerState<ClosePlacementModal> {
-  final _formKey = GlobalKey<FormState>();
-  final _date = TextEditingController();
-  final _amount = TextEditingController();
+class _ClosePlacementModalState extends ConsumerState<ClosePlacementModal>
+    with FormSession<ClosePlacementModal, Never> {
+  late final _date = textInput();
+  late final _amount = textInput();
   bool _filled = false;
-  bool _dirty = false;
-  bool _isSubmitting = false;
-  String? _errorText;
 
   @override
   void didChangeDependencies() {
@@ -55,43 +53,24 @@ class _ClosePlacementModalState extends ConsumerState<ClosePlacementModal> {
     _date.text = appDateFormat(locale).format(DateTime.now());
   }
 
-  @override
-  void dispose() {
-    _date.dispose();
-    _amount.dispose();
-    super.dispose();
-  }
-
-  Future<void> _submit() async {
-    if (_isSubmitting) return;
-    if (!(_formKey.currentState?.validate() ?? false)) return;
+  Future<void> _submit() {
+    final l10n = AppLocalizations.of(context)!;
     final locale = Localizations.localeOf(context).toString();
-    final date = parsePastDate(_date.text, locale);
-    final amount = parseMoneyMinor(_amount.text, locale);
-    if (date == null || amount == null) return;
-    setState(() {
-      _isSubmitting = true;
-      _errorText = null;
-    });
-    try {
-      await ref
+    return submit<DatedAmountDraft, void>(
+      draft: () => valuationDraftFromInputs(
+        value: _amount.text,
+        date: _date.text,
+        locale: locale,
+      ),
+      save: (draft) => ref
           .read(placementsControllerProvider.notifier)
           .close(
             widget.investment.id,
-            closedOn: date,
-            finalAmountMinor: amount,
-          );
-      if (mounted) Navigator.of(context).pop();
-    } catch (error) {
-      if (!mounted) return;
-      setState(() {
-        _isSubmitting = false;
-        _errorText = localizePlacementError(
-          AppLocalizations.of(context)!,
-          error,
-        );
-      });
-    }
+            closedOn: draft.on,
+            finalAmountMinor: draft.amountMinor,
+          ),
+      describe: (error) => localizePlacementError(l10n, error),
+    );
   }
 
   @override
@@ -103,24 +82,21 @@ class _ClosePlacementModalState extends ConsumerState<ClosePlacementModal> {
       title: l10n.placementCloseTitle,
       subtitle: Text(l10n.placementCloseLead),
       width: AppSizes.inspector,
-      dirty: _dirty,
-      busy: _isSubmitting,
-      saveError: _errorText,
+      dirty: dirty,
+      busy: busy,
+      saveError: bannerError,
       onSubmit: _submit,
       actions: [
         const AppModalCancel(key: Key('closePlacementCancel')),
         PrimaryButton(
           key: const Key('closePlacementSubmit'),
           label: l10n.placementCloseSubmit,
-          isLoading: _isSubmitting,
-          onPressed: _isSubmitting ? null : _submit,
+          isLoading: busy,
+          onPressed: busy ? null : _submit,
         ),
       ],
       child: Form(
-        key: _formKey,
-        onChanged: () {
-          if (!_dirty) setState(() => _dirty = true);
-        },
+        key: formKey,
         child: ModalFieldRow(
           start: ModalFieldCell(
             label: l10n.placementCloseDate,
