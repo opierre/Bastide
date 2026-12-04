@@ -1,28 +1,4 @@
-import 'package:bastide/features/simulator/domain/simulation.dart';
 import 'package:bastide/features/simulator/domain/simulation_result.dart';
-
-/// The frame's live simulation (`14-simulateur.md` ①): 320 000 € with 40 000 €
-/// down and 4 500 € of fees, 3,25 % over 25 years, 32 € of insurance a month.
-const testTerms = SimulationTerms(
-  principalMinor: 28450000,
-  annualRateBps: 325,
-  insuranceMonthlyMinor: 3200,
-  termMonths: 300,
-  upfrontFeesMinor: 450000,
-  propertyPriceMinor: 32000000,
-  downPaymentMinor: 4000000,
-);
-
-HouseholdContext testHousehold({
-  int existingChargeMinor = 150625,
-  int? monthlyIncomeMinor = 460000,
-  IncomeSource incomeSource = IncomeSource.declared,
-}) => HouseholdContext(
-  existingChargeMinor: existingChargeMinor,
-  monthlyIncomeMinor: monthlyIncomeMinor,
-  incomeSource: incomeSource,
-  currency: 'EUR',
-);
 
 SimulationResult testResult({
   int monthlyPaymentMinor = 138641,
@@ -64,36 +40,6 @@ SimulationResult testResult({
   availableInstalmentMinor: availableInstalmentMinor,
   currency: 'EUR',
 );
-
-/// The frame's over-reference reading (②): existing loans counted.
-SimulationResult testOverLimitResult() => testResult(
-  debtRatioBps: 6358,
-  withinRatio: false,
-  maxBorrowableMinor: 2080983,
-  availableInstalmentMinor: 10375,
-);
-
-/// No income: the ratio, the capacity and the available instalment are absent.
-SimulationResult testUnknownIncomeResult() => testResult(
-  debtRatioBps: null,
-  withinRatio: null,
-  maxBorrowableMinor: null,
-  availableInstalmentMinor: null,
-);
-
-SavedSimulation testScenario({
-  String id = 's1',
-  String label = 'Villeurbanne, 265 k€',
-  SimulationTerms terms = const SimulationTerms(
-    principalMinor: 22890000,
-    annualRateBps: 325,
-    insuranceMonthlyMinor: 0,
-    termMonths: 300,
-    upfrontFeesMinor: 390000,
-    propertyPriceMinor: 26500000,
-    downPaymentMinor: 4000000,
-  ),
-}) => SavedSimulation(id: id, label: label, terms: terms, currency: 'EUR');
 
 Map<String, dynamic> resultJson({
   int? debtRatioBps = 3084,

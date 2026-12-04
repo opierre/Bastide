@@ -179,13 +179,6 @@ DashboardHabits specHabits({int? daysElapsed, int monthsCounted = 12}) =>
       currency: 'EUR',
     );
 
-/// A user with no history at all — every series empty.
-DashboardTrends emptyTrends() => const DashboardTrends(
-  savingsSeries: [],
-  averageSavedMinor: 0,
-  currency: 'EUR',
-);
-
 /// A `/dashboard/month` wire answer with zero totals and an empty savings
 /// series, for tests that only need the dashboard to load.
 Map<String, dynamic> dashboardMonthJson({

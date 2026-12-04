@@ -68,28 +68,6 @@ NetWorthSummary testNetworthSummary({
   currency: 'EUR',
 );
 
-/// Frame ④: the same accounts and loans with no property — legitimately
-/// negative.
-NetWorthSummary testNoPropertySummary() => testNetworthSummary(
-  propertiesMinor: 0,
-  netWorthMinor: -20982921,
-  composition: const [
-    CompositionEntry(
-      group: CompositionGroup.account,
-      key: 'checking',
-      amountMinor: 1180000,
-      shareBps: 4856,
-    ),
-    CompositionEntry(
-      group: CompositionGroup.account,
-      key: 'savings',
-      amountMinor: 1250000,
-      shareBps: 5144,
-    ),
-  ],
-  propertyValuesHeldFlat: false,
-);
-
 /// Frame ⑤: nothing at all.
 NetWorthSummary testEmptySummary() => testNetworthSummary(
   accountsMinor: 0,
@@ -102,33 +80,3 @@ NetWorthSummary testEmptySummary() => testNetworthSummary(
   propertyValuesHeldFlat: false,
   activeLoanCount: 0,
 );
-
-/// Thirty closed months, Dec 2023 → May 2026: the first eighteen declared,
-/// the last twelve imported — the shape a user with a year of statements and
-/// a notebook of older totals has.
-List<NetWorthPoint> longSeries() => [
-  for (var index = 0; index < 30; index++)
-    NetWorthPoint(
-      month: DateTime(2023, 12 + index),
-      netWorthMinor: 25000000 + index * 100000,
-      declared: index < 18,
-    ),
-];
-
-/// `GET /networth/summary` with nothing to add up — for tests that only count
-/// how often the summary is read.
-const emptyNetworthSummaryJson = {
-  'assets': {
-    'accounts_minor': 0,
-    'properties_minor': 0,
-    'investments_minor': 0,
-  },
-  'liabilities': {'mortgages_minor': 0},
-  'net_worth_minor': 0,
-  'composition': <Map<String, dynamic>>[],
-  'month_delta_minor': null,
-  'series': <Map<String, dynamic>>[],
-  'property_values_held_flat': false,
-  'valued_on_oldest': null,
-  'currency': 'EUR',
-};

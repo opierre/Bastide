@@ -155,8 +155,6 @@ class GoalsApi {
 
   List<String> get deletedIds => _ids('DELETE', '/goals/:id');
 
-  List<String> get removedImageIds => _ids('DELETE', '/goals/:id/image');
-
   List<(String, String)> get deletedAllocations => [
     for (final call in api.callsTo(
       'DELETE',

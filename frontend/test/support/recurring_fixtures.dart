@@ -1,9 +1,6 @@
 import 'package:bastide/features/recurring/domain/recurring_series.dart';
 import 'package:bastide/features/recurring/domain/recurring_summary.dart';
 
-/// May 2026 — the month every mockup and fixture in the project is set in.
-final testToday = DateTime(2026, 5, 14);
-
 RecurringSeries testSeries({
   String id = 's1',
   String accountId = 'a1',
