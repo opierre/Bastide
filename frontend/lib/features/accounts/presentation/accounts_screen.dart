@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
+import '../../../core/clock/clock_provider.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/amount_text.dart';
 import '../../../core/widgets/primary_button.dart';
@@ -68,7 +69,7 @@ class _Populated extends ConsumerWidget {
     final groups = ref.watch(accountGroupsProvider);
     final layout = ref.watch(accountsLayoutProvider);
     final summary = ref.watch(accountsSummaryProvider);
-    final now = ref.watch(accountsClockProvider)();
+    final now = ref.watch(clockProvider)();
     final currency = summary?.currency ?? accounts.first.currency;
 
     return ListView(
@@ -167,7 +168,7 @@ class _RecalculatedCaption extends ConsumerStatefulWidget {
 }
 
 class _RecalculatedCaptionState extends ConsumerState<_RecalculatedCaption> {
-  late DateTime _readAt = ref.read(accountsClockProvider)();
+  late DateTime _readAt = ref.read(clockProvider)();
   Timer? _ticker;
 
   @override
@@ -182,7 +183,7 @@ class _RecalculatedCaptionState extends ConsumerState<_RecalculatedCaption> {
   void didUpdateWidget(_RecalculatedCaption oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!identical(oldWidget.accounts, widget.accounts)) {
-      _readAt = ref.read(accountsClockProvider)();
+      _readAt = ref.read(clockProvider)();
     }
   }
 
@@ -195,7 +196,7 @@ class _RecalculatedCaptionState extends ConsumerState<_RecalculatedCaption> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final elapsed = ref.read(accountsClockProvider)().difference(_readAt);
+    final elapsed = ref.read(clockProvider)().difference(_readAt);
     final ago = elapsed.inMinutes < 60
         ? l10n.accountsAgoMinutes(elapsed.inMinutes.clamp(0, 59))
         : l10n.accountsAgoHours(elapsed.inHours);

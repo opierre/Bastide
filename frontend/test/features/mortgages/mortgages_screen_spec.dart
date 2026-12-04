@@ -1,7 +1,7 @@
+import 'package:bastide/core/clock/clock_provider.dart';
 import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/l10n/formats.dart';
 import 'package:bastide/core/widgets/app_button.dart';
-import 'package:bastide/features/mortgages/application/mortgages_controller.dart';
 import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/features/mortgages/domain/mortgage.dart';
 import 'package:bastide/features/mortgages/presentation/mortgages_screen.dart';
@@ -65,7 +65,7 @@ Widget _wrap({
   return ProviderScope(
     overrides: [
       apiClientProvider.overrideWithValue(controller.api),
-      mortgagesTodayProvider.overrideWithValue(() => mortgagesToday),
+      clockProvider.overrideWithValue(() => mortgagesToday),
     ],
     child: MaterialApp.router(
       routerConfig: router,

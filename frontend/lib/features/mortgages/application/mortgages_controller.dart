@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/changes/data_change.dart';
 import '../../../core/api/api_client.dart';
+import '../../../core/clock/clock_provider.dart';
 import '../../../core/selection/selection.dart';
 import '../data/mortgages_repository.dart';
 import '../domain/mortgage.dart';
@@ -153,12 +154,6 @@ final mortgagesControllerProvider =
       MortgagesController.new,
     );
 
-/// "Today" for every date the panel reasons about — which schedule year opens,
-/// which row is the current instalment. A provider so tests can pin the clock.
-final mortgagesTodayProvider = Provider<DateTime Function()>(
-  (ref) => DateTime.now,
-);
-
 /// Which loan the panel is showing in detail, or `null` for the list.
 ///
 /// Panel state rather than a route: the detail is a state of this panel — same
@@ -171,7 +166,7 @@ final selectedMortgageProvider = NotifierProvider<SelectionNotifier, String?>(
 final mortgageDetailProvider =
     FutureProvider.family<MortgageDetailView, String>((ref, mortgageId) async {
       final repository = ref.watch(mortgagesRepositoryProvider);
-      final today = ref.watch(mortgagesTodayProvider)();
+      final today = ref.watch(clockProvider)();
       final detail = await repository.detail(mortgageId);
       final interestStillDue = await repository.interestDueAfter(
         mortgageId,
