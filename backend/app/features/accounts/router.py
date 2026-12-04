@@ -4,13 +4,15 @@ from datetime import date, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, status
-from sqlalchemy.orm import Session
 
-from app.core.db import get_db
 from app.features.accounts import balance
+from app.features.accounts.deps import (
+    get_account_overview_service,
+    get_account_service,
+    get_settlement_rule_service,
+)
 from app.features.accounts.models import Account
 from app.features.accounts.overview import AccountOverviewService, rule_read
-from app.features.accounts.repository import AccountRepository
 from app.features.accounts.schemas import (
     AccountCreate,
     AccountOverview,
@@ -27,10 +29,6 @@ from app.features.auth.deps import get_current_user
 from app.features.auth.models import User
 
 router = APIRouter(prefix="/api/v1/accounts", tags=["accounts"])
-
-
-def _service(db: Annotated[Session, Depends(get_db)]) -> AccountService:
-    return AccountService(AccountRepository(db), db)
 
 
 def today() -> date:
@@ -84,7 +82,7 @@ def _read(
 
 @router.get("", response_model=list[AccountRead])
 async def list_accounts(
-    service: Annotated[AccountService, Depends(_service)],
+    service: Annotated[AccountService, Depends(get_account_service)],
     user: Annotated[User, Depends(get_current_user)],
     as_of: Annotated[date, Depends(today)],
     ofx_account_id: Annotated[
@@ -108,17 +106,17 @@ async def list_accounts(
 # Before `/{account_id}`, which would otherwise take `settlement-status` for an account id.
 @router.get("/settlement-status", response_model=CardSettlementStatus)
 async def settlement_status(
-    db: Annotated[Session, Depends(get_db)],
+    rules: Annotated[SettlementRuleService, Depends(get_settlement_rule_service)],
     user: Annotated[User, Depends(get_current_user)],
 ) -> CardSettlementStatus:
     """The deferred cards whose purchases may not count exactly once, and what each lacks."""
-    return SettlementRuleService(db).status(user.id)
+    return rules.status(user.id)
 
 
 @router.post("", response_model=AccountRead, status_code=status.HTTP_201_CREATED)
 async def create_account(
     payload: AccountCreate,
-    service: Annotated[AccountService, Depends(_service)],
+    service: Annotated[AccountService, Depends(get_account_service)],
     user: Annotated[User, Depends(get_current_user)],
     as_of: Annotated[date, Depends(today)],
 ) -> AccountRead:
@@ -129,7 +127,7 @@ async def create_account(
 @router.get("/{account_id}", response_model=AccountRead)
 async def get_account(
     account_id: str,
-    service: Annotated[AccountService, Depends(_service)],
+    service: Annotated[AccountService, Depends(get_account_service)],
     user: Annotated[User, Depends(get_current_user)],
     as_of: Annotated[date, Depends(today)],
 ) -> AccountRead:
@@ -140,21 +138,21 @@ async def get_account(
 @router.get("/{account_id}/overview", response_model=AccountOverview)
 async def get_account_overview(
     account_id: str,
-    service: Annotated[AccountService, Depends(_service)],
-    db: Annotated[Session, Depends(get_db)],
+    service: Annotated[AccountService, Depends(get_account_service)],
+    overviews: Annotated[AccountOverviewService, Depends(get_account_overview_service)],
     user: Annotated[User, Depends(get_current_user)],
     as_of: Annotated[date, Depends(today)],
 ) -> AccountOverview:
     """The account detail page's figures: balance history, 12-month stats, card settlement."""
     account = service.get(user.id, account_id)
-    return AccountOverviewService(db).overview(account, _to_read(account, service, as_of), as_of)
+    return overviews.overview(account, _to_read(account, service, as_of), as_of)
 
 
 @router.patch("/{account_id}", response_model=AccountRead)
 async def update_account(
     account_id: str,
     payload: AccountUpdate,
-    service: Annotated[AccountService, Depends(_service)],
+    service: Annotated[AccountService, Depends(get_account_service)],
     user: Annotated[User, Depends(get_current_user)],
     as_of: Annotated[date, Depends(today)],
 ) -> AccountRead:
@@ -165,7 +163,7 @@ async def update_account(
 @router.delete("/{account_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_account(
     account_id: str,
-    service: Annotated[AccountService, Depends(_service)],
+    service: Annotated[AccountService, Depends(get_account_service)],
     user: Annotated[User, Depends(get_current_user)],
 ) -> None:
     """Archive an account (never hard-deletes)."""
@@ -175,13 +173,12 @@ async def delete_account(
 @router.get("/{account_id}/settlement-rule", response_model=SettlementRuleState)
 async def get_settlement_rule(
     account_id: str,
-    service: Annotated[AccountService, Depends(_service)],
-    db: Annotated[Session, Depends(get_db)],
+    service: Annotated[AccountService, Depends(get_account_service)],
+    rules: Annotated[SettlementRuleService, Depends(get_settlement_rule_service)],
     user: Annotated[User, Depends(get_current_user)],
 ) -> SettlementRuleState:
     """A deferred card's settlement rule, and the pattern proposed for it."""
     card = service.get(user.id, account_id)
-    rules = SettlementRuleService(db)
     suggested = rules.suggest(card)
     rule = rules.rule_for(card)
     pattern = rule.pattern if rule is not None else suggested
@@ -199,13 +196,11 @@ async def get_settlement_rule(
 async def put_settlement_rule(
     account_id: str,
     payload: SettlementRuleWrite,
-    service: Annotated[AccountService, Depends(_service)],
-    db: Annotated[Session, Depends(get_db)],
+    service: Annotated[AccountService, Depends(get_account_service)],
+    rules: Annotated[SettlementRuleService, Depends(get_settlement_rule_service)],
     user: Annotated[User, Depends(get_current_user)],
 ) -> SettlementRuleSaved:
     """Create or replace a deferred card's settlement rule, and file what it already matches."""
     card = service.get(user.id, account_id)
-    rule, moved = SettlementRuleService(db).save(
-        card, payload.match_type, payload.pattern, payload.applies_from
-    )
+    rule, moved = rules.save(card, payload.match_type, payload.pattern, payload.applies_from)
     return SettlementRuleSaved(rule=rule_read(rule), recategorized_count=moved)

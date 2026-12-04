@@ -3,31 +3,28 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
-from sqlalchemy.orm import Session
 
-from app.core.db import get_db
 from app.features.auth.deps import get_current_user
 from app.features.auth.models import User
 from app.features.inference.client import InferenceClient, client_from_settings
 from app.features.inference.ollama import ollama_client
 from app.features.inference.schemas import InferenceHealth, OllamaDetection
 from app.features.inference.service import InferenceService, detect_ollama
-from app.features.settings.repository import SettingsRepository
+from app.features.settings.deps import get_settings_service
 from app.features.settings.service import SettingsService
 
 router = APIRouter(prefix="/api/v1/settings/inference", tags=["inference"])
 
 
 def get_inference_client(
-    db: Annotated[Session, Depends(get_db)],
+    settings: Annotated[SettingsService, Depends(get_settings_service)],
     user: Annotated[User, Depends(get_current_user)],
 ) -> InferenceClient:
     """Build the client for the runtime this user has configured.
 
     Overridden in tests so no request leaves the process.
     """
-    settings = SettingsService(SettingsRepository(db)).get_or_create(user.id)
-    return client_from_settings(settings)
+    return client_from_settings(settings.get_or_create(user.id))
 
 
 def get_ollama_client() -> InferenceClient:

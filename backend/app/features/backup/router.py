@@ -12,7 +12,7 @@ from app.features.auth.models import User
 from app.features.backup.repository import BackupRepository
 from app.features.backup.schemas import BackupSummary
 from app.features.backup.service import BackupService
-from app.features.settings.repository import SettingsRepository
+from app.features.settings.deps import get_settings_service
 from app.features.settings.service import SettingsService
 
 router = APIRouter(prefix="/api/v1/backup", tags=["backup"])
@@ -21,8 +21,11 @@ router = APIRouter(prefix="/api/v1/backup", tags=["backup"])
 SUMMARY_HEADER = "X-Backup-Summary"
 
 
-def _service(db: Annotated[Session, Depends(get_db)]) -> BackupService:
-    return BackupService(BackupRepository(db), SettingsService(SettingsRepository(db)))
+def _service(
+    db: Annotated[Session, Depends(get_db)],
+    settings: Annotated[SettingsService, Depends(get_settings_service)],
+) -> BackupService:
+    return BackupService(BackupRepository(db), settings)
 
 
 @router.post("/export", response_class=Response)
