@@ -63,7 +63,7 @@ class BackupService:
             "app_version": __version__,
             "exported_at": exported_at.isoformat(),
             "currency": user.currency,
-            # Optional: an older build reads past it, and an archive without it shows no date.
+            # Optional: an archive without it shows no date.
             "last_import_at": last_import_at.isoformat() if last_import_at else None,
         }
         content = write_archive(
@@ -179,11 +179,9 @@ class BackupService:
                     rules=tables.get("categorization_rules", 0),
                     recurring=tables.get("recurring_series", 0),
                     goals=tables.get("goals", 0),
-                    # Absent from a format-1 manifest, which predates these tables.
                     mortgages=tables.get("mortgages", 0),
                     properties=tables.get("properties", 0),
                     simulations=tables.get("mortgage_simulations", 0),
-                    # Absent before format 7.
                     investments=tables.get("investments", 0),
                 ),
             )
@@ -209,9 +207,6 @@ class BackupService:
         row: dict[str, Any] = {}
         for spec in specs:
             value = raw.get(spec.name)
-            if spec.name not in raw and spec.default is not None:
-                # Archived before this column existed.
-                value = spec.default
             if value is None:
                 if not spec.nullable:
                     raise BackupInvalidError(f"A {name} row is missing {spec.name}.")
