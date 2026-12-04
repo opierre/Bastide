@@ -6,6 +6,7 @@ import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_modal.dart';
 import '../../../core/widgets/app_select.dart';
 import '../../../core/widgets/date_field.dart';
+import '../../../core/widgets/form_session.dart';
 import '../../../core/widgets/inline_banner.dart';
 import '../../../core/widgets/labeled_field.dart';
 import '../../../core/widgets/loan_summary_line.dart';
@@ -16,6 +17,7 @@ import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/term_slider.dart';
 import '../../../core/widgets/yearly_projection_chart.dart';
 import '../../../l10n/app_localizations.dart';
+import '../application/loan_inputs.dart';
 import '../application/mortgages_controller.dart';
 import '../domain/mortgage.dart';
 import 'mortgage_labels.dart';
@@ -47,19 +49,15 @@ class MortgageFormModal extends ConsumerStatefulWidget {
   ConsumerState<MortgageFormModal> createState() => _MortgageFormModalState();
 }
 
-class _MortgageFormModalState extends ConsumerState<MortgageFormModal> {
-  final _formKey = GlobalKey<FormState>();
-  late final _labelController = TextEditingController(
-    text: widget.initial?.label,
-  );
-  late final _lenderController = TextEditingController(
-    text: widget.initial?.lender,
-  );
-  final _principalController = TextEditingController();
-  final _rateController = TextEditingController();
-  final _dateController = TextEditingController();
-  final _insuranceController = TextEditingController();
-  final _feesController = TextEditingController();
+class _MortgageFormModalState extends ConsumerState<MortgageFormModal>
+    with FormSession<MortgageFormModal, MortgageErrorField> {
+  late final _labelController = textInput(widget.initial?.label);
+  late final _lenderController = textInput(widget.initial?.lender);
+  late final _principalController = textInput();
+  late final _rateController = textInput();
+  late final _dateController = textInput();
+  late final _insuranceController = textInput();
+  late final _feesController = textInput();
 
   late MortgageKind _kind = widget.initial?.kind ?? MortgageKind.mortgage;
   late RepaymentType _repayment =
@@ -71,24 +69,15 @@ class _MortgageFormModalState extends ConsumerState<MortgageFormModal> {
   /// Guards the one-time locale-aware fill of the amount, rate and date fields,
   /// which needs the active locale and so cannot run in `initState`.
   bool _filled = false;
-  bool _isSubmitting = false;
-  String? _rateError;
-  String? _feesError;
-  String? _propertyError;
-  String? _bannerError;
-
-  /// The field values once the prefill has run, so the form reads as
-  /// changed only while something differs from what it opened with.
-  List<String>? _pristineTexts;
-  bool _dirty = false;
 
   bool get _isEditing => widget.initial != null;
 
-  List<TextEditingController> get _textInputs => [
-    _labelController,
-    _lenderController,
-    _dateController,
-    ..._computeInputs,
+  @override
+  List<Object?> get editedValues => [
+    _kind,
+    _repayment,
+    _propertyId,
+    _termMonths,
   ];
 
   List<TextEditingController> get _computeInputs => [
@@ -107,10 +96,6 @@ class _MortgageFormModalState extends ConsumerState<MortgageFormModal> {
       if (!mounted) return;
       for (final controller in _computeInputs) {
         controller.addListener(_requestPreview);
-      }
-      _pristineTexts = [for (final c in _textInputs) c.text];
-      for (final controller in _textInputs) {
-        controller.addListener(_updateDirty);
       }
       _requestPreview();
     });
@@ -143,170 +128,86 @@ class _MortgageFormModalState extends ConsumerState<MortgageFormModal> {
     }
   }
 
-  @override
-  void dispose() {
-    for (final controller in _textInputs) {
-      controller.dispose();
-    }
-    super.dispose();
-  }
-
-  /// Whether the form holds unsaved input: the frame then asks before
-  /// closing it (`00` §7 « Modal », Closing).
-  void _updateDirty() {
-    if (!mounted) return;
-    final pristine = _pristineTexts;
-    final initial = widget.initial;
-    final textsChanged =
-        pristine != null &&
-        [
-          for (final (i, c) in _textInputs.indexed) c.text != pristine[i],
-        ].any((changed) => changed);
-    final dirty =
-        textsChanged ||
-        _kind != (initial?.kind ?? MortgageKind.mortgage) ||
-        _repayment !=
-            (initial?.repaymentType ?? RepaymentType.constantPayment) ||
-        _propertyId != initial?.propertyId ||
-        _termMonths != (initial?.termMonths ?? LoanTermScale.defaultMonths);
-    if (dirty != _dirty) setState(() => _dirty = dirty);
-  }
-
   String get _locale => Localizations.localeOf(context).toString();
 
-  /// An optional amount: empty is zero, anything else must read as one.
-  int? _optionalMoney(String text) =>
-      text.trim().isEmpty ? 0 : parseMoneyMinor(text, _locale);
+  LoanInputs get _inputs => LoanInputs(
+    locale: _locale,
+    label: _labelController.text,
+    lender: _lenderController.text,
+    kind: _kind,
+    repaymentType: _repayment,
+    principal: _principalController.text,
+    rate: _rateController.text,
+    insurance: _insuranceController.text,
+    fees: _feesController.text,
+    firstPayment: _dateController.text,
+    termMonths: _termMonths,
+    propertyId: _propertyId,
+  );
 
   /// Asks for a fresh reading once the inputs describe a loan the simulator
-  /// can run. An in-fine loan is not one of those — `/simulations/compute`
-  /// only knows constant payments — so the reading pane says so rather than
+  /// can run; otherwise the reading pane says why there is none rather than
   /// showing a figure that would be wrong.
   void _requestPreview() {
     if (!mounted) return;
     final preview = ref.read(loanInstalmentPreviewProvider.notifier);
-    final principal = parseMoneyMinor(_principalController.text, _locale);
-    final rate = parseRateBps(_rateController.text);
-    final term = _termMonths;
-    final insurance = _optionalMoney(_insuranceController.text);
-    final fees = _optionalMoney(_feesController.text);
-
-    if (_repayment == RepaymentType.interestOnly ||
-        principal == null ||
-        principal <= 0 ||
-        rate == null ||
-        term <= 0 ||
-        insurance == null ||
-        fees == null) {
+    final terms = _inputs.previewTerms;
+    if (terms == null) {
       preview.clear();
       return;
     }
     preview.request(
-      principalMinor: principal,
-      annualRateBps: rate,
-      insuranceMonthlyMinor: insurance,
-      termMonths: term,
-      upfrontFeesMinor: fees,
+      principalMinor: terms.principalMinor,
+      annualRateBps: terms.annualRateBps,
+      insuranceMonthlyMinor: terms.insuranceMonthlyMinor,
+      termMonths: terms.termMonths,
+      upfrontFeesMinor: terms.upfrontFeesMinor,
     );
   }
 
-  Future<void> _submit() async {
-    if (_isSubmitting) return;
-    if (!(_formKey.currentState?.validate() ?? false)) return;
+  /// A refusal the save or the preview can pin on one field.
+  static MortgageErrorField? _fieldOf(Object? error) =>
+      switch (mortgageErrorField(error)) {
+        MortgageErrorField.none => null,
+        final field => field,
+      };
+
+  Future<void> _submit() {
     final l10n = AppLocalizations.of(context)!;
-    final firstPayment = parseDateInput(_dateController.text, _locale);
-    final draft = LoanDraft(
-      label: _labelController.text.trim(),
-      lender: _lenderController.text.trim(),
-      kind: _kind,
-      repaymentType: _repayment,
-      principalMinor: parseMoneyMinor(_principalController.text, _locale)!,
-      annualRateBps: parseRateBps(_rateController.text)!,
-      insuranceMonthlyMinor: _optionalMoney(_insuranceController.text)!,
-      termMonths: _termMonths,
-      firstPaymentDate: firstPayment!,
-      upfrontFeesMinor: _optionalMoney(_feesController.text)!,
-      propertyId: _propertyId,
-    );
-
-    setState(() {
-      _isSubmitting = true;
-      _rateError = _feesError = _propertyError = _bannerError = null;
-    });
-
     final controller = ref.read(mortgagesControllerProvider.notifier);
-    try {
-      final saved = _isEditing
-          ? await controller.updateLoan(widget.initial!.id, draft)
-          : await controller.create(draft);
-      if (!mounted) return;
-      Navigator.of(context).pop(saved);
-    } catch (error) {
-      if (!mounted) return;
-      // A refused number is explained under that number: the user has to change
-      // it, and it is on screen.
-      final message = localizeMortgageError(l10n, error);
-      setState(() {
-        _isSubmitting = false;
-        switch (mortgageErrorField(error)) {
-          case MortgageErrorField.rate:
-            _rateError = message;
-          case MortgageErrorField.fees:
-            _feesError = message;
-          case MortgageErrorField.property:
-            _propertyError = message;
-          case MortgageErrorField.none:
-            _bannerError = message;
-        }
-      });
-    }
+    return submit<LoanDraft, MortgageDetail>(
+      draft: () => _inputs.toDraft(),
+      save: (draft) => _isEditing
+          ? controller.updateLoan(widget.initial!.id, draft)
+          : controller.create(draft),
+      // A refused number is explained under that number: the user has to
+      // change it, and it is on screen.
+      describe: (error) => localizeMortgageError(l10n, error),
+      fieldOf: _fieldOf,
+    );
   }
 
   Future<void> _delete() async {
     final l10n = AppLocalizations.of(context)!;
-    final confirmed = await showAppModal<bool>(
-      context: context,
-      builder: (dialogContext) => AppModal(
-        title: l10n.mortgageDeleteTitle(widget.initial!.label),
-        width: AppModalSizes.w440,
-        kind: AppModalKind.destructive,
-        // What leaves (the Synthèse deduction, the schedule) and what stays
-        // (the accounts), as the lead; a confirmation has no body.
-        subtitle: Text(
-          l10n.mortgageDeleteBody,
-          key: const Key('mortgageDeleteBody'),
-        ),
-        actions: [
-          const AppModalCancel(),
-          AppButton(
-            key: const Key('mortgageDeleteConfirm'),
-            label: l10n.mortgageDeleteConfirm,
-            variant: AppButtonVariant.destructive,
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-          ),
-        ],
-      ),
+    final confirmed = await confirmDestructive(
+      title: l10n.mortgageDeleteTitle(widget.initial!.label),
+      // What leaves (the Synthèse deduction, the schedule) and what stays
+      // (the accounts), as the lead; a confirmation has no body.
+      lead: Text(l10n.mortgageDeleteBody, key: const Key('mortgageDeleteBody')),
+      confirmLabel: l10n.mortgageDeleteConfirm,
+      confirmKey: const Key('mortgageDeleteConfirm'),
     );
-    if (confirmed != true || !mounted) return;
-
-    setState(() {
-      _isSubmitting = true;
-      _bannerError = null;
-    });
-    try {
-      await ref
+    if (!confirmed) return;
+    await perform<void>(
+      () => ref
           .read(mortgagesControllerProvider.notifier)
-          .archive(widget.initial!.id);
-      ref.read(selectedMortgageProvider.notifier).close();
-      if (!mounted) return;
-      Navigator.of(context).pop();
-    } catch (error) {
-      if (!mounted) return;
-      setState(() {
-        _isSubmitting = false;
-        _bannerError = localizeMortgageError(l10n, error);
-      });
-    }
+          .archive(widget.initial!.id),
+      describe: (error) => localizeMortgageError(l10n, error),
+      onDone: (_) {
+        ref.read(selectedMortgageProvider.notifier).close();
+        Navigator.of(context).pop();
+      },
+    );
   }
 
   @override
@@ -383,8 +284,7 @@ class _MortgageFormModalState extends ConsumerState<MortgageFormModal> {
             value: _kind,
             // The product label only — it never touches the repayment type.
             onChanged: (value) {
-              setState(() => _kind = value);
-              _updateDirty();
+              edit(() => _kind = value);
             },
             items: [
               for (final kind in MortgageKind.values)
@@ -402,8 +302,7 @@ class _MortgageFormModalState extends ConsumerState<MortgageFormModal> {
             key: const Key('mortgageFormRepayment'),
             value: _repayment,
             onChanged: (value) {
-              setState(() => _repayment = value);
-              _updateDirty();
+              edit(() => _repayment = value);
               _requestPreview();
             },
             items: [
@@ -426,11 +325,12 @@ class _MortgageFormModalState extends ConsumerState<MortgageFormModal> {
             controller: _feesController,
             label: l10n.mortgageFormFees,
             errorText:
-                _feesError ??
+                fieldError(MortgageErrorField.fees) ??
                 (previewField == MortgageErrorField.fees
                     ? previewMessage
                     : null),
-            validator: (value) => _optionalMoney(value ?? '') == null
+            validator: (value) =>
+                parseOptionalMoney(value ?? '', _locale) == null
                 ? l10n.mortgageFormAmountOptionalInvalid
                 : null,
           ),
@@ -450,7 +350,7 @@ class _MortgageFormModalState extends ConsumerState<MortgageFormModal> {
             controller: _rateController,
             label: l10n.mortgageFormRate,
             errorText:
-                _rateError ??
+                fieldError(MortgageErrorField.rate) ??
                 (previewField == MortgageErrorField.rate
                     ? previewMessage
                     : null),
@@ -462,7 +362,8 @@ class _MortgageFormModalState extends ConsumerState<MortgageFormModal> {
             key: const Key('mortgageFormInsurance'),
             controller: _insuranceController,
             label: l10n.mortgageFormInsurance,
-            validator: (value) => _optionalMoney(value ?? '') == null
+            validator: (value) =>
+                parseOptionalMoney(value ?? '', _locale) == null
                 ? l10n.mortgageFormAmountOptionalInvalid
                 : null,
           ),
@@ -474,8 +375,7 @@ class _MortgageFormModalState extends ConsumerState<MortgageFormModal> {
             sliderKey: const Key('mortgageFormTerm'),
             valueKey: const Key('mortgageFormTermValue'),
             onChanged: (months) {
-              setState(() => _termMonths = months);
-              _updateDirty();
+              edit(() => _termMonths = months);
               _requestPreview();
             },
           ),
@@ -486,13 +386,12 @@ class _MortgageFormModalState extends ConsumerState<MortgageFormModal> {
           rowGap,
           LabeledField(
             label: l10n.mortgageFormProperty,
-            errorText: _propertyError,
+            errorText: fieldError(MortgageErrorField.property),
             child: AppSelect<String?>(
               key: const Key('mortgageFormProperty'),
               value: _propertyId,
               onChanged: (value) {
-                setState(() => _propertyId = value);
-                _updateDirty();
+                edit(() => _propertyId = value);
               },
               items: [
                 // An existing link cannot be cleared through the API (null
@@ -581,9 +480,9 @@ class _MortgageFormModalState extends ConsumerState<MortgageFormModal> {
           ? l10n.mortgageFormEditTitle
           : l10n.mortgageFormCreateTitle,
       width: AppModalSizes.w960,
-      dirty: _dirty,
-      busy: _isSubmitting,
-      saveError: _bannerError,
+      dirty: dirty,
+      busy: busy,
+      saveError: bannerError,
       onSubmit: _submit,
       leadingAction: _isEditing
           ? AppButton(
@@ -598,12 +497,12 @@ class _MortgageFormModalState extends ConsumerState<MortgageFormModal> {
         PrimaryButton(
           key: const Key('mortgageFormSubmit'),
           label: l10n.mortgageFormSave,
-          isLoading: _isSubmitting,
+          isLoading: busy,
           onPressed: _submit,
         ),
       ],
       child: Form(
-        key: _formKey,
+        key: formKey,
         // The Simulateur's two panes inside the modal body: the hairline runs
         // the full height of the taller one.
         child: Stack(
