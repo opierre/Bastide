@@ -2,6 +2,7 @@ import 'package:intl/intl.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/l10n/date_display.dart';
+import '../../../core/l10n/formats.dart';
 import '../../../core/pictures/pictures.dart';
 import '../../../l10n/app_localizations.dart';
 import '../application/goals_controller.dart';
@@ -42,20 +43,11 @@ String goalImageFailureText(
   PictureUploadFailure.generic => l10n.goalImageError,
 };
 
-/// « Juin 2028 »: the month a goal is aimed at, set as a label.
-String goalMonthLabel(String locale, DateTime date) =>
-    _capitalize(DateFormat.yMMMM(locale).format(date));
-
-/// French month names come out of `intl` lowercased; set alone, as a cell,
-/// the design draws a leading capital.
-String _capitalize(String value) =>
-    value.isEmpty ? value : value[0].toUpperCase() + value.substring(1);
-
 /// « Atteint en avril 2026 »: the month inside a sentence keeps the locale's
 /// own case. Falls back to the goal's last change if the backend sent no date.
 String goalReachedLabel(AppLocalizations l10n, String locale, Goal goal) =>
     l10n.goalReachedIn(
-      DateFormat.yMMMM(locale).format(goal.reachedOn ?? goal.updatedAt),
+      AppFormats.forLocale(locale).monthYear(goal.reachedOn ?? goal.updatedAt),
     );
 
 /// The deadline line of a goal, in the table and on the banner: reached,
@@ -63,7 +55,7 @@ String goalReachedLabel(AppLocalizations l10n, String locale, Goal goal) =>
 String goalDeadlineLabel(AppLocalizations l10n, String locale, Goal goal) {
   if (goal.isReached) return goalReachedLabel(l10n, locale, goal);
   return switch (goal.targetDate) {
-    final date? => goalMonthLabel(locale, date),
+    final date? => AppFormats.forLocale(locale).monthTitle(date),
     null => l10n.goalNoDeadline,
   };
 }
@@ -77,4 +69,4 @@ String goalDeadlineLabel(AppLocalizations l10n, String locale, Goal goal) {
 String goalPercentLabel(double progressPct, String locale) => withUnit(
   NumberFormat('0', locale).format((progressPct * 100).truncate()),
   '%',
-).replaceAll('-', '−');
+).replaceAll('-', minusSign);

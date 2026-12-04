@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_client_provider.dart';
+import '../../../core/api/wire_dates.dart';
 import '../domain/mortgage.dart';
 import '../domain/schedule_row.dart';
 
@@ -135,7 +136,9 @@ class MortgagesRepository {
         await _apiClient.get(
               '/mortgages/$mortgageId/schedule',
               query: {
-                'from': _date(DateTime(day.year, day.month, day.day + 1)),
+                'from': formatWireDate(
+                  DateTime(day.year, day.month, day.day + 1),
+                ),
                 'granularity': 'year',
               },
             )
@@ -208,20 +211,10 @@ class MortgagesRepository {
     'annual_rate_bps': draft.annualRateBps,
     'insurance_monthly_minor': draft.insuranceMonthlyMinor,
     'term_months': draft.termMonths,
-    'first_payment_date': _date(draft.firstPaymentDate),
+    'first_payment_date': formatWireDate(draft.firstPaymentDate),
     'upfront_fees_minor': draft.upfrontFeesMinor,
     'property_id': ?draft.propertyId,
   };
-
-  static String _date(DateTime date) =>
-      '${date.year.toString().padLeft(4, '0')}-'
-      '${date.month.toString().padLeft(2, '0')}-'
-      '${date.day.toString().padLeft(2, '0')}';
-
-  static DateTime _month(String value) => DateTime.parse('$value-01');
-
-  static DateTime? _optionalDate(Object? value) =>
-      value == null ? null : DateTime.parse(value as String);
 
   Mortgage _parseMortgage(Map<String, dynamic> json) => Mortgage(
     id: json['id'] as String,
@@ -243,7 +236,7 @@ class MortgagesRepository {
     outstandingPrincipalMinor: json['outstanding_principal_minor'] as int,
     paidPrincipalBps: json['paid_principal_pct'] as int,
     remainingMonths: json['remaining_months'] as int,
-    nextPaymentOn: _optionalDate(json['next_payment_on']),
+    nextPaymentOn: parseOptionalWireDate(json['next_payment_on']),
   );
 
   MortgageDetail _parseDetail(Map<String, dynamic> json) => MortgageDetail(
@@ -261,7 +254,7 @@ class MortgagesRepository {
     totalPrincipalMinor: json['total_principal_minor'] as int,
     repaidPrincipalMinor: json['repaid_principal_minor'] as int,
     repaidBps: json['repaid_pct_bps'] as int,
-    nextPaymentOn: _optionalDate(json['next_payment_on']),
+    nextPaymentOn: parseOptionalWireDate(json['next_payment_on']),
     nextPaymentCount: json['next_payment_count'] as int,
     debtRatioBps: json['debt_ratio_bps'] as int?,
     monthlyIncomeMinor: json['monthly_income_minor'] as int?,
@@ -282,7 +275,7 @@ class MortgagesRepository {
           in (json['outstanding_series'] as List<dynamic>)
               .cast<Map<String, dynamic>>())
         OutstandingPoint(
-          month: _month(entry['month'] as String),
+          month: parseWireMonth(entry['month'] as String),
           outstandingMinor: entry['outstanding_minor'] as int,
         ),
     ],
@@ -292,7 +285,7 @@ class MortgagesRepository {
         LoanEndMarker(
           mortgageId: entry['mortgage_id'] as String,
           label: entry['label'] as String,
-          month: _month(entry['month'] as String),
+          month: parseWireMonth(entry['month'] as String),
         ),
     ],
     currency: json['currency'] as String,

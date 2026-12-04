@@ -1,12 +1,11 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart' show NumberFormat;
 
 import '../../l10n/app_localizations.dart';
+import '../l10n/formats.dart';
 import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
-import 'amount_text.dart';
 import 'chart_frame.dart';
 import 'chart_scale.dart';
 import 'note_line.dart';
@@ -40,12 +39,9 @@ class YearlyProjection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final locale = Localizations.localeOf(context).toString();
+    final formats = AppFormats.of(context);
     final textTheme = Theme.of(context).textTheme;
     final years = this.years;
-
-    String money(int minor) =>
-        formatAmount(amountMinor: minor, currency: currency, locale: locale);
 
     return Column(
       key: const Key('projection'),
@@ -83,11 +79,11 @@ class YearlyProjection extends StatelessWidget {
                   years: [for (final row in years) row.year],
                   capital: [for (final row in years) row.capitalMinor],
                   interest: [for (final row in years) row.interestMinor],
-                  yLabel: (minor) => NumberFormat.compactSimpleCurrency(
-                    locale: locale,
-                    name: currency,
+                  yLabel: (minor) => formats.compactMoney(
+                    minor,
+                    currency: currency,
                     decimalDigits: 0,
-                  ).format(minor / 100),
+                  ),
                   // The year, then its two API figures: neutral, like every
                   // loan amount.
                   tooltips: [
@@ -100,8 +96,8 @@ class YearlyProjection extends StatelessWidget {
                           ),
                           TextSpan(
                             text:
-                                '${l10n.simulatorChartTooltipCapital(money(row.capitalMinor))}\n'
-                                '${l10n.simulatorChartTooltipInterest(money(row.interestMinor))}',
+                                '${l10n.simulatorChartTooltipCapital(formats.money(row.capitalMinor, currency: currency))}\n'
+                                '${l10n.simulatorChartTooltipInterest(formats.money(row.interestMinor, currency: currency))}',
                             style: tabularNumberStyle(textTheme.bodySmall!),
                           ),
                         ],

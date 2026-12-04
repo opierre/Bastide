@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
+import '../../../core/l10n/formats.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/amount_text.dart';
@@ -72,11 +73,7 @@ class _Figures extends StatelessWidget {
     final locale = Localizations.localeOf(context).toString();
     final textTheme = Theme.of(context).textTheme;
     final colors = context.colors;
-    String money(int minor) => formatAmount(
-      amountMinor: minor,
-      currency: goal.currency,
-      locale: locale,
-    );
+    final formats = AppFormats.of(context);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -94,7 +91,10 @@ class _Figures extends StatelessWidget {
                       fit: BoxFit.scaleDown,
                       alignment: AlignmentDirectional.centerStart,
                       child: Text(
-                        money(goal.progressMinor),
+                        formats.money(
+                          goal.progressMinor,
+                          currency: goal.currency,
+                        ),
                         key: Key('goalInspectorSaved-${goal.id}'),
                         style: tabularNumberStyle(textTheme.displayMedium!),
                       ),
@@ -103,7 +103,12 @@ class _Figures extends StatelessWidget {
                   const SizedBox(width: AppSpacing.sm),
                   Flexible(
                     child: Text(
-                      l10n.goalOfTarget(money(goal.targetMinor)),
+                      l10n.goalOfTarget(
+                        formats.money(
+                          goal.targetMinor,
+                          currency: goal.currency,
+                        ),
+                      ),
                       key: Key('goalInspectorTarget-${goal.id}'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -131,7 +136,7 @@ class _Figures extends StatelessWidget {
           Text(
             l10n.goalDeadlineRemaining(
               goalDeadlineLabel(l10n, locale, goal),
-              money(goal.remainingMinor),
+              formats.money(goal.remainingMinor, currency: goal.currency),
             ),
             key: Key('goalInspectorRemaining-${goal.id}'),
             style: tabularNumberStyle(

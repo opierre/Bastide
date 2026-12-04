@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
+import '../../../core/l10n/formats.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_menu.dart';
@@ -110,7 +110,7 @@ class _MonthPickerAnchorState extends State<MonthPickerAnchor> {
     final month = widget.month;
     final style = Theme.of(context).textTheme.bodyMedium;
     String labelFor(DateTime value) =>
-        _capitalize(DateFormat.yMMMM(widget.locale).format(value));
+        AppFormats.forLocale(widget.locale).monthTitle(value);
 
     return AppMenuAnchor(
       controller: _menuController,
@@ -184,9 +184,9 @@ class _PickerPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    // Standalone month names ("janv."), not the genitive form a full date would
-    // take in some locales — these label a cell, not a date.
-    final monthFormat = DateFormat('LLL', locale);
+    // Standalone month names ("Janv."), not the genitive form a full date
+    // would take in some locales — these label a cell, not a date.
+    final formats = AppFormats.forLocale(locale);
 
     return SizedBox(
       width: 236,
@@ -231,10 +231,8 @@ class _PickerPanel extends StatelessWidget {
                     Expanded(
                       child: _MonthCell(
                         month: row * 3 + column + 1,
-                        label: _capitalize(
-                          monthFormat.format(
-                            DateTime(year, row * 3 + column + 1),
-                          ),
+                        label: formats.shortMonthTitle(
+                          DateTime(year, row * 3 + column + 1),
                         ),
                         isSelected:
                             selected != null &&
@@ -330,6 +328,3 @@ const _labelMinWidth = 96.0;
 
 DateTime _shift(DateTime month, int months) =>
     DateTime(month.year, month.month + months);
-
-String _capitalize(String value) =>
-    value.isEmpty ? value : value[0].toUpperCase() + value.substring(1);

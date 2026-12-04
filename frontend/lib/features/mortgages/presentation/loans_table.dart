@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/l10n/loan_display.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/tokens.dart';
-import '../../../core/widgets/amount_text.dart';
+import '../../../core/l10n/formats.dart';
 import '../../../core/widgets/app_table.dart';
 import '../../../core/widgets/institution_avatar.dart';
 import '../../../core/widgets/repere_meter.dart';
@@ -86,13 +85,9 @@ class _LoanRow extends StatelessWidget {
     final secondary = TextStyle(color: colors.textSecondary);
     final id = mortgage.id;
 
-    String money(int minor) => formatAmount(
-      amountMinor: minor,
-      currency: mortgage.currency,
-      locale: locale,
-    );
+    final formats = AppFormats.of(context);
 
-    final repaid = formatBps(mortgage.paidPrincipalBps, locale);
+    final repaid = formats.percent(mortgage.paidPrincipalBps);
 
     return AppTableRow(
       key: Key('loanRow-$id'),
@@ -122,13 +117,16 @@ class _LoanRow extends StatelessWidget {
           style: secondary,
         ),
         Text(
-          formatBps(mortgage.annualRateBps, locale, digits: 2),
+          formats.percent(mortgage.annualRateBps, digits: 2),
           key: Key('loanRate-$id'),
           maxLines: 1,
         ),
         Text(
           mortgage.insuranceMonthlyMinor > 0
-              ? money(mortgage.insuranceMonthlyMinor)
+              ? formats.money(
+                  mortgage.insuranceMonthlyMinor,
+                  currency: mortgage.currency,
+                )
               : '—',
           key: Key('loanInsurance-$id'),
           maxLines: 1,
@@ -160,7 +158,10 @@ class _LoanRow extends StatelessWidget {
           ],
         ),
         Text(
-          money(mortgage.outstandingPrincipalMinor),
+          formats.money(
+            mortgage.outstandingPrincipalMinor,
+            currency: mortgage.currency,
+          ),
           key: Key('loanOutstanding-$id'),
           maxLines: 1,
         ),
@@ -171,7 +172,10 @@ class _LoanRow extends StatelessWidget {
           style: secondary,
         ),
         Text(
-          money(mortgage.totalInstalmentMinor),
+          formats.money(
+            mortgage.totalInstalmentMinor,
+            currency: mortgage.currency,
+          ),
           key: Key('loanInstalment-$id'),
           maxLines: 1,
           style: const TextStyle(fontWeight: FontWeight.w500),

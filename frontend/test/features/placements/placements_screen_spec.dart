@@ -1,5 +1,5 @@
 import 'package:bastide/core/theme/app_theme.dart';
-import 'package:bastide/core/widgets/amount_text.dart';
+import 'package:bastide/core/l10n/formats.dart';
 import 'package:bastide/core/widgets/app_table.dart';
 import 'package:bastide/core/widgets/repere_meter.dart';
 import 'package:bastide/features/placements/presentation/placements_screen.dart';
@@ -13,12 +13,7 @@ import '../../support/placements_api.dart';
 import '../../support/placements_fixtures.dart';
 
 String _money(int minor, {String locale = 'fr', bool signed = false}) =>
-    formatAmount(
-      amountMinor: minor,
-      currency: 'EUR',
-      locale: locale,
-      showPositiveSign: signed,
-    );
+    AppFormats.forLocale(locale).money(minor, currency: 'EUR', signed: signed);
 
 Widget _wrap(
   PlacementsApi controller, {

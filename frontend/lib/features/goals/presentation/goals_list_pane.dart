@@ -4,7 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/tokens.dart';
-import '../../../core/widgets/amount_text.dart';
+import '../../../core/l10n/formats.dart';
 import '../../../core/widgets/app_table.dart';
 import '../../../core/widgets/inline_banner.dart';
 import '../../../core/widgets/note_line.dart';
@@ -133,13 +133,8 @@ class _SummaryLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final locale = Localizations.localeOf(context).toString();
     final textTheme = Theme.of(context).textTheme;
-    String money(int minor) => formatAmount(
-      amountMinor: minor,
-      currency: state.currency,
-      locale: locale,
-    );
+    final formats = AppFormats.of(context);
 
     Widget item({
       required Key key,
@@ -167,7 +162,10 @@ class _SummaryLine extends StatelessWidget {
             child: item(
               key: const Key('goalsSummaryReserved'),
               label: l10n.goalsSummaryReserved(state.goals.length),
-              figure: money(state.allocatedTotalMinor),
+              figure: formats.money(
+                state.allocatedTotalMinor,
+                currency: state.currency,
+              ),
               style: textTheme.displayLarge!,
             ),
           ),
@@ -179,7 +177,10 @@ class _SummaryLine extends StatelessWidget {
               // Without a savings account there is no total to state.
               figure: state.savingsAccounts.isEmpty
                   ? l10n.goalsNoValue
-                  : money(state.savingsTotalMinor),
+                  : formats.money(
+                      state.savingsTotalMinor,
+                      currency: state.currency,
+                    ),
               style: textTheme.displaySmall!,
               gap: AppSpacing.xsPlus,
             ),
@@ -208,11 +209,9 @@ class _OverAllocationBanner extends StatelessWidget {
       key: const Key('goalsOverAllocationBanner'),
       tone: BannerTone.info,
       message: l10n.goalsOverAllocated(
-        formatAmount(
-          amountMinor: state.overAllocationMinor,
-          currency: state.currency,
-          locale: locale,
-        ),
+        AppFormats.forLocale(
+          locale,
+        ).money(state.overAllocationMinor, currency: state.currency),
       ),
       onDismiss: onDismiss,
       dismissTooltip: l10n.goalsDismissBanner,
@@ -244,11 +243,7 @@ class _GoalRow extends ConsumerWidget {
     final thumbnail = imageRef == null
         ? null
         : ref.watch(goalImageProvider(imageRef)).value;
-    String money(int minor) => formatAmount(
-      amountMinor: minor,
-      currency: goal.currency,
-      locale: locale,
-    );
+    final formats = AppFormats.of(context);
 
     return AppTableRow(
       key: Key('goalRow-${goal.id}'),
@@ -313,9 +308,15 @@ class _GoalRow extends ConsumerWidget {
           key: Key('goalReserved-${goal.id}'),
           TextSpan(
             children: [
-              TextSpan(text: money(goal.progressMinor)),
               TextSpan(
-                text: ' ${l10n.goalsTargetSuffix(money(goal.targetMinor))}',
+                text: formats.money(
+                  goal.progressMinor,
+                  currency: goal.currency,
+                ),
+              ),
+              TextSpan(
+                text:
+                    ' ${l10n.goalsTargetSuffix(formats.money(goal.targetMinor, currency: goal.currency))}',
                 style: TextStyle(color: colors.textTertiary),
               ),
             ],

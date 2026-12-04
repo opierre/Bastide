@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
 import '../../../core/l10n/category_display.dart';
 import '../../../core/l10n/date_display.dart';
+import '../../../core/l10n/formats.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/amount_text.dart';
@@ -173,6 +174,7 @@ class _DetailBody extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final locale = Localizations.localeOf(context).toString();
+    final formats = AppFormats.of(context);
     final series = detail.series;
     final accounts = ref.watch(subscriptionAccountsProvider).value ?? const [];
     final accountName =
@@ -197,17 +199,24 @@ class _DetailBody extends ConsumerWidget {
             tone: BannerTone.warning,
             icon: LucideIcons300.trendingUp,
             message: l10n.subscriptionDetailIncrease(
-              _money(series.previousAmountMinor!, series.currency, locale),
-              _money(series.expectedAmountMinor, series.currency, locale),
+              // Both prices unsigned: what the subscription costs, not a
+              // movement on the ledger.
+              formats.money(
+                series.previousAmountMinor!.abs(),
+                currency: series.currency,
+              ),
+              formats.money(
+                series.expectedAmountMinor.abs(),
+                currency: series.currency,
+              ),
               DayMonthFormat.yMMMd(locale).format(changedAt),
               // Stated with its sign: the direction of the change, not a
               // balance. « 24,00 € par an » alone would not say whether that
               // is more or less.
-              formatAmount(
-                amountMinor: annual.abs(),
+              formats.money(
+                annual.abs(),
                 currency: series.currency,
-                locale: locale,
-                showPositiveSign: true,
+                signed: true,
               ),
             ),
           ),
@@ -411,11 +420,3 @@ class _DetailSkeleton extends StatelessWidget {
     );
   }
 }
-
-/// A price as the panel states one: unsigned, because it is what the
-/// subscription costs rather than a movement on the ledger.
-String _money(int amountMinor, String currency, String locale) => formatAmount(
-  amountMinor: amountMinor.abs(),
-  currency: currency,
-  locale: locale,
-);

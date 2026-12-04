@@ -1,16 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_client_provider.dart';
+import '../../../core/api/wire_dates.dart';
 import '../domain/dashboard_habits.dart';
 import '../domain/dashboard_month.dart';
 import '../domain/dashboard_summary.dart';
 import '../domain/dashboard_trends.dart';
 import '../domain/upcoming_charges.dart';
 import '../../../core/logos/logo_ref.dart';
-
-final _monthParam = DateFormat('yyyy-MM');
 
 /// Calls the `/dashboard/*` and `/recurring/upcoming` endpoints and maps the wire JSON to
 /// domain models. `/recurring/upcoming` is read directly (rather than through the recurring
@@ -29,12 +27,12 @@ class DashboardRepository {
     final json =
         await _apiClient.get(
               '/dashboard/month',
-              query: {if (month != null) 'month': _monthParam.format(month)},
+              query: {if (month != null) 'month': formatWireMonth(month)},
             )
             as Map<String, dynamic>;
     final savings = json['savings'] as Map<String, dynamic>;
     return DashboardMonth(
-      month: _parseMonth(json['month'] as String),
+      month: parseWireMonth(json['month'] as String),
       hasData: json['has_data'] as bool,
       summary: _parse(json['summary'] as Map<String, dynamic>),
       trends: DashboardTrends(
@@ -56,11 +54,11 @@ class DashboardRepository {
     final json =
         await _apiClient.get(
               '/dashboard/habits',
-              query: {'month': _monthParam.format(month)},
+              query: {'month': formatWireMonth(month)},
             )
             as Map<String, dynamic>;
     return DashboardHabits(
-      month: _parseMonth(json['month'] as String),
+      month: parseWireMonth(json['month'] as String),
       daysElapsed: json['days_elapsed'] as int?,
       monthsCounted: json['months_counted'] as int,
       rows: (json['rows'] as List<dynamic>)
@@ -136,14 +134,10 @@ class DashboardRepository {
   );
 
   SavingsPoint _parseSavingsPoint(Map<String, dynamic> json) => SavingsPoint(
-    month: _parseMonth(json['month'] as String),
+    month: parseWireMonth(json['month'] as String),
     savedMinor: json['saved_minor'] as int,
     inProgress: json['in_progress'] as bool,
   );
-
-  /// `YYYY-MM` → the first of that month. `DateTime.parse` needs a day component, and the wire
-  /// deliberately carries none — these are months, not dates.
-  DateTime _parseMonth(String value) => _monthParam.parse(value);
 
   CategoryBreakdown _parseCategory(Map<String, dynamic> json) =>
       CategoryBreakdown(

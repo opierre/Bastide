@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/l10n/formats.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_link.dart';
@@ -127,9 +127,7 @@ class _RowsState extends ConsumerState<_Rows> {
     final l10n = AppLocalizations.of(context)!;
     final state = widget.state;
     final enabled = state.settings.aiEnabled;
-    final percent = NumberFormat.percentPattern(
-      Localizations.localeOf(context).toString(),
-    );
+    final formats = AppFormats.of(context);
 
     return Column(
       key: const Key('settingsAiCard'),
@@ -246,12 +244,13 @@ class _RowsState extends ConsumerState<_Rows> {
                   width: SettingRowMetrics.sliderWidth,
                   onChanged: (value) =>
                       _controller.setThresholdPercent(value.round()),
-                  semanticFormatter: (value) => percent.format(value / 100),
+                  semanticFormatter: (value) =>
+                      formats.ratioPercent(value / 100),
                 ),
                 SizedBox(
                   width: SettingRowMetrics.sliderValueWidth,
                   child: Text(
-                    percent.format(state.thresholdPercent / 100),
+                    formats.ratioPercent(state.thresholdPercent / 100),
                     key: const Key('settingsAiThresholdValue'),
                     textAlign: TextAlign.end,
                     style: Theme.of(context).textTheme.bodyMedium,

@@ -1,7 +1,7 @@
 import 'package:bastide/app.dart';
 import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/core/backend/backend_providers.dart';
-import 'package:bastide/core/l10n/loan_display.dart';
+import 'package:bastide/core/l10n/formats.dart';
 import 'package:bastide/features/auth/application/auth_controller.dart';
 import 'package:bastide/features/auth/domain/auth_user.dart';
 import 'package:bastide/features/mortgages/application/mortgages_controller.dart';
@@ -101,7 +101,7 @@ void main() {
 
       expect(
         tester.widget<Text>(find.byKey(const Key('ratioValue'))).data,
-        formatBps(3274, 'fr'),
+        AppFormats.forLocale('fr').percent(3274),
       );
     },
   );

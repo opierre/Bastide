@@ -7,6 +7,7 @@ import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import '../../../core/l10n/card_display.dart';
 import '../../../core/l10n/category_display.dart';
 import '../../../core/l10n/date_display.dart';
+import '../../../core/l10n/formats.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/amount_text.dart';
@@ -415,11 +416,8 @@ class _ChartBlock extends ConsumerWidget {
 }
 
 String Function(num) _compactMoney(BuildContext context, String currency) {
-  final format = NumberFormat.compactSimpleCurrency(
-    locale: _locale(context),
-    name: currency,
-  );
-  return (minor) => format.format(minor / 100);
+  final formats = AppFormats.of(context);
+  return (minor) => formats.compactMoney(minor, currency: currency);
 }
 
 /// Past a year the axis labels every other period, anchored on the latest,
@@ -443,13 +441,11 @@ class _BalanceChart extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     final textTheme = Theme.of(context).textTheme;
     final colors = context.colors;
-    final locale = _locale(context);
+    final formats = AppFormats.of(context);
     final points = ref.watch(visibleBalanceHistoryProvider(accountId));
     // The first visible point's predecessor sits outside the range, but its
     // change is still real; only the very first month has none.
     final offset = history.length - points.length;
-    final month = DateFormat.MMM(locale);
-    final title = DateFormat.yMMMM(locale);
 
     InlineSpan tooltip(int i) {
       final delta = offset + i == 0
@@ -458,24 +454,19 @@ class _BalanceChart extends ConsumerWidget {
       return TextSpan(
         children: [
           TextSpan(
-            text: '${title.format(points[i].monthEnd)}\n',
+            text: '${formats.monthYear(points[i].monthEnd)}\n',
             style: textTheme.labelSmall?.copyWith(color: colors.textSecondary),
           ),
           TextSpan(
             text:
-                '${formatAmount(amountMinor: points[i].balanceMinor, currency: currency, locale: locale)}\n',
+                '${formats.money(points[i].balanceMinor, currency: currency)}\n',
             style: tabularNumberStyle(textTheme.titleSmall!),
           ),
           TextSpan(
             text: delta == null
                 ? l10n.accountDetailTooltipFirstMonth
                 : l10n.accountDetailTooltipDelta(
-                    formatAmount(
-                      amountMinor: delta,
-                      currency: currency,
-                      locale: locale,
-                      showPositiveSign: true,
-                    ),
+                    formats.money(delta, currency: currency, signed: true),
                   ),
             style: tabularNumberStyle(textTheme.labelSmall!).copyWith(
               color: switch (delta) {
@@ -496,7 +487,7 @@ class _BalanceChart extends ConsumerWidget {
       values: [for (final point in points) point.balanceMinor],
       labels: [
         for (var i = 0; i < points.length; i++)
-          _axisLabel(i, points.length, month.format(points[i].monthEnd)),
+          _axisLabel(i, points.length, formats.monthAxis(points[i].monthEnd)),
       ],
       valueLabel: _compactMoney(context, currency),
       tooltips: [for (var i = 0; i < points.length; i++) tooltip(i)],
@@ -520,15 +511,14 @@ class _CycleChart extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     final textTheme = Theme.of(context).textTheme;
     final colors = context.colors;
-    final locale = _locale(context);
+    final formats = AppFormats.of(context);
     final cycles = ref
         .watch(balanceRangeControllerProvider(accountId))
         .slice(settlement.cycles);
-    final month = DateFormat.MMM(locale);
-    final day = DayMonthFormat.yMMMd(locale);
+    final day = DayMonthFormat.yMMMd(formats.locale);
     // The open cycle is labelled by the month it will be debited in, else
     // the month after the last settlement.
-    String label(SettlementCycle cycle) => month.format(
+    String label(SettlementCycle cycle) => formats.monthAxis(
       cycle.settledOn ?? settlement.nextDebitDate ?? DateTime.now(),
     );
 
@@ -559,11 +549,7 @@ class _CycleChart extends ConsumerWidget {
                 ),
               ),
               TextSpan(
-                text: formatAmount(
-                  amountMinor: cycle.amountMinor,
-                  currency: currency,
-                  locale: locale,
-                ),
+                text: formats.money(cycle.amountMinor, currency: currency),
                 style: tabularNumberStyle(
                   textTheme.titleSmall!,
                 ).copyWith(color: colors.negative),

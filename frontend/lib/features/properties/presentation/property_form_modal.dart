@@ -6,7 +6,7 @@ import 'package:intl/intl.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/tokens.dart';
-import '../../../core/widgets/amount_text.dart';
+import '../../../core/l10n/formats.dart';
 import '../../../core/widgets/app_modal.dart';
 import '../../../core/widgets/app_select.dart';
 import '../../../core/widgets/date_field.dart';
@@ -61,14 +61,6 @@ String formatOwnershipInput(int bps, String locale) {
   if (bps % 100 == 0) return whole;
   final separator = NumberFormat.decimalPattern(locale).symbols.DECIMAL_SEP;
   return '$whole$separator${(bps % 100).toString().padLeft(2, '0')}';
-}
-
-/// An ownership share printed as the locale's percent — « 50 % », « 33,33 % ».
-String formatOwnershipShare(int bps, String locale) {
-  final format = NumberFormat.percentPattern(locale)
-    ..minimumFractionDigits = 0
-    ..maximumFractionDigits = 2;
-  return format.format(bps / fullOwnershipBps);
 }
 
 /// The ARB label of a property's nature — the backend stores the machine value.
@@ -366,11 +358,9 @@ class _PropertyFormModalState extends ConsumerState<PropertyFormModal> {
                     ? null
                     : Text(
                         l10n.propertyFormOwnershipShare(
-                          formatAmount(
-                            amountMinor: liveShare,
-                            currency: widget.currency,
-                            locale: locale,
-                          ),
+                          AppFormats.forLocale(
+                            locale,
+                          ).money(liveShare, currency: widget.currency),
                         ),
                         key: const Key('propertyFormOwnershipShare'),
                         style: tabularNumberStyle(
@@ -560,11 +550,9 @@ class _PropertyRevalueModalState extends ConsumerState<PropertyRevalueModal> {
       subtitle: Text(
         l10n.propertyRevalueSubtitle(
           property.label,
-          formatAmount(
-            amountMinor: property.marketValueMinor,
-            currency: property.currency,
-            locale: locale,
-          ),
+          AppFormats.forLocale(
+            locale,
+          ).money(property.marketValueMinor, currency: property.currency),
           DateFormat.yMMMMd(locale).format(property.valuedOn),
         ),
         key: const Key('propertyRevalueSubtitle'),

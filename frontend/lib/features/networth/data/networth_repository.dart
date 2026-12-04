@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_client_provider.dart';
+import '../../../core/api/wire_dates.dart';
 import '../domain/networth_summary.dart';
 
 /// Calls `/networth/summary` and the declared-total endpoints, and maps the
@@ -39,7 +40,7 @@ class NetworthRepository {
         for (final point
             in (json['series'] as List<dynamic>).cast<Map<String, dynamic>>())
           NetWorthPoint(
-            month: _month(point['month'] as String),
+            month: parseWireMonth(point['month'] as String),
             netWorthMinor: point['net_worth_minor'] as int,
             declared: point['source'] == 'declared',
           ),
@@ -108,7 +109,7 @@ class NetworthRepository {
   Future<DeclaredBalance> declare(DateTime month, int amountMinor) async {
     final json =
         await _apiClient.put(
-              '/networth/declared/${_monthKey(month)}',
+              '/networth/declared/${formatWireMonth(month)}',
               body: {'amount_minor': amountMinor},
             )
             as Map<String, dynamic>;
@@ -116,22 +117,16 @@ class NetworthRepository {
   }
 
   Future<void> removeDeclared(DateTime month) async {
-    await _apiClient.delete('/networth/declared/${_monthKey(month)}');
+    await _apiClient.delete('/networth/declared/${formatWireMonth(month)}');
   }
 
   static DeclaredBalance _parseDeclared(Map<String, dynamic> json) =>
       DeclaredBalance(
-        month: _month(json['month'] as String),
+        month: parseWireMonth(json['month'] as String),
         amountMinor: json['amount_minor'] as int,
         currency: json['currency'] as String,
         superseded: json['superseded'] as bool,
       );
-
-  static DateTime _month(String key) => DateTime.parse('$key-01');
-
-  static String _monthKey(DateTime month) =>
-      '${month.year.toString().padLeft(4, '0')}-'
-      '${month.month.toString().padLeft(2, '0')}';
 }
 
 final networthRepositoryProvider = Provider<NetworthRepository>((ref) {

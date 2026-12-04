@@ -1,16 +1,11 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_client_provider.dart';
+import '../../../core/api/wire_dates.dart';
 import '../domain/goal.dart';
 import '../domain/goal_allocation.dart';
-
-/// The `yyyy-MM-dd` the API takes for a date-only field — the same wire format
-/// the transactions repository sends, so a date means one shape on the wire
-/// whichever feature wrote it.
-final _isoDate = DateFormat('yyyy-MM-dd');
 
 /// Calls the `/goals` endpoints and maps the wire JSON to domain models. The
 /// only place in this feature that knows the response shapes.
@@ -133,7 +128,7 @@ class GoalsRepository {
               '/goals/$goalId/allocations',
               body: {
                 'amount_minor': amountMinor,
-                'allocated_on': _isoDate.format(allocatedOn),
+                'allocated_on': formatWireDate(allocatedOn),
                 'note': ?note,
               },
             )
@@ -162,11 +157,8 @@ class GoalsRepository {
     ];
   }
 
-  DateTime? _dateOrNull(Object? value) =>
-      value == null ? null : DateTime.parse(value as String);
-
   String? _isoOrNull(DateTime? date) =>
-      date == null ? null : _isoDate.format(date);
+      date == null ? null : formatWireDate(date);
 
   Goal _parseGoal(Map<String, dynamic> json) => Goal(
     id: json['id'] as String,
@@ -179,8 +171,8 @@ class GoalsRepository {
     status: GoalStatus.fromWire(json['status'] as String),
     progressMinor: json['progress_minor'] as int,
     progressPct: (json['progress_pct'] as num).toDouble(),
-    reachedOn: _dateOrNull(json['reached_on']),
-    imageUpdatedAt: _dateOrNull(json['image_updated_at']),
+    reachedOn: parseOptionalWireDate(json['reached_on']),
+    imageUpdatedAt: parseOptionalWireDate(json['image_updated_at']),
     createdAt: DateTime.parse(json['created_at'] as String),
     updatedAt: DateTime.parse(json['updated_at'] as String),
   );

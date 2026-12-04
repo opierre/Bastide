@@ -1,6 +1,6 @@
 import 'package:bastide/core/l10n/date_display.dart';
 import 'package:bastide/core/theme/app_theme.dart';
-import 'package:bastide/core/widgets/amount_text.dart';
+import 'package:bastide/core/l10n/formats.dart';
 import 'package:bastide/features/accounts/domain/account.dart';
 import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/features/imports/domain/import_batch.dart';
@@ -177,12 +177,9 @@ void main() {
     expect(find.byKey(const Key('importBatchMismatch-b1')), findsOneWidget);
     expect(find.text('Écart de solde'), findsOneWidget);
     expect(find.text('Partiel'), findsOneWidget);
-    final amount = formatAmount(
-      amountMinor: 5925,
-      currency: 'EUR',
-      locale: 'fr',
-      showPositiveSign: true,
-    );
+    final amount = AppFormats.forLocale(
+      'fr',
+    ).money(5925, currency: 'EUR', signed: true);
     final date = DateFormat.yMd('fr').format(DateTime(2026, 5, 31));
     final tooltip = tester.widget<AppTooltip>(
       find.ancestor(

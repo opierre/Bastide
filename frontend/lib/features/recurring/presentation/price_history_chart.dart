@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/tokens.dart';
-import '../../../core/widgets/amount_text.dart';
+import '../../../core/l10n/formats.dart';
 import '../../../core/widgets/chart_frame.dart';
 import '../../../core/widgets/chart_scale.dart';
 import '../../../core/widgets/chart_style.dart';
@@ -66,11 +66,9 @@ class PriceHistoryChart extends StatelessWidget {
           ChartTick(at: axis.positions[i], label: format(points[i].bookedDate)),
       ], layout: ChartTickLayout.dense),
       scale: _scale(values),
-      valueLabel: (value) => formatAmount(
-        amountMinor: value.round(),
-        currency: series.currency,
-        locale: locale,
-      ),
+      valueLabel: (value) => AppFormats.forLocale(
+        locale,
+      ).money(value.round(), currency: series.currency),
       // The latest charge's dot sits inside the chart rather than spilling
       // into the card's padding; the gridlines still run to the edge.
       plotInsets: const EdgeInsets.fromLTRB(
@@ -156,11 +154,9 @@ class PriceHistoryChart extends StatelessWidget {
       TextSpan(
         // Signed and colorized here, unlike the axis: the tooltip names the
         // transaction itself, money that actually left the account.
-        text: formatAmount(
-          amountMinor: occurrence.amountMinor,
-          currency: occurrence.currency,
-          locale: locale,
-        ),
+        text: AppFormats.forLocale(
+          locale,
+        ).money(occurrence.amountMinor, currency: occurrence.currency),
         style: tabularNumberStyle(textTheme.bodySmall!).copyWith(
           color: occurrence.amountMinor < 0
               ? context.colors.negative
@@ -170,18 +166,12 @@ class PriceHistoryChart extends StatelessWidget {
       if (isStep && series.previousAmountMinor != null)
         TextSpan(
           text:
-              '\n${l10n.subscriptionDetailChange(_money(series.previousAmountMinor!, locale), _money(series.expectedAmountMinor, locale))}',
+              '\n${l10n.subscriptionDetailChange(AppFormats.forLocale(locale).money(series.previousAmountMinor!.abs(), currency: series.currency), AppFormats.forLocale(locale).money(series.expectedAmountMinor.abs(), currency: series.currency))}',
           style: tabularNumberStyle(
             textTheme.bodySmall!,
           ).copyWith(color: context.colors.warning),
         ),
     ],
-  );
-
-  String _money(int amountMinor, String locale) => formatAmount(
-    amountMinor: amountMinor.abs(),
-    currency: series.currency,
-    locale: locale,
   );
 }
 

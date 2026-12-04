@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
+import '../l10n/formats.dart';
 import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
 
 /// Locale-formatted, tabular-figure money text with the sign color rule
 /// (income positive = green, expense negative = red).
 /// Takes the canonical integer-minor-units + currency code and formats only
-/// here, at the presentation edge — see the flutter-frontend skill.
+/// at the presentation edge, through [AppFormats] — see the flutter-frontend
+/// skill.
 class AmountText extends StatelessWidget {
   const AmountText({
     super.key,
@@ -40,13 +41,9 @@ class AmountText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final locale = Localizations.localeOf(context).toString();
-    final formatted = formatAmount(
-      amountMinor: amountMinor,
-      currency: currency,
-      locale: locale,
-      showPositiveSign: showPositiveSign,
-    );
+    final formatted = AppFormats.of(
+      context,
+    ).money(amountMinor, currency: currency, signed: showPositiveSign);
     final base = style ?? DefaultTextStyle.of(context).style;
     final color = colorize
         ? amountSignColor(context, amountMinor) ?? base.color
@@ -70,30 +67,3 @@ Color? amountSignColor(BuildContext context, int amountMinor) =>
       < 0 => context.colors.negative,
       _ => null,
     };
-
-/// The U+2212 minus sign. `intl` emits an ASCII hyphen-minus, which is narrower
-/// than the digits around it and breaks the tabular alignment the spec relies on
-/// for stacked amount columns.
-const _minusSign = '−';
-
-/// Formats integer minor units for display. Exposed separately from
-/// [AmountText] for the places that need the string rather than the widget —
-/// chart tooltips, semantics labels, legend rows.
-String formatAmount({
-  required int amountMinor,
-  required String currency,
-  required String locale,
-  bool showPositiveSign = false,
-}) {
-  // `simpleCurrency` rather than `currency`: the latter prints the ISO code
-  // where the glyph belongs ("EUR 2 850,00"), and every amount in the spec reads
-  // with the symbol — `2 850,00 €`, `€2,850.00`. A code with no distinct glyph
-  // still falls back to the code itself, which is what we want.
-  final formatted = NumberFormat.simpleCurrency(
-    locale: locale,
-    name: currency,
-  ).format(amountMinor / 100).replaceAll('-', _minusSign);
-
-  if (showPositiveSign && amountMinor > 0) return '+$formatted';
-  return formatted;
-}

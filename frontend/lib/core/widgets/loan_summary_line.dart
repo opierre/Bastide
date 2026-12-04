@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
-import '../l10n/loan_display.dart';
 import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
-import 'amount_text.dart';
+import '../l10n/formats.dart';
 import 'summary_line.dart';
 
 /// The figures a loan's summary line prints: the engine's answer for one set
@@ -50,12 +49,10 @@ class LoanSummaryLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final locale = Localizations.localeOf(context).toString();
     final textTheme = Theme.of(context).textTheme;
     final figures = this.figures;
 
-    String money(int minor) =>
-        formatAmount(amountMinor: minor, currency: currency, locale: locale);
+    final formats = AppFormats.of(context);
 
     return IntrinsicHeight(
       child: Row(
@@ -70,13 +67,22 @@ class LoanSummaryLine extends StatelessWidget {
               labelGap: AppSpacing.xs,
               value: figures == null
                   ? null
-                  : money(figures.totalInstalmentMinor),
+                  : formats.money(
+                      figures.totalInstalmentMinor,
+                      currency: currency,
+                    ),
               valueStyle: textTheme.displayLarge!,
               caption: figures == null
                   ? emptyCaption
                   : l10n.simulatorInstalmentCaption(
-                      money(figures.monthlyPaymentMinor),
-                      money(figures.insuranceMonthlyMinor),
+                      formats.money(
+                        figures.monthlyPaymentMinor,
+                        currency: currency,
+                      ),
+                      formats.money(
+                        figures.insuranceMonthlyMinor,
+                        currency: currency,
+                      ),
                       figures.termMonths,
                     ),
             ),
@@ -88,14 +94,25 @@ class LoanSummaryLine extends StatelessWidget {
               id: 'Cost',
               captionMaxLines: captionMaxLines,
               label: l10n.simulatorCostLabel,
-              value: figures == null ? null : money(figures.totalCostMinor),
+              value: figures == null
+                  ? null
+                  : formats.money(figures.totalCostMinor, currency: currency),
               valueStyle: textTheme.displaySmall!,
               caption: figures == null
                   ? null
                   : l10n.simulatorCostCaption(
-                      money(figures.totalInterestMinor),
-                      money(figures.totalInsuranceMinor),
-                      money(figures.upfrontFeesMinor),
+                      formats.money(
+                        figures.totalInterestMinor,
+                        currency: currency,
+                      ),
+                      formats.money(
+                        figures.totalInsuranceMinor,
+                        currency: currency,
+                      ),
+                      formats.money(
+                        figures.upfrontFeesMinor,
+                        currency: currency,
+                      ),
                     ),
             ),
           ),
@@ -109,7 +126,7 @@ class LoanSummaryLine extends StatelessWidget {
               label: l10n.simulatorTaegLabel,
               value: figures == null
                   ? null
-                  : formatRate(figures.taegBps, locale),
+                  : formats.percent(figures.taegBps, digits: 2),
               valueStyle: textTheme.displaySmall!,
               caption: l10n.simulatorTaegCaption,
             ),

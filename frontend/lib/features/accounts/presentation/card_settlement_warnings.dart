@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/tokens.dart';
-import '../../../core/widgets/amount_text.dart';
+import '../../../core/l10n/formats.dart';
 import '../../../core/widgets/inline_banner.dart';
 import '../../../l10n/app_localizations.dart';
 import '../application/accounts_controller.dart';
@@ -65,11 +65,9 @@ class _CardWarning extends ConsumerWidget {
         l10n.cardSettlementUnsettled(
           issue.count ?? 0,
           card.name,
-          formatAmount(
-            amountMinor: (issue.amountMinor ?? 0).abs(),
-            currency: card.currency,
-            locale: locale,
-          ),
+          AppFormats.forLocale(
+            locale,
+          ).money((issue.amountMinor ?? 0).abs(), currency: card.currency),
           issue.since ?? DateTime.now(),
         ),
         l10n.cardSettlementCheckRule,

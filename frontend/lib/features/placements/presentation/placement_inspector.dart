@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart' show NumberFormat;
+
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
+import '../../../core/l10n/formats.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_menu.dart';
@@ -74,8 +75,7 @@ class _Overview extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final colors = context.colors;
     final id = investment.id;
-    String money(int minor, {bool signed = false}) =>
-        placementMoney(minor, investment.currency, locale, signed: signed);
+    final formats = AppFormats.of(context);
     final value = investment.lastValueMinor;
     final valuedOn = investment.lastValuedOn;
     final gain = investment.unrealisedGainMinor;
@@ -143,7 +143,12 @@ class _Overview extends StatelessWidget {
                       fit: BoxFit.scaleDown,
                       alignment: AlignmentDirectional.centerStart,
                       child: Text(
-                        value == null ? l10n.placementsNoValue : money(value),
+                        value == null
+                            ? l10n.placementsNoValue
+                            : formats.money(
+                                value,
+                                currency: investment.currency,
+                              ),
                         key: Key('placementInspectorValue-$id'),
                         style: tabularNumberStyle(textTheme.displayMedium!),
                       ),
@@ -176,7 +181,11 @@ class _Overview extends StatelessWidget {
                   TextSpan(
                     text: gain == null
                         ? l10n.placementsNoValue
-                        : money(gain, signed: true),
+                        : formats.money(
+                            gain,
+                            currency: investment.currency,
+                            signed: true,
+                          ),
                   ),
                   if (gain != null && gainBps != null)
                     TextSpan(
@@ -260,17 +269,14 @@ class _Chart extends StatelessWidget {
     final locale = Localizations.localeOf(context).toString();
     final colors = context.colors;
     final investment = detail.investment;
-    String money(int minor) =>
-        placementMoney(minor, investment.currency, locale);
+    final formats = AppFormats.of(context);
 
     return PlacementChart(
       key: Key('placementChart-${investment.id}'),
       points: placementTimeline(detail, DateTime.now()),
       semanticLabel: l10n.placementChartLabel(investment.name),
-      valueLabel: (minor) => NumberFormat.compactSimpleCurrency(
-        locale: locale,
-        name: investment.currency,
-      ).format(minor / 100).replaceAll('-', '−'),
+      valueLabel: (minor) =>
+          formats.compactMoney(minor, currency: investment.currency),
       tooltipFor: (point) => TextSpan(
         children: [
           TextSpan(
@@ -279,11 +285,11 @@ class _Chart extends StatelessWidget {
           ),
           TextSpan(
             text:
-                '\n${l10n.placementChartValue(point.valueMinor == null ? l10n.placementsNoValue : money(point.valueMinor!))}',
+                '\n${l10n.placementChartValue(point.valueMinor == null ? l10n.placementsNoValue : formats.money(point.valueMinor!, currency: investment.currency))}',
           ),
           TextSpan(
             text:
-                '\n${l10n.placementChartNetPayments(money(point.netPaymentsMinor))}',
+                '\n${l10n.placementChartNetPayments(formats.money(point.netPaymentsMinor, currency: investment.currency))}',
           ),
         ],
       ),
@@ -342,8 +348,7 @@ class _Reperes extends StatelessWidget {
     final milestone = investment.milestoneYears;
     final milestoneOn = investment.milestoneOn;
     final caption = textTheme.bodySmall?.copyWith(color: colors.textTertiary);
-    String money(int minor) =>
-        placementMoney(minor, investment.currency, locale);
+    final formats = AppFormats.of(context);
     final ageCaption = milestoneCaption(l10n, investment.envelope);
 
     Widget heading(String label, InlineSpan value, Key key) => Row(
@@ -374,9 +379,15 @@ class _Reperes extends StatelessWidget {
             l10n.placementCeilingLabel,
             TextSpan(
               children: [
-                TextSpan(text: money(investment.netPaymentsMinor)),
                 TextSpan(
-                  text: ' ${l10n.placementCeilingOf(money(ceiling))}',
+                  text: formats.money(
+                    investment.netPaymentsMinor,
+                    currency: investment.currency,
+                  ),
+                ),
+                TextSpan(
+                  text:
+                      ' ${l10n.placementCeilingOf(formats.money(ceiling, currency: investment.currency))}',
                   style: TextStyle(color: colors.textTertiary),
                 ),
               ],
@@ -524,6 +535,7 @@ class _HistoryRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final locale = Localizations.localeOf(context).toString();
+    final formats = AppFormats.of(context);
     final textTheme = Theme.of(context).textTheme;
     final colors = context.colors;
     final entry = this.entry;
@@ -535,10 +547,9 @@ class _HistoryRow extends StatelessWidget {
             ? l10n.placementEntryWithdrawal
             : l10n.placementEntryPayment,
         movement.note,
-        placementMoney(
+        formats.money(
           movement.amountMinor,
-          investment.currency,
-          locale,
+          currency: investment.currency,
           signed: true,
         ),
         colors.text,
@@ -546,7 +557,7 @@ class _HistoryRow extends StatelessWidget {
       ValuationEntry(:final valuation) => (
         l10n.placementEntryValuation,
         valuation.note,
-        placementMoney(valuation.valueMinor, investment.currency, locale),
+        formats.money(valuation.valueMinor, currency: investment.currency),
         colors.textSecondary,
       ),
     };

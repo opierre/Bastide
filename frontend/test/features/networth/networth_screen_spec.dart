@@ -1,8 +1,8 @@
+import 'package:bastide/core/l10n/formats.dart';
 import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/theme/tokens.dart';
 import 'package:bastide/core/widgets/amount_text.dart';
 import 'package:bastide/core/widgets/status_text.dart';
-import 'package:bastide/features/networth/presentation/composition_breakdown.dart';
 import 'package:bastide/features/networth/presentation/networth_screen.dart';
 import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -19,12 +19,9 @@ import '../../support/networth_fixtures.dart';
 import '../../support/properties_fixtures.dart';
 
 String _money(int amountMinor, {String locale = 'fr', bool sign = false}) =>
-    formatAmount(
-      amountMinor: amountMinor,
-      currency: 'EUR',
-      locale: locale,
-      showPositiveSign: sign,
-    );
+    AppFormats.forLocale(
+      locale,
+    ).money(amountMinor, currency: 'EUR', signed: sign);
 
 Widget _wrap({
   NetWorthSummary? summary,
@@ -185,7 +182,7 @@ void main() {
           of: find.byKey(
             const Key('compositionRow-property-primary_residence'),
           ),
-          matching: find.text(formatCompositionShare(8130, 'fr')),
+          matching: find.text(AppFormats.forLocale('fr').percent(8130)),
         ),
         findsOneWidget,
       );

@@ -1,5 +1,5 @@
 import 'package:bastide/core/theme/app_theme.dart';
-import 'package:bastide/core/widgets/amount_text.dart';
+import 'package:bastide/core/l10n/formats.dart';
 import 'package:bastide/core/widgets/app_button.dart';
 import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/features/mortgages/application/mortgages_controller.dart';
@@ -60,7 +60,7 @@ Future<void> _fillWorksLoan(WidgetTester tester, {String rate = '4,90'}) async {
 }
 
 String _eur(int minor) =>
-    formatAmount(amountMinor: minor, currency: 'EUR', locale: 'fr');
+    AppFormats.forLocale('fr').money(minor, currency: 'EUR');
 
 /// Moves the term slider as a drag ending on [months] would.
 Future<void> _setTerm(WidgetTester tester, int months) async {

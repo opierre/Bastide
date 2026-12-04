@@ -2,9 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
-import '../../../core/l10n/loan_display.dart';
 import '../../../core/theme/tokens.dart';
-import '../../../core/widgets/amount_text.dart';
+import '../../../core/l10n/formats.dart';
 import '../../../core/widgets/app_shell.dart';
 import '../../../core/widgets/inline_banner.dart';
 import '../../../core/widgets/primary_button.dart';
@@ -251,11 +250,7 @@ class LoansSummaryLine extends StatelessWidget {
     final locale = Localizations.localeOf(context).toString();
     final next = summary.nextPaymentOn;
 
-    String money(int minor) => formatAmount(
-      amountMinor: minor,
-      currency: summary.currency,
-      locale: locale,
-    );
+    final formats = AppFormats.of(context);
 
     return IntrinsicHeight(
       key: const Key('mortgagesSummaryLine'),
@@ -266,7 +261,10 @@ class LoansSummaryLine extends StatelessWidget {
             child: LoanSummaryItem(
               lead: true,
               label: l10n.mortgagesChargeLabel,
-              figure: money(summary.monthlyChargeMinor),
+              figure: formats.money(
+                summary.monthlyChargeMinor,
+                currency: summary.currency,
+              ),
               figureKey: const Key('mortgagesMonthlyCharge'),
               caption: next == null
                   ? l10n.mortgagesChargeCaptionNoNext
@@ -281,11 +279,17 @@ class LoansSummaryLine extends StatelessWidget {
           Flexible(
             child: LoanSummaryItem(
               label: l10n.mortgagesOutstandingLabel,
-              figure: money(summary.totalOutstandingMinor),
+              figure: formats.money(
+                summary.totalOutstandingMinor,
+                currency: summary.currency,
+              ),
               figureKey: const Key('mortgagesTotalOutstanding'),
               caption: l10n.mortgagesOutstandingCaption(
-                money(summary.totalPrincipalMinor),
-                formatBps(summary.repaidBps, locale),
+                formats.money(
+                  summary.totalPrincipalMinor,
+                  currency: summary.currency,
+                ),
+                formats.percent(summary.repaidBps),
               ),
               captionKey: const Key('mortgagesOutstandingCaption'),
             ),

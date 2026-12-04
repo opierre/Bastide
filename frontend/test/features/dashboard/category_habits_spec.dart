@@ -1,4 +1,5 @@
 import 'package:bastide/core/api/api_client_provider.dart';
+import 'package:bastide/core/l10n/formats.dart';
 import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/theme/tokens.dart';
 import 'package:bastide/core/widgets/amount_text.dart';
@@ -16,7 +17,7 @@ import '../../support/dashboard_fixtures.dart';
 import '../../support/fake_api.dart';
 
 String _money(int minor, {String locale = 'fr'}) =>
-    formatAmount(amountMinor: minor, currency: 'EUR', locale: locale);
+    AppFormats.forLocale(locale).money(minor, currency: 'EUR');
 
 Finder _byKey(String key) => find.byKey(Key(key));
 

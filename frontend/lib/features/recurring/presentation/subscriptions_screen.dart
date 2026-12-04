@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
+import '../../../core/l10n/formats.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/amount_text.dart';
@@ -269,10 +270,9 @@ class SubscriptionsSummaryLine extends StatelessWidget {
               caption: next == null
                   ? null
                   : l10n.subscriptionsNextCaption(
-                      formatAmount(
-                        amountMinor: next.amountMinor.abs(),
+                      AppFormats.forLocale(locale).money(
+                        next.amountMinor.abs(),
                         currency: summary.currency,
-                        locale: locale,
                       ),
                       seriesLongDateFormat(locale).format(next.dueOn),
                     ),

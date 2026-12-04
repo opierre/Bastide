@@ -1,6 +1,6 @@
 import 'package:bastide/core/l10n/date_display.dart';
 import 'package:bastide/core/theme/app_theme.dart';
-import 'package:bastide/core/widgets/amount_text.dart';
+import 'package:bastide/core/l10n/formats.dart';
 import 'package:bastide/features/dashboard/application/dashboard_controller.dart';
 import 'package:bastide/features/dashboard/application/upcoming_charges_provider.dart';
 import 'package:bastide/features/dashboard/domain/upcoming_charges.dart';
@@ -152,7 +152,7 @@ Future<void> _pump(
 Finder _byKey(String key) => find.byKey(Key(key));
 
 String _money(int minor, {String locale = 'fr'}) =>
-    formatAmount(amountMinor: minor, currency: 'EUR', locale: locale);
+    AppFormats.forLocale(locale).money(minor, currency: 'EUR');
 
 void main() {
   testWidgets('heading reads the month end and the total without the missed '
