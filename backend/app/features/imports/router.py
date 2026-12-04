@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.core.db import SessionFactory, get_db, get_session_factory
 from app.core.progress import ProgressBus, get_progress_bus
+from app.core.runs import RunLauncher, get_run_launcher
 from app.features.accounts.repository import AccountRepository
 from app.features.accounts.service import AccountService
 from app.features.auth.deps import get_current_user
@@ -16,9 +17,7 @@ from app.features.categorization.runner import (
     CategorizationRunService,
     ClientFactory,
     ImportRunEnqueuer,
-    RunLauncher,
     get_client_factory,
-    get_run_launcher,
 )
 from app.features.imports.models import ImportBatch
 from app.features.imports.repository import ImportRepository
