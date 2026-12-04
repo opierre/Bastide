@@ -359,3 +359,16 @@ def test_the_preview_shows_three_samples_of_the_users_rows(
     assert (one_account["match_count"], sample["amount_minor"]) == (1, -2500)
     assert (sample["booked_date"], sample["category"]) == ("2026-01-15", None)
     assert _preview(client, headers, pattern="SNCF").json() == {"match_count": 0, "samples": []}
+
+
+def test_a_preview_sample_shows_the_category_the_row_already_carries(
+    client: TestClient, tmp_path: Path
+) -> None:
+    headers, _ = _register(client)
+    account_id = create_account(client, headers)
+    groceries = create_category(client, headers)
+    insert_transaction(tmp_path, account_id, category_id=groceries)
+
+    [sample] = _preview(client, headers).json()["samples"]
+
+    assert sample["category"]["id"] == groceries
