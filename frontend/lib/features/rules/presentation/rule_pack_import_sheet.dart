@@ -367,7 +367,7 @@ class _PackRulesTable extends ConsumerWidget {
                     category: category,
                     parent: byId[category.parentId],
                   ),
-                  null => RuleTargetLabel(category: null, parent: null),
+                  null => const RuleTargetLabel(category: null, parent: null),
                 },
               ),
             ],

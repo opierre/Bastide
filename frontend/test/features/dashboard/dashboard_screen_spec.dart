@@ -80,7 +80,7 @@ Widget _wrap({
             theme: theme ?? AppTheme.dark,
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
-            home: Scaffold(body: const DashboardScreen()),
+            home: const Scaffold(body: DashboardScreen()),
           ),
   );
 }

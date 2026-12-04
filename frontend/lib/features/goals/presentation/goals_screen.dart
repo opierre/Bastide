@@ -25,7 +25,7 @@ class GoalsScreen extends ConsumerWidget {
     final state = ref.watch(goalsControllerProvider);
     final selectedId = ref.watch(selectedGoalProvider);
 
-    final padded = EdgeInsets.symmetric(
+    const padded = EdgeInsets.symmetric(
       horizontal: AppSpacing.pageX,
       vertical: AppSpacing.pageY,
     );
