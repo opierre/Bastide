@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_modal.dart';
+import '../../../core/widgets/form_session.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../core/widgets/date_field.dart';
 import '../../../core/widgets/labeled_field.dart';
@@ -66,17 +67,19 @@ class SettlementRuleDialog extends ConsumerStatefulWidget {
       _SettlementRuleDialogState();
 }
 
-class _SettlementRuleDialogState extends ConsumerState<SettlementRuleDialog> {
-  final _patternController = TextEditingController();
-  final _fromController = TextEditingController();
+class _SettlementRuleDialogState extends ConsumerState<SettlementRuleDialog>
+    with FormSession<SettlementRuleDialog, Never> {
+  late final _patternController = textInput();
+  late final _fromController = textInput();
 
   /// Guards the one-time fill of the field from the loaded state.
   bool _filled = false;
-  bool _isSaving = false;
-  bool _dirty = false;
   String? _patternError;
   String? _fromError;
-  String? _errorText;
+
+  /// The fields are filled from the loaded proposal, not on the first frame.
+  @override
+  bool get pristineAfterFirstFrame => false;
 
   @override
   void initState() {
@@ -85,13 +88,6 @@ class _SettlementRuleDialogState extends ConsumerState<SettlementRuleDialog> {
     Future.microtask(
       () => ref.read(rulePreviewControllerProvider.notifier).clear(),
     );
-  }
-
-  @override
-  void dispose() {
-    _patternController.dispose();
-    _fromController.dispose();
-    super.dispose();
   }
 
   /// The start date as typed, or `null` when the field is empty or unreadable
@@ -112,14 +108,8 @@ class _SettlementRuleDialogState extends ConsumerState<SettlementRuleDialog> {
         );
   }
 
-  void _edited() {
-    if (!_dirty) setState(() => _dirty = true);
-    _preview();
-  }
-
-  Future<void> _save() async {
-    if (_isSaving) return;
-    final l10n = AppLocalizations.of(context)!;
+  /// The rule to save, or `null` with the refused fields explained.
+  ({String pattern, DateTime? appliesFrom})? _draft(AppLocalizations l10n) {
     final pattern = _patternController.text.trim();
     final appliesFrom = _appliesFrom();
     final fromUnreadable =
@@ -130,21 +120,19 @@ class _SettlementRuleDialogState extends ConsumerState<SettlementRuleDialog> {
           : null;
       _fromError = fromUnreadable ? l10n.settlementRuleFromInvalid : null;
     });
-    if (_patternError != null || _fromError != null) return;
-    setState(() {
-      _isSaving = true;
-      _errorText = null;
-    });
-    try {
-      final moved = await ref
+    if (_patternError != null || _fromError != null) return null;
+    return (pattern: pattern, appliesFrom: appliesFrom);
+  }
+
+  Future<void> _save() {
+    final l10n = AppLocalizations.of(context)!;
+    return submit<({String pattern, DateTime? appliesFrom}), int>(
+      draft: () => _draft(l10n),
+      save: (draft) => ref
           .read(settlementRuleControllerProvider)
-          .save(widget.card.id, pattern, appliesFrom);
-      if (mounted) Navigator.of(context).pop(moved);
-    } catch (_) {
-      if (mounted) setState(() => _errorText = l10n.settlementRuleSaveFailed);
-    } finally {
-      if (mounted) setState(() => _isSaving = false);
-    }
+          .save(widget.card.id, draft.pattern, draft.appliesFrom),
+      describe: (_) => l10n.settlementRuleSaveFailed,
+    );
   }
 
   @override
@@ -163,6 +151,7 @@ class _SettlementRuleDialogState extends ConsumerState<SettlementRuleDialog> {
       _fromController.text = from == null
           ? ''
           : appDateFormat(locale).format(from);
+      markPristine();
       Future.microtask(_preview);
     }
 
@@ -198,7 +187,7 @@ class _SettlementRuleDialogState extends ConsumerState<SettlementRuleDialog> {
               style: context.textStyles.mono.copyWith(
                 color: context.colors.text,
               ),
-              onChanged: (_) => _edited(),
+              onChanged: (_) => _preview(),
             ),
           ),
           const SizedBox(height: AppSpacing.fieldGap),
@@ -211,7 +200,7 @@ class _SettlementRuleDialogState extends ConsumerState<SettlementRuleDialog> {
               controller: _fromController,
               firstDate: DateTime(2000),
               lastDate: DateTime(2100),
-              onChanged: (_) => _edited(),
+              onChanged: (_) => _preview(),
             ),
           ),
           const SizedBox(height: AppSpacing.sm),
@@ -227,9 +216,9 @@ class _SettlementRuleDialogState extends ConsumerState<SettlementRuleDialog> {
       width: AppModalSizes.w480,
       title: l10n.settlementRuleTitle,
       subtitle: Text(l10n.settlementRuleBody(widget.card.name)),
-      dirty: _dirty,
-      busy: _isSaving,
-      saveError: _errorText,
+      dirty: dirty,
+      busy: busy,
+      saveError: bannerError,
       onSubmit: loaded == null ? null : _save,
       actions: [
         // « Annuler » by default.
@@ -240,8 +229,8 @@ class _SettlementRuleDialogState extends ConsumerState<SettlementRuleDialog> {
         PrimaryButton(
           key: const Key('settlementRuleSaveButton'),
           label: l10n.settlementRuleSave,
-          isLoading: _isSaving,
-          onPressed: loaded == null || _isSaving ? null : _save,
+          isLoading: busy,
+          onPressed: loaded == null || busy ? null : _save,
         ),
       ],
       child: body,

@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import '../../../core/session/current_user_provider.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_modal.dart';
+import '../../../core/widgets/form_session.dart';
 import '../../../core/widgets/app_segmented.dart';
 import '../../../core/widgets/app_select.dart';
 import '../../../core/widgets/institution_avatar.dart';
@@ -74,15 +75,15 @@ class AccountForm extends ConsumerStatefulWidget {
   ConsumerState<AccountForm> createState() => _AccountFormState();
 }
 
-class _AccountFormState extends ConsumerState<AccountForm> {
-  final _formKey = GlobalKey<FormState>();
-  late final _nameController = TextEditingController(
-    text: widget.initial?.name ?? widget.prefill?.name,
+class _AccountFormState extends ConsumerState<AccountForm>
+    with FormSession<AccountForm, Never> {
+  late final _nameController = textInput(
+    widget.initial?.name ?? widget.prefill?.name,
   );
-  late final _institutionController = TextEditingController(
-    text: widget.initial?.institution ?? widget.prefill?.institution,
+  late final _institutionController = textInput(
+    widget.initial?.institution ?? widget.prefill?.institution,
   );
-  final _openingBalanceController = TextEditingController();
+  late final _openingBalanceController = textInput();
 
   /// Guards the one-time locale-aware fill of [_openingBalanceController] —
   /// with the account's own figure when editing, with the balance the statement
@@ -110,12 +111,8 @@ class _AccountFormState extends ConsumerState<AccountForm> {
       widget.prefill?.settlementAccountId;
   String? _settlementError;
 
-  bool _isSubmitting = false;
-  String? _errorText;
-
-  /// The user has changed something: the scrim no longer closes the form,
-  /// and « Annuler » asks before dropping it (`00` §7 « Modal », Closing).
-  bool _dirty = false;
+  @override
+  List<Object?> get editedValues => [_type, _settlementAccountId];
 
   bool get _isEditing => widget.initial != null;
 
@@ -147,14 +144,6 @@ class _AccountFormState extends ConsumerState<AccountForm> {
     _openingBalanceFilled = true;
   }
 
-  @override
-  void dispose() {
-    _nameController.dispose();
-    _institutionController.dispose();
-    _openingBalanceController.dispose();
-    super.dispose();
-  }
-
   /// The candidates for this card's settlement account.
   List<Account> _settlementCandidates() => settlementCandidates(
     ref.read(accountsControllerProvider).value ?? const [],
@@ -169,7 +158,7 @@ class _AccountFormState extends ConsumerState<AccountForm> {
       proposedSettlementAccountId(candidates, institution: _institution);
 
   Future<void> _submit() async {
-    if (_isSubmitting) return;
+    if (busy) return;
     final l10n = AppLocalizations.of(context)!;
     final isCard = _type == AccountType.deferredCard;
     final settlementAccountId = isCard
@@ -180,63 +169,52 @@ class _AccountFormState extends ConsumerState<AccountForm> {
           ? l10n.accountSettlementRequired
           : null,
     );
-    final valid = _formKey.currentState!.validate();
+    // Both checks show their messages before the save runs.
+    final valid = formKey.currentState!.validate();
     if (!valid || _settlementError != null) return;
 
-    setState(() {
-      _isSubmitting = true;
-      _errorText = null;
-    });
-
-    try {
-      final locale = Localizations.localeOf(context).toString();
-      // A statement-declared balance goes back out exactly as it came in: it was
-      // never typed, so there is nothing to re-parse and no rounding to risk.
-      final openingBalanceMinor = _balanceFromStatement
+    final locale = Localizations.localeOf(context).toString();
+    final controller = ref.read(accountsControllerProvider.notifier);
+    await submit<int, Account?>(
+      // A statement-declared balance goes back out exactly as it came in: it
+      // was never typed, so there is nothing to re-parse and no rounding to
+      // risk.
+      draft: () => _balanceFromStatement
           ? widget.prefill!.balanceMinor!
           : parseMoneyMinor(
               _openingBalanceController.text,
               locale,
               allowNegative: true,
-            )!;
-
-      Account? created;
-      if (_isEditing) {
-        await ref
-            .read(accountsControllerProvider.notifier)
-            .updateAccount(
-              widget.initial!.id,
-              name: _nameController.text.trim(),
-              type: _type,
-              institution: _institutionController.text.trim(),
-              openingBalanceMinor: openingBalanceMinor,
-              settlementAccountId: settlementAccountId,
-            );
-      } else {
-        created = await ref
-            .read(accountsControllerProvider.notifier)
-            .create(
-              name: _nameController.text.trim(),
-              type: _type,
-              institution: _institutionController.text.trim(),
-              openingBalanceMinor: openingBalanceMinor,
-              // Not a form field: it comes from the statement that proposed the
-              // account, and binds it so later imports match exactly.
-              ofxAccountId: widget.prefill?.ofxAccountId,
-              // Likewise the statement's `CURDEF`. Sent only when the file
-              // declares one — otherwise the backend keeps defaulting to the
-              // user's currency, which is what every hand-made account gets.
-              currency: widget.prefill?.currency,
-              settlementAccountId: settlementAccountId,
-            );
-      }
-      if (mounted) Navigator.of(context).pop(created);
-    } catch (error) {
-      if (!mounted) return;
-      setState(() => _errorText = localizeAccountError(l10n, error));
-    } finally {
-      if (mounted) setState(() => _isSubmitting = false);
-    }
+            ),
+      save: (openingBalanceMinor) async {
+        if (_isEditing) {
+          await controller.updateAccount(
+            widget.initial!.id,
+            name: _nameController.text.trim(),
+            type: _type,
+            institution: _institutionController.text.trim(),
+            openingBalanceMinor: openingBalanceMinor,
+            settlementAccountId: settlementAccountId,
+          );
+          return null;
+        }
+        return controller.create(
+          name: _nameController.text.trim(),
+          type: _type,
+          institution: _institutionController.text.trim(),
+          openingBalanceMinor: openingBalanceMinor,
+          // Not a form field: it comes from the statement that proposed the
+          // account, and binds it so later imports match exactly.
+          ofxAccountId: widget.prefill?.ofxAccountId,
+          // Likewise the statement's `CURDEF`. Sent only when the file
+          // declares one — otherwise the backend keeps defaulting to the
+          // user's currency, which is what every hand-made account gets.
+          currency: widget.prefill?.currency,
+          settlementAccountId: settlementAccountId,
+        );
+      },
+      describe: (error) => localizeAccountError(l10n, error),
+    );
   }
 
   String? _validateOpeningBalance(String? value, AppLocalizations l10n) {
@@ -293,10 +271,7 @@ class _AccountFormState extends ConsumerState<AccountForm> {
             label: l10n.accountCardDebitCredit,
           ),
         ],
-        onChanged: (value) => setState(() {
-          _type = value;
-          _dirty = true;
-        }),
+        onChanged: (value) => edit(() => _type = value),
       ),
     );
 
@@ -306,25 +281,21 @@ class _AccountFormState extends ConsumerState<AccountForm> {
       title: _isEditing
           ? l10n.accountFormEditTitle
           : l10n.accountFormCreateTitle,
-      dirty: _dirty,
-      busy: _isSubmitting,
-      saveError: _errorText,
+      dirty: dirty,
+      busy: busy,
+      saveError: bannerError,
       onSubmit: _submit,
       actions: [
         const AppModalCancel(key: Key('accountFormCancelButton')),
         PrimaryButton(
           key: const Key('accountFormSubmitButton'),
           label: l10n.accountFormSubmitEdit,
-          isLoading: _isSubmitting,
+          isLoading: busy,
           onPressed: _submit,
         ),
       ],
       child: Form(
-        key: _formKey,
-        // Typed input makes the form dirty: the scrim no longer closes it.
-        onChanged: () {
-          if (!_dirty) setState(() => _dirty = true);
-        },
+        key: formKey,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -364,10 +335,7 @@ class _AccountFormState extends ConsumerState<AccountForm> {
                         label: accountTypeLabel(l10n, type),
                       ),
                   ],
-                  onChanged: (value) => setState(() {
-                    _type = value;
-                    _dirty = true;
-                  }),
+                  onChanged: (value) => edit(() => _type = value),
                 ),
               ),
             gap,
@@ -426,10 +394,9 @@ class _AccountFormState extends ConsumerState<AccountForm> {
                 ),
                 selectedFor: _settlementAccountIdFor,
                 errorText: _settlementError,
-                onChanged: (id) => setState(() {
+                onChanged: (id) => edit(() {
                   _settlementAccountId = id;
                   _settlementError = null;
-                  _dirty = true;
                 }),
               ),
             ],

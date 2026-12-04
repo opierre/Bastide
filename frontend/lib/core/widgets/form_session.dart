@@ -15,7 +15,8 @@ import 'app_modal.dart';
 ///   in [editedValues]; change them through [edit].
 /// - The pristine snapshot is taken after the first frame, so a prefill run
 ///   in `didChangeDependencies` is what the form opened with. A form whose
-///   input arrives later calls [markPristine] itself.
+///   input arrives later turns [pristineAfterFirstFrame] off and calls
+///   [markPristine] itself.
 /// - [submit] validates the [formKey]'s form, builds the draft and saves it;
 ///   [perform] runs any other action under the same guard (a delete). While
 ///   one runs, [busy] is true and another call is ignored, so a double
@@ -53,6 +54,11 @@ mixin FormSession<W extends StatefulWidget, F extends Object> on State<W> {
   /// they were when the form opened.
   List<Object?> get editedValues => const [];
 
+  /// Whether the pristine snapshot is taken after the first frame. A form
+  /// whose input arrives later (loaded from the API) returns `false` and
+  /// calls [markPristine] once it has filled its fields.
+  bool get pristineAfterFirstFrame => true;
+
   /// A text input owned by the session.
   TextEditingController textInput([String? text]) {
     final controller = TextEditingController(text: text);
@@ -65,7 +71,9 @@ mixin FormSession<W extends StatefulWidget, F extends Object> on State<W> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && _pristineTexts == null) markPristine();
+      if (mounted && pristineAfterFirstFrame && _pristineTexts == null) {
+        markPristine();
+      }
     });
   }
 
