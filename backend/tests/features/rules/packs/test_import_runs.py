@@ -28,8 +28,8 @@ from app.features.rules.packs.runs import (
     get_pack_import_run_store,
 )
 from tests.api import register_user
-from tests.features.categorization.conftest import RunLauncherSpy
 from tests.features.rules.packs.helpers import entry, pack
+from tests.runs import RunLauncherSpy
 
 RUNS = "/api/v1/rules/packs/import-runs"
 WS = "/api/v1/runs/ws"
