@@ -16,6 +16,7 @@ import '../../../core/widgets/app_link.dart';
 import '../../../core/widgets/app_segmented.dart';
 import '../../../core/widgets/app_table.dart';
 import '../../../core/widgets/bar_charts.dart';
+import '../../../core/widgets/chart_readout.dart';
 import '../../../core/widgets/category_label.dart';
 import '../../../core/widgets/institution_avatar.dart';
 import '../../../core/widgets/line_area_chart.dart';
@@ -439,7 +440,6 @@ class _BalanceChart extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
-    final textTheme = Theme.of(context).textTheme;
     final colors = context.colors;
     final formats = AppFormats.of(context);
     final points = ref.watch(visibleBalanceHistoryProvider(accountId));
@@ -447,36 +447,23 @@ class _BalanceChart extends ConsumerWidget {
     // change is still real; only the very first month has none.
     final offset = history.length - points.length;
 
-    InlineSpan tooltip(int i) {
+    ChartReadout readout(int i) {
       final delta = offset + i == 0
           ? null
           : points[i].balanceMinor - history[offset + i - 1].balanceMinor;
-      return TextSpan(
-        children: [
-          TextSpan(
-            text: '${formats.monthYear(points[i].monthEnd)}\n',
-            style: textTheme.labelSmall?.copyWith(color: colors.textSecondary),
-          ),
-          TextSpan(
-            text:
-                '${formats.money(points[i].balanceMinor, currency: currency)}\n',
-            style: tabularNumberStyle(textTheme.titleSmall!),
-          ),
-          TextSpan(
-            text: delta == null
-                ? l10n.accountDetailTooltipFirstMonth
-                : l10n.accountDetailTooltipDelta(
-                    formats.money(delta, currency: currency, signed: true),
-                  ),
-            style: tabularNumberStyle(textTheme.labelSmall!).copyWith(
-              color: switch (delta) {
-                null || 0 => colors.textSecondary,
-                > 0 => colors.positive,
-                _ => colors.negative,
-              },
-            ),
-          ),
-        ],
+      return ChartReadout(
+        title: formats.monthYear(points[i].monthEnd),
+        value: formats.money(points[i].balanceMinor, currency: currency),
+        note: delta == null
+            ? l10n.accountDetailTooltipFirstMonth
+            : l10n.accountDetailTooltipDelta(
+                formats.money(delta, currency: currency, signed: true),
+              ),
+        noteColor: switch (delta) {
+          null || 0 => colors.textSecondary,
+          > 0 => colors.positive,
+          _ => colors.negative,
+        },
       );
     }
 
@@ -490,7 +477,7 @@ class _BalanceChart extends ConsumerWidget {
           _axisLabel(i, points.length, formats.monthAxis(points[i].monthEnd)),
       ],
       valueLabel: _compactMoney(context, currency),
-      tooltips: [for (var i = 0; i < points.length; i++) tooltip(i)],
+      readouts: [for (var i = 0; i < points.length; i++) readout(i)],
     );
   }
 }
@@ -509,7 +496,6 @@ class _CycleChart extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
-    final textTheme = Theme.of(context).textTheme;
     final colors = context.colors;
     final formats = AppFormats.of(context);
     final cycles = ref
@@ -536,25 +522,16 @@ class _CycleChart extends ConsumerWidget {
           if (cycles[i].inProgress) i,
       },
       valueLabel: _compactMoney(context, currency),
-      tooltips: [
+      readouts: [
         for (final cycle in cycles)
-          TextSpan(
-            children: [
-              TextSpan(
-                text: cycle.settledOn == null
-                    ? '${l10n.accountDetailCycleOpen}\n'
-                    : '${l10n.accountDetailCycleSettledOn(day.format(cycle.settledOn!))}\n',
-                style: textTheme.labelSmall?.copyWith(
-                  color: colors.textSecondary,
-                ),
-              ),
-              TextSpan(
-                text: formats.money(cycle.amountMinor, currency: currency),
-                style: tabularNumberStyle(
-                  textTheme.titleSmall!,
-                ).copyWith(color: colors.negative),
-              ),
-            ],
+          ChartReadout(
+            title: cycle.settledOn == null
+                ? l10n.accountDetailCycleOpen
+                : l10n.accountDetailCycleSettledOn(
+                    day.format(cycle.settledOn!),
+                  ),
+            value: formats.money(cycle.amountMinor, currency: currency),
+            valueColor: colors.negative,
           ),
       ],
     );

@@ -4,6 +4,7 @@ import 'package:bastide/core/widgets/app_table.dart';
 import 'package:bastide/core/widgets/repere_meter.dart';
 import 'package:bastide/features/placements/presentation/placements_screen.dart';
 import 'package:bastide/l10n/app_localizations.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -160,6 +161,50 @@ void main() {
       findsOneWidget,
     );
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('hovering the chart names a date, its value and net payments', (
+    tester,
+  ) async {
+    _useSurface(tester);
+    await tester.pumpWidget(
+      _wrap(PlacementsApi(FakeApi(), investments: specInvestments())),
+    );
+    await tester.pumpAndSettle();
+
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: Offset.zero);
+    addTearDown(mouse.removePointer);
+    Future<String> hover(int index) async {
+      final slot = tester.getRect(find.byKey(Key('placementSlot-$index')));
+      await mouse.moveTo(slot.center);
+      await tester.pump();
+      return tester
+          .widget<RichText>(
+            find.descendant(
+              of: find.byKey(const Key('placementChartTooltip')),
+              matching: find.byType(RichText),
+            ),
+          )
+          .text
+          .toPlainText();
+    }
+
+    // The opening: paid in, nothing declared yet.
+    final opening = await hover(0);
+    expect(opening, contains('14\u00A0mars 2023'));
+    expect(opening, contains('Valeur —'));
+    expect(opening, contains('Versements nets ${_money(2650000)}'));
+
+    // The last declaration, after the second payment.
+    final declared = await hover(3);
+    expect(declared, contains('30\u00A0avr. 2026'));
+    expect(declared, contains('Valeur ${_money(3184000)}'));
+    expect(declared, contains('Versements nets ${_money(2700000)}'));
+
+    await mouse.moveTo(Offset.zero);
+    await tester.pump();
+    expect(find.byKey(const Key('placementChartTooltip')), findsNothing);
   });
 
   testWidgets('entering a value submits it for the selected placement', (

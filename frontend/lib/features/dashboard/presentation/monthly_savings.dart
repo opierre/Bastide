@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/l10n/formats.dart';
-import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/amount_text.dart';
 import '../../../core/widgets/bar_charts.dart';
+import '../../../core/widgets/chart_readout.dart';
 import '../../../core/widgets/section_heading.dart';
 import '../../../l10n/app_localizations.dart';
 import '../domain/dashboard_trends.dart';
@@ -31,29 +31,20 @@ class MonthlySavings extends StatelessWidget {
     final labels = [for (final point in series) formats.monthAxis(point.month)];
     String valueLabel(num minor) =>
         formats.compactMoney(minor, currency: trends.currency);
-    final tooltips = [
+    final readouts = [
       for (final point in series)
-        TextSpan(
-          children: [
-            TextSpan(
-              text: '${formats.monthTitle(point.month)}\n',
-              style: textTheme.bodySmall?.copyWith(color: colors.textSecondary),
-            ),
-            TextSpan(
-              text: formats.money(
-                point.savedMinor,
-                currency: trends.currency,
-                signed: true,
-              ),
-              style: tabularNumberStyle(textTheme.bodyMedium!).copyWith(
-                color: point.savedMinor < 0
-                    ? colors.negative
-                    : point.savedMinor > 0
-                    ? colors.positive
-                    : colors.text,
-              ),
-            ),
-          ],
+        ChartReadout(
+          title: formats.monthTitle(point.month),
+          value: formats.money(
+            point.savedMinor,
+            currency: trends.currency,
+            signed: true,
+          ),
+          valueColor: point.savedMinor < 0
+              ? colors.negative
+              : point.savedMinor > 0
+              ? colors.positive
+              : colors.text,
         ),
     ];
 
@@ -93,7 +84,7 @@ class MonthlySavings extends StatelessWidget {
             labels: labels,
             provisional: trends.inProgress,
             valueLabel: valueLabel,
-            tooltips: tooltips,
+            readouts: readouts,
             minStep: 100,
           ),
         ),

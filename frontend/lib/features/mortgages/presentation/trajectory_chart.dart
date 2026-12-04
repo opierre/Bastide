@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/l10n/formats.dart';
 import '../../../core/widgets/chart_frame.dart';
+import '../../../core/widgets/chart_readout.dart';
 import '../../../core/widgets/chart_scale.dart';
+import '../../../core/widgets/chart_series.dart';
 import '../../../core/widgets/chart_style.dart';
 import '../../../l10n/app_localizations.dart';
 import '../application/mortgages_controller.dart';
@@ -110,22 +111,14 @@ class TrajectorySection extends StatelessWidget {
             ),
             // The month and what is still owed then: a neutral figure, like
             // every amount on this panel.
-            tooltips: [
+            readouts: [
               for (final point in series)
-                TextSpan(
-                  children: [
-                    TextSpan(
-                      text: '${formats.monthTitle(point.month)}\n',
-                      style: tabularNumberStyle(textTheme.labelSmall!),
-                    ),
-                    TextSpan(
-                      text: formats.money(
-                        point.outstandingMinor,
-                        currency: summary.currency,
-                      ),
-                      style: tabularNumberStyle(textTheme.bodySmall!),
-                    ),
-                  ],
+                ChartReadout(
+                  title: formats.monthTitle(point.month),
+                  value: formats.money(
+                    point.outstandingMinor,
+                    currency: summary.currency,
+                  ),
                 ),
             ],
           ),
@@ -155,7 +148,7 @@ class TrajectoryPlot extends StatelessWidget {
     required this.values,
     required this.annotations,
     required this.yLabel,
-    this.tooltips,
+    this.readouts,
   });
 
   final List<DateTime> months;
@@ -164,7 +157,7 @@ class TrajectoryPlot extends StatelessWidget {
   final String Function(int minor) yLabel;
 
   /// Hover message per month: same length as [months] when given.
-  final List<InlineSpan>? tooltips;
+  final List<ChartReadout>? readouts;
 
   /// Today's dashed vertical, a step brighter than the end markers.
   static Color todayColor(AppColors colors) => colors.textTertiary;
@@ -184,6 +177,7 @@ class TrajectoryPlot extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final axis = ChartAxis.months(months);
+    final series = ChartSeries.line(values);
     final labelStyle = ChartPaints.painted(
       context,
       ChartPaints.labelStyle(context),
@@ -209,22 +203,16 @@ class TrajectoryPlot extends StatelessWidget {
         right: AppChart.dotReach,
       ),
       hover: ChartHover.nearest,
-      line: ChartLine.straight,
-      tooltips: tooltips,
+      line: series.frameLine,
+      readouts: readouts,
       slotKeyPrefix: 'trajectorySlot',
       tooltipKey: const Key('trajectoryTooltip'),
-      anchors: _points,
+      anchors: series.anchors,
       paintSeries: (canvas, g, colors, hovered) {
         if (months.length < 2) return;
         final plot = g.plot;
-        final points = _points(g);
-        final line = Path()..addPolygon(points, false);
-        final area = Path.from(line)
-          ..lineTo(points.last.dx, plot.bottom)
-          ..lineTo(points.first.dx, plot.bottom)
-          ..close();
-        canvas.drawPath(area, ChartPaints.area(colors.accent));
-        canvas.drawPath(line, ChartPaints.stroke(colors.accent));
+        final points = series.anchors(g);
+        series.paint(canvas, g, colors);
 
         for (final annotation in annotations) {
           final index = months.indexWhere(
@@ -293,9 +281,4 @@ class TrajectoryPlot extends StatelessWidget {
       },
     );
   }
-
-  /// Each month's point.
-  List<Offset> _points(ChartGeometry g) => [
-    for (var i = 0; i < months.length; i++) Offset(g.x(i), g.y(values[i])),
-  ];
 }

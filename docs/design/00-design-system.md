@@ -427,7 +427,9 @@ period changes, bars travel to their new height (§13, Measure).
   line. One series needs none.
 - **Hover:** a popover-style card (`surface`, 1 px `lineStrong`, radius 8, `shadow`), shown at
   once, placed clear of the hovered mark: the period, then each value signed and coloured per
-  §2.3. The hit area is the full column of the period.
+  §2.3. The hit area is the full column of the period. Its text, on every chart: the period
+  11 `textSecondary`, each value 12 `text` (or its §2.3 colour), a note under them 11
+  `textSecondary` (or the note's own tone, such as `warning` for a price change).
 - Text in a chart uses text tokens, never the series colour.
 - No donut, no pie, no sparkline, no dual axis.
 

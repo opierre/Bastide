@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/tokens.dart';
 import 'chart_frame.dart';
+import 'chart_readout.dart';
 import 'chart_scale.dart';
 import 'chart_style.dart';
 import 'motion/measure_tween.dart';
@@ -27,7 +28,7 @@ class SignedBarChart extends StatelessWidget {
     required this.labels,
     this.provisional = const {},
     this.valueLabel,
-    this.tooltips,
+    this.readouts,
     this.minStep = 1,
   });
 
@@ -36,7 +37,7 @@ class SignedBarChart extends StatelessWidget {
   final List<String> labels;
   final Set<int> provisional;
   final String Function(num value)? valueLabel;
-  final List<InlineSpan>? tooltips;
+  final List<ChartReadout>? readouts;
   final num minStep;
 
   /// About how many gaps the gridlines leave, as on every chart frame.
@@ -75,7 +76,7 @@ class SignedBarChart extends StatelessWidget {
         axis: ChartAxis.periods(labels.length),
         axisLabels: ChartAxisLabels.slots(labels),
         valueLabel: valueLabel,
-        tooltips: tooltips,
+        readouts: readouts,
         minStep: minStep,
         gridlines: gridlines,
         slotKeyPrefix: 'signedBarSlot',

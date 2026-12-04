@@ -1,9 +1,11 @@
 import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/api/api_client_provider.dart';
+import 'package:bastide/core/l10n/formats.dart';
 import 'package:bastide/features/recurring/application/subscriptions_controller.dart';
 import 'package:bastide/features/recurring/domain/recurring_series.dart';
 import 'package:bastide/features/recurring/presentation/series_detail.dart';
 import 'package:bastide/l10n/app_localizations.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -53,6 +55,20 @@ Widget _wrap(
     ),
   );
 }
+
+String _money(int minor) =>
+    AppFormats.forLocale('fr').money(minor, currency: 'EUR');
+
+/// The text of the hover card under [key].
+String _card(WidgetTester tester, String key) => tester
+    .widget<RichText>(
+      find.descendant(
+        of: find.byKey(Key(key)),
+        matching: find.byType(RichText),
+      ),
+    )
+    .text
+    .toPlainText();
 
 void _useDesktopSurface(WidgetTester tester) {
   tester.view.physicalSize = const Size(1440, 900);
@@ -232,6 +248,62 @@ void main() {
     );
     expect(find.byKey(const Key('seriesDetailRetryButton')), findsOneWidget);
   });
+
+  testWidgets(
+    'hovering a charge names its date and amount, and the step its change',
+    (tester) async {
+      _useDesktopSurface(tester);
+      final series = testSeries(
+        priceChangeMinor: -200,
+        priceChangedAt: DateTime(2026, 4, 15),
+      );
+      SeriesOccurrence charge(String id, DateTime date, int amount) =>
+          SeriesOccurrence(
+            id: id,
+            transactionId: 't$id',
+            bookedDate: date,
+            amountMinor: amount,
+            currency: 'EUR',
+          );
+      await tester.pumpWidget(
+        _wrap(
+          SeriesDetail(
+            series: series,
+            // Newest first, as the detail holds them.
+            occurrences: [
+              charge('o3', DateTime(2026, 4, 15), -1549),
+              charge('o2', DateTime(2026, 3, 15), -1349),
+              charge('o1', DateTime(2026, 2, 15), -1349),
+            ],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      addTearDown(mouse.removePointer);
+      Future<String> hover(int index) async {
+        final slot = tester.getRect(find.byKey(Key('seriesPriceSlot-$index')));
+        await mouse.moveTo(slot.center);
+        await tester.pump();
+        return _card(tester, 'seriesPriceTooltip');
+      }
+
+      final first = await hover(0);
+      expect(first, contains('15/02/2026'));
+      expect(first, contains(_money(-1349)));
+      expect(first, isNot(contains('→')));
+
+      final stepped = await hover(2);
+      expect(stepped, contains(_money(-1549)));
+      expect(stepped, contains('${_money(1349)} → ${_money(1549)}'));
+
+      await mouse.moveTo(Offset.zero);
+      await tester.pump();
+      expect(find.byKey(const Key('seriesPriceTooltip')), findsNothing);
+    },
+  );
 
   // The window widths the app is drawn and launched at: the 1440 frame, the
   // runner's 1280 default, and a narrow 1000.

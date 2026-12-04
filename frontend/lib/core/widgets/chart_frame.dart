@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../theme/tokens.dart';
+import 'chart_readout.dart';
 import 'chart_scale.dart';
 import 'chart_style.dart';
 import 'chart_tooltip.dart';
@@ -254,7 +255,7 @@ class ChartFrame extends StatefulWidget {
     this.line = ChartLine.none,
     this.hover = ChartHover.column,
     this.valueLabel,
-    this.tooltips,
+    this.readouts,
     this.gridlines = 4,
     this.minStep = 1,
     this.plotInsets = defaultInsets,
@@ -295,9 +296,9 @@ class ChartFrame extends StatefulWidget {
   /// Formats a value for the left axis; without it the chart has no gutter.
   final String Function(num value)? valueLabel;
 
-  /// The hover card per period. Spans, so the caller signs and colours each
-  /// figure per §2.3.
-  final List<InlineSpan>? tooltips;
+  /// The hover card per period, every chart's in the same styles; the
+  /// caller signs and colours each figure per §2.3.
+  final List<ChartReadout>? readouts;
 
   final int gridlines;
 
@@ -358,7 +359,7 @@ class _ChartFrameState extends State<ChartFrame> {
     final levels = valueLabel == null
         ? const <String>[]
         : scale.ticks.map(valueLabel).toList();
-    final tooltips = widget.tooltips;
+    final tooltips = widget.readouts?.map((r) => r.span(context)).toList();
     final count = widget.axis.count;
     final hovered = _hovered;
 

@@ -9,7 +9,8 @@ import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_menu.dart';
 import '../../../core/widgets/app_popover.dart';
 import '../../../core/widgets/app_table.dart';
-import '../../../core/widgets/category_label.dart';
+import '../../../core/widgets/chart_legend.dart';
+import '../../../core/widgets/chart_readout.dart';
 import '../../../core/widgets/inspector_pane.dart';
 import '../../../core/widgets/monogram_avatar.dart';
 import '../../../core/widgets/note_line.dart';
@@ -227,11 +228,11 @@ class _Overview extends StatelessWidget {
           spacing: AppSpacing.smPlus,
           runSpacing: AppSpacing.xs,
           children: [
-            _LegendLabel(
+            ChartLegendEntry(
               color: colors.accent,
               label: l10n.placementLegendValue,
             ),
-            _LegendLabel(
+            ChartLegendEntry(
               color: colors.textTertiary,
               label: l10n.placementLegendNetPayments,
             ),
@@ -267,7 +268,6 @@ class _Chart extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final locale = Localizations.localeOf(context).toString();
-    final colors = context.colors;
     final investment = detail.investment;
     final formats = AppFormats.of(context);
 
@@ -277,55 +277,12 @@ class _Chart extends StatelessWidget {
       semanticLabel: l10n.placementChartLabel(investment.name),
       valueLabel: (minor) =>
           formats.compactMoney(minor, currency: investment.currency),
-      tooltipFor: (point) => TextSpan(
-        children: [
-          TextSpan(
-            text: placementDateLabel(locale, point.date),
-            style: TextStyle(color: colors.textSecondary),
-          ),
-          TextSpan(
-            text:
-                '\n${l10n.placementChartValue(point.valueMinor == null ? l10n.placementsNoValue : formats.money(point.valueMinor!, currency: investment.currency))}',
-          ),
-          TextSpan(
-            text:
-                '\n${l10n.placementChartNetPayments(formats.money(point.netPaymentsMinor, currency: investment.currency))}',
-          ),
-        ],
+      readoutFor: (point) => ChartReadout(
+        title: placementDateLabel(locale, point.date),
+        value:
+            '${l10n.placementChartValue(point.valueMinor == null ? l10n.placementsNoValue : formats.money(point.valueMinor!, currency: investment.currency))}\n'
+            '${l10n.placementChartNetPayments(formats.money(point.netPaymentsMinor, currency: investment.currency))}',
       ),
-    );
-  }
-}
-
-/// A category-style legend label (`00` §9): the 8 px dot in the series'
-/// colour, then its name in 12 `textSecondary`.
-class _LegendLabel extends StatelessWidget {
-  const _LegendLabel({required this.color, required this.label});
-
-  final Color color;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: CategoryLabel.dotSize,
-          height: CategoryLabel.dotSize,
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.circular(AppRadii.bar),
-          ),
-        ),
-        const SizedBox(width: AppSpacing.xsPlus),
-        Text(
-          label,
-          style: Theme.of(
-            context,
-          ).textTheme.bodySmall?.copyWith(color: context.colors.textSecondary),
-        ),
-      ],
     );
   }
 }

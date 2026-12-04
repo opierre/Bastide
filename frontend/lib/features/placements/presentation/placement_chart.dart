@@ -3,8 +3,9 @@ import 'package:intl/intl.dart' show DateFormat;
 
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/chart_frame.dart';
+import '../../../core/widgets/chart_readout.dart';
 import '../../../core/widgets/chart_scale.dart';
-import '../../../core/widgets/chart_style.dart';
+import '../../../core/widgets/chart_series.dart';
 import '../domain/placement_timeline.dart';
 
 /// The inspector chart of `17-placements.md` §Inspector 5: the declared
@@ -23,7 +24,7 @@ class PlacementChart extends StatelessWidget {
     super.key,
     required this.points,
     required this.valueLabel,
-    required this.tooltipFor,
+    required this.readoutFor,
     required this.semanticLabel,
   });
 
@@ -34,7 +35,7 @@ class PlacementChart extends StatelessWidget {
   final String Function(num value) valueLabel;
 
   /// The hover card of one point.
-  final InlineSpan Function(TimelinePoint point) tooltipFor;
+  final ChartReadout Function(TimelinePoint point) readoutFor;
 
   final String semanticLabel;
 
@@ -76,7 +77,7 @@ class PlacementChart extends StatelessWidget {
         ),
         hover: ChartHover.nearest,
         line: ChartLine.straight,
-        tooltips: [for (final point in points) tooltipFor(point)],
+        readouts: [for (final point in points) readoutFor(point)],
         slotKeyPrefix: 'placementSlot',
         tooltipKey: const Key('placementChartTooltip'),
         anchors: (g) => _anchors(g, points),
@@ -120,26 +121,18 @@ List<Offset> _anchors(ChartGeometry g, List<TimelinePoint> points) => [
     Offset(g.x(i), g.y(points[i].valueMinor ?? points[i].netPaymentsMinor)),
 ];
 
-/// The step-after path through [values] (null breaks nothing: the path
-/// starts at the first non-null one).
-Path _step(ChartGeometry g, List<int?> values) {
-  final path = Path();
-  int? previous;
-  for (var i = 0; i < values.length; i++) {
-    final value = values[i];
-    if (value == null) continue;
-    final px = g.x(i);
-    if (previous == null) {
-      path.moveTo(px, g.y(value));
-    } else {
-      path
-        ..lineTo(px, g.y(previous))
-        ..lineTo(px, g.y(value));
-    }
-    previous = value;
-  }
-  return path;
-}
+/// The declared value, a step line whose area is hatched: held flat between
+/// declarations, it is not a fact.
+ChartSeries _value(List<TimelinePoint> points) => ChartSeries.line(
+  [for (final point in points) point.valueMinor],
+  step: true,
+  hatchedFrom: 0,
+);
+
+/// Net payments, the second series.
+ChartSeries _netPayments(List<TimelinePoint> points) => ChartSeries.second([
+  for (final point in points) point.netPaymentsMinor,
+], step: true);
 
 void _paintSeries(
   Canvas canvas,
@@ -149,53 +142,25 @@ void _paintSeries(
   List<TimelinePoint> points,
 ) {
   if (points.isEmpty) return;
-  final plot = g.plot;
+  _netPayments(points).paint(canvas, g, colors);
+  _value(points).paint(canvas, g, colors);
 
-  canvas.drawPath(
-    _step(g, [for (final point in points) point.netPaymentsMinor]),
-    ChartPaints.stroke(colors.textTertiary)
-      ..strokeWidth = AppChart.secondLineStroke,
+  // A dot per declaration; the hovered point gets one even between two, in
+  // the net payments' grey before the first declaration.
+  ChartDots.paint(
+    canvas,
+    colors,
+    _anchors(g, points),
+    hovered: hovered,
+    only: {
+      for (var i = 0; i < points.length; i++)
+        if (points[i].declared) i,
+    },
+    hoveredColor:
+        hovered != null &&
+            hovered < points.length &&
+            points[hovered].valueMinor == null
+        ? colors.textTertiary
+        : null,
   );
-
-  final values = [for (final point in points) point.valueMinor];
-  final first = values.indexWhere((value) => value != null);
-  if (first != -1) {
-    final line = _step(g, values);
-    if (first < points.length - 1) {
-      // Held flat between declarations: hatched, not filled.
-      final area = Path.from(line)
-        ..lineTo(g.x(points.length - 1), plot.bottom)
-        ..lineTo(g.x(first), plot.bottom)
-        ..close();
-      ChartPaints.hatch(canvas, area, colors.accent);
-    }
-    canvas.drawPath(line, ChartPaints.stroke(colors.accent));
-  }
-
-  final declared = [
-    for (var i = 0; i < points.length; i++)
-      if (points[i].declared) i,
-  ];
-  final lastDeclared = declared.lastOrNull;
-  for (final i in declared) {
-    final large = i == lastDeclared || i == hovered;
-    if (!large && declared.length > AppChart.dotCeiling) continue;
-    ChartPaints.dot(
-      colors,
-      canvas,
-      Offset(g.x(i), g.y(points[i].valueMinor!)),
-      large ? AppChart.currentDotRadius : AppChart.pointDotRadius,
-      colors.accent,
-    );
-  }
-  if (hovered != null && hovered < points.length && !points[hovered].declared) {
-    final point = points[hovered];
-    ChartPaints.dot(
-      colors,
-      canvas,
-      _anchors(g, points)[hovered],
-      AppChart.currentDotRadius,
-      point.valueMinor == null ? colors.textTertiary : colors.accent,
-    );
-  }
 }

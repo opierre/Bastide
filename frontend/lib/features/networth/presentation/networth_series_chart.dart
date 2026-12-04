@@ -3,13 +3,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/l10n/formats.dart';
-import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_link.dart';
 import '../../../core/widgets/app_segmented.dart';
 import '../../../core/widgets/chart_frame.dart';
+import '../../../core/widgets/chart_legend.dart';
+import '../../../core/widgets/chart_readout.dart';
 import '../../../core/widgets/chart_scale.dart';
-import '../../../core/widgets/chart_style.dart';
+import '../../../core/widgets/chart_series.dart';
 import '../../../l10n/app_localizations.dart';
 import '../application/networth_controller.dart';
 import '../domain/networth_summary.dart';
@@ -118,16 +119,18 @@ class NetworthSeriesSection extends ConsumerWidget {
         Row(
           children: [
             if (hasDeclared) ...[
-              _LegendEntry(
+              ChartLegendEntry(
                 key: const Key('networthLegendLedger'),
                 label: l10n.networthLegendLedger,
-                dashed: false,
+                color: colors.accent,
+                mark: ChartLegendMark.stroke,
               ),
               const SizedBox(width: AppSpacing.md),
-              _LegendEntry(
+              ChartLegendEntry(
                 key: const Key('networthLegendDeclared'),
                 label: l10n.networthLegendDeclared,
-                dashed: true,
+                color: colors.accent,
+                mark: ChartLegendMark.dashed,
               ),
             ],
             const Spacer(),
@@ -143,71 +146,6 @@ class NetworthSeriesSection extends ConsumerWidget {
     );
   }
 }
-
-/// One legend item: a short `accent` stroke, solid or dashed, and its label
-/// in 12 `textSecondary`.
-class _LegendEntry extends StatelessWidget {
-  const _LegendEntry({super.key, required this.label, required this.dashed});
-
-  final String label;
-  final bool dashed;
-
-  /// The swatch: as long as a dash and a gap twice over, as thick as the line.
-  static const _swatch = Size(
-    (AppChart.dash + AppChart.dashGap) * 2,
-    AppChart.lineStroke,
-  );
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        CustomPaint(
-          size: _swatch,
-          painter: _StrokeSwatchPainter(
-            dashed: dashed,
-            color: context.colors.accent,
-          ),
-        ),
-        const SizedBox(width: AppSpacing.xsPlus),
-        Text(
-          label,
-          style: Theme.of(
-            context,
-          ).textTheme.bodySmall?.copyWith(color: context.colors.textSecondary),
-        ),
-      ],
-    );
-  }
-}
-
-class _StrokeSwatchPainter extends CustomPainter {
-  _StrokeSwatchPainter({required this.dashed, required this.color});
-
-  final bool dashed;
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final path = Path()
-      ..moveTo(0, size.height / 2)
-      ..lineTo(size.width, size.height / 2);
-    canvas.drawPath(
-      dashed ? ChartPaints.dashed(path) : path,
-      _seriesStroke(color),
-    );
-  }
-
-  @override
-  bool shouldRepaint(_StrokeSwatchPainter oldDelegate) =>
-      oldDelegate.dashed != dashed || oldDelegate.color != color;
-}
-
-/// The series line's stroke, shared by the chart and its legend: the shared
-/// curve stroke, butt-capped so a dash ends where the rhythm says.
-Paint _seriesStroke(Color color) =>
-    ChartPaints.stroke(color)..strokeCap = StrokeCap.butt;
 
 /// The line / area itself (`00` §9, [AppChart]), through the shared
 /// [ChartFrame]: a 2 px `accent` line over an `accent` 10 % area, a small dot
@@ -251,8 +189,14 @@ class NetworthSeriesPlot extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final formats = AppFormats.of(context);
-    final textTheme = Theme.of(context).textTheme;
     final axis = ChartAxis.months(months);
+    final series = ChartSeries.line(
+      values,
+      dashed: {
+        for (var i = 0; i < values.length; i++)
+          if (_isDeclared(i)) i,
+      },
+    );
     final span = months.isEmpty
         ? 0
         : _index(months.last) - _index(months.first);
@@ -289,73 +233,18 @@ class NetworthSeriesPlot extends StatelessWidget {
         right: AppChart.dotReach,
       ),
       hover: ChartHover.nearest,
-      line: ChartLine.straight,
-      tooltips: [
-        for (var i = 0; i < months.length; i++)
-          _tooltip(i, l10n, formats, textTheme),
+      line: series.frameLine,
+      readouts: [
+        for (var i = 0; i < months.length; i++) _readout(i, l10n, formats),
       ],
       slotKeyPrefix: 'networthSeriesSlot',
       tooltipKey: const Key('networthSeriesTooltip'),
-      anchors: _points,
+      anchors: series.anchors,
       paintSeries: (canvas, g, colors, hovered) {
-        if (values.isEmpty) return;
-        final plot = g.plot;
-        final points = _points(g);
-
-        // Contiguous runs of months: the line and its area break at every
-        // gap.
-        final runs = <List<Offset>>[];
-        for (var i = 0; i < points.length; i++) {
-          if (i > 0 && axis.joins(i - 1)) {
-            runs.last.add(points[i]);
-          } else {
-            runs.add([points[i]]);
-          }
-        }
-
-        final area = ChartPaints.area(colors.accent);
-        for (final run in runs.where((run) => run.length > 1)) {
-          final path = Path()..addPolygon(run, false);
-          canvas.drawPath(
-            Path.from(path)
-              ..lineTo(run.last.dx, plot.bottom)
-              ..lineTo(run.first.dx, plot.bottom)
-              ..close(),
-            area,
-          );
-        }
-        // Segment by segment, so the dashing follows each month's source.
-        final solid = Path();
-        final dashed = Path();
-        for (var i = 1; i < points.length; i++) {
-          if (!axis.joins(i - 1)) continue;
-          final segment = Path()
-            ..moveTo(points[i - 1].dx, points[i - 1].dy)
-            ..lineTo(points[i].dx, points[i].dy);
-          if (_isDeclared(i - 1) || _isDeclared(i)) {
-            dashed.addPath(ChartPaints.dashed(segment), Offset.zero);
-          } else {
-            solid.addPath(segment, Offset.zero);
-          }
-        }
-        canvas.drawPath(solid, ChartPaints.stroke(colors.accent));
-        canvas.drawPath(dashed, _seriesStroke(colors.accent));
-
-        // A small dot on every month while they stay few (a lone month
-        // between two gaps has no segment, so its dot is all that draws it),
-        // and the last month's and the hovered one's at full size.
-        final last = points.length - 1;
-        for (var i = 0; i < points.length; i++) {
-          final large = i == last || i == hovered;
-          if (!large && points.length > AppChart.dotCeiling) continue;
-          ChartPaints.dot(
-            colors,
-            canvas,
-            points[i],
-            large ? AppChart.currentDotRadius : AppChart.pointDotRadius,
-            colors.accent,
-          );
-        }
+        // The line and its area break at every gap; a lone month between
+        // two gaps has no segment, so its dot is all that draws it.
+        series.paint(canvas, g, colors);
+        ChartDots.paint(canvas, colors, series.points(g), hovered: hovered);
       },
     );
   }
@@ -364,36 +253,13 @@ class NetworthSeriesPlot extends StatelessWidget {
 
   bool _isDeclared(int i) => i < declared.length && declared[i];
 
-  /// Each month's point.
-  List<Offset> _points(ChartGeometry g) => [
-    for (var i = 0; i < values.length; i++) Offset(g.x(i), g.y(values[i])),
-  ];
-
   /// The month and its net worth (neutral, like every net-worth figure) and,
   /// for a declared month, that it was declared: the dash alone is easy to
   /// miss on a single point.
-  TextSpan _tooltip(
-    int i,
-    AppLocalizations l10n,
-    AppFormats formats,
-    TextTheme textTheme,
-  ) {
-    return TextSpan(
-      children: [
-        TextSpan(
-          text: '${formats.monthTitle(months[i])}\n',
-          style: tabularNumberStyle(textTheme.labelSmall!),
-        ),
-        TextSpan(
-          text: formats.money(values[i], currency: currency),
-          style: tabularNumberStyle(textTheme.bodySmall!),
-        ),
-        if (_isDeclared(i))
-          TextSpan(
-            text: '\n${l10n.networthLegendDeclared}',
-            style: textTheme.labelSmall,
-          ),
-      ],
-    );
-  }
+  ChartReadout _readout(int i, AppLocalizations l10n, AppFormats formats) =>
+      ChartReadout(
+        title: formats.monthTitle(months[i]),
+        value: formats.money(values[i], currency: currency),
+        note: _isDeclared(i) ? l10n.networthLegendDeclared : null,
+      );
 }
