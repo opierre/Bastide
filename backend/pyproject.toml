@@ -1,7 +1,7 @@
 [project]
 name = "bastide-backend"
 version = "0.2.0-dev.67"
-description = "Add your description here"
+description = "Local sidecar API of Bastide, a local-first personal finance manager"
 requires-python = ">=3.14"
 dependencies = [
     "alembic>=1.18.5",
@@ -37,7 +37,6 @@ build = [
     "pyinstaller==6.22.3",
 ]
 dev = [
-    "httpx>=0.28.1",
     "pytest>=9.1.1",
     "pytest-cov>=7.1.0",
     "pytest-xdist>=3.8.0",
