@@ -254,10 +254,8 @@ class RuleService:
         """
         candidate = self._candidate_rule(user_id, data.match_field, data.match_type, data.pattern)
         candidate.applies_from = data.applies_from
-        query = (
-            self._transactions_query(user_id, data.account_id)
-            .options(selectinload(Transaction.category))
-            .order_by(Transaction.booked_date.desc(), Transaction.id.desc())
+        query = self._transactions_query(user_id, data.account_id).order_by(
+            Transaction.booked_date.desc(), Transaction.id.desc()
         )
 
         match_count = 0
@@ -268,6 +266,7 @@ class RuleService:
             match_count += 1
             if len(samples) < PREVIEW_SAMPLE_LIMIT:
                 samples.append(transaction)
+        self._load_categories(samples)
         return RulePreviewResult(
             match_count=match_count,
             samples=ReadPresenter.for_user(self._repository, user_id).transactions(samples),
@@ -372,6 +371,20 @@ class RuleService:
             category_id="",
             enabled=True,
         )
+
+    def _load_categories(self, transactions: list[Transaction]) -> None:
+        """Eager-load `category` on these rows only, in one query.
+
+        The preview scans the whole ledger without it, since only its few samples show one.
+        """
+        if not transactions:
+            return
+        self._db.scalars(
+            select(Transaction)
+            .where(Transaction.id.in_([transaction.id for transaction in transactions]))
+            .options(selectinload(Transaction.category))
+            .execution_options(populate_existing=True)
+        ).all()
 
     def _transactions_query(
         self, user_id: str, account_id: str | None
