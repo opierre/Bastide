@@ -190,3 +190,43 @@ def test_a_card_settlement_is_no_subscription_but_a_savings_transfer_recurs(
 
     assert detected.json() == {"created_count": 1, "updated_count": 0}
     assert [series["expected_amount_minor"] for series in listed] == [-20_000]
+
+
+def test_a_card_settlement_is_never_offered_to_a_series(client: TestClient, tmp_path: Path) -> None:
+    # Adding to a series applies the same `is_card_settlement` rule as detection: the settlement
+    # is not offered, an uncategorized outflow and a savings transfer are.
+    headers = register(client)
+    account_id = create_account(client, headers)
+    settlement = _system_category(client, headers, "category.finance.card_settlement")
+    savings = _system_category(client, headers, "category.finance.savings")
+    rows = {}
+    for label, amount, category_id in (
+        ("PRLV MENSUEL VISA PREMIER", -64_210, settlement),
+        ("VIR PERMANENT LIVRET A", -20_000, savings),
+        ("CB BOULANGERIE DU PORT", -450, None),
+    ):
+        rows[label] = insert_transaction(
+            tmp_path,
+            account_id,
+            booked_date=DAY,
+            amount_minor=amount,
+            description_clean=label,
+            category_id=category_id,
+        )
+    created = client.post(
+        "/api/v1/recurring",
+        json={
+            "label": "Livret",
+            "account_id": account_id,
+            "cadence": "monthly",
+            "expected_amount_minor": -20_000,
+            "transaction_ids": [rows["VIR PERMANENT LIVRET A"]],
+        },
+        headers=headers,
+    )
+    assert created.status_code == 201, created.json()
+    series_id = created.json()["id"]
+
+    page = client.get(f"/api/v1/recurring/{series_id}/candidates", headers=headers).json()
+
+    assert [item["id"] for item in page["items"]] == [rows["CB BOULANGERIE DU PORT"]]
