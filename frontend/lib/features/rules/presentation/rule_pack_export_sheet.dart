@@ -6,6 +6,7 @@ import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_modal.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../core/widgets/app_checkbox.dart';
+import '../../../core/widgets/form_session.dart';
 import '../../../core/widgets/inline_banner.dart';
 import '../../../core/widgets/note_line.dart';
 import '../../../core/widgets/primary_button.dart';
@@ -55,12 +56,13 @@ class RulePackExportSheet extends ConsumerStatefulWidget {
       _RulePackExportSheetState();
 }
 
-class _RulePackExportSheetState extends ConsumerState<RulePackExportSheet> {
+class _RulePackExportSheetState extends ConsumerState<RulePackExportSheet>
+    with FormSession<RulePackExportSheet, Never> {
   late RulePackExport _export = widget.export;
   bool _includeLogos = false;
+
+  /// The pack is being rebuilt: not a save, so the sheet stays live.
   bool _isRefreshing = false;
-  bool _isSaving = false;
-  String? _errorText;
 
   /// Rebuilds the export with or without logos. The pack is the backend's to
   /// assemble — it alone knows each rule's stored logo and the size cap — so
@@ -70,8 +72,8 @@ class _RulePackExportSheetState extends ConsumerState<RulePackExportSheet> {
     setState(() {
       _includeLogos = value;
       _isRefreshing = true;
-      _errorText = null;
     });
+    showBannerError(null);
     try {
       final export = await ref
           .read(rulePacksControllerProvider.notifier)
@@ -88,35 +90,25 @@ class _RulePackExportSheetState extends ConsumerState<RulePackExportSheet> {
         // the state that pack was built with.
         _includeLogos = !value;
         _isRefreshing = false;
-        _errorText = localizeRuleError(l10n, error);
       });
+      showBannerError(localizeRuleError(l10n, error));
     }
   }
 
-  Future<void> _save() async {
+  Future<void> _save() {
     final l10n = AppLocalizations.of(context)!;
-    setState(() {
-      _isSaving = true;
-      _errorText = null;
-    });
-    try {
-      final path = await ref
+    return perform<String?>(
+      () => ref
           .read(rulePacksControllerProvider.notifier)
-          .saveExport(_export.pack);
-      if (!mounted) return;
-      if (path == null) {
-        setState(() => _isSaving = false);
-        return;
-      }
-      Navigator.of(context).pop();
-      showAppToast(context, title: l10n.rulePackExportedTitle, message: path);
-    } catch (error) {
-      if (!mounted) return;
-      setState(() {
-        _isSaving = false;
-        _errorText = localizeRuleError(l10n, error);
-      });
-    }
+          .saveExport(_export.pack),
+      describe: (error) => localizeRuleError(l10n, error),
+      onDone: (path) {
+        // No path: the user dismissed the save dialog, the sheet stays.
+        if (path == null) return;
+        Navigator.of(context).pop();
+        showAppToast(context, title: l10n.rulePackExportedTitle, message: path);
+      },
+    );
   }
 
   @override
@@ -125,7 +117,7 @@ class _RulePackExportSheetState extends ConsumerState<RulePackExportSheet> {
     final colors = context.colors;
     final pack = _export.pack;
     final omitted = _export.omitted;
-    final isBusy = _isSaving || _isRefreshing;
+    final isBusy = busy || _isRefreshing;
     final labelStyle = Theme.of(
       context,
     ).textTheme.bodySmall?.copyWith(color: colors.textSecondary);
@@ -135,14 +127,14 @@ class _RulePackExportSheetState extends ConsumerState<RulePackExportSheet> {
       key: const Key('rulePackExportModal'),
       title: l10n.rulePackExportTitle,
       width: AppCategoriesPanel.packModalWidth,
-      busy: _isSaving,
-      saveError: _errorText,
+      busy: busy,
+      saveError: bannerError,
       actions: [
         const AppModalCancel(key: Key('rulePackExportCancel')),
         PrimaryButton(
           key: const Key('rulePackExportSave'),
           label: l10n.rulePackExportSave,
-          isLoading: _isSaving,
+          isLoading: busy,
           onPressed: isBusy ? null : _save,
         ),
       ],
