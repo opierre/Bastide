@@ -18,10 +18,10 @@ import '../../accounts/domain/account.dart';
 import '../../accounts/presentation/account_form.dart';
 import '../../accounts/presentation/account_type_label.dart';
 import '../../accounts/presentation/card_settlement_warnings.dart';
+import '../application/import_session.dart';
 import '../application/import_targets.dart';
 import '../application/imports_controller.dart';
 import '../application/ofx_account_detection.dart';
-import '../domain/import_batch.dart';
 import '../domain/ofx_account_info.dart';
 import '../../../core/widgets/app_tooltip.dart';
 import 'import_error_localizer.dart';
@@ -47,79 +47,21 @@ class ImportsScreen extends ConsumerStatefulWidget {
 }
 
 class _ImportsScreenState extends ConsumerState<ImportsScreen> {
-  /// The statements being imported right now, by `ACCTID` (`null` for a file
-  /// that names no account). Their lines show the spinner and can't be removed.
-  final Set<String?> _importing = {};
-
-  /// Whether the run in flight is « Importer tout », whose button then spins.
-  bool _importingAll = false;
-  String? _errorText;
+  ImportSessionController get _session =>
+      ref.read(importSessionProvider.notifier);
 
   Future<void> _pickFile() async {
     final picked = await ref.read(importFilePickerProvider).pick();
     if (picked != null) _stage(picked);
   }
 
-  Future<void> _stage(PickedImportFile file) async {
-    setState(() => _errorText = null);
-    // A choice made for the previous file says nothing about this one.
-    ref.read(chosenImportAccountsProvider.notifier).clear();
-    ref.read(selectedImportFileProvider.notifier).select(file);
-    await _detectAccount(file);
-  }
+  void _stage(PickedImportFile file) =>
+      _session.stage(file, createAccount: _openAccountForm);
 
-  void _clearFile() {
-    ref.read(selectedImportFileProvider.notifier).clear();
-    ref.read(ofxAccountDetectionProvider.notifier).clear();
-    ref.read(chosenImportAccountsProvider.notifier).clear();
-  }
-
-  /// Drops one statement line; the file goes with its last line.
-  void _removeStatement(String? statement) {
-    setState(() => _errorText = null);
-    ref.read(ofxAccountDetectionProvider.notifier).remove(statement);
-    ref.read(chosenImportAccountsProvider.notifier).select(statement, null);
-    if (ref.read(ofxAccountDetectionProvider)?.isEmpty ?? true) _clearFile();
-  }
-
-  /// Points each statement at the account it names.
-  ///
-  /// An OFX file carries its own account blocks, so the panel reads the
-  /// destinations out of the file rather than asking for them. A statement no
-  /// account matches describes an account the user hasn't created yet, so we
-  /// offer to create each in turn from what the file says; when the file can't
-  /// settle one alone, its line asks.
-  Future<void> _detectAccount(PickedImportFile file) async {
-    final List<Account> accounts;
-    try {
-      accounts = await ref.read(accountsControllerProvider.future);
-    } catch (_) {
-      // The panel already reports that the account list failed to load;
-      // detection just stays silent rather than adding a second error.
-      ref.read(ofxAccountDetectionProvider.notifier).clear();
-      return;
-    }
-    // The staged file may have been replaced or cleared while we waited.
-    if (!mounted || ref.read(selectedImportFileProvider) != file) return;
-
-    final matches = await ref
-        .read(ofxAccountDetectionProvider.notifier)
-        .detect(file, accounts);
-
-    // Matched needs nothing — the verdict *is* the destination. The other
-    // unresolved cases are put to the user by their line rather than here.
-    for (final match in matches) {
-      if (!mounted || ref.read(selectedImportFileProvider) != file) return;
-      if (match case OfxAccountUnmatched(:final info)) {
-        await _createDetectedAccount(info);
-      }
-    }
-  }
-
-  /// Opens the account form pre-filled from the statement, and imports into the
-  /// account it creates. Cancelling leaves the line and its button in place,
-  /// so the offer can be taken up later.
-  Future<void> _createDetectedAccount(OfxAccountInfo info) async {
+  /// Opens the account form pre-filled from the statement and hands back the
+  /// account it creates; `null` when the user cancels or the panel is gone.
+  Future<Account?> _openAccountForm(OfxAccountInfo info) async {
+    if (!mounted) return null;
     final l10n = AppLocalizations.of(context)!;
     final created = await showAccountForm(
       context,
@@ -129,111 +71,27 @@ class _ImportsScreenState extends ConsumerState<ImportsScreen> {
       prefill: _prefillFrom(
         info,
         l10n,
-        settlementAccountId: info.isCardStatement
-            ? settlingAccountFor(
-                info,
-                ref.read(ofxAccountDetectionProvider) ?? const [],
-              )?.id
-            : null,
+        settlementAccountId: _session.settlingAccountOf(info)?.id,
       ),
     );
-    if (created == null || !mounted) return;
-    ref.read(ofxAccountDetectionProvider.notifier).resolveTo(info, created);
+    return mounted ? created : null;
   }
 
-  /// Uploads one statement of the staged file into the account it resolved to.
-  ///
-  /// The line leaves once its batch is back, and the batch tops the history.
-  /// A `failed` batch is a normal return: the backend records it in the history
-  /// and nothing was written. A request that throws leaves the line staged —
-  /// retrying is safe, since a statement already imported into its account
-  /// comes back as its original batch.
-  Future<void> _import(OfxAccountMatch match) async {
-    final file = ref.read(selectedImportFileProvider);
-    final matches = ref.read(ofxAccountDetectionProvider) ?? const [];
-    final target = importTargetFor(
-      match,
-      matches,
-      ref.read(chosenImportAccountsProvider),
-      ref.read(accountsControllerProvider).value ?? const <Account>[],
-    );
-    if (target == null || file == null) return;
-    await _importTargets(file, [target]);
+  /// A line's « Créer le compte »: the statement imports into the account the
+  /// form creates. Cancelling leaves the line and its button in place, so the
+  /// offer can be taken up later.
+  Future<void> _createDetectedAccount(OfxAccountInfo info) async {
+    final created = await _openAccountForm(info);
+    if (created != null) _session.resolveTo(info, created);
   }
 
-  /// « Importer tout »: every statement that can import right now, one after
-  /// the other. Statements still waiting on an answer keep their line.
-  Future<void> _importAll() async {
-    final file = ref.read(selectedImportFileProvider);
-    final targets = readyImportTargets(
-      ref.read(ofxAccountDetectionProvider) ?? const [],
-      ref.read(chosenImportAccountsProvider),
-      ref.read(accountsControllerProvider).value ?? const <Account>[],
-    );
-    if (targets.isEmpty || file == null) return;
-    setState(() => _importingAll = true);
-    try {
-      await _importTargets(file, targets);
-    } finally {
-      if (mounted) setState(() => _importingAll = false);
-    }
-  }
-
-  /// Uploads [targets] in turn and confirms them with a single toast.
-  ///
-  /// Sequential rather than parallel: each import moves balances and history
-  /// the next one reads, and the sidecar takes one write at a time anyway.
-  /// Every line shows its spinner from the start, so none can be removed or
-  /// re-pointed mid-run. A statement that throws keeps its line and the run
-  /// moves on: the others don't depend on it, and retrying is safe.
-  Future<void> _importTargets(
-    PickedImportFile file,
-    List<ImportTarget> targets,
-  ) async {
-    final l10n = AppLocalizations.of(context)!;
+  /// The toast that confirms what a run did: its summed counts, or that the
+  /// files the backend rejected changed nothing.
+  void _confirm(ImportRunSummary summary) {
     final overlay = Overlay.maybeOf(context);
-    setState(() {
-      _importing.addAll(targets.map((t) => t.statement));
-      _errorText = null;
-    });
-    final batches = <ImportBatch>[];
-    for (final target in targets) {
-      try {
-        final batch = await ref
-            .read(importsControllerProvider.notifier)
-            .importFile(
-              accountId: target.account.id,
-              file: file,
-              statement: target.statement,
-            );
-        if (!mounted) return;
-        batches.add(batch);
-        ref.read(lastImportResultProvider.notifier).add(batch);
-        ref.read(recentImportHighlightsProvider.notifier).mark(batch.id);
-        if (ref.read(selectedImportFileProvider) == file) {
-          _removeStatement(target.statement);
-        }
-      } catch (error) {
-        if (!mounted) return;
-        setState(() => _errorText = localizeImportError(l10n, error));
-      } finally {
-        if (mounted) setState(() => _importing.remove(target.statement));
-      }
-    }
-    if (overlay != null && batches.isNotEmpty) {
-      _confirm(overlay, l10n, batches);
-    }
-  }
-
-  /// The toast that confirms what the imports did: their summed counts, or
-  /// that the files the backend rejected changed nothing.
-  void _confirm(
-    OverlayState overlay,
-    AppLocalizations l10n,
-    List<ImportBatch> batches,
-  ) {
-    final written = batches.where((b) => b.status != ImportStatus.failed);
-    if (written.isEmpty) {
+    if (overlay == null) return;
+    final l10n = AppLocalizations.of(context)!;
+    if (summary.wroteNothing) {
       showAppToastOn(
         overlay,
         title: l10n.importFailedNote,
@@ -243,10 +101,7 @@ class _ImportsScreenState extends ConsumerState<ImportsScreen> {
     }
     showAppToastOn(
       overlay,
-      title: l10n.importToastSummary(
-        written.fold(0, (sum, b) => sum + b.newCount),
-        written.fold(0, (sum, b) => sum + b.duplicateCount),
-      ),
+      title: l10n.importToastSummary(summary.newCount, summary.duplicateCount),
     );
   }
 
@@ -255,6 +110,13 @@ class _ImportsScreenState extends ConsumerState<ImportsScreen> {
     final l10n = AppLocalizations.of(context)!;
     final accounts = ref.watch(accountsControllerProvider);
     final hasImported = ref.watch(lastImportResultProvider) != null;
+    final error = ref.watch(importSessionProvider.select((s) => s.error));
+    ref.listen(importSessionProvider.select((s) => s.lastSummary), (
+      _,
+      summary,
+    ) {
+      if (summary != null) _confirm(summary);
+    });
 
     return Padding(
       key: const Key('screen-imports'),
@@ -276,16 +138,17 @@ class _ImportsScreenState extends ConsumerState<ImportsScreen> {
             ),
           ],
           _StatementLines(
-            importing: _importing,
-            importingAll: _importingAll,
-            onRemove: _removeStatement,
-            onImport: _import,
-            onImportAll: _importAll,
+            onRemove: _session.remove,
+            onImport: _session.importOne,
+            onImportAll: _session.importAll,
             onCreateAccount: _createDetectedAccount,
           ),
-          if (_errorText case final error?) ...[
+          if (error != null) ...[
             const SizedBox(height: _lineGap),
-            InlineBanner(key: const Key('importErrorBanner'), message: error),
+            InlineBanner(
+              key: const Key('importErrorBanner'),
+              message: localizeImportError(l10n, error),
+            ),
           ],
           // A card's settlement depends on the history just imported, so its
           // warnings qualify an import's result and wait for one.
@@ -450,16 +313,12 @@ class _DropTargetState extends State<_DropTarget> {
 /// Renders nothing while no file is selected.
 class _StatementLines extends ConsumerWidget {
   const _StatementLines({
-    required this.importing,
-    required this.importingAll,
     required this.onRemove,
     required this.onImport,
     required this.onImportAll,
     required this.onCreateAccount,
   });
 
-  final Set<String?> importing;
-  final bool importingAll;
   final ValueChanged<String?> onRemove;
   final ValueChanged<OfxAccountMatch> onImport;
   final VoidCallback onImportAll;
@@ -469,7 +328,8 @@ class _StatementLines extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final file = ref.watch(selectedImportFileProvider);
-    final matches = ref.watch(ofxAccountDetectionProvider);
+    final session = ref.watch(importSessionProvider);
+    final matches = session.lines;
     if (file == null || matches == null) return const SizedBox.shrink();
     final chosen = ref.watch(chosenImportAccountsProvider);
     final accounts =
@@ -482,7 +342,7 @@ class _StatementLines extends ConsumerWidget {
     final ready = readyImportTargets(matches, chosen, accounts);
     // Disabled while any statement is in flight, so a line being imported
     // on its own is never sent a second time.
-    final importingAny = importing.isNotEmpty;
+    final importingAny = session.importing.isNotEmpty;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -499,7 +359,7 @@ class _StatementLines extends ConsumerWidget {
               // lands or the user answers the line's select.
               canImport:
                   importTargetFor(match, matches, chosen, accounts) != null,
-              isImporting: importing.contains(statementKey(match)),
+              isImporting: session.isImporting(statementKey(match)),
               isPrimary: !multiple,
               onRemove: () => onRemove(statementKey(match)),
               onImport: () => onImport(match),
@@ -515,7 +375,7 @@ class _StatementLines extends ConsumerWidget {
                 key: const Key('importAllButton'),
                 label: l10n.importAll,
                 loadingLabel: l10n.importSubmitting,
-                isLoading: importingAll,
+                isLoading: session.importingAll,
                 // Live while at least one statement can go. Lines still
                 // waiting on an answer say so themselves and stay behind.
                 onPressed: ready.isEmpty || importingAny ? null : onImportAll,

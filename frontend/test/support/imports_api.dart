@@ -1,3 +1,4 @@
+import 'package:bastide/core/api/api_client.dart';
 import 'package:bastide/features/imports/domain/import_batch.dart';
 
 import 'fake_api.dart';
@@ -25,6 +26,8 @@ Map<String, dynamic> importBatchJson(ImportBatch batch) => {
 
 /// The `/imports` endpoints: the history, and an upload that answers
 /// [importResult] (or the next of [importResults]) and joins the history.
+/// The uploads numbered in [failingImports] (from 0) throw the error envelope
+/// instead, still taking their turn in [importResults].
 class ImportsApi {
   ImportsApi(
     this.api, {
@@ -32,12 +35,15 @@ class ImportsApi {
     ImportBatch? importResult,
     List<ImportBatch> importResults = const [],
     bool failImport = false,
+    Set<int> failingImports = const {},
   }) : history = [for (final batch in batches) importBatchJson(batch)] {
     api.on('GET', '/imports', (_) => history);
     api.on('POST', '/imports', (_) {
-      final batch =
-          importResult ??
-          importResults[api.callsTo('POST', '/imports').length - 1];
+      final index = api.callsTo('POST', '/imports').length - 1;
+      if (failingImports.contains(index)) {
+        throw const ApiFailure(code: 'INTERNAL_ERROR', message: 'boom');
+      }
+      final batch = importResult ?? importResults[index];
       final json = importBatchJson(batch);
       history.insert(0, json);
       return json;

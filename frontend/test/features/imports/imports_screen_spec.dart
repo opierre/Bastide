@@ -31,6 +31,17 @@ class FakeImportFilePicker extends ImportFilePicker {
   Future<PickedImportFile?> pick() async => file;
 }
 
+/// Hands the panel [files] one after the other, one per pick.
+class _SequencePicker extends ImportFilePicker {
+  _SequencePicker(this.files);
+
+  final List<PickedImportFile> files;
+  var _next = 0;
+
+  @override
+  Future<PickedImportFile?> pick() async => files[_next++];
+}
+
 const _user = AuthUser(
   id: 'u1',
   email: 'ada@example.com',
@@ -121,6 +132,7 @@ final _cardOfxBytes = utf8.encode('''
 Widget _wrap({
   required ImportsApi imports,
   required PickedImportFile file,
+  ImportFilePicker? picker,
   AccountsApi? accounts,
   List<Account>? accountList,
   Locale locale = const Locale('fr'),
@@ -136,7 +148,9 @@ Widget _wrap({
     overrides: [
       apiClientProvider.overrideWithValue(imports.api),
       currentUserProvider.overrideWithValue(_user),
-      importFilePickerProvider.overrideWithValue(FakeImportFilePicker(file)),
+      importFilePickerProvider.overrideWithValue(
+        picker ?? FakeImportFilePicker(file),
+      ),
     ],
     child: MaterialApp(
       locale: locale,
@@ -581,6 +595,117 @@ void main() {
       find.text('3 nouvelles opérations · 1 doublon ignoré'),
       findsOneWidget,
     );
+    await _settleTimers(tester);
+  });
+
+  testWidgets('« Importer tout » carries on past a statement that fails', (
+    tester,
+  ) async {
+    _useDesktopSurface(tester);
+    final imports = ImportsApi(
+      FakeApi(),
+      importResults: [
+        _batch(id: 'b1', accountId: 'a1'),
+        _batch(id: 'b2', accountId: 'a2', newCount: 1, duplicateCount: 1),
+      ],
+      // The first statement's upload fails; the second still goes.
+      failingImports: {0},
+    );
+    await tester.pumpWidget(
+      _wrap(
+        imports: imports,
+        accountList: [
+          _bound(_account, _statement),
+          _bound(_savings, '0007654321'),
+        ],
+        file: PickedImportFile(name: 'releve.ofx', bytes: _multiOfxBytes),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await _stageFile(tester);
+
+    await tester.tap(find.byKey(const Key('importAllButton')));
+    await tester.pump();
+    await tester.pump();
+    await tester.pump();
+
+    expect(
+      imports.importCalls.map((call) => (call.accountId, call.statement)),
+      [('a1', _statement), ('a2', '0007654321')],
+    );
+    // The failed statement keeps its line, ready to retry; the other left.
+    expect(
+      find.byKey(const Key('importStatementLine-$_statement')),
+      findsOneWidget,
+    );
+    expect(_onPressed(tester, _submit), isNotNull);
+    expect(
+      find.byKey(const Key('importStatementLine-0007654321')),
+      findsNothing,
+    );
+    // The failure stays said even though a later statement imported.
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('importErrorBanner')),
+        matching: find.text('Une erreur est survenue. Veuillez réessayer.'),
+      ),
+      findsOneWidget,
+    );
+    // The toast counts only what landed.
+    expect(
+      find.text('1 nouvelle opération · 1 doublon ignoré'),
+      findsOneWidget,
+    );
+    await _settleTimers(tester);
+  });
+
+  testWidgets('a file staged while an import runs keeps its line', (
+    tester,
+  ) async {
+    _useDesktopSurface(tester);
+    final imports = ImportsApi(FakeApi());
+    final upload = imports.api.hold('POST', '/imports');
+    await tester.pumpWidget(
+      _wrap(
+        imports: imports,
+        file: PickedImportFile(name: 'releve.ofx', bytes: _ofxBytes),
+        // The next statement of the same account, picked mid-import.
+        picker: _SequencePicker([
+          PickedImportFile(name: 'releve.ofx', bytes: _ofxBytes),
+          PickedImportFile(name: 'fevrier.ofx', bytes: _ofxBytes),
+        ]),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await _stageFile(tester);
+
+    await tester.tap(find.byKey(_submit));
+    await tester.pump();
+    // The import is in flight: the user picks the next file.
+    await tester.tap(find.byKey(const Key('importDropZone')));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('fevrier.ofx'), findsOneWidget);
+
+    upload.complete(importBatchJson(_batch()));
+    await tester.pump();
+    await tester.pump();
+
+    // The first file's batch landed and is confirmed...
+    expect(imports.importCalls.single.fileName, 'releve.ofx');
+    expect(
+      find.text('42 nouvelles opérations · 3 doublons ignorés'),
+      findsOneWidget,
+    );
+    // ...without taking the new file's line, though it names the same account.
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('importStatementLine-$_statement')),
+        matching: find.text('fevrier.ofx'),
+      ),
+      findsOneWidget,
+    );
+    expect(_onPressed(tester, _submit), isNotNull);
     await _settleTimers(tester);
   });
 
