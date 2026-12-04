@@ -1,3 +1,4 @@
+import 'package:bastide/core/clock/clock_provider.dart';
 import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/l10n/formats.dart';
 import 'package:bastide/features/mortgages/application/mortgages_controller.dart';
@@ -49,7 +50,7 @@ Widget _wrap({List<int>? requestedYears}) {
   return ProviderScope(
     overrides: [
       apiClientProvider.overrideWithValue(api),
-      mortgagesTodayProvider.overrideWithValue(() => mortgagesToday),
+      clockProvider.overrideWithValue(() => mortgagesToday),
       selectedMortgageProvider.overrideWith(_DetailOpen.new),
     ],
     child: MaterialApp(

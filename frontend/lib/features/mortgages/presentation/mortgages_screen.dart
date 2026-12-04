@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
+import '../../../core/clock/clock_provider.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/l10n/formats.dart';
 import '../../../core/widgets/app_shell.dart';
@@ -190,7 +191,7 @@ class _LoadedPanel extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
-    final today = ref.watch(mortgagesTodayProvider)();
+    final today = ref.watch(clockProvider)();
     const gap = SliverToBoxAdapter(child: SizedBox(height: AppSpacing.section));
 
     return CustomScrollView(

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/clock/clock_provider.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_modal.dart';
 import '../../../core/widgets/date_field.dart';
@@ -55,7 +56,7 @@ class _ValuationModalState extends ConsumerState<ValuationModal>
     final initial = widget.initial;
     _date.text = appDateFormat(
       locale,
-    ).format(initial?.valuedOn ?? DateTime.now());
+    ).format(initial?.valuedOn ?? ref.read(clockProvider)());
     if (initial != null) {
       _value.text = formatMoneyInput(initial.valueMinor, locale);
     }
@@ -75,6 +76,7 @@ class _ValuationModalState extends ConsumerState<ValuationModal>
         date: _date.text,
         note: _note.text,
         locale: locale,
+        today: ref.read(clockProvider)(),
       ),
       save: (draft) => initial == null
           ? controller.addValuation(
@@ -162,9 +164,15 @@ class _ValuationModalState extends ConsumerState<ValuationModal>
                 key: const Key('valuationDate'),
                 controller: _date,
                 firstDate: DateTime(1950),
-                lastDate: DateTime.now(),
+                lastDate: ref.watch(clockProvider)(),
                 calendarTooltip: l10n.placementFormDatePick,
-                validator: (value) => parsePastDate(value ?? '', locale) == null
+                validator: (value) =>
+                    parsePastDate(
+                          value ?? '',
+                          locale,
+                          ref.read(clockProvider)(),
+                        ) ==
+                        null
                     ? l10n.placementFormDateInvalid
                     : null,
               ),

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
+import '../../../../core/clock/clock_provider.dart';
 import '../../../../core/l10n/date_display.dart';
 import '../../../../core/l10n/formats.dart';
 import '../../../../core/theme/tokens.dart';
@@ -194,7 +195,7 @@ class _CycleChart extends ConsumerWidget {
     // The open cycle is labelled by the month it will be debited in, else
     // the month after the last settlement.
     String label(SettlementCycle cycle) => formats.monthAxis(
-      cycle.settledOn ?? settlement.nextDebitDate ?? DateTime.now(),
+      cycle.settledOn ?? settlement.nextDebitDate ?? ref.watch(clockProvider)(),
     );
 
     return SignedBarChart(

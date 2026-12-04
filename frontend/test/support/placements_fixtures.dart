@@ -1,5 +1,9 @@
 import 'package:bastide/features/placements/domain/investment.dart';
 
+/// Today in every placements story: a few weeks after the last declared
+/// value, so the chart's tail holds that value flat up to it.
+final placementsToday = DateTime(2026, 6, 15);
+
 /// One placement. Every figure is invented; the derived ones are computed
 /// the way the backend derives them, so a fixture can't contradict itself.
 Investment testInvestment({

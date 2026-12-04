@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/clock/clock_provider.dart';
 import '../../../core/l10n/formats.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_modal.dart';
@@ -62,7 +63,7 @@ class _MovementModalState extends ConsumerState<MovementModal>
     final initial = widget.initial;
     _date.text = appDateFormat(
       locale,
-    ).format(initial?.occurredOn ?? DateTime.now());
+    ).format(initial?.occurredOn ?? ref.read(clockProvider)());
     if (initial != null) {
       _amount.text = formatMoneyInput(initial.amountMinor, locale);
     }
@@ -72,7 +73,7 @@ class _MovementModalState extends ConsumerState<MovementModal>
   /// the date both read.
   LinkQuery? _query(String locale) {
     final amount = parseMovementAmount(_amount.text, locale);
-    final date = parsePastDate(_date.text, locale);
+    final date = parsePastDate(_date.text, locale, ref.read(clockProvider)());
     if (amount == null || date == null) return null;
     return (
       investmentId: widget.investment.id,
@@ -102,6 +103,7 @@ class _MovementModalState extends ConsumerState<MovementModal>
         date: _date.text,
         note: _note.text,
         locale: locale,
+        today: ref.read(clockProvider)(),
       ),
       save: (draft) => initial == null
           ? controller.addMovement(
@@ -198,10 +200,16 @@ class _MovementModalState extends ConsumerState<MovementModal>
                 key: const Key('movementDate'),
                 controller: _date,
                 firstDate: DateTime(1950),
-                lastDate: DateTime.now(),
+                lastDate: ref.watch(clockProvider)(),
                 calendarTooltip: l10n.placementFormDatePick,
                 onChanged: (_) => setState(() {}),
-                validator: (value) => parsePastDate(value ?? '', locale) == null
+                validator: (value) =>
+                    parsePastDate(
+                          value ?? '',
+                          locale,
+                          ref.read(clockProvider)(),
+                        ) ==
+                        null
                     ? l10n.placementFormDateInvalid
                     : null,
               ),

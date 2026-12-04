@@ -1,5 +1,6 @@
 import 'package:bastide/core/api/api_client.dart';
 import 'package:bastide/core/api/api_client_provider.dart';
+import 'package:bastide/core/clock/clock_provider.dart';
 import 'package:bastide/features/placements/domain/investment.dart';
 import 'package:flutter_riverpod/misc.dart';
 
@@ -175,7 +176,12 @@ class PlacementsApi {
   ];
 }
 
-/// The panel's providers: only the API, faked.
-List<Override> placementsOverrides(PlacementsApi placements) => [
+/// The panel's providers: the API, faked, and the clock, pinned to
+/// [today] ([placementsToday] by default).
+List<Override> placementsOverrides(
+  PlacementsApi placements, {
+  DateTime? today,
+}) => [
   apiClientProvider.overrideWithValue(placements.api),
+  clockProvider.overrideWithValue(() => today ?? placementsToday),
 ];

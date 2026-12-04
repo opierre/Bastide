@@ -1,9 +1,9 @@
+import 'package:bastide/core/clock/clock_provider.dart';
 import 'package:bastide/core/session/current_user_provider.dart';
 import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/theme/tokens.dart';
 import 'package:bastide/core/widgets/amount_text.dart';
 import 'package:bastide/core/api/api_client_provider.dart';
-import 'package:bastide/features/accounts/application/accounts_layout.dart';
 import 'package:bastide/features/accounts/data/accounts_layout_store.dart';
 import 'package:bastide/features/accounts/domain/account.dart';
 import 'package:bastide/features/accounts/presentation/accounts_screen.dart';
@@ -90,7 +90,7 @@ Widget _wrap({
       accountsLayoutStoreProvider.overrideWithValue(
         store ?? _MemoryLayoutStore(),
       ),
-      accountsClockProvider.overrideWithValue(() => _now),
+      clockProvider.overrideWithValue(() => _now),
     ],
     child: MaterialApp(
       locale: locale,
