@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import '../../../core/l10n/category_display.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_modal.dart';
+import '../../../core/widgets/form_session.dart';
 import '../../../core/widgets/app_segmented.dart';
 import '../../../core/widgets/app_select.dart';
 import '../../../core/widgets/category_label.dart';
@@ -55,11 +56,9 @@ class CategoryFormModal extends ConsumerStatefulWidget {
   ConsumerState<CategoryFormModal> createState() => _CategoryFormModalState();
 }
 
-class _CategoryFormModalState extends ConsumerState<CategoryFormModal> {
-  final _formKey = GlobalKey<FormState>();
-  late final _nameController = TextEditingController(
-    text: widget.initial?.name,
-  );
+class _CategoryFormModalState extends ConsumerState<CategoryFormModal>
+    with FormSession<CategoryFormModal, Never> {
+  late final _nameController = textInput(widget.initial?.name);
 
   late String _kind = widget.initial?.kind ?? widget.parent?.kind ?? 'expense';
   late String? _parentId = widget.initial?.parentId ?? widget.parent?.id;
@@ -72,17 +71,11 @@ class _CategoryFormModalState extends ConsumerState<CategoryFormModal> {
     _ => CategorySlot.cat0,
   };
 
-  bool _dirty = false;
-  bool _isSubmitting = false;
-  String? _errorText;
-
   bool get _isEditing => widget.initial != null;
 
+  /// The choices outside the name field count as unsaved input too.
   @override
-  void dispose() {
-    _nameController.dispose();
-    super.dispose();
-  }
+  List<Object?> get editedValues => [_kind, _parentId, _icon, _slot];
 
   /// Every category that could hold this one: top-level rows only (the data
   /// model is two levels deep), and never the category being edited — a
@@ -104,20 +97,8 @@ class _CategoryFormModalState extends ConsumerState<CategoryFormModal> {
     return widget.parent?.id == id ? widget.parent : null;
   }
 
-  /// A choice outside a text field: it counts as unsaved input too.
-  void _edit(VoidCallback change) => setState(() {
-    change();
-    _dirty = true;
-  });
-
-  Future<void> _submit() async {
-    if (_isSubmitting) return;
-    if (!(_formKey.currentState?.validate() ?? false)) return;
-    setState(() {
-      _isSubmitting = true;
-      _errorText = null;
-    });
-
+  Future<void> _submit() {
+    final l10n = AppLocalizations.of(context)!;
     final categories =
         ref.read(categoriesControllerProvider).value ?? const <AppCategory>[];
     final parent = _selectedParent(categories);
@@ -125,36 +106,27 @@ class _CategoryFormModalState extends ConsumerState<CategoryFormModal> {
     final icon = parent == null ? _icon : categoryIconKey(parent);
     final color = (parent == null ? _slot : categorySlot(parent)).wire;
     final controller = ref.read(categoriesControllerProvider.notifier);
-    try {
-      final saved = _isEditing
-          ? await controller.updateCategory(
+    return submit<String, AppCategory>(
+      draft: () => _nameController.text.trim(),
+      save: (name) => _isEditing
+          ? controller.updateCategory(
               widget.initial!.id,
-              name: _nameController.text.trim(),
+              name: name,
               kind: kind,
               icon: icon,
               color: color,
               parentId: _parentId,
               clearParent: _parentId == null,
             )
-          : await controller.create(
-              name: _nameController.text.trim(),
+          : controller.create(
+              name: name,
               kind: kind,
               icon: icon,
               color: color,
               parentId: _parentId,
-            );
-      if (!mounted) return;
-      Navigator.of(context).pop(saved);
-    } catch (error) {
-      if (!mounted) return;
-      setState(() {
-        _isSubmitting = false;
-        _errorText = localizeCategoryError(
-          AppLocalizations.of(context)!,
-          error,
-        );
-      });
-    }
+            ),
+      describe: (error) => localizeCategoryError(l10n, error),
+    );
   }
 
   /// Deletes the category being edited, after the same confirmation the card's
@@ -164,24 +136,12 @@ class _CategoryFormModalState extends ConsumerState<CategoryFormModal> {
     final category = widget.initial!;
     if (!await confirmCategoryDelete(context, category)) return;
     if (!mounted) return;
-    setState(() {
-      _isSubmitting = true;
-      _errorText = null;
-    });
-    try {
-      await ref.read(categoriesControllerProvider.notifier).delete(category.id);
-      if (!mounted) return;
-      Navigator.of(context).pop();
-    } catch (error) {
-      if (!mounted) return;
-      setState(() {
-        _isSubmitting = false;
-        _errorText = localizeCategoryError(
-          AppLocalizations.of(context)!,
-          error,
-        );
-      });
-    }
+    final l10n = AppLocalizations.of(context)!;
+    await perform<void>(
+      () => ref.read(categoriesControllerProvider.notifier).delete(category.id),
+      describe: (error) => localizeCategoryError(l10n, error),
+      onDone: (_) => Navigator.of(context).pop(),
+    );
   }
 
   @override
@@ -200,9 +160,9 @@ class _CategoryFormModalState extends ConsumerState<CategoryFormModal> {
           : l10n.categoryFormCreateTitle,
       subtitle: parent == null ? null : _ParentLine(parent: parent),
       width: AppCategoriesPanel.categoryFormWidth,
-      dirty: _dirty,
-      busy: _isSubmitting,
-      saveError: _errorText,
+      dirty: dirty,
+      busy: busy,
+      saveError: bannerError,
       onSubmit: _submit,
       // On the footer's left, as in the rule editor: furthest from
       // « Enregistrer ».
@@ -211,7 +171,7 @@ class _CategoryFormModalState extends ConsumerState<CategoryFormModal> {
               key: const Key('categoryFormDelete'),
               label: l10n.categoryDelete,
               variant: AppButtonVariant.ghost,
-              onPressed: _isSubmitting ? null : _delete,
+              onPressed: busy ? null : _delete,
             )
           : null,
       actions: [
@@ -219,16 +179,12 @@ class _CategoryFormModalState extends ConsumerState<CategoryFormModal> {
         PrimaryButton(
           key: const Key('categoryFormSubmit'),
           label: l10n.categoryFormSave,
-          isLoading: _isSubmitting,
-          onPressed: _isSubmitting ? null : _submit,
+          isLoading: busy,
+          onPressed: busy ? null : _submit,
         ),
       ],
       child: Form(
-        key: _formKey,
-        // Typed input makes the form dirty: the scrim no longer closes it.
-        onChanged: () {
-          if (!_dirty) setState(() => _dirty = true);
-        },
+        key: formKey,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -256,7 +212,7 @@ class _CategoryFormModalState extends ConsumerState<CategoryFormModal> {
                   child: AppSegmented<String>(
                     key: const Key('categoryFormKind'),
                     value: _kind,
-                    onChanged: (value) => _edit(() => _kind = value),
+                    onChanged: (value) => edit(() => _kind = value),
                     segments: [
                       for (final kind in const [
                         'expense',
@@ -279,7 +235,7 @@ class _CategoryFormModalState extends ConsumerState<CategoryFormModal> {
               child: AppSelect<String?>(
                 key: const Key('categoryFormParent'),
                 value: _parentId,
-                onChanged: (value) => _edit(() => _parentId = value),
+                onChanged: (value) => edit(() => _parentId = value),
                 items: [
                   AppSelectItem(
                     value: null,
@@ -302,7 +258,7 @@ class _CategoryFormModalState extends ConsumerState<CategoryFormModal> {
                 label: l10n.categoryFormIconLabel,
                 child: _IconGrid(
                   selected: _icon,
-                  onSelected: (key) => _edit(() => _icon = key),
+                  onSelected: (key) => edit(() => _icon = key),
                 ),
               ),
               const SizedBox(height: AppSpacing.fieldGap),
@@ -311,7 +267,7 @@ class _CategoryFormModalState extends ConsumerState<CategoryFormModal> {
                 helper: l10n.categoryFormColorHelper,
                 child: _ColorPicker(
                   selected: _slot,
-                  onSelected: (slot) => _edit(() => _slot = slot),
+                  onSelected: (slot) => edit(() => _slot = slot),
                 ),
               ),
             ],
