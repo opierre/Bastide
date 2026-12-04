@@ -1,4 +1,4 @@
-"""Business logic for placements: CRUD, the derived figures, the summary and the month series.
+"""Business logic for placements: CRUD, the derived figures and the summary.
 
 A placement is followed from the values the user declares; Bastide reads no price and touches
 no account balance. Net payments, gain and age are derived on every read from the movements and
@@ -11,7 +11,7 @@ from typing import Any
 from uuid import uuid4
 
 from app.core.errors import ConflictError, NotFoundError, ValidationError
-from app.core.months import add_months, last_of_month, month_index, month_key
+from app.core.months import add_months
 from app.features.auth.models import User
 from app.features.placements.engine import (
     ENVELOPES,
@@ -24,13 +24,10 @@ from app.features.placements.engine import (
 from app.features.placements.models import Investment, InvestmentMovement, InvestmentValuation
 from app.features.placements.repository import PlacementRepository
 from app.features.placements.schemas import (
-    EnvelopeRead,
     InvestmentClose,
     InvestmentCreate,
     InvestmentDetail,
     InvestmentRead,
-    InvestmentSeries,
-    InvestmentSeriesPoint,
     InvestmentSummary,
     InvestmentUpdate,
     LinkCandidate,
@@ -114,19 +111,6 @@ class TransactionAlreadyLinkedError(ConflictError):
     """Raised when the transaction is already linked to another movement."""
 
     code = "INVESTMENT_TRANSACTION_ALREADY_LINKED"
-
-
-def envelope_catalogue(currency: str) -> list[EnvelopeRead]:
-    """The envelope catalogue, ceilings shown only to a user in the catalogue's currency."""
-    return [
-        EnvelopeRead(
-            # ty: ignore[invalid-argument-type] — the keys of ENVELOPES are the Envelope literal.
-            key=key,
-            payment_ceiling_minor=ceiling_for(key, currency),
-            milestone_years=rule.milestone_years,
-        )
-        for key, rule in ENVELOPES.items()
-    ]
 
 
 def to_holding(
@@ -244,33 +228,6 @@ class PlacementService:
             ),
             currency=user.currency,
         )
-
-    def series(self, user: User, today: date) -> InvestmentSeries:
-        """The placements at each closed month end, from the first opening to last month.
-
-        The value is what net worth counts (`Holding.value_on`); net payments count only the
-        placements held at that month end.
-        """
-        investments = self._repository.list_for_user(user.id)
-        movements, valuations = self._histories(investments)
-        holdings = [
-            to_holding(inv, movements.get(inv.id, []), valuations.get(inv.id, []))
-            for inv in investments
-        ]
-        points: list[InvestmentSeriesPoint] = []
-        if holdings:
-            first = min(month_index(h.opened_on) for h in holdings)
-            for month in range(first, month_index(today)):
-                month_end = last_of_month(month)
-                held = [h for h in holdings if h.is_held_on(month_end)]
-                points.append(
-                    InvestmentSeriesPoint(
-                        month=month_key(month),
-                        value_minor=sum(h.value_on(month_end) for h in held),
-                        net_payments_minor=sum(h.net_payments_on(month_end) for h in held),
-                    )
-                )
-        return InvestmentSeries(points=points, currency=user.currency)
 
     def link_candidates(
         self,
