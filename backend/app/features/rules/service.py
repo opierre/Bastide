@@ -26,6 +26,7 @@ from app.features.rules.schemas import (
     RuleUpdate,
 )
 from app.features.rules.suggest import RuleSuggestion, suggest_rule
+from app.features.transactions.filing import file_by_rule, file_by_user
 from app.features.transactions.models import Transaction
 from app.features.transactions.repository import TransactionRepository
 from app.features.transactions.service import TransactionNotFoundError
@@ -197,8 +198,8 @@ class RuleService:
     def apply(self, user_id: str, account_id: str | None = None) -> int:
         """Re-run the enabled rules over the user's transactions (optionally one account).
 
-        Sets `category_id` + `source=rule` + `rule_id` + `needs_review=False` on rows an enabled
-        rule matches. Never touches rows with `source=user`, and leaves non-matching rows as-is.
+        Files each row an enabled rule matches under that rule (`filing.file_by_rule`, which never
+        touches a row the user filed), and leaves non-matching rows as-is.
         Returns the number of transactions whose category or review state changed; a row only
         re-attributed to another rule with the same category is updated but not counted.
         """
@@ -207,26 +208,9 @@ class RuleService:
 
         recategorized_count = 0
         for transaction in transactions:
-            if transaction.categorization_source == "user":
-                continue
-
             rule = match_rule(transaction, rules)
-            if rule is None:
-                continue
-
-            already_applied = (
-                transaction.category_id == rule.category_id
-                and transaction.categorization_source == "rule"
-                and transaction.needs_review is False
-            )
-            transaction.rule_id = rule.id
-            if already_applied:
-                continue
-
-            transaction.category_id = rule.category_id
-            transaction.categorization_source = "rule"
-            transaction.needs_review = False
-            recategorized_count += 1
+            if rule is not None and file_by_rule(transaction, rule):
+                recategorized_count += 1
 
         self._db.commit()
         return recategorized_count
@@ -312,7 +296,7 @@ class RuleService:
         transaction = self._transactions.get_by_id_for_user(data.transaction_id, user_id)
         if transaction is None:
             raise TransactionNotFoundError("Transaction not found.")
-        self._require_assignable_category(user_id, data.category_id)
+        file_by_user(transaction, data.category_id, user_id=user_id, categories=self._categories)
 
         rule = CategorizationRule(
             user_id=user_id,
@@ -324,10 +308,6 @@ class RuleService:
             enabled=True,
         )
         self._repository.stage(rule)
-        transaction.category_id = data.category_id
-        transaction.categorization_source = "user"
-        transaction.rule_id = None
-        transaction.needs_review = False
 
         try:
             self._db.commit()
