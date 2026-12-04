@@ -135,13 +135,19 @@ mixin FormSession<W extends StatefulWidget, F extends Object> on State<W> {
   /// previous errors cleared. On success [onDone] runs (by default the modal
   /// closes with the result); on failure the form stays as typed and the
   /// error, worded by [describe], goes under the field [fieldOf] names or to
-  /// the banner.
+  /// the banner. An action whose failure is told elsewhere (a toast) passes
+  /// [onError] instead of [describe]: it runs even once the form is gone.
   Future<void> perform<T>(
     Future<T> Function() action, {
-    required String Function(Object error) describe,
+    String Function(Object error)? describe,
     F? Function(Object error)? fieldOf,
     void Function(T result)? onDone,
+    void Function(Object error)? onError,
   }) async {
+    assert(
+      (describe == null) != (onError == null),
+      'A failure is either described in the form or handled by onError.',
+    );
     if (_busy) return;
     setState(() {
       _busy = true;
@@ -152,8 +158,13 @@ mixin FormSession<W extends StatefulWidget, F extends Object> on State<W> {
     try {
       result = await action();
     } catch (error) {
+      if (onError != null) {
+        onError(error);
+        if (mounted) setState(() => _busy = false);
+        return;
+      }
       if (!mounted) return;
-      final message = describe(error);
+      final message = describe!(error);
       final field = fieldOf?.call(error);
       setState(() {
         _busy = false;
