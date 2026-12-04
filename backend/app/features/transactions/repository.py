@@ -218,12 +218,11 @@ class TransactionRepository:
         return list(self._db.scalars(query.order_by(Transaction.booked_date, Transaction.id)))
 
     def list_unlinked_outflows_for_user(
-        self, user_id: str, *, account_id: str | None = None, q: str | None = None
+        self, user_id: str, *, account_id: str | None = None
     ) -> list[Transaction]:
         """The user's outflows no recurring series holds yet, card settlements left out.
 
-        Oldest first, optionally narrowed to one account, and to the rows whose cleaned label,
-        raw label or merchant contains `q`, case aside. What a series could still take: a
+        Oldest first, optionally narrowed to one account. What a series could still take: a
         transaction is an occurrence of at most one series, and a card's monthly settlement is
         no subscription. Eager-loads `category`.
         """
@@ -242,15 +241,6 @@ class TransactionRepository:
         )
         if account_id is not None:
             query = query.where(Transaction.account_id == account_id)
-        if q:
-            pattern = f"%{q}%"
-            query = query.where(
-                or_(
-                    Transaction.description_clean.ilike(pattern),
-                    Transaction.description_raw.ilike(pattern),
-                    Transaction.merchant.ilike(pattern),
-                )
-            )
         return list(self._db.scalars(query.order_by(Transaction.booked_date, Transaction.id)))
 
     def get_many_for_user(

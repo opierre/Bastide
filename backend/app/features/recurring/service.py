@@ -8,6 +8,7 @@ behind as running it once, and must never talk back to a user who has already ha
 summary — and its only constraint is that the states it writes are states the lifecycle allows.
 """
 
+import unicodedata
 from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -728,7 +729,8 @@ class RecurringService:
         then the most recent.
 
         Args:
-            q: keeps only the outflows whose label or merchant contains it, ignoring case.
+            q: keeps only the outflows whose label or merchant contains it, ignoring case and
+                accents (``cafe`` finds « Café »).
             page: 1-based.
 
         Returns:
@@ -757,10 +759,16 @@ class RecurringService:
                 transaction.id,
             )
 
-        # The rank reads the merchant key, which only Python derives, so the filtering runs in
-        # SQL and the ordering and the page are cut here.
+        # The rank reads the merchant key, which only Python derives, so SQL narrows the rows
+        # and the text match, the ordering and the page happen here. The match stays in Python
+        # too: SQLite's LIKE folds ASCII case only, and the search must ignore accents.
+        needle = _folded(q.strip()) if q else ""
         matches = sorted(
-            self._transactions.list_unlinked_outflows_for_user(user_id, q=q.strip() if q else None),
+            (
+                transaction
+                for transaction in self._transactions.list_unlinked_outflows_for_user(user_id)
+                if not needle or needle in _searchable(transaction)
+            ),
             key=rank,
         )
         start = (page - 1) * page_size
@@ -1034,6 +1042,18 @@ class RecurringService:
             if previous is None or booked > previous:
                 newest[key] = booked
         return newest
+
+
+def _searchable(transaction: Transaction) -> str:
+    """The text a candidate search looks in, folded like the query."""
+    parts = (transaction.description_clean, transaction.description_raw, transaction.merchant)
+    return _folded(" ".join(part for part in parts if part))
+
+
+def _folded(text: str) -> str:
+    """``text`` with case and accents set aside, so « CAFÉ », « café » and « cafe » meet."""
+    decomposed = unicodedata.normalize("NFKD", text)
+    return "".join(c for c in decomposed if not unicodedata.combining(c)).casefold()
 
 
 def _with_seed(matches: list[Transaction], seed: Transaction) -> list[Transaction]:
