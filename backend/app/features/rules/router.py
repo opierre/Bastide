@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.core.db import SessionFactory, get_db, get_session_factory
 from app.core.progress import ProgressBus, get_progress_bus
+from app.core.runs import RunLauncher, get_run_launcher
 from app.features.auth.deps import get_current_user
 from app.features.auth.models import User
 from app.features.categories.repository import CategoryRepository
@@ -14,10 +15,8 @@ from app.features.rules.logos import MAX_UPLOAD_BYTES
 from app.features.rules.models import CategorizationRule
 from app.features.rules.packs.download import LogoFetcher, get_logo_fetcher
 from app.features.rules.packs.runs import (
-    PackImportLauncher,
     PackImportRunService,
     PackImportRunStore,
-    get_pack_import_launcher,
     get_pack_import_run_store,
 )
 from app.features.rules.packs.schema import (
@@ -69,7 +68,7 @@ def _pack_service(
 def _pack_import_runs(
     store: Annotated[PackImportRunStore, Depends(get_pack_import_run_store)],
     session_factory: Annotated[SessionFactory, Depends(get_session_factory)],
-    launcher: Annotated[PackImportLauncher, Depends(get_pack_import_launcher)],
+    launcher: Annotated[RunLauncher, Depends(get_run_launcher)],
     logo_fetcher: Annotated[LogoFetcher, Depends(get_logo_fetcher)],
     bus: Annotated[ProgressBus, Depends(get_progress_bus)],
 ) -> PackImportRunService:

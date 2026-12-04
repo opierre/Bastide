@@ -14,11 +14,11 @@ from tests.features.categorization.conftest import (
     GROCERIES_ID,
     SALARY_ID,
     Ledger,
-    RunLauncherSpy,
     StubRuntime,
     assign_all,
     seed_ledger,
 )
+from tests.runs import RunLauncherSpy
 
 RUNS = "/api/v1/categorization/runs"
 UNCATEGORIZED = ("uncategorized", True)

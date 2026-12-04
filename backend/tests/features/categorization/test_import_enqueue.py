@@ -15,11 +15,11 @@ from tests.api import register as _register
 from tests.factories import create_account
 from tests.features.categorization.conftest import (
     GROCERIES_ID,
-    RunLauncherSpy,
     StubRuntime,
     assign_all,
     seed_categories,
 )
+from tests.runs import RunLauncherSpy
 
 FIXTURES = Path(__file__).resolve().parent.parent.parent / "fixtures" / "imports"
 RUNS = "/api/v1/categorization/runs"

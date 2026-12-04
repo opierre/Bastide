@@ -17,11 +17,11 @@ from app.core.session import SESSION_TOKEN_HEADER, SessionTokenMiddleware
 from app.core.websocket import CLOSE_POLICY_VIOLATION, CLOSE_UNAUTHENTICATED
 from tests.api import PASSWORD, register_user
 from tests.features.categorization.conftest import (
-    RunLauncherSpy,
     StubRuntime,
     assign_all,
     seed_ledger,
 )
+from tests.runs import RunLauncherSpy
 
 WS = "/api/v1/runs/ws"
 RUNS = "/api/v1/categorization/runs"
