@@ -4,9 +4,10 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../l10n/formats.dart';
-import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
 import 'chart_frame.dart';
+import 'chart_legend.dart';
+import 'chart_readout.dart';
 import 'chart_scale.dart';
 import 'note_line.dart';
 import 'section_heading.dart';
@@ -40,7 +41,6 @@ class YearlyProjection extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final formats = AppFormats.of(context);
-    final textTheme = Theme.of(context).textTheme;
     final years = this.years;
 
     return Column(
@@ -52,12 +52,12 @@ class YearlyProjection extends StatelessWidget {
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              _LegendItem(
+              ChartLegendEntry(
                 label: l10n.simulatorChartCapital,
                 color: context.colors.accent,
               ),
               const SizedBox(width: AppSpacing.smPlus),
-              _LegendItem(
+              ChartLegendEntry(
                 label: l10n.simulatorChartInterest,
                 color: context.colors.textTertiary,
               ),
@@ -86,59 +86,16 @@ class YearlyProjection extends StatelessWidget {
                   ),
                   // The year, then its two API figures: neutral, like every
                   // loan amount.
-                  tooltips: [
+                  readouts: [
                     for (final row in years)
-                      TextSpan(
-                        children: [
-                          TextSpan(
-                            text: '${row.year}\n',
-                            style: tabularNumberStyle(textTheme.labelSmall!),
-                          ),
-                          TextSpan(
-                            text:
-                                '${l10n.simulatorChartTooltipCapital(formats.money(row.capitalMinor, currency: currency))}\n'
-                                '${l10n.simulatorChartTooltipInterest(formats.money(row.interestMinor, currency: currency))}',
-                            style: tabularNumberStyle(textTheme.bodySmall!),
-                          ),
-                        ],
+                      ChartReadout(
+                        title: '${row.year}',
+                        value:
+                            '${l10n.simulatorChartTooltipCapital(formats.money(row.capitalMinor, currency: currency))}\n'
+                            '${l10n.simulatorChartTooltipInterest(formats.money(row.interestMinor, currency: currency))}',
                       ),
                   ],
                 ),
-        ),
-      ],
-    );
-  }
-}
-
-/// A legend entry as a category label (`00` §9): an 8 px square dot, radius
-/// 2, in the series colour, and the name 12 `textSecondary`.
-class _LegendItem extends StatelessWidget {
-  const _LegendItem({required this.label, required this.color});
-
-  final String label;
-  final Color color;
-
-  static const _dot = 8.0;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: _dot,
-          height: _dot,
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.circular(AppRadii.bar),
-          ),
-        ),
-        const SizedBox(width: AppSpacing.xsPlus),
-        Text(
-          label,
-          style: Theme.of(
-            context,
-          ).textTheme.bodySmall?.copyWith(color: context.colors.textSecondary),
         ),
       ],
     );
@@ -156,7 +113,7 @@ class YearlyProjectionPlot extends StatelessWidget {
     required this.capital,
     required this.interest,
     required this.yLabel,
-    this.tooltips,
+    this.readouts,
   });
 
   final List<int> years;
@@ -165,7 +122,7 @@ class YearlyProjectionPlot extends StatelessWidget {
   final String Function(int minor) yLabel;
 
   /// Hover message per year: same length as [years] when given.
-  final List<InlineSpan>? tooltips;
+  final List<ChartReadout>? readouts;
 
   static const _maxBarWidth = AppSimulator.projectionBarMaxWidth;
 
@@ -194,7 +151,7 @@ class YearlyProjectionPlot extends StatelessWidget {
       valueLabel: (value) => yLabel(value.round()),
       // A little below the top, so the top label isn't clipped.
       plotInsets: const EdgeInsets.only(top: AppSpacing.sm),
-      tooltips: tooltips,
+      readouts: readouts,
       slotKeyPrefix: 'projectionSlot',
       tooltipKey: const Key('projectionTooltip'),
       marks: _bars,

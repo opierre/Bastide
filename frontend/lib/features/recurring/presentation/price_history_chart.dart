@@ -2,12 +2,12 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/l10n/formats.dart';
 import '../../../core/widgets/chart_frame.dart';
+import '../../../core/widgets/chart_readout.dart';
 import '../../../core/widgets/chart_scale.dart';
-import '../../../core/widgets/chart_style.dart';
+import '../../../core/widgets/chart_series.dart';
 import '../../../l10n/app_localizations.dart';
 import '../domain/recurring_series.dart';
 import 'recurring_labels.dart';
@@ -48,11 +48,14 @@ class PriceHistoryChart extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final locale = Localizations.localeOf(context).toString();
-    final textTheme = Theme.of(context).textTheme;
     final points = occurrences.reversed.toList();
     // Unsigned: the chart plots what the subscription costs, not a movement on
     // the ledger, so the line climbs when the price climbs.
     final values = [for (final point in points) point.amountMinor.abs()];
+    // Step-after: the price holds at its level until the next charge, then
+    // jumps. The vertical is the price change, drawn as the discontinuity it
+    // actually is.
+    final line = ChartSeries.line(values, step: true);
     final stepIndex = _stepIndex(points);
     final format = seriesAxisDateFormat(locale, [
       for (final point in points) point.bookedDate,
@@ -78,25 +81,16 @@ class PriceHistoryChart extends StatelessWidget {
         AppChart.dotReach,
       ),
       hover: ChartHover.nearest,
-      line: ChartLine.step,
-      tooltips: [
+      line: line.frameLine,
+      readouts: [
         for (var i = 0; i < points.length; i++)
-          _tooltip(
-            context,
-            l10n,
-            locale,
-            textTheme,
-            points[i],
-            isStep: i == stepIndex,
-          ),
+          _readout(context, l10n, locale, points[i], isStep: i == stepIndex),
       ],
       slotKeyPrefix: 'seriesPriceSlot',
       tooltipKey: const Key('seriesPriceTooltip'),
-      anchors: (g) => [
-        for (var i = 0; i < values.length; i++) Offset(g.x(i), g.y(values[i])),
-      ],
+      anchors: line.anchors,
       paintSeries: (canvas, g, colors, hovered) =>
-          _paintSeries(canvas, g, colors, hovered, values, stepIndex),
+          _paintSeries(canvas, g, colors, hovered, line, stepIndex),
     );
   }
 
@@ -136,43 +130,40 @@ class PriceHistoryChart extends StatelessWidget {
     return index == -1 ? null : index;
   }
 
-  /// The charge's date (tabular) over its signed, colorized amount, and on the
-  /// charge that stepped, the change in amber.
-  TextSpan _tooltip(
+  /// The charge's date over its signed, colorized amount, and on the charge
+  /// that stepped, the change in amber.
+  ChartReadout _readout(
     BuildContext context,
     AppLocalizations l10n,
     String locale,
-    TextTheme textTheme,
     SeriesOccurrence occurrence, {
     required bool isStep,
-  }) => TextSpan(
-    children: [
-      TextSpan(
-        text: '${seriesDateFormat(locale).format(occurrence.bookedDate)}\n',
-        style: tabularNumberStyle(textTheme.labelSmall!),
+  }) {
+    final formats = AppFormats.forLocale(locale);
+    final previous = series.previousAmountMinor;
+    return ChartReadout(
+      title: seriesDateFormat(locale).format(occurrence.bookedDate),
+      // Signed and colorized here, unlike the axis: the card names the
+      // transaction itself, money that actually left the account.
+      value: formats.money(
+        occurrence.amountMinor,
+        currency: occurrence.currency,
       ),
-      TextSpan(
-        // Signed and colorized here, unlike the axis: the tooltip names the
-        // transaction itself, money that actually left the account.
-        text: AppFormats.forLocale(
-          locale,
-        ).money(occurrence.amountMinor, currency: occurrence.currency),
-        style: tabularNumberStyle(textTheme.bodySmall!).copyWith(
-          color: occurrence.amountMinor < 0
-              ? context.colors.negative
-              : context.colors.positive,
-        ),
-      ),
-      if (isStep && series.previousAmountMinor != null)
-        TextSpan(
-          text:
-              '\n${l10n.subscriptionDetailChange(AppFormats.forLocale(locale).money(series.previousAmountMinor!.abs(), currency: series.currency), AppFormats.forLocale(locale).money(series.expectedAmountMinor.abs(), currency: series.currency))}',
-          style: tabularNumberStyle(
-            textTheme.bodySmall!,
-          ).copyWith(color: context.colors.warning),
-        ),
-    ],
-  );
+      valueColor: occurrence.amountMinor < 0
+          ? context.colors.negative
+          : context.colors.positive,
+      note: isStep && previous != null
+          ? l10n.subscriptionDetailChange(
+              formats.money(previous.abs(), currency: series.currency),
+              formats.money(
+                series.expectedAmountMinor.abs(),
+                currency: series.currency,
+              ),
+            )
+          : null,
+      noteColor: context.colors.warning,
+    );
+  }
 }
 
 /// The step line itself, in the shared curve style ([AppChart]): the stroke,
@@ -183,35 +174,14 @@ void _paintSeries(
   ChartGeometry g,
   AppColors colors,
   int? hovered,
-  List<int> values,
+  ChartSeries series,
   int? stepIndex,
 ) {
-  if (values.isEmpty) return;
+  if (series.values.isEmpty) return;
   final rect = g.plot;
-  final points = [
-    for (var i = 0; i < values.length; i++) Offset(g.x(i), g.y(values[i])),
-  ];
+  final points = series.anchors(g);
+  series.paint(canvas, g, colors);
 
-  if (points.length > 1) {
-    // Step-after: the price holds at its level until the next charge, then
-    // jumps. The vertical is the price change, drawn as the discontinuity it
-    // actually is.
-    final line = Path()..moveTo(points.first.dx, points.first.dy);
-    for (var i = 1; i < points.length; i++) {
-      line
-        ..lineTo(points[i].dx, points[i - 1].dy)
-        ..lineTo(points[i].dx, points[i].dy);
-    }
-    final area = Path.from(line)
-      ..lineTo(points.last.dx, rect.bottom)
-      ..lineTo(points.first.dx, rect.bottom)
-      ..close();
-
-    canvas.drawPath(area, ChartPaints.area(colors.accent));
-    canvas.drawPath(line, ChartPaints.stroke(colors.accent));
-  }
-
-  final last = points.length - 1;
   final step = stepIndex != null && stepIndex < points.length
       ? stepIndex
       : null;
@@ -229,15 +199,5 @@ void _paintSeries(
     );
   }
 
-  for (var i = 0; i < points.length; i++) {
-    final large = i == last || i == step || i == hovered;
-    if (!large && points.length > AppChart.dotCeiling) continue;
-    ChartPaints.dot(
-      colors,
-      canvas,
-      points[i],
-      large ? AppChart.currentDotRadius : AppChart.pointDotRadius,
-      i == step ? colors.warning : colors.accent,
-    );
-  }
+  ChartDots.paint(canvas, colors, points, hovered: hovered, marked: step);
 }

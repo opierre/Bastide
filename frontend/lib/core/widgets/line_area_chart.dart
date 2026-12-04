@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../theme/tokens.dart';
 import 'chart_frame.dart';
-import 'chart_style.dart';
+import 'chart_readout.dart';
+import 'chart_series.dart';
 
 /// The line / area of `docs/design/00-design-system.md` §9 (balances, net
 /// worth, a loan's trajectory): a 2 px `accent` line with round joins over an
@@ -17,7 +17,7 @@ class LineAreaChart extends StatelessWidget {
     required this.values,
     required this.labels,
     this.valueLabel,
-    this.tooltips,
+    this.readouts,
     this.minStep = 1,
   });
 
@@ -25,79 +25,28 @@ class LineAreaChart extends StatelessWidget {
   final List<num> values;
   final List<String> labels;
   final String Function(num value)? valueLabel;
-  final List<InlineSpan>? tooltips;
+  final List<ChartReadout>? readouts;
   final num minStep;
-
-  /// Whether [values] hold both signs, so the area stands on zero.
-  static bool crossesZero(List<num> values) =>
-      values.any((v) => v < 0) && values.any((v) => v > 0);
 
   @override
   Widget build(BuildContext context) {
-    final crosses = crossesZero(values);
+    final series = ChartSeries.line(values, onZero: true);
 
     return ChartFrame(
       scaleValues: values,
       axis: ChartAxis.periods(labels.length),
       axisLabels: ChartAxisLabels.slots(labels),
       valueLabel: valueLabel,
-      tooltips: tooltips,
+      readouts: readouts,
       minStep: minStep,
-      line: ChartLine.straight,
+      line: series.frameLine,
       hover: ChartHover.nearest,
       slotKeyPrefix: 'lineAreaSlot',
       tooltipKey: const Key('lineAreaTooltip'),
-      anchors: (g) => [
-        for (var i = 0; i < values.length; i++) Offset(g.x(i), g.y(values[i])),
-      ],
+      anchors: series.anchors,
       paintSeries: (canvas, g, colors, hovered) {
-        if (values.isEmpty) return;
-        final points = [
-          for (var i = 0; i < values.length; i++)
-            Offset(g.x(i), g.y(values[i])),
-        ];
-
-        if (points.length > 1) {
-          final line = Path()..moveTo(points.first.dx, points.first.dy);
-          for (final point in points.skip(1)) {
-            line.lineTo(point.dx, point.dy);
-          }
-          final base = crosses ? g.y(0) : g.plot.bottom;
-          final area = Path.from(line)
-            ..lineTo(points.last.dx, base)
-            ..lineTo(points.first.dx, base)
-            ..close();
-          final plot = g.plot;
-          // The area is split at its base: `accent` above, `negative` below.
-          canvas
-            ..save()
-            ..clipRect(Rect.fromLTRB(plot.left, plot.top, plot.right, base))
-            ..drawPath(area, ChartPaints.area(colors.accent))
-            ..restore();
-          if (crosses) {
-            canvas
-              ..save()
-              ..clipRect(
-                Rect.fromLTRB(plot.left, base, plot.right, plot.bottom),
-              )
-              ..drawPath(area, ChartPaints.negativeArea(colors))
-              ..restore();
-          }
-          canvas.drawPath(line, ChartPaints.stroke(colors.accent));
-        }
-
-        final large = {points.length - 1, ?hovered};
-        for (var i = 0; i < points.length; i++) {
-          final isLarge = large.contains(i);
-          if (!isLarge && points.length > AppChart.dotCeiling) continue;
-          ChartPaints.dot(
-            colors,
-            canvas,
-            points[i],
-            isLarge ? AppChart.currentDotRadius : AppChart.pointDotRadius,
-            colors.accent,
-          );
-        }
+        series.paint(canvas, g, colors);
+        ChartDots.paint(canvas, colors, series.points(g), hovered: hovered);
       },
     );
   }
