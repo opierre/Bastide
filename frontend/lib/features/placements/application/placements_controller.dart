@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/changes/data_change.dart';
 import '../../../core/api/api_client.dart';
+import '../../../core/selection/selection.dart' as core;
 import '../data/placements_repository.dart';
 import '../domain/investment.dart';
 
@@ -37,8 +38,7 @@ class PlacementsState {
   /// The placement the inspector shows for a selection of [id]: that one
   /// when it exists, else the first of the table.
   Investment? selectedIn(String? id) =>
-      investments.where((investment) => investment.id == id).firstOrNull ??
-      investments.firstOrNull;
+      core.selectedIn(investments, id, (investment) => investment.id);
 
   PlacementsState copyWith({
     Object? actionError,
@@ -280,13 +280,7 @@ final linkCandidatesProvider = FutureProvider.autoDispose
 
 /// The placement the user picked in the table, or `null` before they pick
 /// one; read through [PlacementsState.selectedIn].
-class SelectedPlacement extends Notifier<String?> {
-  @override
-  String? build() => null;
-
-  void select(String id) => state = id;
-}
-
-final selectedPlacementProvider = NotifierProvider<SelectedPlacement, String?>(
-  SelectedPlacement.new,
-);
+final selectedPlacementProvider =
+    NotifierProvider<core.SelectionNotifier, String?>(
+      core.SelectionNotifier.new,
+    );
