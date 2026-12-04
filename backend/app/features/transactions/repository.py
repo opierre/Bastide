@@ -76,9 +76,10 @@ class TransactionRepository:
             import_batch_id=import_batch_id,
         )
 
-        total = self._db.scalar(select(func.count()).select_from(query.subquery())) or 0
         matched = query.subquery()
-        net = self._db.scalar(select(func.coalesce(func.sum(matched.c.amount_minor), 0))) or 0
+        total, net = self._db.execute(
+            select(func.count(), func.coalesce(func.sum(matched.c.amount_minor), 0))
+        ).one()
 
         rows = list(
             self._db.scalars(
@@ -188,7 +189,6 @@ class TransactionRepository:
                 select(Transaction)
                 .join(Account, Account.id == Transaction.account_id)
                 .where(Account.user_id == user_id, Transaction.category_id.is_(None))
-                .options(selectinload(Transaction.category))
                 .order_by(Transaction.booked_date.desc(), Transaction.id.desc())
             )
         )

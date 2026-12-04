@@ -1,10 +1,14 @@
 """Tests for the transaction list/detail endpoints and the user category override."""
 
+import re
 from datetime import date
 from pathlib import Path
+from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import event
+from sqlalchemy.engine import Engine
 
 from app.features.transactions.models import Transaction
 from tests.api import register_user
@@ -130,6 +134,28 @@ def test_the_list_reports_the_net_of_every_matching_row(
     body = client.get("/api/v1/transactions", headers={"Authorization": ledger["token"]}).json()
 
     assert body["net_minor"] == -1000 - 4_250 + 250_000 - 1_890 - 500
+
+
+def test_the_list_counts_and_totals_in_one_query(
+    client: TestClient, ledger: dict[str, str]
+) -> None:
+    aggregates: list[str] = []
+
+    def _record(
+        conn: Any, cursor: Any, statement: str, parameters: Any, context: Any, many: bool
+    ) -> None:
+        if re.search(r"\b(count|sum)\(", statement, re.IGNORECASE):
+            aggregates.append(statement)
+
+    event.listen(Engine, "before_cursor_execute", _record)
+    try:
+        response = client.get("/api/v1/transactions", headers={"Authorization": ledger["token"]})
+    finally:
+        event.remove(Engine, "before_cursor_execute", _record)
+
+    assert response.status_code == 200
+    assert response.json()["total"] == 5
+    assert len(aggregates) == 1
 
 
 def test_list_pagination_is_stable_and_bounded(client: TestClient, tmp_path: Path) -> None:

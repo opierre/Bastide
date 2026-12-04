@@ -24,6 +24,7 @@ from app.features.categories.repository import CategoryRepository
 from app.features.rules.engine import matches, matches_condition
 from app.features.rules.models import CategorizationRule
 from app.features.rules.service import validate_pattern
+from app.features.transactions.filing import file_by_rule, unfile
 from app.features.transactions.ledger import CARD_SETTLEMENT_CATEGORY_KEY
 from app.features.transactions.models import Transaction
 
@@ -204,25 +205,16 @@ class SettlementRuleService:
                 Transaction.categorization_source != "user",
             )
         ):
-            filed = (
+            if matches(transaction, rule):
+                if file_by_rule(transaction, rule):
+                    moved += 1
+            elif (
                 transaction.category_id == category.id
                 and transaction.categorization_source == "rule"
-            )
-            if matches(transaction, rule):
-                if filed and not transaction.needs_review:
-                    transaction.rule_id = rule.id
-                    continue
-                transaction.category_id = category.id
-                transaction.categorization_source = "rule"
-                transaction.rule_id = rule.id
-                transaction.needs_review = False
-                moved += 1
-            elif filed and matches_condition(transaction, rule):
+                and matches_condition(transaction, rule)
+            ):
                 # Before the rule's start: a debit paying purchases the ledger doesn't hold.
-                transaction.category_id = None
-                transaction.categorization_source = "uncategorized"
-                transaction.rule_id = None
-                transaction.needs_review = True
+                unfile(transaction)
                 moved += 1
 
         self._db.commit()
