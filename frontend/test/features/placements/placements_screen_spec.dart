@@ -20,8 +20,9 @@ Widget _wrap(
   PlacementsApi controller, {
   Locale locale = const Locale('fr'),
   ThemeData? theme,
+  DateTime? today,
 }) => ProviderScope(
-  overrides: placementsOverrides(controller),
+  overrides: placementsOverrides(controller, today: today),
   child: MaterialApp(
     locale: locale,
     theme: theme ?? AppTheme.dark,
@@ -70,6 +71,31 @@ String _text(WidgetTester tester, String key) {
     RichText(:final text) => text.toPlainText(),
     _ => throw StateError('$key is not text'),
   };
+}
+
+/// A mouse over the chart, and the hover card's text of the point at an
+/// index once the mouse is on it.
+Future<({TestGesture mouse, Future<String> Function(int index) hover})>
+_chartHover(WidgetTester tester) async {
+  final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+  await mouse.addPointer(location: Offset.zero);
+  addTearDown(mouse.removePointer);
+  Future<String> hover(int index) async {
+    final slot = tester.getRect(find.byKey(Key('placementSlot-$index')));
+    await mouse.moveTo(slot.center);
+    await tester.pump();
+    return tester
+        .widget<RichText>(
+          find.descendant(
+            of: find.byKey(const Key('placementChartTooltip')),
+            matching: find.byType(RichText),
+          ),
+        )
+        .text
+        .toPlainText();
+  }
+
+  return (mouse: mouse, hover: hover);
 }
 
 void main() {
@@ -172,23 +198,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-    await mouse.addPointer(location: Offset.zero);
-    addTearDown(mouse.removePointer);
-    Future<String> hover(int index) async {
-      final slot = tester.getRect(find.byKey(Key('placementSlot-$index')));
-      await mouse.moveTo(slot.center);
-      await tester.pump();
-      return tester
-          .widget<RichText>(
-            find.descendant(
-              of: find.byKey(const Key('placementChartTooltip')),
-              matching: find.byType(RichText),
-            ),
-          )
-          .text
-          .toPlainText();
-    }
+    final (:mouse, :hover) = await _chartHover(tester);
 
     // The opening: paid in, nothing declared yet.
     final opening = await hover(0);
@@ -206,6 +216,40 @@ void main() {
     await tester.pump();
     expect(find.byKey(const Key('placementChartTooltip')), findsNothing);
   });
+
+  for (final (label, today, lastIndex, lastDate) in [
+    (
+      'weeks after the last value, the chart holds it flat up to today',
+      DateTime(2026, 6, 15),
+      4,
+      '15 juin 2026',
+    ),
+    (
+      'on the day of the last value, the chart ends on it',
+      DateTime(2026, 4, 30),
+      3,
+      '30 avr. 2026',
+    ),
+  ]) {
+    testWidgets(label, (tester) async {
+      _useSurface(tester);
+      await tester.pumpWidget(
+        _wrap(
+          PlacementsApi(FakeApi(), investments: specInvestments()),
+          today: today,
+        ),
+      );
+      await tester.pumpAndSettle();
+      final (:hover, mouse: _) = await _chartHover(tester);
+
+      // The chart ends today: no point after it.
+      expect(find.byKey(Key('placementSlot-${lastIndex + 1}')), findsNothing);
+      final last = await hover(lastIndex);
+      expect(last, contains(lastDate));
+      expect(last, contains('Valeur ${_money(3184000)}'));
+      expect(last, contains('Versements nets ${_money(2700000)}'));
+    });
+  }
 
   testWidgets('entering a value submits it for the selected placement', (
     tester,
@@ -226,7 +270,32 @@ void main() {
     expect(id, 'i1');
     expect(valuation['value_minor'], 3200000);
     expect(valuation['note'], 'Relevé');
+    // Dated today unless the user says otherwise.
+    expect(valuation['valued_on'], '2026-06-15');
     expect(find.byKey(const Key('valuationModal')), findsNothing);
+  });
+
+  testWidgets('a value dated after today is refused', (tester) async {
+    _useSurface(tester);
+    final controller = PlacementsApi(FakeApi(), investments: specInvestments());
+    await tester.pumpWidget(_wrap(controller));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('placementEnterValue')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('valuationValue')), '32000');
+    await tester.enterText(
+      find.byKey(const Key('valuationDate')),
+      '16/06/2026',
+    );
+    await tester.tap(find.byKey(const Key('valuationSubmit')));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Saisissez une date passée ou celle du jour.'),
+      findsOneWidget,
+    );
+    expect(controller.valuations, isEmpty);
   });
 
   testWidgets('a withdrawal is entered as a negative amount', (tester) async {

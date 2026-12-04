@@ -259,21 +259,22 @@ class _Overview extends StatelessWidget {
   }
 }
 
-class _Chart extends StatelessWidget {
+class _Chart extends ConsumerWidget {
   const _Chart({required this.detail});
 
   final InvestmentDetail detail;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final locale = Localizations.localeOf(context).toString();
     final investment = detail.investment;
     final formats = AppFormats.of(context);
+    final points = ref.watch(placementTimelineProvider(investment.id)).value;
 
     return PlacementChart(
       key: Key('placementChart-${investment.id}'),
-      points: placementTimeline(detail, DateTime.now()),
+      points: points ?? const <TimelinePoint>[],
       semanticLabel: l10n.placementChartLabel(investment.name),
       valueLabel: (minor) =>
           formats.compactMoney(minor, currency: investment.currency),
