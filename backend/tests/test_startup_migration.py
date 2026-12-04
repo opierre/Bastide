@@ -8,52 +8,72 @@ from pathlib import Path
 import pytest
 from alembic.script import ScriptDirectory
 
+from app.core import schema
 from app.core.schema import (
     SchemaTooNewError,
     alembic_config,
     current_revisions,
     migrate,
 )
-from tests.migrations import downgrade
+
+#: The revision a later build adds on top of this one's head.
+NEXT_REVISION = "0f1e2d3c4b5a"
+
+NEXT_REVISION_SCRIPT = """
+import sqlalchemy as sa
+from alembic import op
+
+revision = "{revision}"
+down_revision = "{down_revision}"
+branch_labels = None
+depends_on = None
 
 
-def _heads(db_path: Path) -> set[str]:
-    return set(ScriptDirectory.from_config(alembic_config(db_path)).get_heads())
+def upgrade() -> None:
+    op.create_table("next_build", sa.Column("id", sa.String(36), primary_key=True))
 
 
-def _previous_revision(db_path: Path) -> str:
-    script = ScriptDirectory.from_config(alembic_config(db_path))
-    head = script.get_current_head()
+def downgrade() -> None:
+    op.drop_table("next_build")
+"""
+
+
+def _head() -> str:
+    head = ScriptDirectory.from_config(alembic_config(Path("unused.db"))).get_current_head()
     assert head is not None
-    previous = script.get_revision(head).down_revision
-    # A merge revision has several parents: any one of them leaves the database a
-    # revision behind, with the other branch and the merge still to apply.
-    if isinstance(previous, tuple):
-        previous = previous[0]
-    assert isinstance(previous, str)
-    return previous
+    return head
 
 
-@pytest.fixture(scope="module")
-def older_template(tmp_path_factory: pytest.TempPathFactory, migrated_template: Path) -> Path:
-    """The migrated template taken one revision back, once for the module.
+@pytest.fixture
+def next_build(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
+    """Run `migrate` as a later build would: this build's migrations plus one revision.
 
-    Down from head rather than up from empty: one revision's `downgrade` instead of the whole
-    chain's `upgrade` per test.
+    The chain holds a single baseline, so no revision sits behind head to stand for an older
+    database. Adding one in front instead makes today's head the older database. Returns the
+    revision the older database is stamped with.
     """
-    path = tmp_path_factory.mktemp("older") / "older.db"
-    shutil.copyfile(migrated_template, path)
-    downgrade(path, _previous_revision(path))
-    return path
+    head = _head()
+    migrations = tmp_path / "next-build-migrations"
+    shutil.copytree(schema.MIGRATIONS_DIR, migrations, ignore=shutil.ignore_patterns("__pycache__"))
+    (migrations / "versions" / f"{NEXT_REVISION}_next_build.py").write_text(
+        NEXT_REVISION_SCRIPT.format(revision=NEXT_REVISION, down_revision=head)
+    )
+    monkeypatch.setattr(schema, "MIGRATIONS_DIR", migrations)
+    return head
 
 
-def test_an_older_database_is_upgraded_to_head(tmp_path: Path, older_template: Path) -> None:
+def test_an_older_database_is_upgraded_to_head(
+    tmp_path: Path, migrated_template: Path, next_build: str
+) -> None:
     db_path = tmp_path / "bastide.db"
-    shutil.copyfile(older_template, db_path)
+    shutil.copyfile(migrated_template, db_path)
 
     migrate(db_path)
 
-    assert current_revisions(db_path) == _heads(db_path)
+    assert current_revisions(db_path) == {NEXT_REVISION}
+    with sqlite3.connect(db_path) as connection:
+        assert connection.execute("SELECT COUNT(*) FROM next_build").fetchone() == (0,)
+    connection.close()
 
 
 NOW = datetime(2026, 10, 9, 8, 30, 15, 123456, tzinfo=UTC)
@@ -64,12 +84,12 @@ def _backups(db_path: Path) -> list[Path]:
 
 
 def test_pending_revisions_back_up_a_restorable_copy_first(
-    tmp_path: Path, older_template: Path
+    tmp_path: Path, migrated_template: Path, next_build: str
 ) -> None:
     db_path = tmp_path / "bastide.db"
-    shutil.copyfile(older_template, db_path)
-    # Both parents when head is a merge: the backup is then named after the two.
+    shutil.copyfile(migrated_template, db_path)
     previous = current_revisions(db_path)
+    assert previous == {next_build}
     with sqlite3.connect(db_path) as connection:
         connection.execute("CREATE TABLE marker (note TEXT)")
         connection.execute("INSERT INTO marker VALUES ('before the upgrade')")

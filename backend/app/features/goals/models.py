@@ -4,7 +4,7 @@ from datetime import UTC, date, datetime
 from uuid import uuid4
 
 from sqlalchemy import Date, ForeignKey, Index, Integer, LargeBinary, String
-from sqlalchemy.orm import Mapped, deferred, mapped_column, relationship
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.db import Base, UtcDateTime
 
@@ -53,7 +53,7 @@ class GoalImage(Base):
         primary_key=True,
     )
     # Deferred: listing goals needs to know a banner exists and when it changed, not its bytes.
-    image: Mapped[bytes] = deferred(mapped_column(LargeBinary()))
+    image: Mapped[bytes] = mapped_column(LargeBinary(), deferred=True)
     content_type: Mapped[str] = mapped_column(String(50))
     updated_at: Mapped[datetime] = mapped_column(UtcDateTime())
 
