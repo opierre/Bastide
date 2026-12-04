@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../../core/session/current_user_provider.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_modal.dart';
+import '../../../core/widgets/form_session.dart';
 import '../../../core/widgets/app_select.dart';
 import '../../../core/widgets/date_field.dart';
 import '../../../core/widgets/labeled_field.dart';
@@ -13,6 +14,7 @@ import '../../../core/widgets/money_field.dart';
 import '../../../core/widgets/monogram_avatar.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../l10n/app_localizations.dart';
+import '../application/placement_inputs.dart';
 import '../application/placements_controller.dart';
 import '../domain/investment.dart';
 import 'delete_placement_modal.dart';
@@ -24,15 +26,6 @@ Future<void> showPlacementForm(BuildContext context, {Investment? initial}) {
     context: context,
     builder: (_) => PlacementFormModal(initial: initial),
   );
-}
-
-/// A date the user typed, or `null` when it is unreadable or in the future:
-/// every date of this panel is something that already happened.
-DateTime? parsePastDate(String text, String locale) {
-  final date = parseDateInput(text, locale);
-  if (date == null) return null;
-  final now = DateTime.now();
-  return date.isAfter(DateTime(now.year, now.month, now.day)) ? null : date;
 }
 
 /// The 440 px placement modal (`17-placements.md` §Modals, proposal v6
@@ -49,20 +42,18 @@ class PlacementFormModal extends ConsumerStatefulWidget {
   ConsumerState<PlacementFormModal> createState() => _PlacementFormModalState();
 }
 
-class _PlacementFormModalState extends ConsumerState<PlacementFormModal> {
-  final _formKey = GlobalKey<FormState>();
-  late final _name = TextEditingController(text: widget.initial?.name);
-  late final _institution = TextEditingController(
-    text: widget.initial?.institution,
-  );
-  final _openedOn = TextEditingController();
-  final _value = TextEditingController();
-  final _payments = TextEditingController();
+class _PlacementFormModalState extends ConsumerState<PlacementFormModal>
+    with FormSession<PlacementFormModal, Never> {
+  late final _name = textInput(widget.initial?.name);
+  late final _institution = textInput(widget.initial?.institution);
+  late final _openedOn = textInput();
+  late final _value = textInput();
+  late final _payments = textInput();
   late Envelope _envelope = widget.initial?.envelope ?? Envelope.pea;
   bool _filled = false;
-  bool _dirty = false;
-  bool _isSubmitting = false;
-  String? _errorText;
+
+  @override
+  List<Object?> get editedValues => [_envelope];
 
   bool get _isEditing => widget.initial != null;
 
@@ -77,24 +68,6 @@ class _PlacementFormModalState extends ConsumerState<PlacementFormModal> {
     ).format(widget.initial?.openedOn ?? DateTime.now());
   }
 
-  @override
-  void dispose() {
-    _name.dispose();
-    _institution.dispose();
-    _openedOn.dispose();
-    _value.dispose();
-    _payments.dispose();
-    super.dispose();
-  }
-
-  /// An optional amount: `null` when empty, `-1` when unreadable.
-  int? _optionalAmount(String text, String locale, {bool allowZero = true}) {
-    if (text.trim().isEmpty) return null;
-    final minor = parseMoneyMinor(text, locale);
-    if (minor == null || minor < 0 || (!allowZero && minor == 0)) return -1;
-    return minor;
-  }
-
   /// The destructive confirmation, over the form; the form closes once the
   /// placement is gone.
   Future<void> _delete() async {
@@ -105,52 +78,37 @@ class _PlacementFormModalState extends ConsumerState<PlacementFormModal> {
     if (deleted == true && mounted) Navigator.of(context).pop();
   }
 
-  Future<void> _submit() async {
-    if (_isSubmitting) return;
-    if (!(_formKey.currentState?.validate() ?? false)) return;
+  Future<void> _submit() {
+    final l10n = AppLocalizations.of(context)!;
     final locale = Localizations.localeOf(context).toString();
-    final openedOn = parsePastDate(_openedOn.text, locale);
-    if (openedOn == null) return;
-
-    setState(() {
-      _isSubmitting = true;
-      _errorText = null;
-    });
     final controller = ref.read(placementsControllerProvider.notifier);
-    try {
-      if (_isEditing) {
-        await controller.updatePlacement(
-          widget.initial!.id,
-          name: _name.text.trim(),
-          institution: _institution.text.trim(),
-          envelope: _envelope,
-          openedOn: openedOn,
-        );
-      } else {
-        await controller.create(
-          name: _name.text.trim(),
-          institution: _institution.text.trim(),
-          envelope: _envelope,
-          openedOn: openedOn,
-          initialValueMinor: _optionalAmount(_value.text, locale),
-          initialPaymentsMinor: _optionalAmount(
-            _payments.text,
-            locale,
-            allowZero: false,
-          ),
-        );
-      }
-      if (mounted) Navigator.of(context).pop();
-    } catch (error) {
-      if (!mounted) return;
-      setState(() {
-        _isSubmitting = false;
-        _errorText = localizePlacementError(
-          AppLocalizations.of(context)!,
-          error,
-        );
-      });
-    }
+    return submit<PlacementDraft, void>(
+      draft: () => placementDraftFromInputs(
+        name: _name.text,
+        institution: _institution.text,
+        openedOn: _openedOn.text,
+        value: _value.text,
+        payments: _payments.text,
+        locale: locale,
+      ),
+      save: (draft) => _isEditing
+          ? controller.updatePlacement(
+              widget.initial!.id,
+              name: draft.name,
+              institution: draft.institution,
+              envelope: _envelope,
+              openedOn: draft.openedOn,
+            )
+          : controller.create(
+              name: draft.name,
+              institution: draft.institution,
+              envelope: _envelope,
+              openedOn: draft.openedOn,
+              initialValueMinor: draft.initialValueMinor,
+              initialPaymentsMinor: draft.initialPaymentsMinor,
+            ),
+      describe: (error) => localizePlacementError(l10n, error),
+    );
   }
 
   @override
@@ -164,7 +122,7 @@ class _PlacementFormModalState extends ConsumerState<PlacementFormModal> {
     String? required(String? value, String message) =>
         (value == null || value.trim().isEmpty) ? message : null;
     String? amount(String? value, {bool allowZero = true}) =>
-        _optionalAmount(value ?? '', locale, allowZero: allowZero) == -1
+        parseOptionalAmount(value ?? '', locale, allowZero: allowZero) == -1
         ? l10n.placementFormAmountInvalid
         : null;
     // The placeholder of an optional amount: « 0,00 ».
@@ -180,16 +138,16 @@ class _PlacementFormModalState extends ConsumerState<PlacementFormModal> {
           ? l10n.placementFormEditTitle
           : l10n.placementFormCreateTitle,
       width: AppSizes.inspector,
-      dirty: _dirty,
-      busy: _isSubmitting,
-      saveError: _errorText,
+      dirty: dirty,
+      busy: busy,
+      saveError: bannerError,
       onSubmit: _submit,
       leadingAction: _isEditing
           ? AppButton(
               key: const Key('placementFormDelete'),
               label: l10n.placementFormDelete,
               variant: AppButtonVariant.ghost,
-              onPressed: _isSubmitting ? null : _delete,
+              onPressed: busy ? null : _delete,
             )
           : null,
       actions: [
@@ -197,16 +155,12 @@ class _PlacementFormModalState extends ConsumerState<PlacementFormModal> {
         PrimaryButton(
           key: const Key('placementFormSubmit'),
           label: l10n.placementFormSave,
-          isLoading: _isSubmitting,
-          onPressed: _isSubmitting ? null : _submit,
+          isLoading: busy,
+          onPressed: busy ? null : _submit,
         ),
       ],
       child: Form(
-        key: _formKey,
-        // Typed input makes the form dirty: the scrim no longer closes it.
-        onChanged: () {
-          if (!_dirty) setState(() => _dirty = true);
-        },
+        key: formKey,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -233,12 +187,9 @@ class _PlacementFormModalState extends ConsumerState<PlacementFormModal> {
                       label: envelopeLabel(l10n, envelope),
                     ),
                 ],
-                onChanged: _isSubmitting
+                onChanged: busy
                     ? null
-                    : (envelope) => setState(() {
-                        _envelope = envelope;
-                        _dirty = true;
-                      }),
+                    : (envelope) => edit(() => _envelope = envelope),
               ),
             ),
             gap,

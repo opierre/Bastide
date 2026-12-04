@@ -3,15 +3,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_modal.dart';
+import '../../../core/widgets/form_session.dart';
 import '../../../core/widgets/app_select.dart';
 import '../../../core/widgets/date_field.dart';
 import '../../../core/widgets/labeled_field.dart';
 import '../../../core/widgets/money_field.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../l10n/app_localizations.dart';
+import '../application/placement_inputs.dart';
 import '../application/placements_controller.dart';
 import '../domain/investment.dart';
-import 'placement_form_modal.dart';
 import 'placement_labels.dart';
 
 /// Opens « Versement ou retrait », or its edit form with [initial].
@@ -40,16 +41,16 @@ class MovementModal extends ConsumerStatefulWidget {
   ConsumerState<MovementModal> createState() => _MovementModalState();
 }
 
-class _MovementModalState extends ConsumerState<MovementModal> {
-  final _formKey = GlobalKey<FormState>();
-  final _amount = TextEditingController();
-  final _date = TextEditingController();
-  late final _note = TextEditingController(text: widget.initial?.note);
+class _MovementModalState extends ConsumerState<MovementModal>
+    with FormSession<MovementModal, Never> {
+  late final _amount = textInput();
+  late final _date = textInput();
+  late final _note = textInput(widget.initial?.note);
   late String? _transactionId = widget.initial?.transactionId;
   bool _filled = false;
-  bool _dirty = false;
-  bool _isSubmitting = false;
-  String? _errorText;
+
+  @override
+  List<Object?> get editedValues => [_transactionId];
 
   @override
   void didChangeDependencies() {
@@ -66,23 +67,10 @@ class _MovementModalState extends ConsumerState<MovementModal> {
     }
   }
 
-  @override
-  void dispose() {
-    _amount.dispose();
-    _date.dispose();
-    _note.dispose();
-    super.dispose();
-  }
-
-  int? _parseAmount(String text, String locale) {
-    final minor = parseMoneyMinor(text, locale, allowNegative: true);
-    return (minor == null || minor == 0) ? null : minor;
-  }
-
   /// The lookup the « Transaction liée » select lists, once the amount and
   /// the date both read.
   LinkQuery? _query(String locale) {
-    final amount = _parseAmount(_amount.text, locale);
+    final amount = parseMovementAmount(_amount.text, locale);
     final date = parsePastDate(_date.text, locale);
     if (amount == null || date == null) return null;
     return (
@@ -93,34 +81,12 @@ class _MovementModalState extends ConsumerState<MovementModal> {
     );
   }
 
-  Future<void> _run(Future<void> Function(PlacementsController) write) async {
-    setState(() {
-      _isSubmitting = true;
-      _errorText = null;
-    });
-    try {
-      await write(ref.read(placementsControllerProvider.notifier));
-      if (mounted) Navigator.of(context).pop();
-    } catch (error) {
-      if (!mounted) return;
-      setState(() {
-        _isSubmitting = false;
-        _errorText = localizePlacementError(
-          AppLocalizations.of(context)!,
-          error,
-        );
-      });
-    }
-  }
+  String _describe(Object error) =>
+      localizePlacementError(AppLocalizations.of(context)!, error);
 
-  Future<void> _submit(List<LinkCandidate>? candidates) async {
-    if (_isSubmitting) return;
-    if (!(_formKey.currentState?.validate() ?? false)) return;
+  Future<void> _submit(List<LinkCandidate>? candidates) {
     final locale = Localizations.localeOf(context).toString();
-    final amount = _parseAmount(_amount.text, locale);
-    final date = parsePastDate(_date.text, locale);
-    if (amount == null || date == null) return;
-    final note = _note.text.trim().isEmpty ? null : _note.text.trim();
+    final controller = ref.read(placementsControllerProvider.notifier);
     // A link the new amount or date no longer offers is dropped.
     final link =
         candidates == null ||
@@ -129,23 +95,30 @@ class _MovementModalState extends ConsumerState<MovementModal> {
         : null;
     final id = widget.investment.id;
     final initial = widget.initial;
-    await _run(
-      (controller) => initial == null
+    return submit<DatedAmountDraft, void>(
+      draft: () => movementDraftFromInputs(
+        amount: _amount.text,
+        date: _date.text,
+        note: _note.text,
+        locale: locale,
+      ),
+      save: (draft) => initial == null
           ? controller.addMovement(
               id,
-              occurredOn: date,
-              amountMinor: amount,
-              note: note,
+              occurredOn: draft.on,
+              amountMinor: draft.amountMinor,
+              note: draft.note,
               transactionId: link,
             )
           : controller.updateMovement(
               id,
               initial.id,
-              occurredOn: date,
-              amountMinor: amount,
-              note: note,
+              occurredOn: draft.on,
+              amountMinor: draft.amountMinor,
+              note: draft.note,
               transactionId: link,
             ),
+      describe: _describe,
     );
   }
 
@@ -168,9 +141,9 @@ class _MovementModalState extends ConsumerState<MovementModal> {
           : l10n.placementMovementEditTitle,
       subtitle: Text(widget.investment.name),
       width: AppSizes.inspector,
-      dirty: _dirty,
-      busy: _isSubmitting,
-      saveError: _errorText,
+      dirty: dirty,
+      busy: busy,
+      saveError: bannerError,
       onSubmit: () => _submit(candidates),
       leadingAction: initial == null
           ? null
@@ -178,13 +151,13 @@ class _MovementModalState extends ConsumerState<MovementModal> {
               key: const Key('movementDelete'),
               label: l10n.placementFormDelete,
               variant: AppButtonVariant.ghost,
-              onPressed: _isSubmitting
+              onPressed: busy
                   ? null
-                  : () => _run(
-                      (controller) => controller.deleteMovement(
-                        widget.investment.id,
-                        initial.id,
-                      ),
+                  : () => perform<void>(
+                      () => ref
+                          .read(placementsControllerProvider.notifier)
+                          .deleteMovement(widget.investment.id, initial.id),
+                      describe: _describe,
                     ),
             ),
       actions: [
@@ -192,15 +165,12 @@ class _MovementModalState extends ConsumerState<MovementModal> {
         PrimaryButton(
           key: const Key('movementSubmit'),
           label: l10n.placementFormSave,
-          isLoading: _isSubmitting,
-          onPressed: _isSubmitting ? null : () => _submit(candidates),
+          isLoading: busy,
+          onPressed: busy ? null : () => _submit(candidates),
         ),
       ],
       child: Form(
-        key: _formKey,
-        onChanged: () {
-          if (!_dirty) setState(() => _dirty = true);
-        },
+        key: formKey,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -214,7 +184,8 @@ class _MovementModalState extends ConsumerState<MovementModal> {
                 allowNegative: true,
                 autofocus: true,
                 onChanged: changed,
-                validator: (value) => _parseAmount(value ?? '', locale) == null
+                validator: (value) =>
+                    parseMovementAmount(value ?? '', locale) == null
                     ? l10n.placementMovementAmountInvalid
                     : null,
               ),
@@ -278,12 +249,9 @@ class _MovementModalState extends ConsumerState<MovementModal> {
                       subtitle: candidate.accountName,
                     ),
                 ],
-                onChanged: _isSubmitting || candidates == null
+                onChanged: busy || candidates == null
                     ? null
-                    : (id) => setState(() {
-                        _transactionId = id;
-                        _dirty = true;
-                      }),
+                    : (id) => edit(() => _transactionId = id),
               ),
             ),
           ],

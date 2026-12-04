@@ -3,14 +3,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_modal.dart';
+import '../../../core/widgets/form_session.dart';
 import '../../../core/widgets/date_field.dart';
 import '../../../core/widgets/labeled_field.dart';
 import '../../../core/widgets/money_field.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../l10n/app_localizations.dart';
+import '../application/placement_inputs.dart';
 import '../application/placements_controller.dart';
 import '../domain/investment.dart';
-import 'placement_form_modal.dart';
 import 'placement_labels.dart';
 
 /// Opens « Saisir la valeur », or its edit form with [initial].
@@ -38,15 +39,12 @@ class ValuationModal extends ConsumerStatefulWidget {
   ConsumerState<ValuationModal> createState() => _ValuationModalState();
 }
 
-class _ValuationModalState extends ConsumerState<ValuationModal> {
-  final _formKey = GlobalKey<FormState>();
-  final _value = TextEditingController();
-  final _date = TextEditingController();
-  late final _note = TextEditingController(text: widget.initial?.note);
+class _ValuationModalState extends ConsumerState<ValuationModal>
+    with FormSession<ValuationModal, Never> {
+  late final _value = textInput();
+  late final _date = textInput();
+  late final _note = textInput(widget.initial?.note);
   bool _filled = false;
-  bool _dirty = false;
-  bool _isSubmitting = false;
-  String? _errorText;
 
   @override
   void didChangeDependencies() {
@@ -63,59 +61,36 @@ class _ValuationModalState extends ConsumerState<ValuationModal> {
     }
   }
 
-  @override
-  void dispose() {
-    _value.dispose();
-    _date.dispose();
-    _note.dispose();
-    super.dispose();
-  }
+  String _describe(Object error) =>
+      localizePlacementError(AppLocalizations.of(context)!, error);
 
-  Future<void> _run(Future<void> Function(PlacementsController) write) async {
-    setState(() {
-      _isSubmitting = true;
-      _errorText = null;
-    });
-    try {
-      await write(ref.read(placementsControllerProvider.notifier));
-      if (mounted) Navigator.of(context).pop();
-    } catch (error) {
-      if (!mounted) return;
-      setState(() {
-        _isSubmitting = false;
-        _errorText = localizePlacementError(
-          AppLocalizations.of(context)!,
-          error,
-        );
-      });
-    }
-  }
-
-  Future<void> _submit() async {
-    if (_isSubmitting) return;
-    if (!(_formKey.currentState?.validate() ?? false)) return;
+  Future<void> _submit() {
     final locale = Localizations.localeOf(context).toString();
-    final value = parseMoneyMinor(_value.text, locale);
-    final date = parsePastDate(_date.text, locale);
-    if (value == null || date == null) return;
-    final note = _note.text.trim().isEmpty ? null : _note.text.trim();
+    final controller = ref.read(placementsControllerProvider.notifier);
     final id = widget.investment.id;
     final initial = widget.initial;
-    await _run(
-      (controller) => initial == null
+    return submit<DatedAmountDraft, void>(
+      draft: () => valuationDraftFromInputs(
+        value: _value.text,
+        date: _date.text,
+        note: _note.text,
+        locale: locale,
+      ),
+      save: (draft) => initial == null
           ? controller.addValuation(
               id,
-              valuedOn: date,
-              valueMinor: value,
-              note: note,
+              valuedOn: draft.on,
+              valueMinor: draft.amountMinor,
+              note: draft.note,
             )
           : controller.updateValuation(
               id,
               initial.id,
-              valuedOn: date,
-              valueMinor: value,
-              note: note,
+              valuedOn: draft.on,
+              valueMinor: draft.amountMinor,
+              note: draft.note,
             ),
+      describe: _describe,
     );
   }
 
@@ -133,9 +108,9 @@ class _ValuationModalState extends ConsumerState<ValuationModal> {
           : l10n.placementValuationEditTitle,
       subtitle: Text(widget.investment.name),
       width: AppSizes.inspector,
-      dirty: _dirty,
-      busy: _isSubmitting,
-      saveError: _errorText,
+      dirty: dirty,
+      busy: busy,
+      saveError: bannerError,
       onSubmit: _submit,
       leadingAction: initial == null
           ? null
@@ -143,13 +118,13 @@ class _ValuationModalState extends ConsumerState<ValuationModal> {
               key: const Key('valuationDelete'),
               label: l10n.placementFormDelete,
               variant: AppButtonVariant.ghost,
-              onPressed: _isSubmitting
+              onPressed: busy
                   ? null
-                  : () => _run(
-                      (controller) => controller.deleteValuation(
-                        widget.investment.id,
-                        initial.id,
-                      ),
+                  : () => perform<void>(
+                      () => ref
+                          .read(placementsControllerProvider.notifier)
+                          .deleteValuation(widget.investment.id, initial.id),
+                      describe: _describe,
                     ),
             ),
       actions: [
@@ -157,15 +132,12 @@ class _ValuationModalState extends ConsumerState<ValuationModal> {
         PrimaryButton(
           key: const Key('valuationSubmit'),
           label: l10n.placementFormSave,
-          isLoading: _isSubmitting,
-          onPressed: _isSubmitting ? null : _submit,
+          isLoading: busy,
+          onPressed: busy ? null : _submit,
         ),
       ],
       child: Form(
-        key: _formKey,
-        onChanged: () {
-          if (!_dirty) setState(() => _dirty = true);
-        },
+        key: formKey,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
