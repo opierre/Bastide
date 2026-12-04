@@ -11,6 +11,7 @@ from collections.abc import Sequence
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
+from app.core.batching import chunks
 from app.features.recurring.models import (
     RecurringMerchantAlias,
     RecurringMergeDismissal,
@@ -18,10 +19,6 @@ from app.features.recurring.models import (
     RecurringSeries,
 )
 from app.features.transactions.models import Transaction
-
-# SQLite caps the parameters of one statement, so id lists are sent in chunks rather than as one
-# `IN (...)` of unbounded length.
-_ID_CHUNK_SIZE = 500
 
 
 class RecurringRepository:
@@ -87,7 +84,7 @@ class RecurringRepository:
     def latest_charges(self, series_ids: Sequence[str]) -> dict[str, Transaction]:
         """Each series' most recent charge, keyed by series id; a series with none is absent."""
         latest: dict[str, Transaction] = {}
-        for chunk in _chunks(series_ids):
+        for chunk in chunks(series_ids):
             rank = (
                 func.row_number()
                 .over(
@@ -207,7 +204,7 @@ class RecurringRepository:
         backing a series are its output, so recomputing them and diffing would be the same work
         twice with a chance of disagreeing with itself.
         """
-        for chunk in _chunks(series_ids):
+        for chunk in chunks(series_ids):
             self._db.execute(
                 delete(RecurringOccurrence).where(RecurringOccurrence.series_id.in_(chunk))
             )
@@ -220,7 +217,7 @@ class RecurringRepository:
         series detection deliberately did not touch, and whose links it therefore did not clear.
         """
         linked: set[str] = set()
-        for chunk in _chunks(transaction_ids):
+        for chunk in chunks(transaction_ids):
             linked.update(
                 self._db.scalars(
                     select(RecurringOccurrence.transaction_id).where(
@@ -303,7 +300,3 @@ class RecurringRepository:
         unique constraint on `transaction_id`.
         """
         self._db.flush()
-
-
-def _chunks(ids: Sequence[str]) -> list[Sequence[str]]:
-    return [ids[start : start + _ID_CHUNK_SIZE] for start in range(0, len(ids), _ID_CHUNK_SIZE)]

@@ -12,6 +12,7 @@ from typing import Any
 from sqlalchemy import delete, func, insert, select
 from sqlalchemy.orm import Session
 
+from app.core.batching import chunks
 from app.core.user_data import (
     ColumnSpec,
     describe,
@@ -28,9 +29,6 @@ __all__ = ["BackupRepository", "ColumnSpec", "backup_tables", "describe"]
 def backup_tables() -> tuple[str, ...]:
     """The archived tables, in insert order. A restore writes them forwards, deletes backwards."""
     return user_data_tables()
-
-
-_INSERT_CHUNK = 500
 
 
 class BackupRepository:
@@ -89,8 +87,8 @@ class BackupRepository:
 
     def insert_rows(self, name: str, rows: Sequence[dict[str, Any]]) -> None:
         """Insert decoded rows in chunks. Not committed."""
-        for start in range(0, len(rows), _INSERT_CHUNK):
-            self._db.execute(insert(table(name)), list(rows[start : start + _INSERT_CHUNK]))
+        for chunk in chunks(rows):
+            self._db.execute(insert(table(name)), list(chunk))
 
     def commit(self) -> None:
         self._db.commit()
