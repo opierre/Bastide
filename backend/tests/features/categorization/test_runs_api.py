@@ -159,6 +159,46 @@ def test_a_run_never_touches_rows_the_user_or_a_rule_filed(
         )
 
 
+@pytest.mark.parametrize("refiled_by", ["user", "rule"])
+def test_refiling_a_model_row_drops_the_models_confidence(
+    client: TestClient,
+    api_session_factory: SessionFactory,
+    launcher: RunLauncherSpy,
+    runtime: StubRuntime,
+    refiled_by: str,
+) -> None:
+    headers = _register(client)
+    ledger = _seed(api_session_factory, client, headers, row_count=1)
+    runtime.default = assign_all(1, confidence=0.9)
+    _run(client, headers, launcher)
+    transaction_id = ledger.transaction_ids[0]
+    assert _row(client, headers, transaction_id)["categorization_confidence"] == 0.9
+
+    if refiled_by == "user":
+        response = client.patch(
+            f"/api/v1/transactions/{transaction_id}",
+            json={"category_id": SALARY_ID},
+            headers=headers,
+        )
+        assert response.status_code == 200
+    else:
+        rule = {
+            "priority": 1,
+            "match_field": "description_clean",
+            "match_type": "contains",
+            "pattern": "CARREFOUR",
+            "category_id": SALARY_ID,
+            "enabled": True,
+        }
+        assert client.post("/api/v1/rules", json=rule, headers=headers).status_code == 201
+        applied = client.post("/api/v1/rules/apply", json={}, headers=headers)
+        assert applied.json()["recategorized_count"] == 1
+
+    row = _row(client, headers, transaction_id)
+    assert (row["categorization_source"], row["category"]["id"]) == (refiled_by, SALARY_ID)
+    assert row["categorization_confidence"] is None
+
+
 @pytest.mark.parametrize(
     ("replies", "rows", "status", "counts"),
     [

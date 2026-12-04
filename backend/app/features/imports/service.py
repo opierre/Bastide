@@ -23,6 +23,7 @@ from app.features.imports.parsers.ofx import (
 from app.features.imports.repository import ImportRepository
 from app.features.rules.engine import match_rule, prepare
 from app.features.rules.repository import RuleRepository
+from app.features.transactions.filing import file_by_rule, unfile
 from app.features.transactions.models import Transaction
 
 _QFX_EXTENSION = ".qfx"
@@ -201,18 +202,13 @@ class ImportService:
                 description_clean=row.description_clean,
                 memo=row.memo,
                 merchant=row.merchant,
-                category_id=None,
-                categorization_source="uncategorized",
-                needs_review=True,
                 fitid=row.fitid,
                 dedup_hash=row.dedup_hash,
             )
+            unfile(transaction)
             matched_rule = match_rule(transaction, rules)
             if matched_rule is not None:
-                transaction.category_id = matched_rule.category_id
-                transaction.categorization_source = "rule"
-                transaction.rule_id = matched_rule.id
-                transaction.needs_review = False
+                file_by_rule(transaction, matched_rule)
             new_transactions.append(transaction)
 
         # The batch goes in first: the rows `book` adds reference it.

@@ -34,6 +34,7 @@ from app.features.inference.client import InferenceClient, client_from_settings
 from app.features.settings.models import UserSettings
 from app.features.settings.repository import SettingsRepository
 from app.features.settings.service import SettingsService
+from app.features.transactions.filing import file_by_model
 from app.features.transactions.ledger import CARD_SETTLEMENT_CATEGORY_KEY
 
 logger = logging.getLogger(__name__)
@@ -327,12 +328,9 @@ async def _execute(
         outcomes = await categorize_batch(rows, categories, settings, client=client)
         for row, outcome in zip(rows, outcomes, strict=True):
             status = outcome.status
-            if status == "assigned":
-                row.category_id = outcome.category_id
-                row.categorization_source = "model"
-                row.rule_id = None
-                row.categorization_confidence = outcome.confidence
-                row.needs_review = False
+            # An assigned outcome always carries both; the checks narrow the types.
+            if status == "assigned" and outcome.category_id and outcome.confidence is not None:
+                file_by_model(row, outcome.category_id, outcome.confidence)
             # A deferred or failed row is otherwise left exactly as it was: it stays in the
             # review queue, which is where it already was.
             run.processed_count += 1

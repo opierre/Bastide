@@ -3,7 +3,6 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/legacy.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../app_info.dart';
@@ -136,7 +135,17 @@ final backendControllerProvider =
 
 /// Set once the developer chose to carry on with a backend of another
 /// version (debug builds only, see [BackendConnection.mismatchedAppVersion]).
-final versionWarningDismissedProvider = StateProvider<bool>((ref) => false);
+class VersionWarningDismissed extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void dismiss() => state = true;
+}
+
+final versionWarningDismissedProvider =
+    NotifierProvider<VersionWarningDismissed, bool>(
+      VersionWarningDismissed.new,
+    );
 
 /// The backend's data folder (see [bastideDataDir]).
 final dataDirProvider = Provider<String?>((ref) {

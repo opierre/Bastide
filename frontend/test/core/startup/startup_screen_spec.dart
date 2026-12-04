@@ -85,6 +85,33 @@ void main() {
     expect(find.byKey(const Key('authPrivacyLine')), findsOneWidget);
   });
 
+  testWidgets('debug: carrying on past a version mismatch opens the app', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          backendControllerProvider.overrideWith(
+            () => ReadyBackendController(
+              readyConnection.withMismatchedAppVersion('0.2.0'),
+            ),
+          ),
+          tokenStoreProvider.overrideWithValue(MemoryTokenStore()),
+        ],
+        child: const BastideApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('authPrivacyLine')), findsNothing);
+
+    await tester.tap(find.byKey(const Key('startupContinueAnyway')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('startupContinueAnyway')), findsNothing);
+    expect(find.byKey(const Key('authPrivacyLine')), findsOneWidget);
+  });
+
   testWidgets('the schema message reassures that nothing changed', (
     tester,
   ) async {

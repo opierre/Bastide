@@ -22,14 +22,14 @@ class AuthController extends AsyncNotifier<AuthUser?> {
     final token = await ref.watch(tokenStoreProvider).read();
     if (token == null) return null;
 
-    ref.read(authTokenProvider.notifier).state = token;
+    ref.read(authTokenProvider.notifier).set(token);
     try {
       return await ref.read(authRepositoryProvider).me();
     } catch (_) {
       // Stored token is stale/invalid — fall back to signed-out rather than
       // surface an error on launch.
       await ref.read(tokenStoreProvider).delete();
-      ref.read(authTokenProvider.notifier).state = null;
+      ref.read(authTokenProvider.notifier).set(null);
       return null;
     }
   }
@@ -52,13 +52,13 @@ class AuthController extends AsyncNotifier<AuthUser?> {
       // Best-effort server-side invalidation; clear local state regardless.
     }
     await ref.read(tokenStoreProvider).delete();
-    ref.read(authTokenProvider.notifier).state = null;
+    ref.read(authTokenProvider.notifier).set(null);
     state = const AsyncValue.data(null);
   }
 
   Future<void> _persistSession(AuthSession session) async {
     await ref.read(tokenStoreProvider).write(session.token);
-    ref.read(authTokenProvider.notifier).state = session.token;
+    ref.read(authTokenProvider.notifier).set(session.token);
     // Set before the session state flips to signed-in, so the router's first
     // redirect already sees the code waiting and shows it before the dashboard.
     if (session.recoveryCode case final code?) {

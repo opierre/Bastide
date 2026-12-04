@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/legacy.dart';
 
 import '../backend/backend_providers.dart';
 import 'api_client.dart';
@@ -7,7 +6,14 @@ import 'api_client.dart';
 /// The current session's bearer token, in memory. `AuthController` sets this
 /// on login/logout/session-restore; the API client reads it synchronously
 /// via [apiClientProvider]'s bearer hook on every request.
-final authTokenProvider = StateProvider<String?>((ref) => null);
+class AuthToken extends Notifier<String?> {
+  @override
+  String? build() => null;
+
+  void set(String? token) => state = token;
+}
+
+final authTokenProvider = NotifierProvider<AuthToken, String?>(AuthToken.new);
 
 /// The client for the running backend. Rebuilt when the backend restarts,
 /// since a new launch has a new port and a new session token.
