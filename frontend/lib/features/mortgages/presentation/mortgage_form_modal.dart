@@ -7,6 +7,7 @@ import '../../../core/widgets/app_modal.dart';
 import '../../../core/widgets/app_select.dart';
 import '../../../core/widgets/date_field.dart';
 import '../../../core/widgets/form_session.dart';
+import '../../../core/widgets/hairline.dart';
 import '../../../core/widgets/inline_banner.dart';
 import '../../../core/widgets/labeled_field.dart';
 import '../../../core/widgets/loan_summary_line.dart';
@@ -450,9 +451,7 @@ class _MortgageFormModalState extends ConsumerState<MortgageFormModal>
                   taegBps: computed.taegBps,
                 ),
         ),
-        const SizedBox(height: AppSimulator.readingGap / 2),
-        Divider(height: 1, thickness: 1, color: context.colors.line),
-        const SizedBox(height: AppSimulator.readingGap / 2),
+        const SectionBreak(gap: AppSimulator.readingGap / 2),
         SizedBox(
           height: AppLoans.formChartHeight,
           child: YearlyProjection(

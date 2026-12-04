@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_button.dart';
+import '../../../core/widgets/hairline.dart';
 import '../../../core/widgets/inline_banner.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../core/widgets/yearly_projection_chart.dart';
@@ -95,9 +96,7 @@ class _SimulatorPanel extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 SimulatorForm(state: state),
-                const SizedBox(height: AppSimulator.inputsGap),
-                Divider(height: 1, thickness: 1, color: context.colors.line),
-                const SizedBox(height: AppSimulator.inputsGap),
+                const SectionBreak(gap: AppSimulator.inputsGap),
                 ScenarioList(state: state),
               ],
             ),
@@ -133,10 +132,7 @@ class _ReadingPane extends StatelessWidget {
         computeError != null &&
         simulatorErrorField(computeError) == SimulatorErrorField.none;
 
-    Widget hairline() => Padding(
-      padding: const EdgeInsets.symmetric(vertical: _halfGap),
-      child: Divider(height: 1, thickness: 1, color: context.colors.line),
-    );
+    const hairline = SectionBreak(gap: _halfGap);
 
     final result = state.result;
     final projection = YearlyProjection(
@@ -163,9 +159,9 @@ class _ReadingPane extends StatelessWidget {
         const SizedBox(height: AppSimulator.readingGap),
       ],
       SimulationSummaryLine(state: state),
-      hairline(),
+      hairline,
       HcsfReading(state: state),
-      hairline(),
+      hairline,
       chart,
     ];
 

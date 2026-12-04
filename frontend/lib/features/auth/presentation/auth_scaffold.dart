@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/brand_mark.dart';
+import '../../../core/widgets/hairline.dart';
 import '../../../core/widgets/note_line.dart';
 import '../../../core/widgets/tomettes.dart';
 import '../../../core/widgets/window_controls.dart';
@@ -60,7 +61,7 @@ class AuthScaffold extends StatelessWidget {
                       const SizedBox(
                         height: AppSpacing.fieldGap + AppSpacing.sm,
                       ),
-                      const _Hairline(),
+                      const Hairline(),
                       const SizedBox(height: AppSpacing.fieldGap),
                       NoteLine(
                         key: const Key('authPrivacyLine'),
@@ -77,13 +78,4 @@ class AuthScaffold extends StatelessWidget {
       ),
     );
   }
-}
-
-/// The 1 px `line` rule between the form and the privacy note.
-class _Hairline extends StatelessWidget {
-  const _Hairline();
-
-  @override
-  Widget build(BuildContext context) =>
-      ColoredBox(color: context.colors.line, child: const SizedBox(height: 1));
 }

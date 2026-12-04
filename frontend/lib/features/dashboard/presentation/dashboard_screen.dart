@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/theme/tokens.dart';
+import '../../../core/widgets/hairline.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../l10n/app_localizations.dart';
@@ -192,13 +193,9 @@ class _DashboardContent extends ConsumerWidget {
 
     List<Widget> top() => [
       ReadingLine(summary: summary, month: state.month),
-      const SizedBox(height: AppSpacing.section),
-      const _Hairline(),
-      const SizedBox(height: AppSpacing.section),
+      const SectionBreak(),
       charts,
-      const SizedBox(height: AppSpacing.section),
-      const _Hairline(),
-      const SizedBox(height: AppSpacing.section),
+      const SectionBreak(),
     ];
 
     return LayoutBuilder(
@@ -224,15 +221,6 @@ class _DashboardContent extends ConsumerWidget {
       },
     );
   }
-}
-
-/// The 1 px `line` between two blocks of the panel.
-class _Hairline extends StatelessWidget {
-  const _Hairline();
-
-  @override
-  Widget build(BuildContext context) =>
-      SizedBox(height: 1, child: ColoredBox(color: context.colors.line));
 }
 
 class _EmptyState extends StatelessWidget {
@@ -273,9 +261,7 @@ class _DashboardSkeleton extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SkeletonBlock(height: _readingLineSilhouette),
-          SizedBox(height: AppSpacing.section),
-          _Hairline(),
-          SizedBox(height: AppSpacing.section),
+          SectionBreak(),
           SizedBox(
             height: _chartsBlockHeight,
             child: Row(
@@ -286,9 +272,7 @@ class _DashboardSkeleton extends StatelessWidget {
               ],
             ),
           ),
-          SizedBox(height: AppSpacing.section),
-          _Hairline(),
-          SizedBox(height: AppSpacing.section),
+          SectionBreak(),
           Expanded(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
