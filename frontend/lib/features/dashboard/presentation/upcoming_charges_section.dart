@@ -4,7 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import '../../../core/l10n/date_display.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/tokens.dart';
-import '../../../core/widgets/amount_text.dart';
+import '../../../core/l10n/formats.dart';
 import '../../../core/widgets/app_link.dart';
 import '../../../core/widgets/app_table.dart';
 import '../../../core/widgets/institution_avatar.dart';
@@ -61,11 +61,10 @@ class UpcomingChargesSection extends StatelessWidget {
         SectionHeading(
           title: l10n.dashboardUpcomingTitle(dates.format(upcoming.through)),
           trailing: Text(
-            formatAmount(
-              amountMinor: upcoming.totalMinor,
+            AppFormats.forLocale(locale).money(
+              upcoming.totalMinor,
               currency: upcoming.currency,
-              locale: locale,
-              showPositiveSign: true,
+              signed: true,
             ),
             key: const Key('dashboardUpcomingTotal'),
             maxLines: 1,
@@ -128,11 +127,7 @@ class _UpcomingRow extends StatelessWidget {
           dates.format(dueOn),
           // The wire step is signed (negative on an outflow that grew); the
           // sentence already says « hausse », so the figure goes unsigned.
-          formatAmount(
-            amountMinor: rise.abs(),
-            currency: currency,
-            locale: locale,
-          ),
+          AppFormats.forLocale(locale).money(rise.abs(), currency: currency),
         ),
       ),
       UpcomingDue(:final dueOn) => Text(
@@ -180,12 +175,9 @@ class _UpcomingRow extends StatelessWidget {
             ),
             const SizedBox(width: AppSpacing.smPlus),
             Text(
-              formatAmount(
-                amountMinor: row.amountMinor,
-                currency: currency,
-                locale: locale,
-                showPositiveSign: true,
-              ),
+              AppFormats.forLocale(
+                locale,
+              ).money(row.amountMinor, currency: currency, signed: true),
               key: Key('dashboardUpcomingAmount-$key'),
               maxLines: 1,
               // Signed but not sign-coloured (§5c): the only tone a row's amount

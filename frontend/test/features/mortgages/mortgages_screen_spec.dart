@@ -1,6 +1,5 @@
-import 'package:bastide/core/l10n/loan_display.dart';
 import 'package:bastide/core/theme/app_theme.dart';
-import 'package:bastide/core/widgets/amount_text.dart';
+import 'package:bastide/core/l10n/formats.dart';
 import 'package:bastide/core/widgets/app_button.dart';
 import 'package:bastide/features/mortgages/application/mortgages_controller.dart';
 import 'package:bastide/core/api/api_client_provider.dart';
@@ -19,10 +18,11 @@ import '../../support/mortgages_api.dart';
 /// The panel's own money formatting, so expectations can't drift from the
 /// locale's separators (French uses a narrow no-break space before « € »).
 String _money(int amountMinor, {String locale = 'fr'}) =>
-    formatAmount(amountMinor: amountMinor, currency: 'EUR', locale: locale);
+    AppFormats.forLocale(locale).money(amountMinor, currency: 'EUR');
 
 /// The panel's own percent formatting, for the same reason.
-String _pct(int bps, {int digits = 1}) => formatBps(bps, 'fr', digits: digits);
+String _pct(int bps, {int digits = 1}) =>
+    AppFormats.forLocale('fr').percent(bps, digits: digits);
 
 /// The panel as the shell lays it out: the title and the title-bar controls
 /// above the content region. Routed, so « Déclarer un revenu » can leave for

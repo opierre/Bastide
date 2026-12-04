@@ -1,5 +1,5 @@
 import 'package:bastide/core/theme/app_theme.dart';
-import 'package:bastide/core/widgets/amount_text.dart';
+import 'package:bastide/core/l10n/formats.dart';
 import 'package:bastide/features/dashboard/application/dashboard_controller.dart';
 import 'package:bastide/features/dashboard/domain/upcoming_charges.dart';
 import 'package:bastide/features/dashboard/presentation/dashboard_screen.dart';
@@ -18,7 +18,7 @@ import '../../support/dashboard_fixtures.dart';
 import '../../support/goals_fixtures.dart';
 
 String _money(int amountMinor, {String locale = 'fr'}) =>
-    formatAmount(amountMinor: amountMinor, currency: 'EUR', locale: locale);
+    AppFormats.forLocale(locale).money(amountMinor, currency: 'EUR');
 
 FakeApi _api({
   required DashboardState state,

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
+import '../../../core/l10n/formats.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/amount_text.dart';
@@ -22,35 +22,28 @@ class MonthlySavings extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final locale = Localizations.localeOf(context).toString();
+    final formats = AppFormats.of(context);
     final textTheme = Theme.of(context).textTheme;
     final colors = context.colors;
     final series = trends.savingsSeries;
     final values = [for (final point in series) point.savedMinor];
     // Standalone abbreviations (« déc. », « janv. »): they label an axis.
-    final monthFormat = DateFormat('LLL', locale);
-    final labels = [
-      for (final point in series) monthFormat.format(point.month),
-    ];
-    String valueLabel(num minor) => NumberFormat.compactSimpleCurrency(
-      locale: locale,
-      name: trends.currency,
-    ).format(minor / 100).replaceAll('-', '−');
+    final labels = [for (final point in series) formats.monthAxis(point.month)];
+    String valueLabel(num minor) =>
+        formats.compactMoney(minor, currency: trends.currency);
     final tooltips = [
       for (final point in series)
         TextSpan(
           children: [
             TextSpan(
-              text:
-                  '${_capitalize(DateFormat.yMMMM(locale).format(point.month))}\n',
+              text: '${formats.monthTitle(point.month)}\n',
               style: textTheme.bodySmall?.copyWith(color: colors.textSecondary),
             ),
             TextSpan(
-              text: formatAmount(
-                amountMinor: point.savedMinor,
+              text: formats.money(
+                point.savedMinor,
                 currency: trends.currency,
-                locale: locale,
-                showPositiveSign: true,
+                signed: true,
               ),
               style: tabularNumberStyle(textTheme.bodyMedium!).copyWith(
                 color: point.savedMinor < 0
@@ -108,6 +101,3 @@ class MonthlySavings extends StatelessWidget {
     );
   }
 }
-
-String _capitalize(String value) =>
-    value.isEmpty ? value : value[0].toUpperCase() + value.substring(1);

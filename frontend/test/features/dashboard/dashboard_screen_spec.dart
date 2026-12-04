@@ -1,3 +1,4 @@
+import 'package:bastide/core/l10n/formats.dart';
 import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/widgets/amount_text.dart';
 import 'package:bastide/core/widgets/app_card.dart';
@@ -91,12 +92,8 @@ void _useDesktopSurface(WidgetTester tester) {
   addTearDown(tester.view.reset);
 }
 
-String _amount(int minor, {String locale = 'fr'}) => formatAmount(
-  amountMinor: minor,
-  currency: 'EUR',
-  locale: locale,
-  showPositiveSign: true,
-);
+String _amount(int minor, {String locale = 'fr'}) =>
+    AppFormats.forLocale(locale).money(minor, currency: 'EUR', signed: true);
 
 Future<void> _pump(
   WidgetTester tester,

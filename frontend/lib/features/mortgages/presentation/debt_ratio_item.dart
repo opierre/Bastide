@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/l10n/loan_display.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/tokens.dart';
-import '../../../core/widgets/amount_text.dart';
+import '../../../core/l10n/formats.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_link.dart';
 import '../../../core/widgets/repere_meter.dart';
@@ -29,7 +28,6 @@ class DebtRatioItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final locale = Localizations.localeOf(context).toString();
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
     final ratio = summary.debtRatioBps;
@@ -43,22 +41,24 @@ class DebtRatioItem extends StatelessWidget {
       textTheme.bodySmall!,
     ).copyWith(color: colors.textTertiary);
 
-    String money(int minor) => formatAmount(
-      amountMinor: minor,
-      currency: summary.currency,
-      locale: locale,
-    );
+    final formats = AppFormats.of(context);
 
     final source = !known
         ? l10n.mortgagesRatioUnknown
         : summary.incomeSource == IncomeSource.declared
         ? l10n.mortgagesRatioCaptionDeclared(
-            money(summary.monthlyChargeMinor),
-            money(income),
+            formats.money(
+              summary.monthlyChargeMinor,
+              currency: summary.currency,
+            ),
+            formats.money(income, currency: summary.currency),
           )
         : l10n.mortgagesRatioCaptionLedger(
-            money(summary.monthlyChargeMinor),
-            money(income),
+            formats.money(
+              summary.monthlyChargeMinor,
+              currency: summary.currency,
+            ),
+            formats.money(income, currency: summary.currency),
           );
 
     // A declared income ends the ledger reading; Paramètres → Préférences
@@ -103,7 +103,7 @@ class DebtRatioItem extends StatelessWidget {
               ),
               const SizedBox(width: AppSpacing.sm),
               Text(
-                known ? formatBps(ratio, locale) : '—',
+                known ? formats.percent(ratio) : '—',
                 key: const Key('ratioValue'),
                 style: tabularNumberStyle(
                   textTheme.displaySmall!,
@@ -122,9 +122,9 @@ class DebtRatioItem extends StatelessWidget {
               tone: summary.overLimit ? RepereTone.over : RepereTone.normal,
               markFraction: summary.hcsfLimitBps / AppLoans.ratioScaleBps,
               markLabel: l10n.mortgagesRatioReference(
-                formatBps(summary.hcsfLimitBps, locale, digits: 0),
+                formats.percent(summary.hcsfLimitBps, digits: 0),
               ),
-              semanticLabel: formatBps(ratio, locale),
+              semanticLabel: formats.percent(ratio),
             ),
           ],
           const SizedBox(height: AppSpacing.xsPlus),

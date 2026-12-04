@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
+import '../../../core/l10n/formats.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_button.dart';
@@ -151,8 +152,7 @@ class _SummaryLine extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final locale = Localizations.localeOf(context).toString();
     final textTheme = Theme.of(context).textTheme;
-    String money(int minor, {bool signed = false}) =>
-        placementMoney(minor, summary.currency, locale, signed: signed);
+    final formats = AppFormats.of(context);
     final lastValued = summary.lastValuedOn;
     final gainBps = summary.gainBps;
     final hasValue = summary.valuedCount > 0;
@@ -190,7 +190,10 @@ class _SummaryLine extends StatelessWidget {
             child: item(
               key: const Key('placementsSummaryValue'),
               label: l10n.placementsSummaryValue,
-              figure: money(summary.declaredValueMinor),
+              figure: formats.money(
+                summary.declaredValueMinor,
+                currency: summary.currency,
+              ),
               style: textTheme.displayLarge!,
               caption: lastValued == null
                   ? l10n.placementsSummaryCount(summary.openCount)
@@ -206,7 +209,10 @@ class _SummaryLine extends StatelessWidget {
             child: item(
               key: const Key('placementsSummaryNetPayments'),
               label: l10n.placementsSummaryNetPayments,
-              figure: money(summary.netPaymentsMinor),
+              figure: formats.money(
+                summary.netPaymentsMinor,
+                currency: summary.currency,
+              ),
               style: textTheme.displaySmall!,
               caption: l10n.placementsSummaryNetPaymentsCaption,
             ),
@@ -217,7 +223,11 @@ class _SummaryLine extends StatelessWidget {
               key: const Key('placementsSummaryGain'),
               label: l10n.placementsSummaryGain,
               figure: hasValue
-                  ? money(summary.unrealisedGainMinor, signed: true)
+                  ? formats.money(
+                      summary.unrealisedGainMinor,
+                      currency: summary.currency,
+                      signed: true,
+                    )
                   : l10n.placementsNoValue,
               style: textTheme.displaySmall!,
               // A neutral trend line: a gain is not income until withdrawn.
@@ -266,8 +276,7 @@ class _PlacementRow extends StatelessWidget {
     final figure = tabularNumberStyle(
       textTheme.bodyMedium!,
     ).copyWith(color: dimmed ? colors.textTertiary : colors.text);
-    String money(int minor, {bool signed = false}) =>
-        placementMoney(minor, investment.currency, locale, signed: signed);
+    final formats = AppFormats.of(context);
     final value = investment.lastValueMinor;
     final gain = investment.unrealisedGainMinor;
     final gainBps = investment.gainBps;
@@ -317,13 +326,18 @@ class _PlacementRow extends StatelessWidget {
           ],
         ),
         Text(
-          money(investment.netPaymentsMinor),
+          formats.money(
+            investment.netPaymentsMinor,
+            currency: investment.currency,
+          ),
           key: Key('placementNetPayments-$id'),
           maxLines: 1,
           style: figure,
         ),
         Text(
-          value == null ? l10n.placementsNoValue : money(value),
+          value == null
+              ? l10n.placementsNoValue
+              : formats.money(value, currency: investment.currency),
           key: Key('placementValue-$id'),
           maxLines: 1,
           style: figure.copyWith(fontWeight: FontWeight.w500),
@@ -335,7 +349,11 @@ class _PlacementRow extends StatelessWidget {
               TextSpan(
                 text: gain == null
                     ? l10n.placementsNoValue
-                    : money(gain, signed: true),
+                    : formats.money(
+                        gain,
+                        currency: investment.currency,
+                        signed: true,
+                      ),
               ),
               if (gain != null && gainBps != null)
                 TextSpan(

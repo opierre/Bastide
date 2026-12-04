@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
 import '../../../core/theme/tokens.dart';
-import '../../../core/widgets/amount_text.dart';
+import '../../../core/l10n/formats.dart';
 import '../../../core/widgets/institution_avatar.dart';
 import '../../../core/widgets/modal_parts.dart';
 import '../../../core/widgets/picker_search_field.dart';
@@ -123,10 +123,9 @@ class _SeriesPickRow extends ConsumerWidget {
                     cadenceLabel(l10n, series.cadence),
                     // What the subscription costs, unsigned, as the panel
                     // prints it everywhere else.
-                    formatAmount(
-                      amountMinor: series.expectedAmountMinor.abs(),
+                    AppFormats.forLocale(locale).money(
+                      series.expectedAmountMinor.abs(),
                       currency: series.currency,
-                      locale: locale,
                     ),
                   ),
                   maxLines: 1,

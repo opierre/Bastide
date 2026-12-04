@@ -2,7 +2,7 @@ import 'package:intl/intl.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/l10n/date_display.dart';
-import '../../../core/widgets/amount_text.dart';
+import '../../../core/l10n/formats.dart';
 import '../../../l10n/app_localizations.dart';
 import '../domain/investment.dart';
 
@@ -43,29 +43,10 @@ String localizePlacementError(AppLocalizations l10n, Object? error) {
   return l10n.placementErrorGeneric;
 }
 
-/// A money figure of this panel. Neutral everywhere (`00` §2.3): a gain
-/// carries its sign, a value or a total only a minus.
-String placementMoney(
-  int amountMinor,
-  String currency,
-  String locale, {
-  bool signed = false,
-}) => formatAmount(
-  amountMinor: amountMinor,
-  currency: currency,
-  locale: locale,
-  showPositiveSign: signed,
-);
-
 /// « +17,9 % »: a share in bps, one decimal, always signed.
 String gainPercentLabel(int bps, String locale) {
   final formatted = NumberFormat('0.0', locale).format(bps.abs() / 100);
-  final sign = bps > 0
-      ? '+'
-      : bps < 0
-      ? '−'
-      : '';
-  return withUnit('$sign$formatted', '%');
+  return withUnit('${signOf(bps)}$formatted', '%');
 }
 
 /// « 30 avr. 2026 »: a date as the panel prints it.
@@ -74,7 +55,7 @@ String placementDateLabel(String locale, DateTime date) =>
 
 /// « mars 2023 »: the month of a date, in the locale's own case.
 String placementMonthLabel(String locale, DateTime date) =>
-    DateFormat.yMMMM(locale).format(date);
+    AppFormats.forLocale(locale).monthYear(date);
 
 /// « 3 ans 2 mois », « 8 mois », « 2 ans ».
 String placementAgeLabel(AppLocalizations l10n, int months) {

@@ -5,7 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
 import '../../../core/l10n/date_display.dart';
 import '../../../core/theme/tokens.dart';
-import '../../../core/widgets/amount_text.dart';
+import '../../../core/l10n/formats.dart';
 import '../../../core/widgets/app_modal.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../core/widgets/inline_banner.dart';
@@ -366,10 +366,9 @@ class _ProposalBody extends StatelessWidget {
               // What the subscription costs, unsigned, as the panel prints it.
               child: figure(
                 l10n.markRecurringAmountLabel,
-                formatAmount(
-                  amountMinor: preview.expectedAmountMinor.abs(),
+                AppFormats.forLocale(locale).money(
+                  preview.expectedAmountMinor.abs(),
                   currency: preview.currency,
-                  locale: locale,
                 ),
               ),
             ),

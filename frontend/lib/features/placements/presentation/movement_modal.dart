@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/l10n/formats.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_modal.dart';
 import '../../../core/widgets/app_select.dart';
@@ -269,10 +270,9 @@ class _MovementModalState extends ConsumerState<MovementModal> {
                       mono: true,
                       detail: l10n.placementMovementLinkDetail(
                         placementDateLabel(locale, candidate.bookedDate),
-                        placementMoney(
+                        AppFormats.forLocale(locale).money(
                           candidate.amountMinor,
-                          candidate.currency,
-                          locale,
+                          currency: candidate.currency,
                         ),
                       ),
                       subtitle: candidate.accountName,

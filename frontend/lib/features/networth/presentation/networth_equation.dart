@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
+import '../../../core/l10n/formats.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/amount_text.dart';
@@ -25,20 +26,22 @@ class NetworthEquation extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final locale = Localizations.localeOf(context).toString();
     final textTheme = Theme.of(context).textTheme;
-    String money(int minor) => formatAmount(
-      amountMinor: minor,
-      currency: summary.currency,
-      locale: locale,
-    );
+    final formats = AppFormats.of(context);
 
     // Parts that are zero are left out of the caption.
     final assetsCaption = [
       if (summary.accountsMinor != 0)
-        l10n.networthAssetsPartAccounts(money(summary.accountsMinor)),
+        l10n.networthAssetsPartAccounts(
+          formats.money(summary.accountsMinor, currency: summary.currency),
+        ),
       if (summary.investmentsMinor != 0)
-        l10n.networthAssetsPartInvestments(money(summary.investmentsMinor)),
+        l10n.networthAssetsPartInvestments(
+          formats.money(summary.investmentsMinor, currency: summary.currency),
+        ),
       if (summary.propertiesMinor != 0)
-        l10n.networthAssetsPartProperties(money(summary.propertiesMinor)),
+        l10n.networthAssetsPartProperties(
+          formats.money(summary.propertiesMinor, currency: summary.currency),
+        ),
     ].join(' · ');
 
     final operatorStyle = textTheme.displayMedium!.copyWith(
@@ -120,12 +123,7 @@ class NetworthEquation extends StatelessWidget {
         _ => LucideIcons300.minus,
       },
       label: l10n.networthDeltaCaption(
-        formatAmount(
-          amountMinor: delta,
-          currency: summary.currency,
-          locale: locale,
-          showPositiveSign: true,
-        ),
+        AppFormats.forLocale(locale).money(delta, currency: summary.currency, signed: true),
         since,
       ),
     );

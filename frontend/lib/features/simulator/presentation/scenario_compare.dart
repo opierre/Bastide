@@ -5,7 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import '../../../core/l10n/loan_display.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/tokens.dart';
-import '../../../core/widgets/amount_text.dart';
+import '../../../core/l10n/formats.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/note_line.dart';
 import '../../../core/widgets/state_views.dart';
@@ -116,14 +116,11 @@ class _CompareTable extends StatelessWidget {
     final colors = context.colors;
     final household = state.household;
 
-    String money(int minor) => formatAmount(
-      amountMinor: minor,
-      currency: household.currency,
-      locale: locale,
-    );
+    final formats = AppFormats.of(context);
     // Insurance at zero is a scenario without insurance, not a free one.
-    String? moneyOrAbsent(int? minor) =>
-        minor == null || minor == 0 ? null : money(minor);
+    String? moneyOrAbsent(int? minor) => minor == null || minor == 0
+        ? null
+        : formats.money(minor, currency: household.currency);
 
     final rows = <_CompareRow>[
       (
@@ -132,7 +129,7 @@ class _CompareTable extends StatelessWidget {
         emphasised: false,
         sectionBreak: false,
         value: (c) => switch (c.terms.propertyPriceMinor) {
-          final price? => money(price),
+          final price? => formats.money(price, currency: household.currency),
           null => null,
         },
       ),
@@ -142,7 +139,7 @@ class _CompareTable extends StatelessWidget {
         emphasised: false,
         sectionBreak: false,
         value: (c) => switch (c.terms.downPaymentMinor) {
-          final down? => money(down),
+          final down? => formats.money(down, currency: household.currency),
           null => null,
         },
       ),
@@ -151,21 +148,25 @@ class _CompareTable extends StatelessWidget {
         label: l10n.simulatorFees,
         emphasised: false,
         sectionBreak: false,
-        value: (c) => money(c.terms.upfrontFeesMinor),
+        value: (c) => formats.money(
+          c.terms.upfrontFeesMinor,
+          currency: household.currency,
+        ),
       ),
       (
         id: 'principal',
         label: l10n.simulatorPrincipal,
         emphasised: false,
         sectionBreak: false,
-        value: (c) => money(c.terms.principalMinor),
+        value: (c) =>
+            formats.money(c.terms.principalMinor, currency: household.currency),
       ),
       (
         id: 'rate',
         label: l10n.simulatorRate,
         emphasised: false,
         sectionBreak: false,
-        value: (c) => formatRate(c.terms.annualRateBps, locale),
+        value: (c) => formats.percent(c.terms.annualRateBps, digits: 2),
       ),
       (
         id: 'term',
@@ -186,14 +187,20 @@ class _CompareTable extends StatelessWidget {
         label: l10n.simulatorInstalmentLabel,
         emphasised: true,
         sectionBreak: true,
-        value: (c) => money(c.result.totalInstalmentMinor),
+        value: (c) => formats.money(
+          c.result.totalInstalmentMinor,
+          currency: household.currency,
+        ),
       ),
       (
         id: 'interest',
         label: l10n.simulatorCompareTotalInterest,
         emphasised: false,
         sectionBreak: false,
-        value: (c) => money(c.result.totalInterestMinor),
+        value: (c) => formats.money(
+          c.result.totalInterestMinor,
+          currency: household.currency,
+        ),
       ),
       (
         id: 'totalInsurance',
@@ -207,7 +214,10 @@ class _CompareTable extends StatelessWidget {
         label: l10n.simulatorCostLabel,
         emphasised: true,
         sectionBreak: false,
-        value: (c) => money(c.result.totalCostMinor),
+        value: (c) => formats.money(
+          c.result.totalCostMinor,
+          currency: household.currency,
+        ),
       ),
       (
         id: 'costShare',
@@ -215,7 +225,7 @@ class _CompareTable extends StatelessWidget {
         emphasised: false,
         sectionBreak: false,
         value: (c) => switch (c.result.costOverPriceBps) {
-          final share? => formatBps(share, locale),
+          final share? => formats.percent(share),
           null => null,
         },
       ),
@@ -224,7 +234,7 @@ class _CompareTable extends StatelessWidget {
         label: l10n.simulatorCompareTaeg,
         emphasised: false,
         sectionBreak: false,
-        value: (c) => formatRate(c.result.taegBps, locale),
+        value: (c) => formats.percent(c.result.taegBps, digits: 2),
       ),
       (
         id: 'ratio',
@@ -232,7 +242,7 @@ class _CompareTable extends StatelessWidget {
         emphasised: false,
         sectionBreak: true,
         value: (c) => switch (c.result.debtRatioBps) {
-          final ratio? => formatBps(ratio, locale),
+          final ratio? => formats.percent(ratio),
           null => null,
         },
       ),
@@ -242,7 +252,7 @@ class _CompareTable extends StatelessWidget {
         emphasised: false,
         sectionBreak: false,
         value: (c) => switch (c.ratioWithExistingBps) {
-          final ratio? => formatBps(ratio, locale),
+          final ratio? => formats.percent(ratio),
           null => null,
         },
       ),
@@ -250,7 +260,7 @@ class _CompareTable extends StatelessWidget {
 
     final limit = columns.isEmpty
         ? null
-        : formatBps(columns.first.result.hcsf.limitBps, locale, digits: 0);
+        : formats.percent(columns.first.result.hcsf.limitBps, digits: 0);
     final income = household.monthlyIncomeMinor;
     final incomeKnown =
         income != null &&
@@ -368,7 +378,7 @@ class _CompareTable extends StatelessWidget {
                     household.incomeSource == IncomeSource.declared
                         ? 'declared'
                         : 'ledger',
-                    money(income),
+                    formats.money(income, currency: household.currency),
                     limit,
                   )
                 : l10n.simulatorCompareFootUnknown(limit),

@@ -4,7 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/tokens.dart';
-import '../../../core/widgets/amount_text.dart';
+import '../../../core/l10n/formats.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_select.dart';
 import '../../../core/widgets/state_views.dart';
@@ -201,11 +201,7 @@ class ScheduleTable extends StatelessWidget {
       color: colors.textTertiary,
     );
 
-    String money(int minor) => formatAmount(
-      amountMinor: minor,
-      currency: window.currency,
-      locale: locale,
-    );
+    final formats = AppFormats.of(context);
 
     Text cell(String text, {Key? key, TextStyle? style}) => Text(
       text,
@@ -244,23 +240,26 @@ class ScheduleTable extends StatelessWidget {
             cells: [
               cell(mortgageDateFormat(locale).format(row.dueOn)),
               cell(
-                money(row.interestMinor),
+                formats.money(row.interestMinor, currency: window.currency),
                 key: Key('scheduleInterest-${row.ordinal}'),
               ),
               cell(
-                money(row.principalMinor),
+                formats.money(row.principalMinor, currency: window.currency),
                 key: Key('schedulePrincipal-${row.ordinal}'),
               ),
               cell(
-                money(row.insuranceMinor),
+                formats.money(row.insuranceMinor, currency: window.currency),
                 key: Key('scheduleInsurance-${row.ordinal}'),
               ),
               cell(
-                money(row.instalmentMinor),
+                formats.money(row.instalmentMinor, currency: window.currency),
                 key: Key('scheduleTotal-${row.ordinal}'),
               ),
               cell(
-                money(row.outstandingAfterMinor),
+                formats.money(
+                  row.outstandingAfterMinor,
+                  currency: window.currency,
+                ),
                 key: Key('scheduleOutstanding-${row.ordinal}'),
               ),
             ],
@@ -275,22 +274,22 @@ class ScheduleTable extends StatelessWidget {
               style: footStyle,
             ),
             cell(
-              money(window.interestMinor),
+              formats.money(window.interestMinor, currency: window.currency),
               key: const Key('scheduleFootInterest'),
               style: footStyle,
             ),
             cell(
-              money(window.principalMinor),
+              formats.money(window.principalMinor, currency: window.currency),
               key: const Key('scheduleFootPrincipal'),
               style: footStyle,
             ),
             cell(
-              money(window.insuranceMinor),
+              formats.money(window.insuranceMinor, currency: window.currency),
               key: const Key('scheduleFootInsurance'),
               style: footStyle,
             ),
             cell(
-              money(window.instalmentMinor),
+              formats.money(window.instalmentMinor, currency: window.currency),
               key: const Key('scheduleFootTotal'),
               style: footStyle,
             ),
@@ -299,7 +298,10 @@ class ScheduleTable extends StatelessWidget {
                 mortgageDateFormat(
                   locale,
                 ).format(DateTime(window.year, 12, 31)),
-                money(window.outstandingAtYearEndMinor),
+                formats.money(
+                  window.outstandingAtYearEndMinor,
+                  currency: window.currency,
+                ),
               ),
               key: const Key('scheduleFootOutstanding'),
               style: cellStyle.copyWith(color: colors.textSecondary),

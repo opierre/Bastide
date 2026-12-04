@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
+import '../../../core/l10n/formats.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/amount_text.dart';
@@ -117,15 +118,12 @@ class _SavingsItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final locale = Localizations.localeOf(context).toString();
+    final formats = AppFormats.of(context);
     final textTheme = Theme.of(context).textTheme;
     final colors = context.colors;
-    final goal = formatRatioPct(
-      summary.savingsRateGoal,
-      locale,
-      decimalDigits: 0,
-    );
+    final goal = formats.ratioPercent(summary.savingsRateGoal);
     final hasRate = summary.hasSavingsRate;
-    final rate = formatRatioPct(summary.savingsRate, locale);
+    final rate = formats.ratioPercent(summary.savingsRate, digits: 1);
     final secondary = textTheme.bodySmall!.copyWith(
       color: colors.textSecondary,
     );
@@ -151,8 +149,7 @@ class _SavingsItem extends StatelessWidget {
           CountingText(
             key: const Key('dashboardSavingsRateValue'),
             value: summary.savingsRateBasisPoints,
-            format: (basisPoints) =>
-                formatRatioPct(basisPoints / 10000, locale),
+            format: formats.percent,
             maxLines: 1,
             style: textTheme.displayLarge!.copyWith(color: colors.text),
           )
@@ -237,7 +234,7 @@ class _FigureItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final locale = Localizations.localeOf(context).toString();
+    final formats = AppFormats.of(context);
     final textTheme = Theme.of(context).textTheme;
     final amountMinor = this.amountMinor;
 
@@ -260,12 +257,8 @@ class _FigureItem extends StatelessWidget {
             : CountingText(
                 key: Key('dashboardReadingValue-$id'),
                 value: amountMinor,
-                format: (minor) => formatAmount(
-                  amountMinor: minor,
-                  currency: currency,
-                  locale: locale,
-                  showPositiveSign: true,
-                ),
+                format: (minor) =>
+                    formats.money(minor, currency: currency, signed: true),
                 colorOf: colorize
                     ? (minor) => amountSignColor(context, minor)
                     : null,
@@ -294,7 +287,7 @@ class _Trend extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final locale = Localizations.localeOf(context).toString();
+    final formats = AppFormats.of(context);
     final textTheme = Theme.of(context).textTheme;
     final color = trendColor(context, deltaPct, invert: riseIsBad);
 
@@ -313,7 +306,7 @@ class _Trend extends StatelessWidget {
         ),
         const SizedBox(width: AppSpacing.xs),
         Text(
-          formatRatioPct(deltaPct.abs() / 100, locale),
+          formats.ratioPercent(deltaPct.abs() / 100, digits: 1),
           key: Key('dashboardReadingDelta-$id'),
           style: tabularNumberStyle(
             textTheme.bodySmall!,
@@ -345,25 +338,6 @@ Color trendColor(BuildContext context, double delta, {bool invert = false}) =>
       _ => context.colors.textSecondary,
     };
 
-/// U+2212, matching [AmountText]'s convention rather than the ASCII hyphen
-/// `intl` emits.
-const _minusSign = '−';
-
 /// A signed number with one decimal and no unit: « +1,9 », « −0,4 ».
-String formatSignedMagnitude(double value, String locale) {
-  final magnitude = NumberFormat('0.0', locale).format(value.abs());
-  final sign = value > 0
-      ? '+'
-      : value < 0
-      ? _minusSign
-      : '';
-  return '$sign$magnitude';
-}
-
-/// A `0..1` ratio as the locale writes a percentage: « 22,3 % » in French,
-/// "22.3%" in English.
-String formatRatioPct(double ratio, String locale, {int decimalDigits = 1}) =>
-    NumberFormat.decimalPercentPattern(
-      locale: locale,
-      decimalDigits: decimalDigits,
-    ).format(ratio).replaceAll('-', _minusSign);
+String formatSignedMagnitude(double value, String locale) =>
+    '${signOf(value)}${NumberFormat('0.0', locale).format(value.abs())}';

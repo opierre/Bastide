@@ -5,7 +5,7 @@ import 'package:bastide/core/api/api_client.dart';
 import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/features/accounts/domain/account.dart';
 import 'package:bastide/features/accounts/presentation/account_detail_screen.dart';
-import 'package:bastide/core/widgets/amount_text.dart';
+import 'package:bastide/core/l10n/formats.dart';
 import 'package:bastide/core/widgets/app_modal.dart';
 import 'package:bastide/core/widgets/bar_charts.dart';
 import 'package:bastide/features/accounts/presentation/link_card_dialog.dart';
@@ -23,12 +23,7 @@ import 'account_overview_fixtures.dart';
 
 /// A euro amount as the panel formats it.
 String _eur(int minor, {bool plus = false, String locale = 'fr'}) =>
-    formatAmount(
-      amountMinor: minor,
-      currency: 'EUR',
-      locale: locale,
-      showPositiveSign: plus,
-    );
+    AppFormats.forLocale(locale).money(minor, currency: 'EUR', signed: plus);
 
 Transaction _transaction(
   String id,

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../../../core/l10n/category_display.dart';
+import '../../../core/l10n/formats.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/amount_text.dart';
@@ -106,7 +106,7 @@ class _SpendingRowViewState extends State<_SpendingRowView> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final locale = Localizations.localeOf(context).toString();
+    final formats = AppFormats.of(context);
     final textTheme = Theme.of(context).textTheme;
     final colors = context.colors;
     final row = widget.row;
@@ -194,7 +194,8 @@ class _SpendingRowViewState extends State<_SpendingRowView> {
                 SizedBox(
                   width: CategorySpending.shareWidth,
                   child: Text(
-                    formatSharePct(row.pct, locale),
+                    // `pct` is a share of 100: « 42,9 % ».
+                    formats.ratioPercent(row.pct / 100, digits: 1),
                     textAlign: TextAlign.end,
                     maxLines: 1,
                     style: tabularNumberStyle(
@@ -213,10 +214,3 @@ class _SpendingRowViewState extends State<_SpendingRowView> {
 
 /// Ranked bars are 6 px tall (`00` §9).
 const _barHeight = 6.0;
-
-/// A category's share of the month, to one decimal: « 42,9 % ».
-String formatSharePct(double pct, String locale) =>
-    NumberFormat.decimalPercentPattern(
-      locale: locale,
-      decimalDigits: 1,
-    ).format(pct / 100);

@@ -1,5 +1,5 @@
 import 'package:bastide/core/theme/app_theme.dart';
-import 'package:bastide/core/widgets/amount_text.dart';
+import 'package:bastide/core/l10n/formats.dart';
 import 'package:bastide/core/widgets/date_field.dart';
 import 'package:bastide/features/networth/domain/networth_summary.dart';
 import 'package:bastide/features/networth/presentation/networth_screen.dart';
@@ -87,9 +87,7 @@ void main() {
     expect(card, contains('Mai 2026'));
     expect(
       card,
-      contains(
-        formatAmount(amountMinor: 28267079, currency: 'EUR', locale: 'fr'),
-      ),
+      contains(AppFormats.forLocale('fr').money(28267079, currency: 'EUR')),
     );
 
     await mouse.moveTo(Offset.zero);

@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart' show DateFormat, NumberFormat;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/l10n/formats.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/tokens.dart';
-import '../../../core/widgets/amount_text.dart';
 import '../../../core/widgets/app_link.dart';
 import '../../../core/widgets/app_segmented.dart';
 import '../../../core/widgets/chart_frame.dart';
@@ -31,13 +30,12 @@ class NetworthSeriesSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
-    final locale = Localizations.localeOf(context).toString();
+    final formats = AppFormats.of(context);
     final textTheme = Theme.of(context).textTheme;
     final colors = context.colors;
     final range = ref.watch(networthRangeProvider);
     final series = pointsInRange(summary.series, range);
     final hasDeclared = series.any((point) => point.declared);
-    final monthFormat = DateFormat.yMMMM(locale);
 
     return Column(
       key: const Key('networthSeriesSection'),
@@ -55,8 +53,8 @@ class NetworthSeriesSection extends ConsumerWidget {
                 Flexible(
                   child: Text(
                     l10n.networthSeriesRange(
-                      monthFormat.format(series.first.month),
-                      monthFormat.format(series.last.month),
+                      formats.monthYear(series.first.month),
+                      formats.monthYear(series.last.month),
                     ),
                     key: const Key('networthSeriesRange'),
                     maxLines: 1,
@@ -252,15 +250,15 @@ class NetworthSeriesPlot extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final locale = Localizations.localeOf(context).toString();
+    final formats = AppFormats.of(context);
     final textTheme = Theme.of(context).textTheme;
     final axis = ChartAxis.months(months);
     final span = months.isEmpty
         ? 0
         : _index(months.last) - _index(months.first);
-    final monthLabel = DateFormat.MMM(locale).format;
+    final monthLabel = formats.monthAxis;
     // Past a year the month alone is ambiguous: « janv. 24 ».
-    final longMonthLabel = DateFormat('MMM yy', locale).format;
+    final longMonthLabel = formats.monthYearAxis;
     final stride = (span / (_maxLabels - 1)).ceil();
     final evenMonths = [
       if (span >= _maxLabels)
@@ -285,10 +283,7 @@ class NetworthSeriesPlot extends StatelessWidget {
       // peak nor the trough lies on the plot's edge. Minor units, so no tick
       // on cents.
       scale: ChartScale.of(values, intervals: 2, minStep: 100),
-      valueLabel: (minor) => NumberFormat.compactSimpleCurrency(
-        locale: locale,
-        name: currency,
-      ).format(minor.round() / 100).replaceAll('-', '−'),
+      valueLabel: (minor) => formats.compactMoney(minor, currency: currency),
       plotInsets: const EdgeInsets.only(
         top: AppChart.dotReach,
         right: AppChart.dotReach,
@@ -297,7 +292,7 @@ class NetworthSeriesPlot extends StatelessWidget {
       line: ChartLine.straight,
       tooltips: [
         for (var i = 0; i < months.length; i++)
-          _tooltip(i, l10n, locale, textTheme),
+          _tooltip(i, l10n, formats, textTheme),
       ],
       slotKeyPrefix: 'networthSeriesSlot',
       tooltipKey: const Key('networthSeriesTooltip'),
@@ -380,22 +375,17 @@ class NetworthSeriesPlot extends StatelessWidget {
   TextSpan _tooltip(
     int i,
     AppLocalizations l10n,
-    String locale,
+    AppFormats formats,
     TextTheme textTheme,
   ) {
-    final month = DateFormat.yMMMM(locale).format(months[i]);
     return TextSpan(
       children: [
         TextSpan(
-          text: '${_capitalize(month)}\n',
+          text: '${formats.monthTitle(months[i])}\n',
           style: tabularNumberStyle(textTheme.labelSmall!),
         ),
         TextSpan(
-          text: formatAmount(
-            amountMinor: values[i],
-            currency: currency,
-            locale: locale,
-          ),
+          text: formats.money(values[i], currency: currency),
           style: tabularNumberStyle(textTheme.bodySmall!),
         ),
         if (_isDeclared(i))
@@ -407,6 +397,3 @@ class NetworthSeriesPlot extends StatelessWidget {
     );
   }
 }
-
-String _capitalize(String value) =>
-    value.isEmpty ? value : value[0].toUpperCase() + value.substring(1);

@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/l10n/loan_display.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/tokens.dart';
-import '../../../core/widgets/amount_text.dart';
+import '../../../core/l10n/formats.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../core/widgets/summary_line.dart';
 import '../../../l10n/app_localizations.dart';
@@ -111,11 +110,7 @@ class _DetailSummaryLine extends StatelessWidget {
     ).copyWith(color: context.colors.textSecondary);
     final mortgage = detail.mortgage;
 
-    String money(int minor) => formatAmount(
-      amountMinor: minor,
-      currency: mortgage.currency,
-      locale: locale,
-    );
+    final formats = AppFormats.of(context);
 
     final firstPayment = mortgageDateFormat(
       locale,
@@ -130,12 +125,21 @@ class _DetailSummaryLine extends StatelessWidget {
             child: LoanSummaryItem(
               lead: true,
               label: l10n.mortgageDetailInstalmentLabel,
-              figure: money(mortgage.totalInstalmentMinor),
+              figure: formats.money(
+                mortgage.totalInstalmentMinor,
+                currency: mortgage.currency,
+              ),
               figureKey: const Key('mortgageDetailInstalment'),
               caption: mortgage.insuranceMonthlyMinor > 0
                   ? l10n.mortgageDetailInstalmentCaption(
-                      money(mortgage.monthlyPaymentMinor),
-                      money(mortgage.insuranceMonthlyMinor),
+                      formats.money(
+                        mortgage.monthlyPaymentMinor,
+                        currency: mortgage.currency,
+                      ),
+                      formats.money(
+                        mortgage.insuranceMonthlyMinor,
+                        currency: mortgage.currency,
+                      ),
                     )
                   : l10n.mortgageDetailInstalmentNoInsurance,
               captionKey: const Key('mortgageDetailInstalmentCaption'),
@@ -145,10 +149,13 @@ class _DetailSummaryLine extends StatelessWidget {
           Flexible(
             child: LoanSummaryItem(
               label: l10n.mortgagesOutstandingLabel,
-              figure: money(mortgage.outstandingPrincipalMinor),
+              figure: formats.money(
+                mortgage.outstandingPrincipalMinor,
+                currency: mortgage.currency,
+              ),
               figureKey: const Key('mortgageDetailOutstanding'),
               caption: l10n.mortgageDetailOutstandingCaption(
-                formatBps(mortgage.paidPrincipalBps, locale),
+                formats.percent(mortgage.paidPrincipalBps),
                 mortgage.remainingMonths,
               ),
             ),
@@ -177,7 +184,10 @@ class _DetailSummaryLine extends StatelessWidget {
                   l10n.mortgageDetailFacts(
                     mortgageKindLabel(l10n, mortgage.kind),
                     mortgage.lender,
-                    money(mortgage.principalMinor),
+                    formats.money(
+                      mortgage.principalMinor,
+                      currency: mortgage.currency,
+                    ),
                     mortgage.termMonths,
                   ),
                   key: const Key('mortgageDetailFacts'),
@@ -191,7 +201,10 @@ class _DetailSummaryLine extends StatelessWidget {
                   mortgage.upfrontFeesMinor > 0
                       ? l10n.mortgageDetailFirstPaymentFees(
                           firstPayment,
-                          money(mortgage.upfrontFeesMinor),
+                          formats.money(
+                            mortgage.upfrontFeesMinor,
+                            currency: mortgage.currency,
+                          ),
                         )
                       : l10n.mortgageDetailFirstPayment(firstPayment),
                   key: const Key('mortgageDetailFirstPayment'),
@@ -220,15 +233,10 @@ class _CostLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final locale = Localizations.localeOf(context).toString();
     final detail = view.detail;
     final mortgage = detail.mortgage;
 
-    String money(int minor) => formatAmount(
-      amountMinor: minor,
-      currency: mortgage.currency,
-      locale: locale,
-    );
+    final formats = AppFormats.of(context);
 
     return IntrinsicHeight(
       key: const Key('mortgageCostLine'),
@@ -238,7 +246,7 @@ class _CostLine extends StatelessWidget {
           Flexible(
             child: LoanSummaryItem(
               label: l10n.mortgageRateLabel,
-              figure: formatBps(mortgage.annualRateBps, locale, digits: 2),
+              figure: formats.percent(mortgage.annualRateBps, digits: 2),
               figureKey: const Key('mortgageCostRate'),
               caption: l10n.mortgageCostRateCaption,
             ),
@@ -247,7 +255,7 @@ class _CostLine extends StatelessWidget {
           Flexible(
             child: LoanSummaryItem(
               label: l10n.mortgageCostTaegLabel,
-              figure: formatBps(detail.taegBps, locale, digits: 2),
+              figure: formats.percent(detail.taegBps, digits: 2),
               figureKey: const Key('mortgageCostTaeg'),
               caption: l10n.mortgageCostTaegCaption,
             ),
@@ -256,10 +264,16 @@ class _CostLine extends StatelessWidget {
           Flexible(
             child: LoanSummaryItem(
               label: l10n.mortgageCostInterestLabel,
-              figure: money(detail.totalInterestMinor),
+              figure: formats.money(
+                detail.totalInterestMinor,
+                currency: mortgage.currency,
+              ),
               figureKey: const Key('mortgageCostInterest'),
               caption: l10n.mortgageCostInterestCaption(
-                money(view.interestStillDueMinor),
+                formats.money(
+                  view.interestStillDueMinor,
+                  currency: mortgage.currency,
+                ),
               ),
             ),
           ),
@@ -267,11 +281,20 @@ class _CostLine extends StatelessWidget {
           Flexible(
             child: LoanSummaryItem(
               label: l10n.mortgageCostTotalLabel,
-              figure: money(detail.totalCostMinor),
+              figure: formats.money(
+                detail.totalCostMinor,
+                currency: mortgage.currency,
+              ),
               figureKey: const Key('mortgageCostTotal'),
               caption: l10n.mortgageCostTotalCaption(
-                money(detail.totalInsuranceMinor),
-                money(mortgage.upfrontFeesMinor),
+                formats.money(
+                  detail.totalInsuranceMinor,
+                  currency: mortgage.currency,
+                ),
+                formats.money(
+                  mortgage.upfrontFeesMinor,
+                  currency: mortgage.currency,
+                ),
               ),
             ),
           ),

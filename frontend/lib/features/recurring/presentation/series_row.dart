@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
 import '../../../core/l10n/category_display.dart';
+import '../../../core/l10n/formats.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/amount_text.dart';
 import '../../../core/widgets/app_button.dart';
@@ -246,6 +247,7 @@ class _StatusCell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final formats = AppFormats.forLocale(locale);
     return switch (signal) {
       null => const SizedBox.shrink(),
       PriceIncreaseSignal(
@@ -256,9 +258,11 @@ class _StatusCell extends StatelessWidget {
           key: const Key('seriesStatusIncrease'),
           tone: StatusTone.warning,
           icon: LucideIcons300.trendingUp,
+          // Both prices are unsigned for the reason the amount column is:
+          // they are what the subscription costs.
           label: l10n.subscriptionSignalIncrease(
-            _money(previousAmountMinor),
-            _money(currentAmountMinor),
+            formats.money(previousAmountMinor.abs(), currency: currency),
+            formats.money(currentAmountMinor.abs(), currency: currency),
           ),
         ),
       MissedChargeSignal(:final daysLate) => StatusText(
@@ -280,14 +284,6 @@ class _StatusCell extends StatelessWidget {
       ),
     };
   }
-
-  /// Both prices are unsigned for the reason the amount column is: they are
-  /// what the subscription costs.
-  String _money(int amountMinor) => formatAmount(
-    amountMinor: amountMinor.abs(),
-    currency: currency,
-    locale: locale,
-  );
 }
 
 /// The row's `ellipsis` menu: Confirmer · Ignorer · Marquer comme résilié ·
