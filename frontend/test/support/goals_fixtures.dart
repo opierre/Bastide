@@ -77,9 +77,3 @@ GoalAllocation testAllocation({
   note: note,
   createdAt: DateTime(2026, 5, 1),
 );
-
-SavingsAccount testSavingsAccount({
-  String id = 'a1',
-  int balanceMinor = 2210000,
-  String currency = 'EUR',
-}) => SavingsAccount(id: id, balanceMinor: balanceMinor, currency: currency);
