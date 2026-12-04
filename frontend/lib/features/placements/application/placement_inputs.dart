@@ -1,13 +1,14 @@
 import '../../../core/widgets/date_field.dart';
 import '../../../core/widgets/money_field.dart';
 
-/// A date the user typed, or `null` when it is unreadable or in the future:
+/// A date the user typed, or `null` when it is unreadable or after [today]:
 /// every date of this panel is something that already happened.
-DateTime? parsePastDate(String text, String locale) {
+DateTime? parsePastDate(String text, String locale, DateTime today) {
   final date = parseDateInput(text, locale);
   if (date == null) return null;
-  final now = DateTime.now();
-  return date.isAfter(DateTime(now.year, now.month, now.day)) ? null : date;
+  return date.isAfter(DateTime(today.year, today.month, today.day))
+      ? null
+      : date;
 }
 
 /// An optional amount: `null` when empty, `-1` when unreadable (or zero
@@ -48,8 +49,9 @@ PlacementDraft? placementDraftFromInputs({
   required String value,
   required String payments,
   required String locale,
+  required DateTime today,
 }) {
-  final opened = parsePastDate(openedOn, locale);
+  final opened = parsePastDate(openedOn, locale, today);
   final initialValue = parseOptionalAmount(value, locale);
   final initialPayments = parseOptionalAmount(
     payments,
@@ -77,9 +79,10 @@ DatedAmountDraft? movementDraftFromInputs({
   required String date,
   required String note,
   required String locale,
+  required DateTime today,
 }) {
   final minor = parseMovementAmount(amount, locale);
-  final on = parsePastDate(date, locale);
+  final on = parsePastDate(date, locale, today);
   if (minor == null || on == null) return null;
   return (on: on, amountMinor: minor, note: optionalNote(note));
 }
@@ -91,9 +94,10 @@ DatedAmountDraft? valuationDraftFromInputs({
   required String date,
   String note = '',
   required String locale,
+  required DateTime today,
 }) {
   final minor = parseMoneyMinor(value, locale);
-  final on = parsePastDate(date, locale);
+  final on = parsePastDate(date, locale, today);
   if (minor == null || on == null) return null;
   return (on: on, amountMinor: minor, note: optionalNote(note));
 }

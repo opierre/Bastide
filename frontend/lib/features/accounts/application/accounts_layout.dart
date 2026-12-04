@@ -166,9 +166,3 @@ final accountsSummaryProvider = Provider.autoDispose<AccountsSummary?>((ref) {
     currency: accounts.first.currency,
   );
 });
-
-/// The clock the accounts panel reads « soldes recalculés il y a … » and the
-/// current month from. A provider so tests can pin it.
-final accountsClockProvider = Provider<DateTime Function()>(
-  (ref) => DateTime.now,
-);

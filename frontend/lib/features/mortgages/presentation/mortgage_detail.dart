@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/clock/clock_provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/l10n/formats.dart';
@@ -76,7 +77,7 @@ class MortgageDetailBody extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final today = ref.watch(mortgagesTodayProvider)();
+    final today = ref.watch(clockProvider)();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

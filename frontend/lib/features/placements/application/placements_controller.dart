@@ -3,9 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/changes/data_change.dart';
 import '../../../core/api/api_client.dart';
+import '../../../core/clock/clock_provider.dart';
 import '../../../core/selection/selection.dart' as core;
 import '../data/placements_repository.dart';
 import '../domain/investment.dart';
+import '../domain/placement_timeline.dart';
 
 /// How many stale-value banners the list pane shows before « et {n} autres »
 /// (`17-placements.md` §List pane 3).
@@ -256,6 +258,17 @@ final placementDetailProvider = FutureProvider.family<InvestmentDetail, String>(
     return ref.watch(placementsRepositoryProvider).detail(id);
   },
 );
+
+/// The inspector chart's history of one placement, from its opening to today
+/// on the app's clock (or to its closing date). Auto-disposed, so the chart
+/// reads today afresh each time the inspector opens.
+final placementTimelineProvider = Provider.autoDispose
+    .family<AsyncValue<List<TimelinePoint>>, String>((ref, id) {
+      final today = ref.watch(clockProvider)();
+      return ref
+          .watch(placementDetailProvider(id))
+          .whenData((detail) => placementTimeline(detail, today));
+    });
 
 /// The arguments of one link-candidates lookup.
 typedef LinkQuery = ({

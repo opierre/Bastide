@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/clock/clock_provider.dart';
 import '../../../../core/l10n/date_display.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/tokens.dart';
@@ -22,13 +24,13 @@ const _factsMinWidth = 240.0;
 
 /// The account detail's summary line: the headline balance (or open cycle),
 /// the month's or cycles' figures, and the account's facts.
-class DetailSummaryLine extends StatelessWidget {
+class DetailSummaryLine extends ConsumerWidget {
   const DetailSummaryLine({super.key, required this.overview});
 
   final AccountOverview overview;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final textTheme = Theme.of(context).textTheme;
     final locale = detailLocale(context);
@@ -57,7 +59,7 @@ class DetailSummaryLine extends StatelessWidget {
           ? l10n.accountDetailBalanceOn(
               DayMonthFormat.yMMMMd(
                 locale,
-              ).format(overview.balanceDate ?? DateTime.now()),
+              ).format(overview.balanceDate ?? ref.watch(clockProvider)()),
             )
           : l10n.accountDetailCycleLabel,
       figure: AmountText(

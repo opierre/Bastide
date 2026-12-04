@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/clock/clock_provider.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/l10n/formats.dart';
 import '../../../core/widgets/inline_banner.dart';
@@ -68,7 +69,7 @@ class _CardWarning extends ConsumerWidget {
           AppFormats.forLocale(
             locale,
           ).money((issue.amountMinor ?? 0).abs(), currency: card.currency),
-          issue.since ?? DateTime.now(),
+          issue.since ?? ref.watch(clockProvider)(),
         ),
         l10n.cardSettlementCheckRule,
       ),

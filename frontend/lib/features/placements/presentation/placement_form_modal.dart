@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/clock/clock_provider.dart';
 import '../../../core/session/current_user_provider.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_modal.dart';
@@ -65,7 +66,7 @@ class _PlacementFormModalState extends ConsumerState<PlacementFormModal>
     final locale = Localizations.localeOf(context).toString();
     _openedOn.text = appDateFormat(
       locale,
-    ).format(widget.initial?.openedOn ?? DateTime.now());
+    ).format(widget.initial?.openedOn ?? ref.read(clockProvider)());
   }
 
   /// The destructive confirmation, over the form; the form closes once the
@@ -90,6 +91,7 @@ class _PlacementFormModalState extends ConsumerState<PlacementFormModal>
         value: _value.text,
         payments: _payments.text,
         locale: locale,
+        today: ref.read(clockProvider)(),
       ),
       save: (draft) => _isEditing
           ? controller.updatePlacement(
@@ -225,10 +227,15 @@ class _PlacementFormModalState extends ConsumerState<PlacementFormModal>
                   key: const Key('placementFormOpenedOn'),
                   controller: _openedOn,
                   firstDate: DateTime(1950),
-                  lastDate: DateTime.now(),
+                  lastDate: ref.watch(clockProvider)(),
                   calendarTooltip: l10n.placementFormDatePick,
                   validator: (value) =>
-                      parsePastDate(value ?? '', locale) == null
+                      parsePastDate(
+                            value ?? '',
+                            locale,
+                            ref.read(clockProvider)(),
+                          ) ==
+                          null
                       ? l10n.placementFormDateInvalid
                       : null,
                 ),

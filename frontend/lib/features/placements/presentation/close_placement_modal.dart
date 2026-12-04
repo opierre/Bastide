@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/clock/clock_provider.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_modal.dart';
 import '../../../core/widgets/date_field.dart';
@@ -50,7 +51,7 @@ class _ClosePlacementModalState extends ConsumerState<ClosePlacementModal>
     if (_filled) return;
     _filled = true;
     final locale = Localizations.localeOf(context).toString();
-    _date.text = appDateFormat(locale).format(DateTime.now());
+    _date.text = appDateFormat(locale).format(ref.read(clockProvider)());
   }
 
   Future<void> _submit() {
@@ -61,6 +62,7 @@ class _ClosePlacementModalState extends ConsumerState<ClosePlacementModal>
         value: _amount.text,
         date: _date.text,
         locale: locale,
+        today: ref.read(clockProvider)(),
       ),
       save: (draft) => ref
           .read(placementsControllerProvider.notifier)
@@ -104,9 +106,15 @@ class _ClosePlacementModalState extends ConsumerState<ClosePlacementModal>
               key: const Key('closePlacementDate'),
               controller: _date,
               firstDate: DateTime(1950),
-              lastDate: DateTime.now(),
+              lastDate: ref.watch(clockProvider)(),
               calendarTooltip: l10n.placementFormDatePick,
-              validator: (value) => parsePastDate(value ?? '', locale) == null
+              validator: (value) =>
+                  parsePastDate(
+                        value ?? '',
+                        locale,
+                        ref.read(clockProvider)(),
+                      ) ==
+                      null
                   ? l10n.placementFormDateInvalid
                   : null,
             ),

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/api/api_client.dart';
+import '../../../core/clock/clock_provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/l10n/formats.dart';
@@ -347,7 +348,7 @@ class _PropertyFormModalState extends ConsumerState<PropertyFormModal>
                   controller: _valuedOnController,
                   firstDate: DateTime(1900),
                   // A valuation is a fact already given, never a forecast.
-                  lastDate: DateTime.now(),
+                  lastDate: ref.watch(clockProvider)(),
                   calendarTooltip: l10n.propertyFormCalendar,
                   validator: (value) =>
                       parseDateInput(value ?? '', locale) == null
@@ -379,7 +380,7 @@ class _PropertyFormModalState extends ConsumerState<PropertyFormModal>
                   key: const Key('propertyFormAcquiredOn'),
                   controller: _acquiredOnController,
                   firstDate: DateTime(1900),
-                  lastDate: DateTime.now(),
+                  lastDate: ref.watch(clockProvider)(),
                   calendarTooltip: l10n.propertyFormCalendar,
                   validator: optionalDate,
                 ),
@@ -491,7 +492,7 @@ class _PropertyRevalueModalState extends ConsumerState<PropertyRevalueModal>
               key: const Key('propertyRevalueValuedOn'),
               controller: _valuedOnController,
               firstDate: DateTime(1900),
-              lastDate: DateTime.now(),
+              lastDate: ref.watch(clockProvider)(),
               calendarTooltip: l10n.propertyFormCalendar,
               validator: (value) => parseDateInput(value ?? '', locale) == null
                   ? l10n.propertyFormDateInvalid

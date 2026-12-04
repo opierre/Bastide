@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
+import '../../../core/clock/clock_provider.dart';
 import '../../../core/l10n/formats.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/tokens.dart';
@@ -206,13 +207,13 @@ class _LoadedPanel extends ConsumerWidget {
 /// Every figure is read straight from `/recurring/summary`, never recomputed
 /// from the rows: the burden normalises cadences and excludes cancelled
 /// series, rules the server owns.
-class SubscriptionsSummaryLine extends StatelessWidget {
+class SubscriptionsSummaryLine extends ConsumerWidget {
   const SubscriptionsSummaryLine({super.key, required this.summary});
 
   final RecurringSummary summary;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final locale = Localizations.localeOf(context).toString();
     final colors = context.colors;
@@ -281,7 +282,11 @@ class SubscriptionsSummaryLine extends StatelessWidget {
                     ? l10n.subscriptionsValueNone
                     : l10n.subscriptionsNextValue(
                         next.label,
-                        nextChargeWhen(l10n, next.dueOn, DateTime.now()),
+                        nextChargeWhen(
+                          l10n,
+                          next.dueOn,
+                          ref.watch(clockProvider)(),
+                        ),
                       ),
                 key: const Key('subscriptionsNextCharge'),
                 maxLines: 1,
