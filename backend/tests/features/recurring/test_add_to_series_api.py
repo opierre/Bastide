@@ -175,18 +175,29 @@ def test_candidates_are_ranked_closest_first(client: TestClient, tmp_path: Path)
     assert page["page"] == 1
 
 
-def test_candidates_filter_on_the_label(client: TestClient, tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    ("label", "q"),
+    [
+        ("CB BOULANGERIE DU PORT", "boulang"),
+        ("CB CAFE DU PORT", "café"),
+        ("CB Café du Port", "CAFE"),
+        ("CB CAFÉ DU PORT", "café"),
+    ],
+)
+def test_candidates_filter_on_the_label_ignoring_case_and_accents(
+    client: TestClient, tmp_path: Path, label: str, q: str
+) -> None:
     owner = register(client)
     account_id = create_account(client, owner)
     series_id = insert_series(
         tmp_path, owner, account_id, label="PRLV SEPA STREAMCO", next_expected_date=START
     )
     _charge(tmp_path, account_id, 60)
-    bakery = _charge(tmp_path, account_id, 70, -450, "CB BOULANGERIE DU PORT")
+    match = _charge(tmp_path, account_id, 70, -450, label)
 
-    page = _candidates(client, owner, series_id, q="boulang")
+    page = _candidates(client, owner, series_id, q=q)
 
-    assert [item["id"] for item in page["items"]] == [bakery]
+    assert [item["id"] for item in page["items"]] == [match]
     assert page["total"] == 1
 
 
