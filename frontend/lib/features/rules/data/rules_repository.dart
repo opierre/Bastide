@@ -1,10 +1,10 @@
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_client_provider.dart';
+import '../../../core/api/wire_dates.dart';
 import '../domain/rule.dart';
 
 /// Calls `/rules` and maps the wire JSON to domain models.
@@ -167,7 +167,7 @@ class RulesRepository {
                 'match_type': matchType.wire,
                 'pattern': pattern,
                 if (appliesFrom != null)
-                  'applies_from': DateFormat('yyyy-MM-dd').format(appliesFrom),
+                  'applies_from': formatWireDate(appliesFrom),
               },
             )
             as Map<String, dynamic>;

@@ -6,7 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import '../../../core/l10n/loan_display.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/tokens.dart';
-import '../../../core/widgets/amount_text.dart';
+import '../../../core/l10n/formats.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_checkbox.dart';
 import '../../../core/widgets/app_modal.dart';
@@ -111,7 +111,9 @@ class ScenarioList extends ConsumerWidget {
         : l10n.simulatorCompareCap;
 
     String sub(int? rateBps, int termMonths) => l10n.simulatorScenarioSub(
-      rateBps == null ? l10n.simulatorNoValue : formatRate(rateBps, locale),
+      rateBps == null
+          ? l10n.simulatorNoValue
+          : AppFormats.forLocale(locale).percent(rateBps, digits: 2),
       termLabel(l10n, termMonths),
     );
 
@@ -133,13 +135,12 @@ class ScenarioList extends ConsumerWidget {
         _ScenarioRow(
           id: SimulatorState.liveId,
           name: liveScenarioName(l10n, locale, state.inputs),
-          subline: l10n.simulatorScenarioSubLive(
-            switch (state.inputs.annualRateBps) {
-              final bps? => formatRate(bps, locale),
-              null => l10n.simulatorNoValue,
-            },
-            termLabel(l10n, state.inputs.termMonths),
-          ),
+          subline: l10n.simulatorScenarioSubLive(switch (state
+              .inputs
+              .annualRateBps) {
+            final bps? => AppFormats.forLocale(locale).percent(bps, digits: 2),
+            null => l10n.simulatorNoValue,
+          }, termLabel(l10n, state.inputs.termMonths)),
           instalmentMinor: state.result?.totalInstalmentMinor,
           currency: state.household.currency,
           state: state,
@@ -269,11 +270,9 @@ class _ScenarioRowState extends ConsumerState<_ScenarioRow> {
                 if (instalment != null) ...[
                   const SizedBox(width: AppSpacing.sm),
                   Text(
-                    formatAmount(
-                      amountMinor: instalment,
-                      currency: widget.currency,
-                      locale: locale,
-                    ),
+                    AppFormats.forLocale(
+                      locale,
+                    ).money(instalment, currency: widget.currency),
                     key: Key('scenarioInstalment-$id'),
                     style: tabularNumberStyle(
                       textTheme.bodyMedium!,

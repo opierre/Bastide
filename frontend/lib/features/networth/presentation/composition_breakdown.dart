@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/tokens.dart';
-import '../../../core/widgets/amount_text.dart';
+import '../../../core/l10n/formats.dart';
 import '../../../core/widgets/app_table.dart';
 import '../../../core/widgets/category_label.dart';
 import '../../../core/widgets/section_heading.dart';
@@ -11,14 +10,6 @@ import '../../../l10n/app_localizations.dart';
 import '../../properties/domain/property.dart';
 import '../../properties/presentation/property_form_modal.dart';
 import '../domain/networth_summary.dart';
-
-/// A composition share printed as the locale's percent — « 81,3 % ».
-String formatCompositionShare(int bps, String locale) {
-  final format = NumberFormat.percentPattern(locale)
-    ..minimumFractionDigits = 1
-    ..maximumFractionDigits = 1;
-  return format.format(bps / 10000);
-}
 
 /// « Composition de l’actif » (`15-synthese.md` §3a): the composition bar of
 /// `00` §9, then a table without header (label, share, amount), rows by
@@ -70,14 +61,9 @@ class CompositionSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final locale = Localizations.localeOf(context).toString();
     final entries = summary.compositionByAmount;
     final hues = context.categoryColors;
-    String money(int minor) => formatAmount(
-      amountMinor: minor,
-      currency: summary.currency,
-      locale: locale,
-    );
+    final formats = AppFormats.of(context);
     final partlyOwned = [
       for (final property in properties)
         if (property.isPartlyOwned) property,
@@ -101,10 +87,12 @@ class CompositionSection extends StatelessWidget {
                 label: _label(l10n, entry),
               ),
               Text(
-                formatCompositionShare(entry.shareBps, locale),
+                formats.percent(entry.shareBps),
                 style: TextStyle(color: context.colors.textTertiary),
               ),
-              Text(money(entry.amountMinor)),
+              Text(
+                formats.money(entry.amountMinor, currency: summary.currency),
+              ),
             ],
           ),
         for (final property in partlyOwned) ...[
@@ -112,8 +100,14 @@ class CompositionSection extends StatelessWidget {
           Text(
             l10n.networthCompositionPartNote(
               property.label,
-              money(property.userShareValueMinor),
-              money(property.marketValueMinor),
+              formats.money(
+                property.userShareValueMinor,
+                currency: summary.currency,
+              ),
+              formats.money(
+                property.marketValueMinor,
+                currency: summary.currency,
+              ),
             ),
             key: Key('compositionPartNote-${property.id}'),
             style: tabularNumberStyle(

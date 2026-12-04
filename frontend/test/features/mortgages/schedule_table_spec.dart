@@ -1,5 +1,5 @@
 import 'package:bastide/core/theme/app_theme.dart';
-import 'package:bastide/core/widgets/amount_text.dart';
+import 'package:bastide/core/l10n/formats.dart';
 import 'package:bastide/features/mortgages/application/mortgages_controller.dart';
 import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/features/mortgages/presentation/mortgages_screen.dart';
@@ -13,7 +13,7 @@ import '../../support/fake_api.dart';
 import '../../support/mortgages_api.dart';
 
 String _money(int amountMinor) =>
-    formatAmount(amountMinor: amountMinor, currency: 'EUR', locale: 'fr');
+    AppFormats.forLocale('fr').money(amountMinor, currency: 'EUR');
 
 class _DetailOpen extends SelectedMortgage {
   @override

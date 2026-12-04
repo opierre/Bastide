@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_client_provider.dart';
+import '../../../core/api/wire_dates.dart';
 import '../domain/account.dart';
 import '../domain/account_overview.dart';
 import '../domain/card_settlement_status.dart';
@@ -217,7 +217,7 @@ class AccountsRepository {
                 'pattern': pattern,
                 'applies_from': appliesFrom == null
                     ? null
-                    : DateFormat('yyyy-MM-dd').format(appliesFrom),
+                    : formatWireDate(appliesFrom),
               },
             )
             as Map<String, dynamic>;

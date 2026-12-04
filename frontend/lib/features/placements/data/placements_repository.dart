@@ -1,11 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_client_provider.dart';
+import '../../../core/api/wire_dates.dart';
 import '../domain/investment.dart';
-
-final _isoDate = DateFormat('yyyy-MM-dd');
 
 /// Calls the `/investments` endpoints and maps the wire JSON to domain
 /// models. The only place in this feature that knows the response shapes.
@@ -35,7 +33,7 @@ class PlacementsRepository {
       gainBps: json['gain_bps'] as int?,
       valuedCount: json['valued_count'] as int,
       staleCount: json['stale_count'] as int,
-      lastValuedOn: _dateOrNull(json['last_valued_on']),
+      lastValuedOn: parseOptionalWireDate(json['last_valued_on']),
       currency: json['currency'] as String,
     );
   }
@@ -59,7 +57,7 @@ class PlacementsRepository {
         'name': name,
         'institution': institution,
         'envelope': envelope.wireValue,
-        'opened_on': _isoDate.format(openedOn),
+        'opened_on': formatWireDate(openedOn),
         'initial_payments_minor': ?initialPaymentsMinor,
         'initial_value_minor': ?initialValueMinor,
       },
@@ -79,7 +77,7 @@ class PlacementsRepository {
         'name': name,
         'institution': institution,
         'envelope': envelope.wireValue,
-        'opened_on': _isoDate.format(openedOn),
+        'opened_on': formatWireDate(openedOn),
       },
     ),
   );
@@ -94,7 +92,7 @@ class PlacementsRepository {
     await _apiClient.post(
       '/investments/$id/close',
       body: {
-        'closed_on': _isoDate.format(closedOn),
+        'closed_on': formatWireDate(closedOn),
         'final_amount_minor': finalAmountMinor,
       },
     ),
@@ -116,7 +114,7 @@ class PlacementsRepository {
               '/investments/$id/link-candidates',
               query: {
                 'amount_minor': '$amountMinor',
-                'on': _isoDate.format(on),
+                'on': formatWireDate(on),
                 'movement_id': ?movementId,
               },
             )
@@ -143,7 +141,7 @@ class PlacementsRepository {
   }) => _apiClient.post(
     '/investments/$id/movements',
     body: {
-      'occurred_on': _isoDate.format(occurredOn),
+      'occurred_on': formatWireDate(occurredOn),
       'amount_minor': amountMinor,
       'note': ?note,
       'transaction_id': ?transactionId,
@@ -161,7 +159,7 @@ class PlacementsRepository {
   }) => _apiClient.patch(
     '/investments/$id/movements/$movementId',
     body: {
-      'occurred_on': _isoDate.format(occurredOn),
+      'occurred_on': formatWireDate(occurredOn),
       'amount_minor': amountMinor,
       'note': note,
       'transaction_id': transactionId,
@@ -179,7 +177,7 @@ class PlacementsRepository {
   }) => _apiClient.post(
     '/investments/$id/valuations',
     body: {
-      'valued_on': _isoDate.format(valuedOn),
+      'valued_on': formatWireDate(valuedOn),
       'value_minor': valueMinor,
       'note': ?note,
     },
@@ -195,7 +193,7 @@ class PlacementsRepository {
   }) => _apiClient.patch(
     '/investments/$id/valuations/$valuationId',
     body: {
-      'valued_on': _isoDate.format(valuedOn),
+      'valued_on': formatWireDate(valuedOn),
       'value_minor': valueMinor,
       'note': note,
     },
@@ -204,29 +202,26 @@ class PlacementsRepository {
   Future<void> deleteValuation(String id, String valuationId) =>
       _apiClient.delete('/investments/$id/valuations/$valuationId');
 
-  static DateTime? _dateOrNull(Object? value) =>
-      value == null ? null : DateTime.parse(value as String);
-
   static Investment _parseInvestment(Map<String, dynamic> json) => Investment(
     id: json['id'] as String,
     name: json['name'] as String,
     institution: json['institution'] as String,
     envelope: Envelope.fromWire(json['envelope'] as String),
     openedOn: DateTime.parse(json['opened_on'] as String),
-    closedOn: _dateOrNull(json['closed_on']),
+    closedOn: parseOptionalWireDate(json['closed_on']),
     currency: json['currency'] as String,
     paidInMinor: json['paid_in_minor'] as int,
     withdrawnMinor: json['withdrawn_minor'] as int,
     netPaymentsMinor: json['net_payments_minor'] as int,
     lastValueMinor: json['last_value_minor'] as int?,
-    lastValuedOn: _dateOrNull(json['last_valued_on']),
+    lastValuedOn: parseOptionalWireDate(json['last_valued_on']),
     unrealisedGainMinor: json['unrealised_gain_minor'] as int?,
     gainBps: json['gain_bps'] as int?,
     valueStale: json['value_stale'] as bool,
     ageMonths: json['age_months'] as int,
     paymentCeilingMinor: json['payment_ceiling_minor'] as int?,
     milestoneYears: json['milestone_years'] as int?,
-    milestoneOn: _dateOrNull(json['milestone_on']),
+    milestoneOn: parseOptionalWireDate(json['milestone_on']),
     milestoneReached: json['milestone_reached'] as bool,
     movementCount: json['movement_count'] as int,
     linkedMovementCount: json['linked_movement_count'] as int,

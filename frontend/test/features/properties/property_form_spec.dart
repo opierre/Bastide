@@ -1,5 +1,5 @@
 import 'package:bastide/core/theme/app_theme.dart';
-import 'package:bastide/core/widgets/amount_text.dart';
+import 'package:bastide/core/l10n/formats.dart';
 import 'package:bastide/features/properties/presentation/property_form_modal.dart';
 import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -115,11 +115,7 @@ void main() {
       expect(find.byKey(const Key('propertyFormOwnershipShare')), findsNothing);
 
       await _fillStudio(tester);
-      final share = formatAmount(
-        amountMinor: 7250000,
-        currency: 'EUR',
-        locale: 'fr',
-      );
+      final share = AppFormats.forLocale('fr').money(7250000, currency: 'EUR');
       expect(_text(tester, 'propertyFormOwnershipShare'), 'part : $share');
 
       await tester.tap(find.byKey(const Key('propertyFormKind')));

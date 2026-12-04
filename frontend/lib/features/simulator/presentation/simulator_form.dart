@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/l10n/loan_display.dart';
 import '../../../core/theme/tokens.dart';
-import '../../../core/widgets/amount_text.dart';
+import '../../../core/l10n/formats.dart';
 import '../../../core/widgets/app_toggle.dart';
 import '../../../core/widgets/loan_terms_fields.dart';
 import '../../../core/widgets/money_field.dart';
@@ -232,11 +232,9 @@ class _ExistingLoansSwitch extends ConsumerWidget {
               Text(
                 charge > 0
                     ? l10n.simulatorIncludeExistingAdds(
-                        formatAmount(
-                          amountMinor: charge,
-                          currency: household.currency,
-                          locale: locale,
-                        ),
+                        AppFormats.forLocale(
+                          locale,
+                        ).money(charge, currency: household.currency),
                       )
                     : l10n.simulatorIncludeExistingNone,
                 key: const Key('simulatorIncludeExistingSub'),

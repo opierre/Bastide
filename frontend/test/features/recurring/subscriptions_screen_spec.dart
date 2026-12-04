@@ -1,3 +1,4 @@
+import 'package:bastide/core/l10n/formats.dart';
 import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/widgets/amount_text.dart';
 import 'package:bastide/core/widgets/app_button.dart';
@@ -20,7 +21,7 @@ import '../../support/recurring_fixtures.dart';
 /// The panel's own money formatting, so the expectations can't drift from the
 /// locale's separators (French uses a narrow no-break space before « € »).
 String _money(int amountMinor, {String locale = 'fr'}) =>
-    formatAmount(amountMinor: amountMinor, currency: 'EUR', locale: locale);
+    AppFormats.forLocale(locale).money(amountMinor, currency: 'EUR');
 
 Widget _wrap({
   required RecurringApi controller,

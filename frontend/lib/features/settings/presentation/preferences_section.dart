@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/l10n/date_display.dart';
+import '../../../core/l10n/formats.dart';
 import '../../../core/l10n/locale_provider.dart';
 import '../../../core/session/current_user_provider.dart';
 import '../../../core/theme/app_theme.dart';
@@ -303,9 +304,7 @@ class _SavingsGoal extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
-    final percent = NumberFormat.percentPattern(
-      Localizations.localeOf(context).toString(),
-    );
+    final formats = AppFormats.of(context);
     final async = ref.watch(
       settingsControllerProvider.select(
         (value) =>
@@ -336,12 +335,12 @@ class _SavingsGoal extends ConsumerWidget {
             onChanged: (value) => ref
                 .read(settingsControllerProvider.notifier)
                 .setSavingsRateGoalPercent(value.round()),
-            semanticFormatter: (value) => percent.format(value / 100),
+            semanticFormatter: (value) => formats.ratioPercent(value / 100),
           ),
           SizedBox(
             width: SettingRowMetrics.sliderValueWidth,
             child: Text(
-              percent.format(goal / 100),
+              formats.ratioPercent(goal / 100),
               key: const Key('settingsSavingsGoalValue'),
               textAlign: TextAlign.end,
               style: tabularNumberStyle(

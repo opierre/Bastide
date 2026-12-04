@@ -31,9 +31,6 @@ DayMonthFormat mortgageDateFormat(String locale) =>
 /// « août 2048 » — the month a loan ends, in the loans table.
 DateFormat mortgageMonthFormat(String locale) => DateFormat.yMMM(locale);
 
-/// « mai 2026 » — today's annotation on the trajectory chart.
-DateFormat mortgageLongMonthFormat(String locale) => DateFormat.yMMMM(locale);
-
 /// The form field a refused write belongs to, so its message lands under the
 /// number the user has to change rather than in a toast.
 enum MortgageErrorField { rate, fees, property, none }

@@ -12,7 +12,7 @@ from sqlalchemy import (
     String,
     UniqueConstraint,
 )
-from sqlalchemy.orm import Mapped, deferred, mapped_column, relationship
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.db import Base, UtcDateTime
 
@@ -68,7 +68,7 @@ class RuleLogo(Base):
         primary_key=True,
     )
     # Deferred: listing rules needs to know a logo exists and when it changed, not its bytes.
-    image: Mapped[bytes] = deferred(mapped_column(LargeBinary()))
+    image: Mapped[bytes] = mapped_column(LargeBinary(), deferred=True)
     content_type: Mapped[str] = mapped_column(String(50))
     updated_at: Mapped[datetime] = mapped_column(UtcDateTime())
 

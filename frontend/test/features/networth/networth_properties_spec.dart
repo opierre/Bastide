@@ -1,8 +1,7 @@
 import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/theme/tokens.dart';
-import 'package:bastide/core/widgets/amount_text.dart';
+import 'package:bastide/core/l10n/formats.dart';
 import 'package:bastide/features/networth/presentation/networth_screen.dart';
-import 'package:bastide/features/properties/presentation/property_form_modal.dart';
 import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,7 +15,7 @@ import '../../support/networth_fixtures.dart';
 import '../../support/properties_fixtures.dart';
 
 String _money(int amountMinor, {String locale = 'fr'}) =>
-    formatAmount(amountMinor: amountMinor, currency: 'EUR', locale: locale);
+    AppFormats.forLocale(locale).money(amountMinor, currency: 'EUR');
 
 Widget _wrap(
   PropertiesApi properties, {
@@ -79,7 +78,7 @@ void main() {
     // French sets a no-break space before « % »: read it from the formatter.
     expect(
       _text(tester, 'propertyOwnership-p2'),
-      formatOwnershipShare(5000, 'fr'),
+      AppFormats.forLocale('fr').percent(5000, digits: 2, minDigits: 0),
     );
     expect(
       tester

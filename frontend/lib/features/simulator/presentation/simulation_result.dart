@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/l10n/loan_display.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/tokens.dart';
-import '../../../core/widgets/amount_text.dart';
+import '../../../core/l10n/formats.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/loan_summary_line.dart';
 import '../../../core/widgets/repere_meter.dart';
@@ -140,7 +140,6 @@ class _RatioColumn extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final locale = Localizations.localeOf(context).toString();
     final result = state.result;
     final ratio = result?.debtRatioBps;
     if (result == null || ratio == null) {
@@ -156,20 +155,16 @@ class _RatioColumn extends StatelessWidget {
     final income = household.monthlyIncomeMinor;
     final withExisting = state.chargeWithExistingMinor;
 
-    String money(int minor) => formatAmount(
-      amountMinor: minor,
-      currency: result.currency,
-      locale: locale,
-    );
+    final formats = AppFormats.of(context);
 
     final source = household.incomeSource == IncomeSource.declared
         ? 'declared'
         : 'ledger';
-    final limit = formatBps(result.hcsf.limitBps, locale, digits: 0);
+    final limit = formats.percent(result.hcsf.limitBps, digits: 0);
 
     return _ReadingColumn(
       label: l10n.simulatorRatioLabel,
-      value: formatBps(ratio, locale),
+      value: formats.percent(ratio),
       valueKey: const Key('hcsfRatioValue'),
       // The tone follows the API's `within_ratio` flag, not a comparison
       // made here. Above 70 % the fill clamps; the number stays exact.
@@ -181,22 +176,31 @@ class _RatioColumn extends StatelessWidget {
         tone: result.hcsf.withinRatio == false
             ? RepereTone.over
             : RepereTone.normal,
-        semanticLabel: formatBps(ratio, locale),
+        semanticLabel: formats.percent(ratio),
       ),
       caption: income == null
           ? null
           : withExisting != null
           ? l10n.simulatorRatioCaptionWithExisting(
-              money(withExisting),
-              money(result.totalInstalmentMinor),
-              money(household.existingChargeMinor),
+              formats.money(withExisting, currency: result.currency),
+              formats.money(
+                result.totalInstalmentMinor,
+                currency: result.currency,
+              ),
+              formats.money(
+                household.existingChargeMinor,
+                currency: result.currency,
+              ),
               source,
-              money(income),
+              formats.money(income, currency: result.currency),
             )
           : l10n.simulatorRatioCaption(
-              money(result.totalInstalmentMinor),
+              formats.money(
+                result.totalInstalmentMinor,
+                currency: result.currency,
+              ),
               source,
-              money(income),
+              formats.money(income, currency: result.currency),
             ),
       captionKey: const Key('hcsfRatioCaption'),
     );
@@ -250,7 +254,6 @@ class _CapacityColumn extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final locale = Localizations.localeOf(context).toString();
     final result = state.result;
     final capacity = result?.maxBorrowableMinor;
     final available = result?.availableInstalmentMinor;
@@ -265,12 +268,8 @@ class _CapacityColumn extends StatelessWidget {
       );
     }
 
-    String money(int minor) => formatAmount(
-      amountMinor: minor,
-      currency: result.currency,
-      locale: locale,
-    );
-    final limit = formatBps(result.hcsf.limitBps, locale, digits: 0);
+    final formats = AppFormats.of(context);
+    final limit = formats.percent(result.hcsf.limitBps, digits: 0);
 
     // A small capacity is explained by its cause: when the current loans are
     // what fill the room under the reference, the caption says so.
@@ -279,13 +278,21 @@ class _CapacityColumn extends StatelessWidget {
 
     return _ReadingColumn(
       label: l10n.simulatorCapacityLabel,
-      value: capacity == null ? null : money(capacity),
+      value: capacity == null
+          ? null
+          : formats.money(capacity, currency: result.currency),
       valueKey: const Key('hcsfCapacityValue'),
       caption: available == null
           ? null
           : crowdedByExisting
-          ? l10n.simulatorCapacityCaptionExisting(money(available), limit)
-          : l10n.simulatorCapacityCaption(money(available), limit),
+          ? l10n.simulatorCapacityCaptionExisting(
+              formats.money(available, currency: result.currency),
+              limit,
+            )
+          : l10n.simulatorCapacityCaption(
+              formats.money(available, currency: result.currency),
+              limit,
+            ),
       captionKey: const Key('hcsfCapacityCaption'),
       inline: false,
     );

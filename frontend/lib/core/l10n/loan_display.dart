@@ -2,20 +2,6 @@ import 'package:intl/intl.dart';
 
 import '../../l10n/app_localizations.dart';
 
-/// A basis-point figure printed as the locale's percent — « 30,8 % », « 3.25% ».
-///
-/// Display formatting only: the value is the API's, and the division is the
-/// unit change a percent sign implies, not a computation about the loan.
-String formatBps(int bps, String locale, {int digits = 1}) {
-  final format = NumberFormat.percentPattern(locale)
-    ..minimumFractionDigits = digits
-    ..maximumFractionDigits = digits;
-  return format.format(bps / 10000);
-}
-
-/// A nominal rate, always to the hundredth the user typed it in.
-String formatRate(int bps, String locale) => formatBps(bps, locale, digits: 2);
-
 /// Reads a typed percent as basis points — « 3,45 » → 345.
 ///
 /// The one place a rate changes unit (rates are bps). Done on the digits

@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart' show NumberFormat;
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/tokens.dart';
-import '../../../core/widgets/amount_text.dart';
+import '../../../core/l10n/formats.dart';
 import '../../../core/widgets/chart_frame.dart';
 import '../../../core/widgets/chart_scale.dart';
 import '../../../core/widgets/chart_style.dart';
@@ -57,7 +56,7 @@ class TrajectorySection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final locale = Localizations.localeOf(context).toString();
+    final formats = AppFormats.of(context);
     final textTheme = Theme.of(context).textTheme;
     final summary = state.summary;
     final series = summary.outstandingSeries;
@@ -69,12 +68,8 @@ class TrajectorySection extends StatelessWidget {
             month: point.month,
             isToday: true,
             label: l10n.mortgagesChartToday(
-              mortgageLongMonthFormat(locale).format(point.month),
-              formatAmount(
-                amountMinor: point.outstandingMinor,
-                currency: summary.currency,
-                locale: locale,
-              ),
+              formats.monthYear(point.month),
+              formats.money(point.outstandingMinor, currency: summary.currency),
             ),
           ),
       for (final end in summary.loanEnds)
@@ -108,11 +103,11 @@ class TrajectorySection extends StatelessWidget {
             months: [for (final point in series) point.month],
             values: [for (final point in series) point.outstandingMinor],
             annotations: annotations,
-            yLabel: (minor) => NumberFormat.compactSimpleCurrency(
-              locale: locale,
-              name: summary.currency,
+            yLabel: (minor) => formats.compactMoney(
+              minor,
+              currency: summary.currency,
               decimalDigits: 0,
-            ).format(minor / 100),
+            ),
             // The month and what is still owed then: a neutral figure, like
             // every amount on this panel.
             tooltips: [
@@ -120,15 +115,13 @@ class TrajectorySection extends StatelessWidget {
                 TextSpan(
                   children: [
                     TextSpan(
-                      text:
-                          '${_capitalize(mortgageLongMonthFormat(locale).format(point.month))}\n',
+                      text: '${formats.monthTitle(point.month)}\n',
                       style: tabularNumberStyle(textTheme.labelSmall!),
                     ),
                     TextSpan(
-                      text: formatAmount(
-                        amountMinor: point.outstandingMinor,
+                      text: formats.money(
+                        point.outstandingMinor,
                         currency: summary.currency,
-                        locale: locale,
                       ),
                       style: tabularNumberStyle(textTheme.bodySmall!),
                     ),
@@ -141,9 +134,6 @@ class TrajectorySection extends StatelessWidget {
     );
   }
 }
-
-String _capitalize(String value) =>
-    value.isEmpty ? value : value[0].toUpperCase() + value.substring(1);
 
 /// The plot itself, through the shared [ChartFrame]: labelled y gridlines
 /// on clean ticks from zero (see [ChartScale]), the `accent` area line,

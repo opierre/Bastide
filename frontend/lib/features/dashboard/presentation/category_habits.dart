@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
 import '../../../core/l10n/category_display.dart';
+import '../../../core/l10n/formats.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/amount_text.dart';
@@ -96,7 +96,7 @@ class CategoryHabits extends StatelessWidget {
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
     final rows = habits.shownRows;
-    final monthName = _capitalize(DateFormat.MMMM(locale).format(habits.month));
+    final monthName = AppFormats.of(context).monthNameTitle(habits.month);
 
     return Column(
       key: const Key('dashboardHabits'),
@@ -164,11 +164,9 @@ class CategoryHabits extends StatelessWidget {
 
   /// « 102,99 € de plus que votre moyenne », the amount unsigned.
   String _totalLabel(AppLocalizations l10n, int total, String locale) {
-    final amount = formatAmount(
-      amountMinor: total.abs(),
-      currency: habits.currency,
-      locale: locale,
-    );
+    final amount = AppFormats.forLocale(
+      locale,
+    ).money(total.abs(), currency: habits.currency);
     return switch (total) {
       > 0 => l10n.dashboardHabitsMore(amount),
       < 0 => l10n.dashboardHabitsLess(amount),
@@ -293,11 +291,9 @@ class _HabitRow extends StatelessWidget {
             tone: row.isOver ? RepereTone.over : RepereTone.normal,
             markFraction: CategoryHabit.averageMarkFraction,
             reserveLabelSpace: false,
-            semanticLabel: formatAmount(
-              amountMinor: row.averageMinor!,
-              currency: currency,
-              locale: locale,
-            ),
+            semanticLabel: AppFormats.forLocale(
+              locale,
+            ).money(row.averageMinor!, currency: currency),
           )
         else
           Text(
@@ -324,11 +320,9 @@ class _HabitRow extends StatelessWidget {
         else
           StatusText(
             key: Key('dashboardHabitGap-$id'),
-            label: formatAmount(
-              amountMinor: gap.abs(),
-              currency: currency,
-              locale: locale,
-            ),
+            label: AppFormats.forLocale(
+              locale,
+            ).money(gap.abs(), currency: currency),
             // A rise in spending is bad news, a fall good news; the icon
             // carries the direction, so the amount stays unsigned.
             tone: switch (row.trend) {
@@ -346,6 +340,3 @@ class _HabitRow extends StatelessWidget {
     );
   }
 }
-
-String _capitalize(String value) =>
-    value.isEmpty ? value : value[0].toUpperCase() + value.substring(1);

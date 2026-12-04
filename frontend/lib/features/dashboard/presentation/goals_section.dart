@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
+import '../../../core/l10n/formats.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/tokens.dart';
-import '../../../core/widgets/amount_text.dart';
 import '../../../core/widgets/app_link.dart';
 import '../../../core/widgets/app_table.dart';
 import '../../../core/widgets/repere_meter.dart';
@@ -87,23 +86,15 @@ class GoalsSection extends StatelessWidget {
 class _GoalCells {
   _GoalCells(BuildContext context, this.goal)
     : _l10n = AppLocalizations.of(context)!,
-      _locale = Localizations.localeOf(context).toString(),
+      _formats = AppFormats.of(context),
       _colors = context.colors;
 
   final Goal goal;
   final AppLocalizations _l10n;
-  final String _locale;
+  final AppFormats _formats;
   final AppColors _colors;
 
-  String get percent => NumberFormat.percentPattern(
-    _locale,
-  ).format(goal.progressPct).replaceAll('-', '−');
-
-  String _money(int minor) => formatAmount(
-    amountMinor: minor,
-    currency: goal.currency,
-    locale: _locale,
-  );
+  String get percent => _formats.ratioPercent(goal.progressPct);
 
   Widget name() =>
       Text(goal.name, maxLines: 1, overflow: TextOverflow.ellipsis);
@@ -121,9 +112,12 @@ class _GoalCells {
     key: Key('dashboardGoalAmounts-${goal.id}'),
     TextSpan(
       children: [
-        TextSpan(text: _money(goal.progressMinor)),
         TextSpan(
-          text: ' ${_l10n.dashboardGoalsTarget(_money(goal.targetMinor))}',
+          text: _formats.money(goal.progressMinor, currency: goal.currency),
+        ),
+        TextSpan(
+          text:
+              ' ${_l10n.dashboardGoalsTarget(_formats.money(goal.targetMinor, currency: goal.currency))}',
           style: TextStyle(color: _colors.textTertiary),
         ),
       ],

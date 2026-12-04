@@ -6,7 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
 import '../../../core/l10n/date_display.dart';
 import '../../../core/theme/tokens.dart';
-import '../../../core/widgets/amount_text.dart';
+import '../../../core/l10n/formats.dart';
 import '../../../core/widgets/app_table.dart';
 import '../../../core/widgets/monogram_avatar.dart';
 import '../../../core/widgets/motion/row_arrival.dart';
@@ -308,12 +308,9 @@ class _Result extends StatelessWidget {
         Flexible(
           child: AppTooltip(
             message: l10n.importBalanceMismatchNote(
-              formatAmount(
-                amountMinor: mismatch,
-                currency: currency,
-                locale: locale,
-                showPositiveSign: true,
-              ),
+              AppFormats.forLocale(
+                locale,
+              ).money(mismatch, currency: currency, signed: true),
               batch.balanceMismatchAsOf ?? batch.periodEnd,
             ),
             child: StatusText(

@@ -6,20 +6,16 @@ from datetime import date
 from typing import Protocol
 from uuid import uuid4
 
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.errors import NotFoundError, ValidationError
-from app.core.months import last_of_month, month_index
-from app.features.accounts.balance import apply_delta, balance_at, shift_opening_balance
-from app.features.accounts.models import Account, AccountBalanceSnapshot
+from app.features.accounts.ledger import Ledger
+from app.features.accounts.models import Account
 from app.features.accounts.service import AccountService
 from app.features.auth.models import User
 from app.features.imports.canonical import CanonicalTransaction, normalize
-from app.features.imports.ledger import settle_earlier_mismatches, shift_later_snapshots
 from app.features.imports.models import ImportBatch
 from app.features.imports.parsers.ofx import (
-    LedgerBalance,
     OfxParseError,
     Statement,
     parse_statements,
@@ -101,6 +97,7 @@ class ImportService:
         self._repository = repository
         self._account_service = account_service
         self._db = db
+        self._ledger = Ledger(db)
         self._clock = clock
         # Absent means stage 2 is simply not wired here: the import behaves as it did before
         # the model existed, which is also what every test constructing this service without
@@ -149,7 +146,6 @@ class ImportService:
         if existing_batch is not None:
             return existing_batch
 
-        had_transactions = self._has_transactions(account.id)
         source_format = "qfx" if file_name.lower().endswith(_QFX_EXTENSION) else "ofx"
 
         try:
@@ -219,33 +215,18 @@ class ImportService:
                 transaction.needs_review = False
             new_transactions.append(transaction)
 
-        # The batch goes in first: the rows reference it, and the flush below would otherwise
-        # insert them pointing at a batch that does not exist yet.
+        # The batch goes in first: the rows `book` adds reference it.
         self._db.add(batch)
-        self._db.add_all(new_transactions)
-        self._db.flush()
-
-        delta_minor = sum(row.amount_minor for row in new_rows)
-        apply_delta(account, delta_minor)
-
-        # Before the balance check, which reads point-in-time balances off these snapshots.
-        if new_rows:
-            shift_later_snapshots(self._db, account, new_rows)
-            settle_earlier_mismatches(self._db, account, new_rows)
-
-        # Before any snapshot is written, so they are taken from the corrected base.
-        if declared_balance is not None:
-            if had_transactions:
-                self._detect_balance_mismatch(
-                    batch, account, declared_balance, fallback_as_of=period_end
-                )
-            else:
-                self._reconcile_opening_balance(
-                    account, declared_balance, fallback_as_of=period_end
-                )
-
-        if new_rows:
-            self._sync_month_boundary_snapshots(account, period_start, period_end)
+        mismatch = self._ledger.book(
+            account,
+            new_transactions,
+            declared_balance,
+            period_start=period_start,
+            period_end=period_end,
+        )
+        if mismatch is not None:
+            batch.balance_mismatch_minor = mismatch.amount_minor
+            batch.balance_mismatch_as_of = mismatch.as_of
 
         saved = self._repository.save(batch, new_transactions)
 
@@ -313,87 +294,3 @@ class ImportService:
                 new_rows.append(row)
 
         return new_rows, duplicate_count
-
-    def _has_transactions(self, account_id: str) -> bool:
-        """Whether the account already has a ledger — i.e. this import isn't its first."""
-        return (
-            self._db.scalar(
-                select(Transaction.id).where(Transaction.account_id == account_id).limit(1)
-            )
-            is not None
-        )
-
-    def _reconcile_opening_balance(
-        self, account: Account, declared: LedgerBalance, fallback_as_of: date
-    ) -> None:
-        """Derive the account's opening balance from the balance the statement declares.
-
-        `opening_balance_minor` is the seed the ledger is added to, so it means "what
-        this account held before its first transaction" — a figure nobody can look up.
-        Asked for it directly, a user reasonably types today's balance instead, and every
-        transaction in the statement then gets counted twice. The statement already knows
-        the answer, so we work backwards from it::
-
-            opening = declared balance − (rows booked on or before its as-of date)
-
-        which is the opening balance moved by the gap between the declared balance and the
-        one the ledger implies at that date.
-
-        **Only on an account's first import**, deliberately. A later statement's balance
-        is equally true, but re-deriving from it would silently absorb any gap in the
-        ledger (months the user never imported) into the opening balance, moving the
-        error rather than fixing it. Once there is history, `_detect_balance_mismatch`
-        compares against it instead of overwriting it.
-        """
-        as_of = declared.as_of or fallback_as_of
-        gap = declared.amount_minor - balance_at(self._db, account, as_of)
-        shift_opening_balance(self._db, account, account.opening_balance_minor + gap)
-
-    def _detect_balance_mismatch(
-        self,
-        batch: ImportBatch,
-        account: Account,
-        declared: LedgerBalance,
-        fallback_as_of: date,
-    ) -> None:
-        """Compare a statement's declared balance against what the ledger implies.
-
-        Runs from an account's *second* import onward — the first derives the opening
-        balance from this same figure instead (`_reconcile_opening_balance`), so there is
-        nothing yet to compare it to. A non-zero gap means the bank and the ledger
-        disagree — a missed statement, an un-imported gap, or a bad prior correction — and
-        it is recorded on the batch rather than absorbed into the opening balance or the
-        cache, so the user sees it and can decide how to fix it (e.g. patch
-        `opening_balance_minor`, or track down the missing transactions).
-        """
-        as_of = declared.as_of or fallback_as_of
-        implied = balance_at(self._db, account, as_of)
-        mismatch = declared.amount_minor - implied
-        if mismatch != 0:
-            batch.balance_mismatch_minor = mismatch
-            batch.balance_mismatch_as_of = as_of
-
-    def _sync_month_boundary_snapshots(
-        self, account: Account, period_start: date, period_end: date
-    ) -> None:
-        """Write a monthly snapshot for each calendar month this import closes.
-
-        A month only "closes" once the import has rows past its end, so the in-progress final
-        month (period_end's own month) is never snapshotted here. A month that already has a
-        snapshot is left alone: `shift_later_snapshots` has already added this import's rows.
-        """
-        for month in range(month_index(period_start), month_index(period_end)):
-            month_end = last_of_month(month)
-            snapshot = self._db.scalar(
-                select(AccountBalanceSnapshot).where(
-                    AccountBalanceSnapshot.account_id == account.id,
-                    AccountBalanceSnapshot.period_end == month_end,
-                )
-            )
-            if snapshot is None:
-                balance_minor = balance_at(self._db, account, month_end)
-                self._db.add(
-                    AccountBalanceSnapshot(
-                        account_id=account.id, period_end=month_end, balance_minor=balance_minor
-                    )
-                )

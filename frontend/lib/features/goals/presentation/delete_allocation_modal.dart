@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/theme/tokens.dart';
-import '../../../core/widgets/amount_text.dart';
+import '../../../core/l10n/formats.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_modal.dart';
 import '../../../l10n/app_localizations.dart';
@@ -64,11 +64,9 @@ class _DeleteAllocationModalState extends ConsumerState<DeleteAllocationModal> {
     final l10n = AppLocalizations.of(context)!;
     final locale = Localizations.localeOf(context).toString();
     final amountMinor = widget.allocation.amountMinor;
-    final amount = formatAmount(
-      amountMinor: amountMinor.abs(),
-      currency: widget.goal.currency,
-      locale: locale,
-    );
+    final amount = AppFormats.forLocale(
+      locale,
+    ).money(amountMinor.abs(), currency: widget.goal.currency);
     final on = widget.allocation.allocatedOn;
     final date = l10n.goalAllocationDeleteDate(
       on.day,

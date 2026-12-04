@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
 import '../../../core/theme/tokens.dart';
-import '../../../core/widgets/amount_text.dart';
+import '../../../core/l10n/formats.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_link.dart';
 import '../../../core/widgets/app_menu.dart';
@@ -201,16 +201,16 @@ class _PropertyRow extends StatelessWidget {
           style: secondary,
         ),
         Text(
-          formatOwnershipShare(property.ownershipBps, locale),
+          AppFormats.forLocale(
+            locale,
+          ).percent(property.ownershipBps, digits: 2, minDigits: 0),
           key: Key('propertyOwnership-$id'),
           style: secondary,
         ),
         Text(
-          formatAmount(
-            amountMinor: property.userShareValueMinor,
-            currency: property.currency,
-            locale: locale,
-          ),
+          AppFormats.forLocale(
+            locale,
+          ).money(property.userShareValueMinor, currency: property.currency),
           key: Key('propertyHeldValue-$id'),
         ),
         _PropertyMenu(
