@@ -20,7 +20,7 @@ transcribed below, and the bundled Geist. Outputs:
   outlined from the font;
 - the Windows ``app_icon.ico``;
 - every PNG of the macOS ``AppIcon.appiconset``;
-- 256 and 512 px PNGs for Linux;
+- the 256 px PNG for the Linux AppImage icon;
 - the Windows installer splash, ``splash.svg`` and ``splash.png``.
 
 Each raster is rendered from a vector at its target size, never downscaled
@@ -57,7 +57,7 @@ MACOS_ICONSET = FRONTEND / "macos" / "Runner" / "Assets.xcassets" / "AppIcon.app
 # Apple's icon grid: the 824 px tile sits centred on a 1024 px canvas.
 MACOS_TILE_FRACTION = 824 / 1024
 
-LINUX_SIZES = (256, 512)
+LINUX_SIZES = (256,)
 
 SPLASH_DIR = FRONTEND / "windows" / "installer"
 
