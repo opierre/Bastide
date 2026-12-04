@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/l10n/date_display.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_modal.dart';
+import '../../../core/widgets/form_session.dart';
 import '../../../core/widgets/modal_parts.dart';
 import '../../../core/widgets/picker_search_field.dart';
 import '../../../core/widgets/primary_button.dart';
@@ -42,15 +43,14 @@ class AddChargesDialog extends ConsumerStatefulWidget {
   ConsumerState<AddChargesDialog> createState() => _AddChargesDialogState();
 }
 
-class _AddChargesDialogState extends ConsumerState<AddChargesDialog> {
+class _AddChargesDialogState extends ConsumerState<AddChargesDialog>
+    with FormSession<AddChargesDialog, Never> {
   /// How long typing pauses before the search goes to the server, so a word
   /// typed fast is one request rather than one per letter.
   static const _searchDelay = Duration(milliseconds: 300);
 
   Timer? _searchTimer;
-  bool _isSaving = false;
   bool _loadMoreFailed = false;
-  String? _saveError;
 
   ChargePickerController get _controller =>
       ref.read(chargePickerControllerProvider(widget.series.id).notifier);
@@ -76,24 +76,14 @@ class _AddChargesDialogState extends ConsumerState<AddChargesDialog> {
     }
   }
 
-  Future<void> _save() async {
-    if (_isSaving) return;
+  /// The ticked charges live in the picker's controller, so the session only
+  /// runs the save.
+  Future<void> _save() {
     final l10n = AppLocalizations.of(context)!;
-    setState(() {
-      _isSaving = true;
-      _saveError = null;
-    });
-    try {
-      await _controller.save();
-      if (!mounted) return;
-      Navigator.of(context).pop();
-    } catch (error) {
-      if (!mounted) return;
-      setState(() {
-        _isSaving = false;
-        _saveError = localizeRecurringError(l10n, error);
-      });
-    }
+    return perform<void>(
+      _controller.save,
+      describe: (error) => localizeRecurringError(l10n, error),
+    );
   }
 
   @override
@@ -110,15 +100,15 @@ class _AddChargesDialogState extends ConsumerState<AddChargesDialog> {
       width: AppModalSizes.w560,
       // Ticked charges are the user's input.
       dirty: ticked > 0,
-      busy: _isSaving,
-      saveError: _saveError,
+      busy: busy,
+      saveError: bannerError,
       actions: [
         const AppModalCancel(key: Key('chargePickerCancel')),
         PrimaryButton(
           key: const Key('chargePickerSave'),
           label: l10n.chargePickerSave(ticked),
-          isLoading: _isSaving,
-          onPressed: !_isSaving && ticked > 0 ? _save : null,
+          isLoading: busy,
+          onPressed: !busy && ticked > 0 ? _save : null,
         ),
       ],
       child: Column(
