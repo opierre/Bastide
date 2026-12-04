@@ -32,9 +32,9 @@ erDiagram
         int opening_balance_minor
         bool archived
         int cached_balance_minor
+        text settlement_account_id FK "nullable"
         datetime created_at
         datetime updated_at
-        text settlement_account_id FK "nullable"
     }
     auth_tokens {
         text id PK
@@ -61,9 +61,9 @@ erDiagram
         text pattern
         text category_id FK
         bool enabled
-        datetime created_at
-        text settlement_card_id FK, UK "nullable"
         date applies_from "nullable"
+        text settlement_card_id FK, UK "nullable"
+        datetime created_at
     }
     categorization_runs {
         text id PK
@@ -131,9 +131,9 @@ erDiagram
         int duplicate_count
         text status
         text error_message "nullable"
-        datetime imported_at
         int balance_mismatch_minor "nullable"
         date balance_mismatch_as_of "nullable"
+        datetime imported_at
     }
     investment_movements {
         text id PK
@@ -204,6 +204,7 @@ erDiagram
         text id PK
         text user_id FK
         text label
+        text address "nullable"
         text kind
         int market_value_minor
         date valued_on
@@ -213,7 +214,6 @@ erDiagram
         bool archived
         datetime created_at
         datetime updated_at
-        text address "nullable"
     }
     recurring_merchant_aliases {
         text id PK
@@ -255,11 +255,11 @@ erDiagram
         int occurrence_count
         text status
         bool is_manual
+        bool archived
         int price_change_minor "nullable"
         date price_changed_at "nullable"
         datetime created_at
         datetime updated_at
-        bool archived
     }
     rule_logos {
         text rule_id PK, FK
@@ -283,17 +283,17 @@ erDiagram
         text currency
         text description_raw
         text description_clean
+        text memo "nullable"
         text merchant "nullable"
         text category_id FK "nullable"
         text categorization_source
+        text rule_id FK "nullable"
         real categorization_confidence "nullable"
         bool needs_review
         text fitid "nullable"
         text dedup_hash
         datetime created_at
         datetime updated_at
-        text memo "nullable"
-        text rule_id FK "nullable"
     }
     user_avatars {
         text user_id PK, FK
@@ -309,28 +309,28 @@ erDiagram
         text inference_base_url
         text model_tag "nullable"
         real confidence_threshold
-        datetime created_at
-        datetime updated_at
         datetime last_backup_at "nullable"
         int declared_monthly_income_minor "nullable"
+        int savings_rate_goal_percent
         bool update_check_enabled
         datetime update_checked_at "nullable"
         text update_latest_version "nullable"
-        int savings_rate_goal_percent
+        datetime created_at
+        datetime updated_at
     }
     users {
         text id PK
         text email UK
         text password_hash
+        text recovery_code_hash "nullable"
         text display_name
         text locale
         text currency
-        datetime created_at
-        datetime updated_at
-        text recovery_code_hash "nullable"
         text avatar
         text theme
         text text_size
+        datetime created_at
+        datetime updated_at
     }
     accounts ||--o{ account_balance_snapshots : "account_id"
     accounts |o--o{ accounts : "settlement_account_id"
