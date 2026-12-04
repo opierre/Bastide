@@ -5,26 +5,18 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, File, Form, UploadFile, status
 from sqlalchemy.orm import Session
 
-from app.core.db import SessionFactory, get_db, get_session_factory
-from app.core.progress import ProgressBus, get_progress_bus
-from app.features.accounts.repository import AccountRepository
+from app.core.db import get_db
+from app.features.accounts.deps import get_account_service
 from app.features.accounts.service import AccountService
 from app.features.auth.deps import get_current_user
 from app.features.auth.models import User
-from app.features.categorization.repository import CategorizationRunRepository
-from app.features.categorization.runner import (
-    CategorizationRunService,
-    ClientFactory,
-    ImportRunEnqueuer,
-    RunLauncher,
-    get_client_factory,
-    get_run_launcher,
-)
+from app.features.categorization.deps import get_categorization_run_service
+from app.features.categorization.runner import CategorizationRunService, ImportRunEnqueuer
 from app.features.imports.models import ImportBatch
 from app.features.imports.repository import ImportRepository
 from app.features.imports.schemas import ImportBatchRead
 from app.features.imports.service import ImportService
-from app.features.settings.repository import SettingsRepository
+from app.features.settings.deps import get_settings_service
 from app.features.settings.service import SettingsService
 
 router = APIRouter(prefix="/api/v1", tags=["imports"])
@@ -32,29 +24,15 @@ router = APIRouter(prefix="/api/v1", tags=["imports"])
 
 def _import_service(
     db: Annotated[Session, Depends(get_db)],
-    session_factory: Annotated[SessionFactory, Depends(get_session_factory)],
-    launcher: Annotated[RunLauncher, Depends(get_run_launcher)],
-    client_factory: Annotated[ClientFactory, Depends(get_client_factory)],
-    bus: Annotated[ProgressBus, Depends(get_progress_bus)],
+    accounts: Annotated[AccountService, Depends(get_account_service)],
+    settings: Annotated[SettingsService, Depends(get_settings_service)],
+    runs: Annotated[CategorizationRunService, Depends(get_categorization_run_service)],
 ) -> ImportService:
-    account_service = AccountService(AccountRepository(db), db)
-    settings_service = SettingsService(SettingsRepository(db))
     return ImportService(
         ImportRepository(db),
-        account_service,
+        accounts,
         db,
-        run_enqueuer=ImportRunEnqueuer(
-            settings_service,
-            CategorizationRunService(
-                CategorizationRunRepository(db),
-                account_service,
-                settings_service,
-                session_factory,
-                launcher,
-                client_factory,
-                bus,
-            ),
-        ),
+        run_enqueuer=ImportRunEnqueuer(settings, runs),
     )
 
 

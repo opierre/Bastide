@@ -3,14 +3,10 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, Header, Response, UploadFile, status
-from sqlalchemy.orm import Session
 
-from app.core.db import get_db
-from app.core.live_sessions import LiveSessions, get_live_sessions
 from app.features.auth.avatar import MAX_UPLOAD_BYTES
-from app.features.auth.deps import bearer_token, get_current_user
+from app.features.auth.deps import bearer_token, get_auth_service, get_current_user
 from app.features.auth.models import User
-from app.features.auth.repository import AuthRepository
 from app.features.auth.schemas import (
     AvailabilityCheck,
     AvailabilityResponse,
@@ -36,16 +32,9 @@ from app.features.auth.service import AuthService
 router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
 
 
-def _service(
-    db: Annotated[Session, Depends(get_db)],
-    live_sessions: Annotated[LiveSessions, Depends(get_live_sessions)],
-) -> AuthService:
-    return AuthService(AuthRepository(db), live_sessions=live_sessions)
-
-
 @router.post("/register", response_model=RegisterResponse, status_code=status.HTTP_201_CREATED)
 async def register(
-    payload: UserRegister, service: Annotated[AuthService, Depends(_service)]
+    payload: UserRegister, service: Annotated[AuthService, Depends(get_auth_service)]
 ) -> RegisterResponse:
     """Create a new user and return an initial session token and their recovery code."""
     user, token, recovery_code = service.register(payload)
@@ -56,7 +45,7 @@ async def register(
 
 @router.post("/availability", response_model=AvailabilityResponse)
 async def check_availability(
-    payload: AvailabilityCheck, service: Annotated[AuthService, Depends(_service)]
+    payload: AvailabilityCheck, service: Annotated[AuthService, Depends(get_auth_service)]
 ) -> AvailabilityResponse:
     """Tell whether an email and a display name are still free to register."""
     return service.check_availability(payload)
@@ -64,7 +53,7 @@ async def check_availability(
 
 @router.post("/login", response_model=TokenResponse)
 async def login(
-    payload: UserLogin, service: Annotated[AuthService, Depends(_service)]
+    payload: UserLogin, service: Annotated[AuthService, Depends(get_auth_service)]
 ) -> TokenResponse:
     """Verify credentials and issue a session token."""
     user, token = service.login(payload)
@@ -73,7 +62,7 @@ async def login(
 
 @router.post("/password-reset", response_model=PasswordResetResponse)
 async def reset_password(
-    payload: PasswordReset, service: Annotated[AuthService, Depends(_service)]
+    payload: PasswordReset, service: Annotated[AuthService, Depends(get_auth_service)]
 ) -> PasswordResetResponse:
     """Set a new password with the recovery code; returns a session and a new code."""
     user, token, recovery_code = service.reset_password(payload)
@@ -85,7 +74,7 @@ async def reset_password(
 @router.post("/recovery-code", response_model=RecoveryCodeResponse)
 async def regenerate_recovery_code(
     payload: RecoveryCodeRegenerate,
-    service: Annotated[AuthService, Depends(_service)],
+    service: Annotated[AuthService, Depends(get_auth_service)],
     user: Annotated[User, Depends(get_current_user)],
 ) -> RecoveryCodeResponse:
     """Replace the caller's recovery code after re-checking their password."""
@@ -95,7 +84,7 @@ async def regenerate_recovery_code(
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
 async def logout(
-    service: Annotated[AuthService, Depends(_service)],
+    service: Annotated[AuthService, Depends(get_auth_service)],
     token: Annotated[str, Depends(bearer_token)],
     _user: Annotated[User, Depends(get_current_user)],
 ) -> None:
@@ -112,7 +101,7 @@ async def me(user: Annotated[User, Depends(get_current_user)]) -> MeResponse:
 @router.patch("/me", response_model=MeResponse)
 async def update_me(
     payload: ProfileUpdate,
-    service: Annotated[AuthService, Depends(_service)],
+    service: Annotated[AuthService, Depends(get_auth_service)],
     user: Annotated[User, Depends(get_current_user)],
 ) -> MeResponse:
     """Change the authenticated user's profile."""
@@ -122,7 +111,7 @@ async def update_me(
 @router.put("/me/email", response_model=MeResponse)
 async def change_email(
     payload: EmailChange,
-    service: Annotated[AuthService, Depends(_service)],
+    service: Annotated[AuthService, Depends(get_auth_service)],
     user: Annotated[User, Depends(get_current_user)],
 ) -> MeResponse:
     """Change the caller's email, a login identifier, after re-checking their password."""
@@ -132,7 +121,7 @@ async def change_email(
 @router.put("/me/password", status_code=status.HTTP_204_NO_CONTENT)
 async def change_password(
     payload: PasswordChange,
-    service: Annotated[AuthService, Depends(_service)],
+    service: Annotated[AuthService, Depends(get_auth_service)],
     token: Annotated[str, Depends(bearer_token)],
     user: Annotated[User, Depends(get_current_user)],
 ) -> None:
@@ -146,7 +135,7 @@ async def change_password(
     responses={200: {"content": {"image/png": {}}}, 304: {"description": "Not modified"}},
 )
 async def get_avatar(
-    service: Annotated[AuthService, Depends(_service)],
+    service: Annotated[AuthService, Depends(get_auth_service)],
     user: Annotated[User, Depends(get_current_user)],
     if_none_match: Annotated[str | None, Header()] = None,
 ) -> Response:
@@ -163,7 +152,7 @@ async def get_avatar(
 @router.put("/me/avatar", response_model=MeResponse)
 async def upload_avatar(
     file: Annotated[UploadFile, File()],
-    service: Annotated[AuthService, Depends(_service)],
+    service: Annotated[AuthService, Depends(get_auth_service)],
     user: Annotated[User, Depends(get_current_user)],
 ) -> MeResponse:
     """Make an uploaded PNG, JPEG or WebP picture the caller's avatar."""
@@ -174,7 +163,7 @@ async def upload_avatar(
 
 @router.delete("/me/avatar", response_model=MeResponse)
 async def remove_avatar(
-    service: Annotated[AuthService, Depends(_service)],
+    service: Annotated[AuthService, Depends(get_auth_service)],
     user: Annotated[User, Depends(get_current_user)],
 ) -> MeResponse:
     """Drop the caller's picture and bring back the default avatar they had before it."""
@@ -184,7 +173,7 @@ async def remove_avatar(
 @router.put("/me/avatar-choice", response_model=MeResponse)
 async def set_avatar_choice(
     payload: AvatarChoiceUpdate,
-    service: Annotated[AuthService, Depends(_service)],
+    service: Annotated[AuthService, Depends(get_auth_service)],
     user: Annotated[User, Depends(get_current_user)],
 ) -> MeResponse:
     """Make the monogram or a preset the caller's avatar, replacing any picture."""
@@ -194,7 +183,7 @@ async def set_avatar_choice(
 @router.put("/me/theme", response_model=MeResponse)
 async def set_theme(
     payload: ThemeUpdate,
-    service: Annotated[AuthService, Depends(_service)],
+    service: Annotated[AuthService, Depends(get_auth_service)],
     user: Annotated[User, Depends(get_current_user)],
 ) -> MeResponse:
     """Make the system, dark or light theme the caller's theme."""
@@ -204,7 +193,7 @@ async def set_theme(
 @router.put("/me/text-size", response_model=MeResponse)
 async def set_text_size(
     payload: TextSizeUpdate,
-    service: Annotated[AuthService, Depends(_service)],
+    service: Annotated[AuthService, Depends(get_auth_service)],
     user: Annotated[User, Depends(get_current_user)],
 ) -> MeResponse:
     """Make the normal, large or extra-large text size the caller's text size."""

@@ -3,22 +3,16 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
-from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
-from app.core.db import get_db
 from app.features.auth.deps import get_current_user
 from app.features.auth.models import User
+from app.features.settings.deps import get_settings_service
 from app.features.settings.models import UserSettings
-from app.features.settings.repository import SettingsRepository
 from app.features.settings.schemas import DataLocationRead, SettingsRead, SettingsUpdate
 from app.features.settings.service import SettingsService
 
 router = APIRouter(prefix="/api/v1/settings", tags=["settings"])
-
-
-def _service(db: Annotated[Session, Depends(get_db)]) -> SettingsService:
-    return SettingsService(SettingsRepository(db))
 
 
 def _to_read(settings: UserSettings) -> SettingsRead:
@@ -36,7 +30,7 @@ def _to_read(settings: UserSettings) -> SettingsRead:
 
 @router.get("", response_model=SettingsRead)
 async def read_settings(
-    service: Annotated[SettingsService, Depends(_service)],
+    service: Annotated[SettingsService, Depends(get_settings_service)],
     user: Annotated[User, Depends(get_current_user)],
 ) -> SettingsRead:
     """Return the caller's settings, creating them with defaults on first read."""
@@ -46,7 +40,7 @@ async def read_settings(
 @router.patch("", response_model=SettingsRead)
 async def update_settings(
     payload: SettingsUpdate,
-    service: Annotated[SettingsService, Depends(_service)],
+    service: Annotated[SettingsService, Depends(get_settings_service)],
     user: Annotated[User, Depends(get_current_user)],
 ) -> SettingsRead:
     """Patch the supplied settings fields, leaving omitted ones untouched."""

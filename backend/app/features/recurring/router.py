@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from app.core.db import get_db
-from app.features.accounts.repository import AccountRepository
+from app.features.accounts.deps import get_account_service
 from app.features.accounts.service import AccountService
 from app.features.auth.deps import get_current_user
 from app.features.auth.models import User
@@ -44,20 +44,26 @@ router = APIRouter(prefix="/api/v1/recurring", tags=["recurring"])
 CANDIDATE_PAGE_SIZE = 50
 
 
-def _detection_service(db: Annotated[Session, Depends(get_db)]) -> RecurringDetectionService:
+def _detection_service(
+    db: Annotated[Session, Depends(get_db)],
+    accounts: Annotated[AccountService, Depends(get_account_service)],
+) -> RecurringDetectionService:
     return RecurringDetectionService(
         RecurringRepository(db),
         TransactionRepository(db),
-        AccountService(AccountRepository(db), db),
+        accounts,
         db,
     )
 
 
-def _service(db: Annotated[Session, Depends(get_db)]) -> RecurringService:
+def _service(
+    db: Annotated[Session, Depends(get_db)],
+    accounts: Annotated[AccountService, Depends(get_account_service)],
+) -> RecurringService:
     return RecurringService(
         RecurringRepository(db),
         TransactionRepository(db),
-        AccountService(AccountRepository(db), db),
+        accounts,
         CategoryRepository(db),
         RuleRepository(db),
     )

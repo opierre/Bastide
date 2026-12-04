@@ -3,13 +3,11 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
-from sqlalchemy.orm import Session
 
 from app import __version__
-from app.core.db import get_db
 from app.features.auth.deps import get_current_user
 from app.features.auth.models import User
-from app.features.settings.repository import SettingsRepository
+from app.features.settings.deps import get_settings_service
 from app.features.settings.service import SettingsService
 from app.features.updates.releases import GitHubReleases, ReleaseSource
 from app.features.updates.schemas import UpdateStatus
@@ -24,11 +22,11 @@ def get_release_source() -> ReleaseSource:
 
 
 def get_update_service(
-    db: Annotated[Session, Depends(get_db)],
+    settings: Annotated[SettingsService, Depends(get_settings_service)],
     releases: Annotated[ReleaseSource, Depends(get_release_source)],
 ) -> UpdateService:
     """Overridden in tests to pin the clock."""
-    return UpdateService(SettingsService(SettingsRepository(db)), releases, __version__)
+    return UpdateService(settings, releases, __version__)
 
 
 @router.get("", response_model=UpdateStatus)
