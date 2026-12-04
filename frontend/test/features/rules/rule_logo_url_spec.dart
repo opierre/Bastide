@@ -77,7 +77,7 @@ void main() {
     });
 
     Widget wrap(Locale locale) {
-      final rule = Rule.fromJson({
+      final rule = Rule.fromJson(const {
         'id': 'r1',
         'priority': 1,
         'match_field': 'description_clean',

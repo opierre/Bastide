@@ -566,7 +566,9 @@ class _TransactionRow extends ConsumerWidget {
                 key: const Key('transactionRowName'),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: unnamed ? TextStyle(fontFamily: AppFonts.mono) : null,
+                style: unnamed
+                    ? const TextStyle(fontFamily: AppFonts.mono)
+                    : null,
               ),
             ),
           ],
