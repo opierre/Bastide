@@ -5,7 +5,7 @@ the failure the test gave it.
 """
 
 import io
-from collections.abc import Generator, Iterable
+from collections.abc import Iterable
 from typing import Any, cast
 
 import pytest
@@ -24,7 +24,6 @@ from app.features.rules.packs.runs import (
     IMPORT_FAILED_MESSAGE,
     MAX_RUNS_PER_USER,
     PackImportRunStore,
-    get_pack_import_launcher,
     get_pack_import_run_store,
 )
 from tests.api import register_user
@@ -73,17 +72,17 @@ class FakeFetcher:
 
 
 @pytest.fixture
-def overrides(client: TestClient) -> Generator[tuple[FakeFetcher, RunLauncherSpy, ProgressBus]]:
+def overrides(
+    client: TestClient, launcher: RunLauncherSpy
+) -> tuple[FakeFetcher, RunLauncherSpy, ProgressBus]:
     """Fresh fetcher, launcher, bus and run store per test: nothing leaks between tests."""
     app = cast(FastAPI, client.app)
-    fetcher, launcher, bus = FakeFetcher(), RunLauncherSpy(), ProgressBus()
+    fetcher, bus = FakeFetcher(), ProgressBus()
     store = PackImportRunStore()
     app.dependency_overrides[get_logo_fetcher] = lambda: cast(LogoFetcher, fetcher)
-    app.dependency_overrides[get_pack_import_launcher] = lambda: launcher
     app.dependency_overrides[get_progress_bus] = lambda: bus
     app.dependency_overrides[get_pack_import_run_store] = lambda: store
-    yield fetcher, launcher, bus
-    launcher.discard()
+    return fetcher, launcher, bus
 
 
 def _logo_pack() -> dict[str, Any]:
