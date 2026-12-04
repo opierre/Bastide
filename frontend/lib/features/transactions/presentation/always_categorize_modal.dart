@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_checkbox.dart';
 import '../../../core/widgets/app_modal.dart';
+import '../../../core/widgets/form_session.dart';
 import '../../../core/widgets/app_select.dart';
 import '../../../core/widgets/inline_banner.dart';
 import '../../../core/widgets/labeled_field.dart';
@@ -60,9 +61,9 @@ class AlwaysCategorizeModal extends ConsumerStatefulWidget {
       _AlwaysCategorizeModalState();
 }
 
-class _AlwaysCategorizeModalState extends ConsumerState<AlwaysCategorizeModal> {
-  final _formKey = GlobalKey<FormState>();
-  final _patternController = TextEditingController();
+class _AlwaysCategorizeModalState extends ConsumerState<AlwaysCategorizeModal>
+    with FormSession<AlwaysCategorizeModal, Never> {
+  late final _patternController = textInput();
 
   /// Motif takes the focus (`docs/design/07` §Rule modal) once the form
   /// replaces the loading silhouette.
@@ -78,18 +79,24 @@ class _AlwaysCategorizeModalState extends ConsumerState<AlwaysCategorizeModal> {
   /// would be a surprising default.
   bool _applyNow = true;
 
-  bool _isSubmitting = false;
   bool _prefilled = false;
-
-  /// The user has changed something since the pre-fill: Escape then asks
-  /// before dropping the rule.
-  bool _dirty = false;
   bool _categoryMissing = false;
-  String? _saveError;
+
+  /// What the form opened with is the pre-fill, once the suggestion has
+  /// landed: input that differs from it asks before Escape drops the rule.
+  @override
+  bool get pristineAfterFirstFrame => false;
+
+  @override
+  List<Object?> get editedValues => [
+    _matchField,
+    _matchType,
+    _categoryId,
+    _applyNow,
+  ];
 
   @override
   void dispose() {
-    _patternController.dispose();
     _patternFocus.dispose();
     super.dispose();
   }
@@ -105,10 +112,6 @@ class _AlwaysCategorizeModalState extends ConsumerState<AlwaysCategorizeModal> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _requestPreview());
   }
 
-  void _touch() {
-    if (!_dirty) setState(() => _dirty = true);
-  }
-
   void _requestPreview() {
     if (!mounted) return;
     ref
@@ -121,20 +124,16 @@ class _AlwaysCategorizeModalState extends ConsumerState<AlwaysCategorizeModal> {
   }
 
   Future<void> _submit() async {
-    if (_isSubmitting) return;
-    final patternValid = _formKey.currentState?.validate() ?? false;
+    if (busy) return;
+    final patternValid = formKey.currentState?.validate() ?? false;
     final categoryId = _categoryId;
     setState(() => _categoryMissing = categoryId == null);
     if (!patternValid || categoryId == null) return;
     final l10n = AppLocalizations.of(context)!;
 
-    setState(() {
-      _isSubmitting = true;
-      _saveError = null;
-    });
-
-    try {
-      final result = await ref
+    await submit<String, RuleFromTransactionResult>(
+      draft: () => categoryId,
+      save: (categoryId) => ref
           .read(rulesControllerProvider.notifier)
           .createFromTransaction(
             transactionId: widget.transaction.id,
@@ -143,17 +142,9 @@ class _AlwaysCategorizeModalState extends ConsumerState<AlwaysCategorizeModal> {
             pattern: _patternController.text.trim(),
             categoryId: categoryId,
             applyNow: _applyNow,
-          );
-      if (!mounted) return;
-      Navigator.of(context).pop(result);
-    } catch (error) {
-      if (!mounted) return;
-      // The input stays as it was; the frame shows the banner.
-      setState(() {
-        _isSubmitting = false;
-        _saveError = localizeRuleError(l10n, error);
-      });
-    }
+          ),
+      describe: (error) => localizeRuleError(l10n, error),
+    );
   }
 
   @override
@@ -167,6 +158,7 @@ class _AlwaysCategorizeModalState extends ConsumerState<AlwaysCategorizeModal> {
     suggestion.whenData(_prefill);
     if (!suggestion.isLoading && !_formShown) {
       _formShown = true;
+      markPristine();
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _patternFocus.requestFocus();
       });
@@ -177,17 +169,17 @@ class _AlwaysCategorizeModalState extends ConsumerState<AlwaysCategorizeModal> {
       title: l10n.reviewAlwaysCategorize,
       subtitle: Text(l10n.alwaysRuleLead, key: const Key('alwaysRuleLead')),
       width: AppModalSizes.w520,
-      dirty: _dirty,
-      busy: _isSubmitting,
-      saveError: _saveError,
+      dirty: dirty,
+      busy: busy,
+      saveError: bannerError,
       onSubmit: _submit,
       actions: [
         const AppModalCancel(key: Key('alwaysRuleCancel')),
         PrimaryButton(
           key: const Key('alwaysRuleSubmit'),
           label: l10n.alwaysRuleSubmit,
-          isLoading: _isSubmitting,
-          onPressed: _isSubmitting ? null : _submit,
+          isLoading: busy,
+          onPressed: busy ? null : _submit,
         ),
       ],
       // The pre-fill is the body's content: while it loads the body is its
@@ -226,7 +218,7 @@ class _AlwaysCategorizeModalState extends ConsumerState<AlwaysCategorizeModal> {
     const gap = SizedBox(height: AppSpacing.fieldGap);
 
     return Form(
-      key: _formKey,
+      key: formKey,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -248,10 +240,7 @@ class _AlwaysCategorizeModalState extends ConsumerState<AlwaysCategorizeModal> {
                 key: const Key('alwaysRuleField'),
                 value: _matchField,
                 onChanged: (value) {
-                  setState(() {
-                    _matchField = value;
-                    _dirty = true;
-                  });
+                  edit(() => _matchField = value);
                   _requestPreview();
                 },
                 items: [
@@ -269,10 +258,7 @@ class _AlwaysCategorizeModalState extends ConsumerState<AlwaysCategorizeModal> {
                 key: const Key('alwaysRuleCondition'),
                 value: _matchType,
                 onChanged: (value) {
-                  setState(() {
-                    _matchType = value;
-                    _dirty = true;
-                  });
+                  edit(() => _matchType = value);
                   _requestPreview();
                 },
                 items: [
@@ -300,10 +286,7 @@ class _AlwaysCategorizeModalState extends ConsumerState<AlwaysCategorizeModal> {
               decoration: InputDecoration(
                 hintText: rulePatternHint(l10n, _matchType),
               ),
-              onChanged: (_) {
-                _touch();
-                _requestPreview();
-              },
+              onChanged: (_) => _requestPreview(),
               validator: (value) => (value == null || value.trim().isEmpty)
                   ? l10n.ruleFormPatternRequired
                   : null,
@@ -316,9 +299,8 @@ class _AlwaysCategorizeModalState extends ConsumerState<AlwaysCategorizeModal> {
             child: AppSelect<String?>(
               key: const Key('alwaysRuleCategory'),
               value: _categoryId,
-              onChanged: (value) => setState(() {
+              onChanged: (value) => edit(() {
                 _categoryId = value;
-                _dirty = true;
                 if (value != null) _categoryMissing = false;
               }),
               items: [
@@ -336,10 +318,7 @@ class _AlwaysCategorizeModalState extends ConsumerState<AlwaysCategorizeModal> {
           _ApplyNowCheckbox(
             value: _applyNow,
             label: l10n.alwaysRuleApplyExisting,
-            onChanged: (value) => setState(() {
-              _applyNow = value;
-              _dirty = true;
-            }),
+            onChanged: (value) => edit(() => _applyNow = value),
           ),
           gap,
           RuleMatchPreviewBanner(state: previewState),

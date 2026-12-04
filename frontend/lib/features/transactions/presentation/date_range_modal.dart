@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_modal.dart';
+import '../../../core/widgets/form_session.dart';
 import '../../../core/widgets/date_field.dart';
 import '../../../core/widgets/modal_parts.dart';
 import '../../../core/widgets/primary_button.dart';
@@ -43,21 +44,15 @@ class DateRangeModal extends StatefulWidget {
   State<DateRangeModal> createState() => _DateRangeModalState();
 }
 
-class _DateRangeModalState extends State<DateRangeModal> {
-  final _formKey = GlobalKey<FormState>();
-  final _fromController = TextEditingController();
-  final _toController = TextEditingController();
+class _DateRangeModalState extends State<DateRangeModal>
+    with FormSession<DateRangeModal, Never> {
+  late final _fromController = textInput();
+  late final _toController = textInput();
 
   /// Guards the one-time fill of both fields: they round-trip through the same
   /// locale-aware formatter that re-reads them on submit, and the locale is
   /// only available once the widget is mounted.
   bool _filled = false;
-
-  /// The text both fields opened with: the form is dirty once either leaves
-  /// it, and Escape then asks before dropping the range.
-  String _initialFrom = '';
-  String _initialTo = '';
-  bool _dirty = false;
 
   /// The calendar's bounds — the same decade back and year forward the filter
   /// has always offered, since a range is asked of history, not of the future.
@@ -78,22 +73,6 @@ class _DateRangeModalState extends State<DateRangeModal> {
     if (widget.to case final date?) {
       _toController.text = format.format(date);
     }
-    _initialFrom = _fromController.text;
-    _initialTo = _toController.text;
-  }
-
-  void _onChanged() {
-    final dirty =
-        _fromController.text != _initialFrom ||
-        _toController.text != _initialTo;
-    if (dirty != _dirty) setState(() => _dirty = dirty);
-  }
-
-  @override
-  void dispose() {
-    _fromController.dispose();
-    _toController.dispose();
-    super.dispose();
   }
 
   /// Validates one bound against the other: a filled field has to be a date the
@@ -124,7 +103,7 @@ class _DateRangeModalState extends State<DateRangeModal> {
   }
 
   void _apply() {
-    if (!(_formKey.currentState?.validate() ?? false)) return;
+    if (!(formKey.currentState?.validate() ?? false)) return;
     final locale = Localizations.localeOf(context).toString();
     Navigator.of(context).pop((
       parseDateInput(_fromController.text, locale),
@@ -140,7 +119,7 @@ class _DateRangeModalState extends State<DateRangeModal> {
       key: const Key('transactionsDateRangeModal'),
       title: l10n.transactionsDateRangeTitle,
       width: AppModalSizes.w420,
-      dirty: _dirty,
+      dirty: dirty,
       onSubmit: _apply,
       actions: [
         const AppModalCancel(key: Key('transactionsDateRangeCancel')),
@@ -151,8 +130,7 @@ class _DateRangeModalState extends State<DateRangeModal> {
         ),
       ],
       child: Form(
-        key: _formKey,
-        onChanged: _onChanged,
+        key: formKey,
         // « Du » · « Au » aligned by their input: the error under « Au »
         // never pushes « Du » down (`00` §7 « Modal », Body).
         child: ModalFieldRow(
