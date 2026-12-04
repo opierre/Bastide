@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 
 from app.core.months import add_months, last_of_month, month_end, month_index
 from app.features.accounts.balance import month_end_balances
+from app.features.accounts.card_settlements import CardSettlements
 from app.features.accounts.linked_cards import linked_cards
 from app.features.accounts.models import Account
 from app.features.accounts.schemas import (
@@ -26,9 +27,8 @@ from app.features.accounts.schemas import (
     SettlementCycle,
     SettlementRuleRead,
 )
-from app.features.accounts.settlement_rule import SettlementRuleService, card_digits
+from app.features.accounts.settlement_rule import card_digits
 from app.features.imports.models import ImportBatch
-from app.features.rules.engine import matches
 from app.features.rules.models import CategorizationRule
 from app.features.transactions.models import Transaction
 
@@ -56,7 +56,6 @@ class AccountOverviewService:
 
     def __init__(self, db: Session) -> None:
         self._db = db
-        self._rules = SettlementRuleService(db)
 
     def overview(self, account: Account, read: AccountRead, today: date) -> AccountOverview:
         """The detail page's figures for ``account``, as of ``today``.
@@ -134,74 +133,42 @@ class AccountOverviewService:
         return MonthFlows(since=since, inflow_minor=inflow, outflow_minor=outflow)
 
     def _linked_cards(self, account: Account, today: date) -> list[LinkedCard]:
-        cards = self._db.scalars(linked_cards(account.user_id, account.id))
-        issues = {
-            issue.account_id: issue.issue for issue in self._rules.status(account.user_id).cards
-        }
+        cards = CardSettlements(
+            self._db, self._db.scalars(linked_cards(account.user_id, account.id))
+        )
         linked: list[LinkedCard] = []
-        for card in cards:
-            settlements = self._settlements(card)
-            last = settlements[-1].booked_date if settlements else None
+        for settled in cards.cards:
+            card, last = settled.card, settled.last_settlement
+            issue = cards.issue(card.id)
             linked.append(
                 LinkedCard(
                     id=card.id,
                     name=card.name,
                     institution=card.institution,
                     card_last_digits=card_digits(card),
-                    cycle_amount_minor=self._open_cycle(card, last, today),
+                    cycle_amount_minor=cards.open_cycle(card.id, today),
                     next_debit_date=next_debit_date(last),
-                    issue=issues.get(card.id),
+                    issue=issue.issue if issue is not None else None,
                 )
             )
         return linked
 
     def _card_settlement(self, card: Account, today: date) -> CardSettlement:
-        rule = self._rules.rule_for(card)
-        settlements = self._settlements(card)
-        last = settlements[-1].booked_date if settlements else None
+        cards = CardSettlements(self._db, [card])
+        settled = cards[card.id]
         cycles = [
             SettlementCycle(settled_on=row.booked_date, amount_minor=row.amount_minor)
-            for row in settlements
+            for row in settled.settlements
         ]
         cycles.append(
-            SettlementCycle(settled_on=None, amount_minor=self._open_cycle(card, last, today))
+            SettlementCycle(settled_on=None, amount_minor=cards.open_cycle(card.id, today))
         )
         return CardSettlement(
             settlement_account_id=card.settlement_account_id,
-            rule=rule_read(rule) if rule is not None else None,
+            rule=rule_read(settled.rule) if settled.rule is not None else None,
             cycles=cycles,
-            next_debit_date=next_debit_date(last),
+            next_debit_date=next_debit_date(settled.last_settlement),
         )
-
-    def _settlements(self, card: Account) -> list[Transaction]:
-        """The debits on the card's paying account its enabled rule files, oldest first."""
-        rule = self._rules.rule_for(card)
-        if rule is None or not rule.enabled or card.settlement_account_id is None:
-            return []
-        paying = self._db.scalars(
-            select(Transaction)
-            .where(Transaction.account_id == card.settlement_account_id)
-            .order_by(Transaction.booked_date)
-        )
-        return [row for row in paying if matches(row, rule)]
-
-    def _open_cycle(self, card: Account, last_settlement: date | None, today: date) -> int:
-        """What the open cycle holds: the card's rows since its last settlement.
-
-        With no settlement known, the rows since the first of the month — the page labels the
-        figure "this month so far", which is what it then is.
-        """
-        start_after = (
-            last_settlement
-            if last_settlement is not None
-            else today.replace(day=1) - timedelta(days=1)
-        )
-        total = self._db.scalar(
-            select(func.sum(Transaction.amount_minor)).where(
-                Transaction.account_id == card.id, Transaction.booked_date > start_after
-            )
-        )
-        return total or 0
 
 
 def rule_read(rule: CategorizationRule) -> SettlementRuleRead:
