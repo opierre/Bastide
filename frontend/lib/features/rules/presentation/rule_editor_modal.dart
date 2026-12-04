@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_modal.dart';
+import '../../../core/widgets/form_session.dart';
 import '../../../core/widgets/app_select.dart';
 import '../../../core/widgets/app_toggle.dart';
 import '../../../core/widgets/labeled_field.dart';
@@ -51,13 +52,11 @@ class RuleEditorModal extends ConsumerStatefulWidget {
   ConsumerState<RuleEditorModal> createState() => _RuleEditorModalState();
 }
 
-class _RuleEditorModalState extends ConsumerState<RuleEditorModal> {
-  final _formKey = GlobalKey<FormState>();
-  late final _patternController = TextEditingController(
-    text: widget.initial?.pattern,
-  );
-  late final _priorityController = TextEditingController(
-    text: '${widget.initial?.priority ?? _nextPriority}',
+class _RuleEditorModalState extends ConsumerState<RuleEditorModal>
+    with FormSession<RuleEditorModal, Never> {
+  late final _patternController = textInput(widget.initial?.pattern);
+  late final _priorityController = textInput(
+    '${widget.initial?.priority ?? _nextPriority}',
   );
 
   late RuleMatchField _matchField =
@@ -68,10 +67,16 @@ class _RuleEditorModalState extends ConsumerState<RuleEditorModal> {
       widget.initial?.categoryId ?? widget.initialCategoryId;
   late bool _enabled = widget.initial?.enabled ?? true;
 
-  bool _dirty = false;
   bool _categoryMissing = false;
-  bool _isSubmitting = false;
-  String? _saveError;
+
+  /// The choices made outside a text field count as unsaved input too.
+  @override
+  List<Object?> get editedValues => [
+    _matchField,
+    _matchType,
+    _categoryId,
+    _enabled,
+  ];
 
   bool get _isEditing => widget.initial != null;
 
@@ -89,20 +94,6 @@ class _RuleEditorModalState extends ConsumerState<RuleEditorModal> {
     }
   }
 
-  @override
-  void dispose() {
-    _patternController.dispose();
-    _priorityController.dispose();
-    super.dispose();
-  }
-
-  /// A choice made outside a text field: it marks the form dirty too, so the
-  /// scrim no longer closes it.
-  void _edit(VoidCallback change) => setState(() {
-    change();
-    _dirty = true;
-  });
-
   void _requestPreview() {
     if (!mounted) return;
     ref
@@ -115,46 +106,38 @@ class _RuleEditorModalState extends ConsumerState<RuleEditorModal> {
   }
 
   Future<void> _submit() async {
-    final valid = _formKey.currentState?.validate() ?? false;
+    if (busy) return;
+    final valid = formKey.currentState?.validate() ?? false;
     final categoryId = _categoryId;
     setState(() => _categoryMissing = categoryId == null);
     if (!valid || categoryId == null) return;
 
-    setState(() {
-      _isSubmitting = true;
-      _saveError = null;
-    });
-
+    final l10n = AppLocalizations.of(context)!;
     final controller = ref.read(rulesControllerProvider.notifier);
     final priority = int.tryParse(_priorityController.text.trim());
-    try {
-      final saved = _isEditing
-          ? await controller.updateRule(
+    final pattern = _patternController.text.trim();
+    await submit<String, Rule>(
+      draft: () => categoryId,
+      save: (categoryId) => _isEditing
+          ? controller.updateRule(
               widget.initial!.id,
               matchField: _matchField,
               matchType: _matchType,
-              pattern: _patternController.text.trim(),
+              pattern: pattern,
               categoryId: categoryId,
               enabled: _enabled,
               priority: priority,
             )
-          : await controller.create(
+          : controller.create(
               matchField: _matchField,
               matchType: _matchType,
-              pattern: _patternController.text.trim(),
+              pattern: pattern,
               categoryId: categoryId,
               enabled: _enabled,
               priority: priority,
-            );
-      if (!mounted) return;
-      Navigator.of(context).pop(saved);
-    } catch (error) {
-      if (!mounted) return;
-      setState(() {
-        _isSubmitting = false;
-        _saveError = localizeRuleError(AppLocalizations.of(context)!, error);
-      });
-    }
+            ),
+      describe: (error) => localizeRuleError(l10n, error),
+    );
   }
 
   Future<void> _delete() async {
@@ -164,21 +147,12 @@ class _RuleEditorModalState extends ConsumerState<RuleEditorModal> {
       builder: (_) => RuleDeleteModal(pattern: rule.pattern),
     );
     if (confirmed != true || !mounted) return;
-    setState(() {
-      _isSubmitting = true;
-      _saveError = null;
-    });
-    try {
-      await ref.read(rulesControllerProvider.notifier).delete(rule.id);
-      if (!mounted) return;
-      Navigator.of(context).pop();
-    } catch (error) {
-      if (!mounted) return;
-      setState(() {
-        _isSubmitting = false;
-        _saveError = localizeRuleError(AppLocalizations.of(context)!, error);
-      });
-    }
+    final l10n = AppLocalizations.of(context)!;
+    await perform<void>(
+      () => ref.read(rulesControllerProvider.notifier).delete(rule.id),
+      describe: (error) => localizeRuleError(l10n, error),
+      onDone: (_) => Navigator.of(context).pop(),
+    );
   }
 
   @override
@@ -194,16 +168,16 @@ class _RuleEditorModalState extends ConsumerState<RuleEditorModal> {
       key: const Key('ruleEditorModal'),
       title: _isEditing ? l10n.ruleFormEditTitle : l10n.ruleFormCreateTitle,
       width: AppCategoriesPanel.ruleEditorWidth,
-      dirty: _dirty,
-      busy: _isSubmitting,
-      saveError: _saveError,
+      dirty: dirty,
+      busy: busy,
+      saveError: bannerError,
       onSubmit: _submit,
       leadingAction: _isEditing
           ? AppButton(
               key: const Key('ruleFormDelete'),
               label: l10n.ruleFormDelete,
               variant: AppButtonVariant.ghost,
-              onPressed: _isSubmitting ? null : _delete,
+              onPressed: busy ? null : _delete,
             )
           : null,
       actions: [
@@ -211,16 +185,12 @@ class _RuleEditorModalState extends ConsumerState<RuleEditorModal> {
         PrimaryButton(
           key: const Key('ruleFormSubmit'),
           label: l10n.ruleFormSave,
-          isLoading: _isSubmitting,
-          onPressed: _isSubmitting ? null : _submit,
+          isLoading: busy,
+          onPressed: busy ? null : _submit,
         ),
       ],
       child: Form(
-        key: _formKey,
-        // Typed input makes the form dirty: the scrim no longer closes it.
-        onChanged: () {
-          if (!_dirty) setState(() => _dirty = true);
-        },
+        key: formKey,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -232,7 +202,7 @@ class _RuleEditorModalState extends ConsumerState<RuleEditorModal> {
                   key: const Key('ruleFormField'),
                   value: _matchField,
                   onChanged: (value) {
-                    _edit(() => _matchField = value);
+                    edit(() => _matchField = value);
                     _requestPreview();
                   },
                   items: [
@@ -250,7 +220,7 @@ class _RuleEditorModalState extends ConsumerState<RuleEditorModal> {
                   key: const Key('ruleFormCondition'),
                   value: _matchType,
                   onChanged: (value) {
-                    _edit(() => _matchType = value);
+                    edit(() => _matchType = value);
                     _requestPreview();
                   },
                   items: [
@@ -310,7 +280,7 @@ class _RuleEditorModalState extends ConsumerState<RuleEditorModal> {
               child: AppSelect<String?>(
                 key: const Key('ruleFormCategory'),
                 value: _categoryId,
-                onChanged: (value) => _edit(() {
+                onChanged: (value) => edit(() {
                   _categoryId = value;
                   if (value != null) _categoryMissing = false;
                 }),
@@ -335,7 +305,7 @@ class _RuleEditorModalState extends ConsumerState<RuleEditorModal> {
             gap,
             _EnabledToggle(
               value: _enabled,
-              onChanged: (value) => _edit(() => _enabled = value),
+              onChanged: (value) => edit(() => _enabled = value),
             ),
           ],
         ),
