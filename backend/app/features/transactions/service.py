@@ -5,12 +5,12 @@ from datetime import date
 
 from app.core.errors import NotFoundError
 from app.features.categories.repository import CategoryRepository
-from app.features.categories.service import CategoryInvalidError
 from app.features.recurring.models import RecurringSeries
 from app.features.rules.engine import matches, prepare
 from app.features.rules.models import CategorizationRule
 from app.features.rules.presenter import ReadPresenter
 from app.features.rules.repository import RuleRepository
+from app.features.transactions.filing import file_by_user
 from app.features.transactions.models import Transaction
 from app.features.transactions.repository import TransactionRepository
 from app.features.transactions.schemas import TransactionPage, TransactionRead, TransactionUpdate
@@ -112,8 +112,8 @@ class TransactionService:
     def update(self, user_id: str, transaction_id: str, data: TransactionUpdate) -> TransactionRead:
         """Patch category/description/merchant.
 
-        A `category_id` edit is a user categorization: it sets `categorization_source=user` and
-        `needs_review=False`, which protects the row from future `rules/apply` runs.
+        A `category_id` edit is a user categorization (`filing.file_by_user`), which protects the
+        row from future rule and model runs.
 
         Raises:
             TransactionNotFoundError: no such transaction, or it belongs to another user.
@@ -121,18 +121,9 @@ class TransactionService:
         """
         transaction = self._get(user_id, transaction_id)
         if data.category_id is not None:
-            # The foreign key proves the category row exists, not that this user may see it —
-            # without the visibility check a caller could stamp another user's private category
-            # onto their own ledger, and its label and colour would render there.
-            if self._categories.get_visible_by_id_for_user(data.category_id, user_id) is None:
-                raise CategoryInvalidError(
-                    "Category not found.",
-                    {"field": "category_id", "category_id": data.category_id},
-                )
-            transaction.category_id = data.category_id
-            transaction.categorization_source = "user"
-            transaction.rule_id = None
-            transaction.needs_review = False
+            file_by_user(
+                transaction, data.category_id, user_id=user_id, categories=self._categories
+            )
         if data.description_clean is not None:
             transaction.description_clean = data.description_clean
         if data.merchant is not None:

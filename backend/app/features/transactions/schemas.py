@@ -103,7 +103,7 @@ class TransactionContextRead(BaseModel):
     import_batch_id: str
     #: ``None`` only if the import row is gone.
     import_file_name: str | None
-    #: Set only when a rule filed the row (`categorization_source = rule`).
+    #: Set only when a rule filed the row (its `categorization_source` is `rule`).
     rule: TransactionRuleRef | None
     series: TransactionSeriesRef | None
     #: Up to five earlier operations of the same merchant, newest first.

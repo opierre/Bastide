@@ -23,7 +23,7 @@ from app.core.money import divide_rounding_half_away
 from app.core.months import last_of_month, month_index
 from app.features.accounts.service import AccountService
 from app.features.categories.repository import CategoryRepository
-from app.features.categories.service import CategoryInvalidError
+from app.features.categories.service import require_assignable
 from app.features.recurring.detector import (
     INTERVAL_TOLERANCE_FLOOR_DAYS,
     INTERVAL_TOLERANCE_PERCENT,
@@ -577,7 +577,8 @@ class RecurringService:
             SeriesAlreadyTrackedError: that account already tracks a series under this name.
         """
         account = self._accounts.get(user_id, data.account_id)
-        self._require_assignable_category(user_id, data.category_id)
+        if data.category_id is not None:
+            require_assignable(self._categories, user_id, data.category_id)
         selected = self._selected_transactions(user_id, account.id, data.transaction_ids)
         # Keyed on the charges themselves rather than on the label, so a later detection pass
         # finds this series under the key it groups them by instead of creating a second one.
@@ -835,7 +836,8 @@ class RecurringService:
                 current one.
         """
         series = self.get(user_id, series_id)
-        self._require_assignable_category(user_id, data.category_id)
+        if data.category_id is not None:
+            require_assignable(self._categories, user_id, data.category_id)
         # Checked before anything is assigned, so a rejected transition leaves the whole patch
         # unapplied rather than half of it.
         if data.status is not None:
@@ -850,23 +852,6 @@ class RecurringService:
         if data.expected_amount_minor is not None:
             series.expected_amount_minor = data.expected_amount_minor
         return self.present(user_id, [self._repository.save(series)])[0]
-
-    def _require_assignable_category(self, user_id: str, category_id: str | None) -> None:
-        """Reject a `category_id` the caller cannot see. `None` means "leave it alone".
-
-        The foreign key only proves the row exists — it knows nothing about users — so without
-        this a series could carry another user's private category and render its label and
-        colour on this user's subscriptions.
-
-        Raises:
-            CategoryInvalidError: no such category, or it is another user's.
-        """
-        if category_id is None:
-            return
-        if self._categories.get_visible_by_id_for_user(category_id, user_id) is None:
-            raise CategoryInvalidError(
-                "Category not found.", {"field": "category_id", "category_id": category_id}
-            )
 
     def delete(self, user_id: str, series_id: str) -> None:
         """Remove a declared series; dismiss a detected one.
