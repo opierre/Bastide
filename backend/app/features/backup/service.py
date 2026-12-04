@@ -9,6 +9,7 @@ from typing import Any
 from sqlalchemy.exc import IntegrityError
 
 from app import __version__
+from app.core.batching import SQLITE_PARAM_CHUNK
 from app.features.auth.models import User
 from app.features.backup.archive import (
     FORMAT_MARKER,
@@ -33,9 +34,6 @@ from app.features.backup.repository import (
 from app.features.backup.schemas import BackupCounts, BackupSummary
 from app.features.categories.hues import HUES
 from app.features.settings.service import SettingsService
-
-# Rows the restore buffers before inserting, so a large table never sits in memory whole.
-_RESTORE_BATCH = 500
 
 
 class BackupService:
@@ -124,7 +122,8 @@ class BackupService:
                     if name == "user_settings":
                         row.update(install_facts)
                     batch.append(row)
-                    if len(batch) >= _RESTORE_BATCH:
+                    # Buffer one chunk, so a large table never sits in memory whole.
+                    if len(batch) >= SQLITE_PARAM_CHUNK:
                         self._repository.insert_rows(name, batch)
                         batch = []
                 self._repository.insert_rows(name, batch)

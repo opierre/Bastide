@@ -13,6 +13,7 @@ from sqlalchemy import Select, and_, insert, literal, or_, select, update
 from sqlalchemy.orm import Session
 from sqlalchemy.sql.dml import Insert
 
+from app.core.batching import chunks
 from app.core.db import Base
 from app.features.accounts.linked_cards import in_account
 from app.features.accounts.models import Account
@@ -22,10 +23,6 @@ from app.features.transactions.models import Transaction
 
 #: The two statuses that mean a run still owns the user's rows.
 ACTIVE_STATUSES = ("pending", "running")
-
-# SQLite caps the parameters of one statement; run selections are re-read by id in chunks so a
-# large run never builds an `IN (...)` list longer than that.
-_ID_CHUNK_SIZE = 500
 
 
 class CategorizationRunRepository:
@@ -86,8 +83,7 @@ class CategorizationRunRepository:
         guarantees that.
         """
         by_id: dict[str, Transaction] = {}
-        for start in range(0, len(transaction_ids), _ID_CHUNK_SIZE):
-            chunk = transaction_ids[start : start + _ID_CHUNK_SIZE]
+        for chunk in chunks(transaction_ids):
             rows = self._db.scalars(
                 select(Transaction)
                 .join(Account, Account.id == Transaction.account_id)
