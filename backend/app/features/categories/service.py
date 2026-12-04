@@ -25,6 +25,24 @@ class CategoryInvalidError(ValidationError):
     code = "CATEGORY_INVALID"
 
 
+def require_assignable(categories: CategoryRepository, user_id: str, category_id: str) -> Category:
+    """The category ``category_id`` names, if the caller may put it on one of their rows.
+
+    The one check behind every `category_id` field (a transaction, a rule, a series). The
+    foreign key only proves the row exists: it knows nothing about users, so without this a row
+    could carry another user's private category and render its label and colour here.
+
+    Raises:
+        CategoryInvalidError: no such category, or it is another user's.
+    """
+    category = categories.get_visible_by_id_for_user(category_id, user_id)
+    if category is None:
+        raise CategoryInvalidError(
+            "Category not found.", {"field": "category_id", "category_id": category_id}
+        )
+    return category
+
+
 class CategoryService:
     """Category listing (system + user) and CRUD scoped to the user's own rows."""
 
