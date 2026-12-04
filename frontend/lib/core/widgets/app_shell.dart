@@ -761,8 +761,8 @@ class _UserRowState extends ConsumerState<_UserRow> {
   }
 }
 
-/// The always-visible promise about where the data lives. It replaced the v1
-/// bottom bar and belongs beside the user, whose data it describes.
+/// The always-visible promise about where the data lives. It sits in the
+/// sidebar foot, under the user whose data it describes.
 class _PrivacyLine extends StatelessWidget {
   const _PrivacyLine({required this.collapsed});
 

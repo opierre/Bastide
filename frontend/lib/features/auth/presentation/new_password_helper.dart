@@ -6,8 +6,8 @@ import '../../../core/widgets/labeled_field.dart';
 import '../../../l10n/app_localizations.dart';
 import '../domain/password_rule.dart';
 
-/// The 11 px line under a new password (`03-register.md`), in place of the
-/// v1 strength meter:
+/// The 11 px line under a new password (`03-register.md`). It states the
+/// length rule rather than scoring the password's strength:
 ///
 /// * not yet long enough: « 12 caractères minimum. » in `textTertiary`;
 /// * left too short ([flagShort]): « Encore {n} caractères. » in `negative`,
