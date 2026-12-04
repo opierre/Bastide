@@ -18,6 +18,7 @@ import '../../../core/widgets/app_table.dart';
 import '../../../core/widgets/bar_charts.dart';
 import '../../../core/widgets/chart_readout.dart';
 import '../../../core/widgets/category_label.dart';
+import '../../../core/widgets/hairline.dart';
 import '../../../core/widgets/institution_avatar.dart';
 import '../../../core/widgets/line_area_chart.dart';
 import '../../../core/widgets/monogram_avatar.dart';
@@ -78,16 +79,16 @@ class AccountDetailScreen extends ConsumerWidget {
       children: switch (overview) {
         AsyncData(:final value) => [
           _SummaryLine(overview: value),
-          const _SectionBreak(),
+          const SectionBreak(),
           _ChartBlock(overview: value),
           if (value.settlement case final settlement?) ...[
-            const _SectionBreak(),
+            const SectionBreak(),
             _SettlementBlock(card: value.account, settlement: settlement),
           ] else if (value.linkedCards.isNotEmpty) ...[
-            const _SectionBreak(),
+            const SectionBreak(),
             _LinkedCardsBlock(overview: value),
           ],
-          const _SectionBreak(),
+          const SectionBreak(),
           _OperationsBlock(accountId: accountId),
         ],
         AsyncError(:final error) => [
@@ -122,17 +123,6 @@ const _factsMinWidth = 240.0;
 const _dateColumn = 96.0;
 const _amountColumn = 136.0;
 const _chevronColumn = AppSizes.icon + AppSpacing.smPlus;
-
-/// 24 px, a hairline, 24 px: the gap between two sections (`00` §1.2).
-class _SectionBreak extends StatelessWidget {
-  const _SectionBreak();
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: AppSpacing.section),
-    child: Divider(height: 1, thickness: 1, color: context.colors.line),
-  );
-}
 
 // ── 1. Summary line ─────────────────────────────────────────────────────────
 
@@ -1042,11 +1032,11 @@ class _DetailSkeleton extends StatelessWidget {
               SkeletonBlock(width: 120, height: 48),
             ],
           ),
-          const _SectionBreak(),
+          const SectionBreak(),
           const SkeletonBlock(width: 160, height: 16),
           const SizedBox(height: AppSpacing.smPlus),
           const SkeletonBlock(height: _chartHeight),
-          const _SectionBreak(),
+          const SectionBreak(),
           const SkeletonBlock(width: 160, height: 16),
           const SizedBox(height: AppSpacing.smPlus),
           for (var i = 0; i < 6; i++)

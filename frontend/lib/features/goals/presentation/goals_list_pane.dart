@@ -6,6 +6,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/l10n/formats.dart';
 import '../../../core/widgets/app_table.dart';
+import '../../../core/widgets/archived_toggle.dart';
 import '../../../core/widgets/inline_banner.dart';
 import '../../../core/widgets/note_line.dart';
 import '../../../core/widgets/repere_meter.dart';
@@ -80,10 +81,14 @@ class GoalsListPane extends ConsumerWidget {
                       ),
                     if (state.archived.isNotEmpty) ...[
                       const SizedBox(height: AppSpacing.md),
-                      _ArchivedLink(
-                        count: state.archived.length,
-                        open: state.showArchived,
-                        onTap: controller.toggleArchived,
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: ArchivedToggle(
+                          key: const Key('goalsArchivedToggle'),
+                          label: l10n.goalsArchivedLink(state.archived.length),
+                          open: state.showArchived,
+                          onTap: controller.toggleArchived,
+                        ),
                       ),
                       if (state.showArchived) ...[
                         const SizedBox(height: AppSpacing.sm),
@@ -336,58 +341,6 @@ class _GoalRow extends ConsumerWidget {
           ).copyWith(color: dimmed ? colors.textTertiary : colors.text),
         ),
       ],
-    );
-  }
-}
-
-/// `archive` 14 px + « 2 objectifs archivés », 12 `textSecondary`.
-class _ArchivedLink extends StatelessWidget {
-  const _ArchivedLink({
-    required this.count,
-    required this.open,
-    required this.onTap,
-  });
-
-  final int count;
-  final bool open;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final colors = context.colors;
-
-    return Align(
-      alignment: AlignmentDirectional.centerStart,
-      child: Semantics(
-        button: true,
-        expanded: open,
-        child: MouseRegion(
-          cursor: SystemMouseCursors.click,
-          child: GestureDetector(
-            key: const Key('goalsArchivedToggle'),
-            behavior: HitTestBehavior.opaque,
-            onTap: onTap,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  LucideIcons300.archive,
-                  size: AppSizes.iconSmall,
-                  color: colors.textSecondary,
-                ),
-                const SizedBox(width: AppSpacing.xsPlus),
-                Text(
-                  l10n.goalsArchivedLink(count),
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodySmall?.copyWith(color: colors.textSecondary),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

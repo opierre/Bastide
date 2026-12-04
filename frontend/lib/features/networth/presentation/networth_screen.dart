@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
 import '../../../core/theme/tokens.dart';
+import '../../../core/widgets/hairline.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../l10n/app_localizations.dart';
@@ -99,17 +100,13 @@ class _Page extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const section = SizedBox(height: AppSpacing.section);
-
     return SingleChildScrollView(
       key: const Key('networthPage'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           NetworthEquation(summary: summary),
-          section,
-          const _Hairline(),
-          section,
+          const SectionBreak(),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -124,9 +121,7 @@ class _Page extends StatelessWidget {
               Expanded(child: NetworthSeriesSection(summary: summary)),
             ],
           ),
-          section,
-          const _Hairline(),
-          section,
+          const SectionBreak(),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -144,15 +139,6 @@ class _Page extends StatelessWidget {
       ),
     );
   }
-}
-
-/// The `line` hairline between two blocks (`00` §1.2).
-class _Hairline extends StatelessWidget {
-  const _Hairline();
-
-  @override
-  Widget build(BuildContext context) =>
-      Divider(height: 1, thickness: 1, color: context.colors.line);
 }
 
 /// Nothing to add up: no account, property, loan or investment.

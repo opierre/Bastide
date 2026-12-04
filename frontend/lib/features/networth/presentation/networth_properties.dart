@@ -9,6 +9,7 @@ import '../../../core/widgets/app_link.dart';
 import '../../../core/widgets/app_menu.dart';
 import '../../../core/widgets/app_popover.dart';
 import '../../../core/widgets/app_table.dart';
+import '../../../core/widgets/archived_toggle.dart';
 import '../../../core/widgets/inline_banner.dart';
 import '../../../core/widgets/note_line.dart';
 import '../../../l10n/app_localizations.dart';
@@ -125,10 +126,14 @@ class NetworthProperties extends ConsumerWidget {
         ],
         if (archived.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.smPlus),
-          _ArchivedLink(
-            count: archived.length,
-            open: state.showArchived,
-            onTap: controller.toggleArchived,
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: ArchivedToggle(
+              key: const Key('propertiesArchivedToggle'),
+              label: l10n.propertiesArchivedLink(archived.length),
+              open: state.showArchived,
+              onTap: controller.toggleArchived,
+            ),
           ),
           if (state.showArchived) ...[
             const SizedBox(height: AppSpacing.sm),
@@ -279,58 +284,6 @@ class _PropertyMenuState extends State<_PropertyMenu> {
         iconOnly: true,
         variant: AppButtonVariant.ghost,
         onPressed: () => _menu.isOpen ? _menu.close() : _menu.open(),
-      ),
-    );
-  }
-}
-
-/// `archive` 14 px + « 2 biens archivés », 12 `textSecondary`.
-class _ArchivedLink extends StatelessWidget {
-  const _ArchivedLink({
-    required this.count,
-    required this.open,
-    required this.onTap,
-  });
-
-  final int count;
-  final bool open;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final colors = context.colors;
-
-    return Align(
-      alignment: AlignmentDirectional.centerStart,
-      child: Semantics(
-        button: true,
-        expanded: open,
-        child: MouseRegion(
-          cursor: SystemMouseCursors.click,
-          child: GestureDetector(
-            key: const Key('propertiesArchivedToggle'),
-            behavior: HitTestBehavior.opaque,
-            onTap: onTap,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  LucideIcons300.archive,
-                  size: AppSizes.iconSmall,
-                  color: colors.textSecondary,
-                ),
-                const SizedBox(width: AppSpacing.xsPlus),
-                Text(
-                  l10n.propertiesArchivedLink(count),
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodySmall?.copyWith(color: colors.textSecondary),
-                ),
-              ],
-            ),
-          ),
-        ),
       ),
     );
   }

@@ -13,6 +13,7 @@ import '../../../core/widgets/app_menu.dart';
 import '../../../core/widgets/app_popover.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../core/widgets/category_label.dart';
+import '../../../core/widgets/hairline.dart';
 import '../../../core/widgets/inline_banner.dart';
 import '../../../core/widgets/note_line.dart';
 import '../../../core/widgets/section_heading.dart';
@@ -189,7 +190,7 @@ class _DetailBody extends ConsumerWidget {
       key: const Key('seriesDetailContent'),
       children: [
         _DetailSummaryLine(series: series, accountName: accountName),
-        const _SectionBreak(),
+        const SectionBreak(),
         // The banner belongs to the history block below it: space, no
         // hairline of its own (`00` §1.2).
         if (series.priceChangedAt case final changedAt?
@@ -383,17 +384,6 @@ class _DetailSummaryLine extends ConsumerWidget {
       ),
     );
   }
-}
-
-/// 24 px, a hairline, 24 px: the gap between two blocks (`00` §1.2).
-class _SectionBreak extends StatelessWidget {
-  const _SectionBreak();
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: AppSpacing.section),
-    child: Divider(height: 1, thickness: 1, color: context.colors.line),
-  );
 }
 
 /// The summary line's silhouette: label, 40 px figure.

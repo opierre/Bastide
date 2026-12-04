@@ -5,6 +5,7 @@ import '../../l10n/app_localizations.dart';
 import '../theme/motion.dart';
 import '../theme/tokens.dart';
 import 'app_button.dart';
+import 'hairline.dart';
 import 'inline_banner.dart';
 import 'motion/appear_route.dart';
 
@@ -406,8 +407,7 @@ class _AppModalState extends State<AppModal> {
       ),
     );
 
-    Widget hairline(String key) =>
-        Divider(key: Key(key), height: 1, thickness: 1, color: colors.line);
+    Widget hairline(String key) => Hairline(key: Key(key));
 
     final frame = Container(
       key: const Key('appModalFrame'),

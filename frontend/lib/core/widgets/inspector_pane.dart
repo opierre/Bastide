@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/motion.dart';
 import '../theme/tokens.dart';
+import 'hairline.dart';
 import 'motion/appear_transition.dart';
 
 /// The inspector pane of `docs/design/00-design-system.md` §7: the right
@@ -60,15 +61,7 @@ class InspectorPane extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   for (var i = 0; i < blocks.length; i++) ...[
-                    if (i > 0)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: blockGap),
-                        child: Divider(
-                          height: 1,
-                          thickness: 1,
-                          color: colors.line,
-                        ),
-                      ),
+                    if (i > 0) const SectionBreak(gap: blockGap),
                     blocks[i],
                   ],
                 ],
