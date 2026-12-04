@@ -68,7 +68,6 @@ class _AccountDetailTopBarActionsState
           label: l10n.accountEdit,
           onPressed: () async {
             await showAccountForm(context, initial: account);
-            ref.invalidate(accountOverviewProvider(account.id));
           },
         ),
         const SizedBox(width: AppSpacing.sm),

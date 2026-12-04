@@ -65,7 +65,7 @@ class MortgagesController extends AsyncNotifier<MortgagesState> {
 
   @override
   Future<MortgagesState> build() {
-    ref.reloadOn(const {});
+    ref.reloadOn(const {DataChange.income});
     return _load(null);
   }
 
