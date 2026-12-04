@@ -1,12 +1,14 @@
 """What a user's deferred cards have settled, and what they still owe — for many cards at once.
 
-A card's settlements are the debits its enabled rule files on the account that pays it. The
+A card's settlements are the debits on the account that pays it which its enabled rule filed —
+the rows whose `rule_id` names the rule, not those its pattern matches today: a row the rule
+filed before its pattern was edited stays a settlement, and a row filed by hand never is. The
 account overview (the paying account's linked cards, a card's own cycles) and the settlement
 status (which cards don't yet count exactly once) both read them from here, so the two never
 disagree on which rows settle a card.
 
-Built for a batch of cards: each card's rule is loaded once, in one query for the whole batch,
-and each paying account's ledger is read once, however many cards it pays.
+Built for a batch of cards: one query loads every card's rule, one their settlements and one
+the latest booking date of each paying account — never a paying account's whole ledger.
 """
 
 from collections.abc import Iterable, Sequence
@@ -18,7 +20,6 @@ from sqlalchemy.orm import Session
 
 from app.features.accounts.models import Account
 from app.features.accounts.schemas import CardSettlementIssue
-from app.features.rules.engine import matches
 from app.features.rules.models import CategorizationRule
 from app.features.transactions.models import Transaction
 
@@ -36,7 +37,7 @@ class SettledCard:
     card: Account
     #: The card's settlement rule, enabled or not; `None` while it has none.
     rule: CategorizationRule | None
-    #: The debits on the paying account the enabled rule files, oldest first.
+    #: The rows on the paying account the enabled rule filed, oldest first.
     settlements: list[Transaction]
     #: The latest booking date on the paying account; `None` when it wasn't read or is empty.
     paying_latest: date | None
@@ -120,7 +121,7 @@ class CardSettlements:
         return [issue for card_id in self._cards if (issue := self.issue(card_id)) is not None]
 
     def _load(self, cards: list[Account]) -> dict[str, SettledCard]:
-        """Each card's rule in one query, then each paying account's ledger once."""
+        """Each card's rule, their settlements and each paying account's latest date: 3 queries."""
         if not cards:
             return {}
         rules = {
@@ -139,23 +140,39 @@ class CardSettlements:
             if rule is not None and rule.enabled and card.settlement_account_id is not None:
                 by_paying.setdefault(card.settlement_account_id, []).append(card)
 
-        for paying_id, paid in by_paying.items():
-            ledger = list(
-                self._db.scalars(
-                    select(Transaction)
-                    .where(Transaction.account_id == paying_id)
-                    .order_by(Transaction.booked_date)
-                )
+        if not by_paying:
+            return loaded
+        latest: dict[str, date] = {
+            account_id: booked
+            for account_id, booked in self._db.execute(
+                select(Transaction.account_id, func.max(Transaction.booked_date))
+                .where(Transaction.account_id.in_(by_paying))
+                .group_by(Transaction.account_id)
+            ).tuples()
+        }
+        filed: dict[str, list[Transaction]] = {}
+        paid = [card for cards_paid in by_paying.values() for card in cards_paid]
+        for row in self._db.scalars(
+            select(Transaction)
+            .where(
+                Transaction.rule_id.in_([rules[card.id].id for card in paid]),
+                Transaction.account_id.in_(by_paying),
             )
-            latest = ledger[-1].booked_date if ledger else None
-            for card in paid:
-                rule = rules[card.id]
-                loaded[card.id] = SettledCard(
-                    card=card,
-                    rule=rule,
-                    settlements=[row for row in ledger if matches(row, rule)],
-                    paying_latest=latest,
-                )
+            .order_by(Transaction.booked_date)
+        ):
+            filed.setdefault(row.rule_id or "", []).append(row)
+        for card in paid:
+            rule = rules[card.id]
+            loaded[card.id] = SettledCard(
+                card=card,
+                rule=rule,
+                settlements=[
+                    row
+                    for row in filed.get(rule.id, [])
+                    if row.account_id == card.settlement_account_id
+                ],
+                paying_latest=latest.get(card.settlement_account_id or ""),
+            )
         return loaded
 
     def _unsettled_purchases(self, settled: SettledCard) -> list[Transaction]:

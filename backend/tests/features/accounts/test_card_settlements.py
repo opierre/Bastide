@@ -145,11 +145,11 @@ def test_two_cards_on_one_paying_account(pinned: TestClient) -> None:
             "issue": "unsettled",
         },
     ]
-    # One read of the paying account serves both cards.
-    assert len(scans) == 1
+    # The cards' settlements come from the rows their rules filed, not from the whole ledger.
+    assert scans == []
 
 
-def test_the_settlement_status_reads_the_paying_account_once(pinned: TestClient) -> None:
+def test_the_settlement_status_never_reads_the_whole_paying_account(pinned: TestClient) -> None:
     headers, checking, _, second = _setup(pinned)
 
     with _ledger_scans(checking) as scans:
@@ -165,4 +165,23 @@ def test_the_settlement_status_reads_the_paying_account_once(pinned: TestClient)
             "since": "2026-01-20",
         }
     ]
-    assert len(scans) == 1
+    assert scans == []
+
+
+def test_rows_filed_before_a_pattern_edit_stay_settlements(pinned: TestClient) -> None:
+    headers, checking, first, _ = _setup(pinned)
+    # The bank renames the debit: the new pattern no longer matches January's and February's.
+    response = pinned.put(
+        f"/api/v1/accounts/{first}/settlement-rule",
+        json={"pattern": "ECHEANCE CARTE 4821"},
+        headers=headers,
+    )
+    assert response.status_code == 200, response.json()
+
+    response = pinned.get(f"/api/v1/accounts/{checking}/overview", headers=headers)
+    assert response.status_code == 200, response.json()
+
+    card = next(card for card in response.json()["linked_cards"] if card["id"] == first)
+    assert card["cycle_amount_minor"] == -4000
+    assert card["next_debit_date"] == "2026-03-05"
+    assert card["issue"] is None
