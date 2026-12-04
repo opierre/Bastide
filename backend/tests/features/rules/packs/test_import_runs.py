@@ -22,6 +22,7 @@ from app.features.rules.packs.download import (
 )
 from app.features.rules.packs.runs import (
     IMPORT_FAILED_MESSAGE,
+    MAX_RUNS_PER_USER,
     PackImportRunStore,
     get_pack_import_launcher,
     get_pack_import_run_store,
@@ -226,3 +227,25 @@ def test_a_run_that_cannot_finish_reports_failed_and_keeps_its_rules(
     assert snapshot["result"] is None
     # The rules were committed before the downloads began.
     assert len(client.get("/api/v1/rules", headers=user.headers).json()) == 4
+
+
+def test_only_the_latest_runs_are_kept_and_the_oldest_finished_one_is_forgotten(
+    client: TestClient, overrides: tuple[FakeFetcher, RunLauncherSpy, ProgressBus]
+) -> None:
+    _, launcher, _ = overrides
+    user = register_user(client)
+    run_ids = []
+    for _ in range(MAX_RUNS_PER_USER + 1):
+        response = client.post(RUNS, json={"pack": pack(entry("SANS LOGO"))}, headers=user.headers)
+        assert response.status_code == 202, response.text
+        run_ids.append(response.json()["id"])
+        launcher.drain()
+
+    oldest = client.get(f"{RUNS}/{run_ids[0]}", headers=user.headers)
+
+    assert oldest.status_code == 404
+    assert oldest.json()["error"]["code"] == "RULE_PACK_IMPORT_RUN_NOT_FOUND"
+    for run_id in run_ids[1:]:
+        snapshot = client.get(f"{RUNS}/{run_id}", headers=user.headers)
+        assert snapshot.status_code == 200
+        assert snapshot.json()["status"] == "finished"
