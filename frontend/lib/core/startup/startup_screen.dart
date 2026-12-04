@@ -74,13 +74,9 @@ class StartupScreen extends ConsumerWidget {
                       backendVersion: mismatch!.version,
                       onRetry: () =>
                           ref.read(backendControllerProvider.notifier).retry(),
-                      onContinue: () =>
-                          ref
-                                  .read(
-                                    versionWarningDismissedProvider.notifier,
-                                  )
-                                  .state =
-                              true,
+                      onContinue: () => ref
+                          .read(versionWarningDismissedProvider.notifier)
+                          .dismiss(),
                     )
                   else
                     const _Starting(),
