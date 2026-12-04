@@ -82,8 +82,6 @@ class DashboardHabits {
   /// month's spending so far is read against full-month averages.
   final int? daysElapsed;
 
-  bool get isInProgress => daysElapsed != null;
-
   /// How many months the averages cover: 12 in the usual case, fewer for a
   /// recent user, 0 when there is no earlier month of data.
   final int monthsCounted;

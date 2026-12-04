@@ -1,8 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 
 /// A kind of change to the user's data, as far as the views derived from it
 /// care.
@@ -95,12 +93,6 @@ class _ChangeCount extends Notifier<int> {
 
 final _changeCountProvider =
     NotifierProvider.family<_ChangeCount, int, DataChange>(_ChangeCount.new);
-
-/// How many times [change] was reported, for a test to see what a writer
-/// reported. Views subscribe through [DataChanges.reloadOn], never this.
-@visibleForTesting
-ProviderListenable<int> dataChangeCount(DataChange change) =>
-    _changeCountProvider(change);
 
 extension DataChanges on Ref {
   /// Tells every view depending on [change] that it is stale. Call it once the

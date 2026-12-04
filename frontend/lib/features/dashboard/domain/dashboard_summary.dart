@@ -48,8 +48,6 @@ class SpendingRow {
 
   /// The bar's length against the largest row, `0..1`.
   final double barFraction;
-
-  bool get isOthers => category == null;
 }
 
 /// The monthly dashboard summary: totals, MoM deltas, and the expense breakdown.

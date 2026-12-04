@@ -116,11 +116,6 @@ Future<ui.Image?> pickPicture(Ref ref) async {
   }
 }
 
-/// The cover scale that makes an image of [imageSize] fill a square
-/// [viewport] along its shorter side.
-double coverScale(Size imageSize, double viewport) =>
-    coverScaleIn(imageSize, Size.square(viewport));
-
 /// The cover scale that makes an image of [imageSize] fill a [viewport] of
 /// any shape: no gap on either axis.
 double coverScaleIn(Size imageSize, Size viewport) => math.max(
@@ -128,25 +123,12 @@ double coverScaleIn(Size imageSize, Size viewport) => math.max(
   viewport.height / imageSize.height,
 );
 
-/// The square of the image, in image pixels, that shows through a square
-/// [viewport] of the crop step.
+/// The part of the image, in image pixels, that shows through a [viewport]
+/// of any shape, keeping the viewport's proportions.
 ///
-/// The image is laid out at [coverScale], then moved and zoomed by the
+/// The image is laid out at [coverScaleIn], then moved and zoomed by the
 /// viewer's [transform] (a scale-and-translate matrix). The result is clamped
 /// to the image, so a rounding error can never sample outside it.
-Rect cropRectFor({
-  required Size imageSize,
-  required double viewport,
-  required Matrix4 transform,
-}) => cropRectIn(
-  imageSize: imageSize,
-  viewport: Size.square(viewport),
-  transform: transform,
-);
-
-/// The part of the image, in image pixels, that shows through a [viewport]
-/// of any shape: the same reading as [cropRectFor], keeping the viewport's
-/// proportions.
 Rect cropRectIn({
   required Size imageSize,
   required Size viewport,
