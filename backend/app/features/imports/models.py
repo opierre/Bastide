@@ -30,7 +30,7 @@ class ImportBatch(Base):
     error_message: Mapped[str | None] = mapped_column(String, nullable=True)
     # Set only from an account's *second* statement import onward, and only when the
     # statement's declared balance disagrees with what the ledger implies at its as-of
-    # date — see `ImportService._detect_balance_mismatch`. NULL means either there was
+    # date — see `Ledger.book` (accounts). NULL means either there was
     # no declared balance to compare (an OFX file without LEDGERBAL) or the two
     # agreed. Never derived from an account's first import: that import derives the
     # opening balance from this same figure instead of comparing against it.
