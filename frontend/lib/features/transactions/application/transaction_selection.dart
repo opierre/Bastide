@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/changes/data_change.dart';
+import '../../../core/selection/selection.dart';
 import '../../categories/domain/category.dart' show AppCategory;
 import '../data/transactions_repository.dart';
 import '../domain/transaction.dart';
@@ -12,29 +13,10 @@ import 'transactions_controller.dart';
 /// Held by id rather than as a row so a reload of the page (a recategorized
 /// row, a quiet refresh) keeps the selection on the fresh copy, and it
 /// survives leaving and returning to the panel within a session
-/// (`docs/design/07-transactions.md` §Behaviour).
-class SelectedTransaction extends Notifier<String?> {
-  @override
-  String? build() => null;
-
-  void select(String? id) => state = id;
-
-  /// Moves the selection [delta] rows through [items] (`↑` `↓`), stopping at
-  /// either end. With nothing selected, `↓` lands on the first row and `↑` on
-  /// the last.
-  void move(List<Transaction> items, int delta) {
-    if (items.isEmpty) return;
-    final index = items.indexWhere((item) => item.id == state);
-    if (index == -1) {
-      state = (delta > 0 ? items.first : items.last).id;
-      return;
-    }
-    state = items[(index + delta).clamp(0, items.length - 1)].id;
-  }
-}
-
+/// (`docs/design/07-transactions.md` §Behaviour). No first-row fallback here:
+/// the inspector stays empty until the user picks an operation.
 final selectedTransactionProvider =
-    NotifierProvider<SelectedTransaction, String?>(SelectedTransaction.new);
+    NotifierProvider<SelectionNotifier, String?>(SelectionNotifier.new);
 
 /// Opens Transactions on one operation, from a deep link (an account's
 /// « Opérations » row).

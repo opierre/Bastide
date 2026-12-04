@@ -449,13 +449,13 @@ class _TransactionsTableState extends ConsumerState<_TransactionsTable> {
       return KeyEventResult.ignored;
     }
     final selection = ref.read(selectedTransactionProvider.notifier);
-    final items = widget.page.items;
+    final ids = [for (final item in widget.page.items) item.id];
     switch (event.logicalKey) {
       case LogicalKeyboardKey.arrowDown:
-        selection.move(items, 1);
+        selection.move(ids, 1);
         return KeyEventResult.handled;
       case LogicalKeyboardKey.arrowUp:
-        selection.move(items, -1);
+        selection.move(ids, -1);
         return KeyEventResult.handled;
       case LogicalKeyboardKey.keyC when event is KeyDownEvent:
         final selected = ref.read(selectedTransactionOnPageProvider);

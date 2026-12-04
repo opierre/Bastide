@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/changes/data_change.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/pictures/pictures.dart';
+import '../../../core/selection/selection.dart' as core;
 import '../data/goals_repository.dart';
 import '../domain/goal.dart';
 import '../domain/goal_allocation.dart';
@@ -96,11 +97,11 @@ class GoalsState {
   /// it is on screen, else the first of the table (`11-goals.md` §Table: the
   /// first goal is selected on arrival). An archived goal counts only while
   /// the archived list is open.
-  Goal? selectedIn(String? goalId) {
-    final visible = [...goals, if (showArchived) ...archived];
-    return visible.where((goal) => goal.id == goalId).firstOrNull ??
-        visible.firstOrNull;
-  }
+  Goal? selectedIn(String? goalId) => core.selectedIn(
+    [...goals, if (showArchived) ...archived],
+    goalId,
+    (goal) => goal.id,
+  );
 
   /// The currency every figure on this panel is in. The app is one currency per
   /// user, so the first thing carrying one answers for all of them.
@@ -370,13 +371,6 @@ final goalAllocationsProvider =
 ///
 /// Read through [GoalsState.selectedIn], which falls back to the first goal:
 /// the inspector always shows something (`docs/design/11-goals.md`).
-class SelectedGoal extends Notifier<String?> {
-  @override
-  String? build() => null;
-
-  void select(String goalId) => state = goalId;
-}
-
-final selectedGoalProvider = NotifierProvider<SelectedGoal, String?>(
-  SelectedGoal.new,
+final selectedGoalProvider = NotifierProvider<core.SelectionNotifier, String?>(
+  core.SelectionNotifier.new,
 );

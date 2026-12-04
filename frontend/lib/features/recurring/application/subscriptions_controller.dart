@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/changes/data_change.dart';
 import '../../../core/api/api_client.dart';
+import '../../../core/selection/selection.dart';
 import '../data/recurring_repository.dart';
 import '../domain/recurring_series.dart';
 import '../domain/recurring_summary.dart';
@@ -476,17 +477,8 @@ final subscriptionAccountsProvider = FutureProvider<List<SeriesAccount>>((ref) {
 /// Panel state rather than a route: the detail is a *state of this panel* —
 /// same chrome, same top-bar controls, an iris back link instead of a browser
 /// step (`docs/design/10` frame ②).
-class SelectedSeries extends Notifier<String?> {
-  @override
-  String? build() => null;
-
-  void open(String seriesId) => state = seriesId;
-
-  void close() => state = null;
-}
-
-final selectedSeriesProvider = NotifierProvider<SelectedSeries, String?>(
-  SelectedSeries.new,
+final selectedSeriesProvider = NotifierProvider<SelectionNotifier, String?>(
+  SelectionNotifier.new,
 );
 
 /// One series with the occurrence history it was deduced from.

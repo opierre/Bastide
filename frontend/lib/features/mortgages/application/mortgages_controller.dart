@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/changes/data_change.dart';
 import '../../../core/api/api_client.dart';
+import '../../../core/selection/selection.dart';
 import '../data/mortgages_repository.dart';
 import '../domain/mortgage.dart';
 import '../domain/schedule_row.dart';
@@ -162,17 +163,8 @@ final mortgagesTodayProvider = Provider<DateTime Function()>(
 ///
 /// Panel state rather than a route: the detail is a state of this panel — same
 /// chrome, same top-bar controls, an iris back link (`12-credits.md` frame ②).
-class SelectedMortgage extends Notifier<String?> {
-  @override
-  String? build() => null;
-
-  void open(String mortgageId) => state = mortgageId;
-
-  void close() => state = null;
-}
-
-final selectedMortgageProvider = NotifierProvider<SelectedMortgage, String?>(
-  SelectedMortgage.new,
+final selectedMortgageProvider = NotifierProvider<SelectionNotifier, String?>(
+  SelectionNotifier.new,
 );
 
 /// One loan with its cost totals, plus the interest still due after today.
