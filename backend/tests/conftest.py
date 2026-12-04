@@ -7,7 +7,7 @@ copy per test rather than a `create_all`, and a migrated one a copy rather than 
 import shutil
 from collections.abc import Generator
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 from unittest.mock import patch
 
 import pytest
@@ -19,6 +19,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.core import security
 from app.core.db import Base, get_db, get_session_factory
+from app.core.runs import get_run_launcher
 from app.core.schema import migrate
 from app.core.seed import seed_categories
 from app.features.accounts import models as _accounts_models  # noqa: F401
@@ -37,6 +38,7 @@ from app.features.settings import models as _settings_models  # noqa: F401
 from app.features.transactions import models as _transactions_models  # noqa: F401
 from app.main import create_app
 from tests.migrations import engine_with_foreign_keys
+from tests.runs import RunLauncherSpy
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -131,6 +133,15 @@ def client(app: FastAPI, tmp_path: Path, seeded_template: Path) -> Generator[Tes
     finally:
         app.dependency_overrides.clear()
         engine.dispose()
+
+
+@pytest.fixture
+def launcher(client: TestClient) -> Generator[RunLauncherSpy]:
+    """Replace the background run launcher so tests run each run when they choose to."""
+    spy = RunLauncherSpy()
+    cast(FastAPI, client.app).dependency_overrides[get_run_launcher] = lambda: spy
+    yield spy
+    spy.discard()
 
 
 @pytest.fixture

@@ -1,14 +1,12 @@
-"""Fixtures for the run tests: seeded ledgers, a stub runtime, and a hand-driven launcher.
+"""Fixtures for the run tests: seeded ledgers and a stub runtime.
 
-Nothing here reaches an inference runtime, and nothing schedules a real background task. The
-launcher is replaced by a spy that *collects* the executor coroutine so the test decides when —
-and how far — it runs; a real `asyncio.create_task` would leave every assertion racing the
-event loop.
+Nothing here reaches an inference runtime, and nothing schedules a real background task: the
+shared `launcher` fixture (`tests/conftest.py`) collects the executor coroutine so the test
+decides when, and how far, it runs.
 """
 
-import asyncio
 import json
-from collections.abc import Coroutine, Generator, Sequence
+from collections.abc import Generator, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from pathlib import Path
@@ -25,7 +23,7 @@ from app.core.db import SessionFactory, configure_sqlite
 from app.features.accounts.models import Account
 from app.features.auth.models import User
 from app.features.categories.models import Category
-from app.features.categorization.runner import get_client_factory, get_run_launcher
+from app.features.categorization.runner import get_client_factory
 from app.features.imports.models import ImportBatch
 from app.features.inference.client import Message
 from app.features.settings.models import UserSettings
@@ -87,29 +85,6 @@ def assign_all(count: int, category_id: str = GROCERIES_ID, confidence: float = 
 
 def _reply(suggestions: list[dict[str, Any]]) -> str:
     return json.dumps({"suggestions": suggestions})
-
-
-class RunLauncherSpy:
-    """Collects executor coroutines instead of scheduling them."""
-
-    def __init__(self) -> None:
-        self.pending: list[Coroutine[Any, Any, None]] = []
-
-    def __call__(self, coro: Coroutine[Any, Any, None]) -> None:
-        self.pending.append(coro)
-
-    def drain(self) -> int:
-        """Run every collected coroutine to completion; return how many there were."""
-        count = 0
-        while self.pending:
-            asyncio.run(self.pending.pop(0))
-            count += 1
-        return count
-
-    def discard(self) -> None:
-        """Close collected coroutines without running them (silences 'never awaited')."""
-        while self.pending:
-            self.pending.pop(0).close()
 
 
 @dataclass
@@ -301,14 +276,6 @@ def api_session_factory(tmp_path: Path) -> Generator[SessionFactory]:
     engine = _wal_engine(tmp_path / "test.db")
     yield sessionmaker(bind=engine, autoflush=False, autocommit=False)
     engine.dispose()
-
-
-@pytest.fixture
-def launcher(client: TestClient) -> RunLauncherSpy:
-    """Replace the background launcher so tests run the executor when they choose to."""
-    spy = RunLauncherSpy()
-    cast(FastAPI, client.app).dependency_overrides[get_run_launcher] = lambda: spy
-    return spy
 
 
 @pytest.fixture

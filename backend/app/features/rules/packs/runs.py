@@ -11,20 +11,23 @@ committed to the database as it goes; what is kept here is only the report of it
 reads within moments of the run ending. A process that stops mid-run takes its executor with it
 anyway, so a persisted row would only ever say "interrupted", and the in-process progress bus
 makes the same trade. The store keeps the latest few runs per user, so it cannot grow unbounded.
+
+Launching the run and settling it however it ends is `app.core.runs`; `InMemoryRun` is the
+record that keeps the snapshot.
 """
 
-import asyncio
-import logging
 import threading
 import uuid
-from collections.abc import Callable, Coroutine
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
-from typing import Any
+
+from sqlalchemy.orm import Session
 
 from app.core.db import SessionFactory
 from app.core.errors import ConflictError, NotFoundError
 from app.core.progress import ProgressBus, RunReporter
+from app.core.runs import RunLauncher, Terminal, run_guarded
 from app.features.rules.packs.download import LogoFetcher
 from app.features.rules.packs.schema import (
     RulePack,
@@ -34,21 +37,12 @@ from app.features.rules.packs.schema import (
 )
 from app.features.rules.packs.service import ImportedRules, PackImport, build_pack_service
 
-logger = logging.getLogger(__name__)
-
 #: The run kind pack imports publish under on the progress bus.
 RUN_KIND = "rule_pack_import"
 #: Runs remembered per user; the oldest settled ones are forgotten past this.
 MAX_RUNS_PER_USER = 20
 #: What a run that could not finish reports. User-safe: the cause goes to the log only.
 IMPORT_FAILED_MESSAGE = "The rule pack import could not finish."
-
-#: Hands a coroutine off to run detached from the request that created it. Injected so tests
-#: drive the executor when they choose instead of racing the event loop.
-type PackImportLauncher = Callable[[Coroutine[Any, Any, None]], None]
-
-# Held for as long as they run: asyncio keeps only a weak reference to a task.
-_background_tasks: set[asyncio.Task[None]] = set()
 
 
 class PackImportRunNotFoundError(NotFoundError):
@@ -134,18 +128,6 @@ def get_pack_import_run_store() -> PackImportRunStore:
     return _store
 
 
-def launch_in_background(coro: Coroutine[Any, Any, None]) -> None:
-    """Schedule ``coro`` on the running loop and return at once."""
-    task = asyncio.create_task(coro)
-    _background_tasks.add(task)
-    task.add_done_callback(_background_tasks.discard)
-
-
-def get_pack_import_launcher() -> PackImportLauncher:
-    """The launcher dependency; overridden in tests to make execution deterministic."""
-    return launch_in_background
-
-
 class PackImportRunService:
     """Starts pack imports in the background and reads their snapshots."""
 
@@ -153,7 +135,7 @@ class PackImportRunService:
         self,
         store: PackImportRunStore,
         session_factory: SessionFactory,
-        launcher: PackImportLauncher,
+        launcher: RunLauncher,
         logo_fetcher: LogoFetcher,
         bus: ProgressBus,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
@@ -255,26 +237,36 @@ async def execute_pack_import(
     """
     reporter = RunReporter(bus, run.user_id, run.id, RUN_KIND)
     progress = _RunProgress(run, reporter)
-    db = session_factory()
-    try:
-        outcome = await build_pack_service(db, logo_fetcher).import_pack(
+
+    async def body(db: Session) -> PackImport:
+        return await build_pack_service(db, logo_fetcher).import_pack(
             run.user_id, pack, apply_now, download_logos, progress, builtin_id=builtin_id
         )
-    except Exception:  # noqa: BLE001 — the last frame before the task is discarded.
-        logger.exception("Rule pack import run %s failed.", run.id)
+
+    await run_guarded(session_factory, reporter, InMemoryRun(run), body, clock=clock)
+
+
+class InMemoryRun:
+    """A run's record: its snapshot in the store."""
+
+    def __init__(self, run: PackImportRun) -> None:
+        self._run = run
+
+    def settle(self, db: Session, outcome: PackImport, finished_at: datetime) -> Terminal:
+        run = self._run
+        run.result = _result(outcome)
+        run.counts = _final_counts(outcome)
+        run.status = "finished"
+        run.finished_at = finished_at
+        return Terminal(run.logo_done, run.logo_total, run.counts)
+
+    def fail(self, error: Exception, finished_at: datetime) -> Terminal:
+        # The cause is logged by the guard; the snapshot only says the import did not finish.
+        run = self._run
         run.status = "failed"
         run.error_message = IMPORT_FAILED_MESSAGE
-        run.finished_at = clock()
-        reporter.failed(run.logo_done, run.logo_total, IMPORT_FAILED_MESSAGE, counts=run.counts)
-        return
-    finally:
-        db.close()
-
-    run.result = _result(outcome)
-    run.counts = _final_counts(outcome)
-    run.status = "finished"
-    run.finished_at = clock()
-    reporter.finished(run.logo_done, run.logo_total, counts=run.counts)
+        run.finished_at = finished_at
+        return Terminal(run.logo_done, run.logo_total, run.counts, IMPORT_FAILED_MESSAGE)
 
 
 def _result(outcome: PackImport) -> RulePackImportResult:

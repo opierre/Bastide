@@ -11,11 +11,11 @@ from app.features.accounts.models import Account
 from tests.api import register as _register
 from tests.features.categorization.conftest import (
     Ledger,
-    RunLauncherSpy,
     StubRuntime,
     assign_all,
     seed_ledger,
 )
+from tests.runs import RunLauncherSpy
 
 RUNS = "/api/v1/categorization/runs"
 TRANSACTIONS = "/api/v1/transactions"

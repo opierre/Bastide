@@ -6,22 +6,21 @@ walks the batches, commits progress as it goes, and settles on a terminal status
 why every decision rule is testable without a database and every orchestration rule here is
 testable with a stub client.
 
-The executor deliberately runs as a plain asyncio task rather than through a queue or broker:
-the sidecar is one process serving one user, so a broker would add an
-operational dependency to buy concurrency nobody has.
+Launching the executor and settling the run however it ends is `app.core.runs`; this module
+brings the body and `PersistedRun`, the record that keeps a run in its table row.
 """
 
-import asyncio
 import logging
-from collections.abc import Callable, Coroutine
+from collections.abc import Callable
 from datetime import UTC, datetime
-from typing import Any, Literal
+from typing import Literal
 
 from sqlalchemy.orm import Session
 
 from app.core.db import SessionFactory
 from app.core.errors import ConflictError, NotFoundError
 from app.core.progress import ProgressBus, RunReporter
+from app.core.runs import RunLauncher, Terminal, run_guarded
 from app.features.accounts.service import AccountService
 from app.features.auth.models import User
 from app.features.categories.repository import CategoryRepository
@@ -42,16 +41,11 @@ logger = logging.getLogger(__name__)
 #: Builds the runtime client for a user's settings. Injected so no test reaches a runtime.
 type ClientFactory = Callable[[UserSettings], InferenceClient]
 
-#: Hands a coroutine off to run detached from the request that created it. Injected so tests
-#: can drive the executor deterministically instead of racing the event loop.
-type RunLauncher = Callable[[Coroutine[Any, Any, None]], None]
+#: How the executor's body ended: it walked every batch, or it noticed a cancellation.
+type RunOutcome = Literal["completed", "cancelled"]
 
 RUNTIME_UNREACHABLE_MESSAGE = "The inference runtime did not answer for any row of this run."
 ORPHANED_RUN_MESSAGE = "The run was interrupted when the application stopped."
-
-# Tasks are held here for as long as they run: asyncio keeps only a weak reference to a task,
-# so one that nothing else holds can be garbage-collected mid-run.
-_background_tasks: set[asyncio.Task[None]] = set()
 
 
 class RunNotFoundError(NotFoundError):
@@ -64,22 +58,6 @@ class RunNotCancellableError(ConflictError):
     """Raised when cancelling a run that has already reached a terminal status."""
 
     code = "CATEGORIZATION_RUN_NOT_CANCELLABLE"
-
-
-def launch_in_background(coro: Coroutine[Any, Any, None]) -> None:
-    """Schedule ``coro`` on the running loop and return at once.
-
-    Requires a running event loop, which is what an `async def` route body gives it — the
-    202 goes out on the current task while the run continues on the new one.
-    """
-    task = asyncio.create_task(coro)
-    _background_tasks.add(task)
-    task.add_done_callback(_background_tasks.discard)
-
-
-def get_run_launcher() -> RunLauncher:
-    """The launcher dependency; overridden in tests to make execution deterministic."""
-    return launch_in_background
 
 
 def get_client_factory() -> ClientFactory:
@@ -216,7 +194,9 @@ class CategorizationRunService:
         self._repository.commit()
         # Published here rather than by the executor: this is the moment the run becomes
         # terminal, and the bus drops any progress the batch in flight reports after it.
-        _report_terminal(reporter(self._bus, run), run, "cancelled")
+        reporter(self._bus, run).cancelled(
+            run.processed_count, run.total_count, counts=_counts(run)
+        )
         return run
 
 
@@ -267,18 +247,65 @@ async def execute_run(
 ) -> None:
     """Run stage 2 over ``transaction_ids``, committing progress after every batch.
 
-    Opens and owns its own session: the request that created the run is long gone by the time
-    most of this executes. Never raises — a run reports its own failure in its row, since
-    there is no caller left to tell. Every step it commits is also published on ``bus``.
+    Runs guarded on a session of its own: the request that created the run is long gone by
+    the time most of this executes. Never raises: a run reports its own failure in its row,
+    since there is no caller left to tell. Every step it commits is also published on ``bus``.
     """
-    db = session_factory()
-    try:
-        await _execute(db, run_id, user_id, transaction_ids, client_factory, bus)
-    except Exception as exc:  # noqa: BLE001 — the last frame before the task is discarded.
-        logger.exception("Categorization run %s failed unexpectedly.", run_id)
-        _fail_quietly(session_factory, run_id, str(exc), bus)
-    finally:
-        db.close()
+
+    async def body(db: Session) -> RunOutcome | None:
+        return await _execute(db, run_id, user_id, transaction_ids, client_factory, bus)
+
+    await run_guarded(
+        session_factory,
+        RunReporter(bus, user_id, run_id, "categorization"),
+        PersistedRun(session_factory, run_id),
+        body,
+    )
+
+
+class PersistedRun:
+    """A run's record: its row in the runs table."""
+
+    def __init__(self, session_factory: SessionFactory, run_id: str) -> None:
+        self._session_factory = session_factory
+        self._run_id = run_id
+
+    def settle(self, db: Session, outcome: RunOutcome, finished_at: datetime) -> Terminal | None:
+        """Settle the run the body just walked, on the session it walked it on."""
+        # The body's own instance: the session's identity map hands it back.
+        run = db.get(CategorizationRun, self._run_id)
+        if run is None:
+            return None
+        run.finished_at = finished_at
+        if outcome == "cancelled":
+            # `cancel` already made it terminal and published it; only the stop time is ours.
+            db.commit()
+            return None
+
+        run.status = _terminal_status(run)
+        if run.status == "failed":
+            run.error_message = RUNTIME_UNREACHABLE_MESSAGE
+        db.commit()
+        return _terminal(run)
+
+    def fail(self, error: Exception, finished_at: datetime) -> Terminal | None:
+        """Record an unexpected failure, on a session known not to be poisoned.
+
+        The session the run died on may hold a broken transaction, so the status is written
+        through a fresh one.
+        """
+        db = self._session_factory()
+        try:
+            run = db.get(CategorizationRun, self._run_id)
+            if run is None or run.status not in ("pending", "running"):
+                return None
+            run.status = "failed"
+            run.error_message = str(error)[:1000]
+            run.finished_at = finished_at
+            db.commit()
+            return _terminal(run)
+        finally:
+            db.close()
 
 
 async def _execute(
@@ -288,13 +315,13 @@ async def _execute(
     transaction_ids: list[str],
     client_factory: ClientFactory,
     bus: ProgressBus,
-) -> None:
-    """Drive one run from `pending` to a terminal status."""
+) -> RunOutcome | None:
+    """Drive one run from `pending` through its batches; None if the run is not ours."""
     repository = CategorizationRunRepository(db)
     run = repository.get_by_id_for_user(run_id, user_id)
     if run is None or run.status != "pending":
         # Cancelled before it started, or already picked up. Either way it is not ours.
-        return
+        return None
 
     run.status = "running"
     run.started_at = datetime.now(UTC)
@@ -317,9 +344,7 @@ async def _execute(
     for start in range(0, len(transaction_ids), BATCH_SIZE):
         if repository.read_status(run_id) == "cancelled":
             # Set by `cancel` on another session; visible because the previous batch committed.
-            run.finished_at = datetime.now(UTC)
-            repository.commit()
-            return
+            return "cancelled"
 
         rows = repository.list_transactions(user_id, transaction_ids[start : start + BATCH_SIZE])
         if not rows:
@@ -346,12 +371,7 @@ async def _execute(
         repository.commit()
         progress.progress(run.processed_count, run.total_count, counts=_counts(run))
 
-    run.status = _terminal_status(run)
-    if run.status == "failed":
-        run.error_message = RUNTIME_UNREACHABLE_MESSAGE
-    run.finished_at = datetime.now(UTC)
-    repository.commit()
-    _report_terminal(progress, run, "failed" if run.status == "failed" else "finished")
+    return "completed"
 
 
 def reporter(bus: ProgressBus, run: CategorizationRun) -> RunReporter:
@@ -368,19 +388,14 @@ def _counts(run: CategorizationRun) -> dict[str, int]:
     }
 
 
-def _report_terminal(
-    progress: RunReporter,
-    run: CategorizationRun,
-    event: Literal["finished", "failed", "cancelled"],
-) -> None:
-    """Publish the terminal event matching what ``run`` settled on."""
-    done, total, counts = run.processed_count, run.total_count, _counts(run)
-    if event == "failed":
-        progress.failed(done, total, run.error_message or "", counts=counts)
-    elif event == "cancelled":
-        progress.cancelled(done, total, counts=counts)
-    else:
-        progress.finished(done, total, counts=counts)
+def _terminal(run: CategorizationRun) -> Terminal:
+    """The terminal event matching what ``run`` settled on."""
+    return Terminal(
+        run.processed_count,
+        run.total_count,
+        _counts(run),
+        (run.error_message or "") if run.status == "failed" else None,
+    )
 
 
 def _terminal_status(run: CategorizationRun) -> str:
@@ -402,27 +417,3 @@ def _locale(db: Session, user_id: str) -> str:
     """The user's locale, which decides the language the category list is offered in."""
     user = db.get(User, user_id)
     return user.locale if user is not None else "fr"
-
-
-def _fail_quietly(
-    session_factory: SessionFactory, run_id: str, message: str, bus: ProgressBus
-) -> None:
-    """Record an unexpected failure on the run, on a session known not to be poisoned.
-
-    The session the run died on may hold a broken transaction, so the status is written
-    through a fresh one. If even that fails there is nothing further to try — startup
-    reconciliation will catch the run on the next boot.
-    """
-    db = session_factory()
-    try:
-        run = db.get(CategorizationRun, run_id)
-        if run is not None and run.status in ("pending", "running"):
-            run.status = "failed"
-            run.error_message = message[:1000]
-            run.finished_at = datetime.now(UTC)
-            db.commit()
-            _report_terminal(reporter(bus, run), run, "failed")
-    except Exception:
-        logger.exception("Could not record the failure of categorization run %s.", run_id)
-    finally:
-        db.close()

@@ -201,6 +201,10 @@ class RunReporter:
         self._run_id = run_id
         self._kind = kind
 
+    @property
+    def run_id(self) -> str:
+        return self._run_id
+
     def started(self, total: int, *, done: int = 0, counts: dict[str, int] | None = None) -> None:
         self._publish("started", done, total, counts)
 
