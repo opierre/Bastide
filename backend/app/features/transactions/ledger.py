@@ -83,6 +83,13 @@ def ledger_rows(user_id: str, *columns: Any) -> Select[Any]:
     )
 
 
+#: Every row but card settlements, uncategorized rows included (recurring, in SQL): the same
+#: rule as `is_card_settlement`, for a query that filters before it loads.
+NOT_A_CARD_SETTLEMENT: ColumnElement[bool] = or_(
+    Category.name.is_(None), Category.name != CARD_SETTLEMENT_CATEGORY_KEY
+)
+
+
 def is_card_settlement(category: Category | None) -> bool:
     """Whether a row filed under ``category`` is a deferred-debit card's monthly settlement.
 

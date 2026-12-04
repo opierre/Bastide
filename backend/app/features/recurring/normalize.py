@@ -72,7 +72,12 @@ def merchant_key(transaction: Transaction) -> str:
     carries the embedded date and card sequence the bank rewrites every month, and grouping on
     it verbatim would file each occurrence of a subscription under a key of its own.
     """
-    source = (transaction.merchant or "").strip() or transaction.description_clean
+    return label_key(transaction.merchant, transaction.description_clean)
+
+
+def label_key(merchant: str | None, description_clean: str) -> str:
+    """`merchant_key` from the two columns it reads, for a query that loads only those."""
+    source = (merchant or "").strip() or description_clean
     return normalize_label(source)
 
 

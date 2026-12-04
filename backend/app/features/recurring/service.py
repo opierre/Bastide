@@ -31,7 +31,7 @@ from app.features.recurring.detector import (
 )
 from app.features.recurring.detector import detect as detect_candidates
 from app.features.recurring.models import RecurringOccurrence, RecurringSeries
-from app.features.recurring.normalize import merchant_key
+from app.features.recurring.normalize import label_key, merchant_key
 from app.features.recurring.preview import grade
 from app.features.recurring.repository import RecurringRepository
 from app.features.recurring.schemas import (
@@ -640,7 +640,9 @@ class RecurringService:
         tracked_side = aliases.get((seed.account_id, key), (seed.account_id, key))
         tracked = self._repository.get_by_merchant_key(user_id, *tracked_side)
 
-        outflows = self._unlinked_outflows(user_id, seed.account_id)
+        outflows = self._transactions.list_unlinked_outflows_for_user(
+            user_id, account_id=seed.account_id
+        )
         if tracked is not None:
             # The same notion of "this series' charges" as detection: the key, or one merged
             # into it.
@@ -738,7 +740,6 @@ class RecurringService:
         series = self.get(user_id, series_id)
         own = (series.account_id, series.merchant_key)
         aliases = self._repository.aliases_for_user(user_id)
-        needle = q.strip().casefold() if q else ""
 
         def rank(transaction: Transaction) -> tuple[int, int, int, str]:
             side = (transaction.account_id, merchant_key(transaction))
@@ -756,12 +757,10 @@ class RecurringService:
                 transaction.id,
             )
 
+        # The rank reads the merchant key, which only Python derives, so the filtering runs in
+        # SQL and the ordering and the page are cut here.
         matches = sorted(
-            (
-                transaction
-                for transaction in self._unlinked_outflows(user_id, None)
-                if not needle or needle in _searchable(transaction)
-            ),
+            self._transactions.list_unlinked_outflows_for_user(user_id, q=q.strip() if q else None),
             key=rank,
         )
         start = (page - 1) * page_size
@@ -771,19 +770,6 @@ class RecurringService:
             page_size=page_size,
             total=len(matches),
         )
-
-    def _unlinked_outflows(self, user_id: str, account_id: str | None) -> list[Transaction]:
-        """Outflows no series holds yet, card settlements left out, oldest first.
-
-        ``account_id`` narrows them to one account; `None` covers every account of the user's.
-        """
-        outflows = [
-            transaction
-            for transaction in self._transactions.list_all_for_user(user_id, account_id=account_id)
-            if transaction.amount_minor < 0 and not _is_card_settlement(transaction)
-        ]
-        linked = self._repository.linked_transaction_ids([t.id for t in outflows])
-        return [transaction for transaction in outflows if transaction.id not in linked]
 
     def _selected_transactions(
         self, user_id: str, account_id: str | None, transaction_ids: list[str]
@@ -803,7 +789,9 @@ class RecurringService:
             return []
         by_id = {
             transaction.id: transaction
-            for transaction in self._transactions.list_all_for_user(user_id, account_id=account_id)
+            for transaction in self._transactions.get_many_for_user(
+                user_id, wanted, account_id=account_id
+            )
         }
         invalid = [
             transaction_id
@@ -1033,20 +1021,19 @@ class RecurringService:
         charged since we last looked" is answered by the same notion of "this subscription".
         """
         newest: dict[tuple[str, str], date] = {}
-        for transaction in self._transactions.list_all_for_user(user_id):
-            if transaction.amount_minor >= 0:
-                continue
-            key = (transaction.account_id, merchant_key(transaction))
+        # One row per distinct label, already reduced to its newest date: several labels can
+        # share a key, so the max is finished here.
+        for (
+            account_id,
+            merchant,
+            description,
+            booked,
+        ) in self._transactions.newest_outflow_dates_by_label(user_id):
+            key = (account_id, label_key(merchant, description))
             previous = newest.get(key)
-            if previous is None or transaction.booked_date > previous:
-                newest[key] = transaction.booked_date
+            if previous is None or booked > previous:
+                newest[key] = booked
         return newest
-
-
-def _searchable(transaction: Transaction) -> str:
-    """The text a candidate search looks in, case-folded."""
-    parts = (transaction.description_clean, transaction.description_raw, transaction.merchant)
-    return " ".join(part for part in parts if part).casefold()
 
 
 def _with_seed(matches: list[Transaction], seed: Transaction) -> list[Transaction]:

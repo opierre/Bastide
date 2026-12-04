@@ -1,8 +1,9 @@
 """Data access for `Transaction` rows. The only place that queries this table."""
 
+from collections.abc import Sequence
 from datetime import date
 
-from sqlalchemy import Select, func, or_, select
+from sqlalchemy import Row, Select, exists, func, or_, select
 from sqlalchemy.orm import Session, selectinload, with_expression
 
 from app.features.accounts.linked_cards import in_account
@@ -10,6 +11,7 @@ from app.features.accounts.models import Account
 from app.features.categories.models import Category
 from app.features.imports.models import ImportBatch
 from app.features.recurring.models import RecurringOccurrence, RecurringSeries
+from app.features.transactions.ledger import NOT_A_CARD_SETTLEMENT
 from app.features.transactions.models import Transaction
 
 # The series each row belongs to, read alongside it: a transaction is an occurrence of at most
@@ -199,16 +201,100 @@ class TransactionRepository:
         Deliberately unpaginated and unfiltered: the recurring detector re-reads every row
         rather than only the new ones, because a third occurrence promotes a group that has
         been sitting below the threshold since long before this import.
-        The scan is one pass over an account's rows at a scale of thousands.
+        The scan is one pass over an account's rows at a scale of thousands. Detection is its
+        only caller; every other read asks for the rows it needs.
+
+        Eager-loads `category` (`selectinload`): detection reads it on every row to leave card
+        settlements out, which would otherwise cost one query per row.
         """
         query = (
             select(Transaction)
             .join(Account, Account.id == Transaction.account_id)
             .where(Account.user_id == user_id)
+            .options(selectinload(Transaction.category))
         )
         if account_id is not None:
             query = query.where(Transaction.account_id == account_id)
         return list(self._db.scalars(query.order_by(Transaction.booked_date, Transaction.id)))
+
+    def list_unlinked_outflows_for_user(
+        self, user_id: str, *, account_id: str | None = None, q: str | None = None
+    ) -> list[Transaction]:
+        """The user's outflows no recurring series holds yet, card settlements left out.
+
+        Oldest first, optionally narrowed to one account, and to the rows whose cleaned label,
+        raw label or merchant contains `q`, case aside. What a series could still take: a
+        transaction is an occurrence of at most one series, and a card's monthly settlement is
+        no subscription. Eager-loads `category`.
+        """
+        linked = exists().where(RecurringOccurrence.transaction_id == Transaction.id)
+        query = (
+            select(Transaction)
+            .join(Account, Account.id == Transaction.account_id)
+            .outerjoin(Category, Category.id == Transaction.category_id)
+            .where(
+                Account.user_id == user_id,
+                Transaction.amount_minor < 0,
+                ~linked,
+                NOT_A_CARD_SETTLEMENT,
+            )
+            .options(selectinload(Transaction.category))
+        )
+        if account_id is not None:
+            query = query.where(Transaction.account_id == account_id)
+        if q:
+            pattern = f"%{q}%"
+            query = query.where(
+                or_(
+                    Transaction.description_clean.ilike(pattern),
+                    Transaction.description_raw.ilike(pattern),
+                    Transaction.merchant.ilike(pattern),
+                )
+            )
+        return list(self._db.scalars(query.order_by(Transaction.booked_date, Transaction.id)))
+
+    def get_many_for_user(
+        self, user_id: str, transaction_ids: Sequence[str], *, account_id: str | None = None
+    ) -> list[Transaction]:
+        """Those of `transaction_ids` that are the user's, optionally only on one account.
+
+        An unknown id, or another user's, is simply absent from the result, in no set order.
+        """
+        if not transaction_ids:
+            return []
+        query = (
+            select(Transaction)
+            .join(Account, Account.id == Transaction.account_id)
+            .where(Account.user_id == user_id, Transaction.id.in_(transaction_ids))
+            .options(selectinload(Transaction.category))
+        )
+        if account_id is not None:
+            query = query.where(Transaction.account_id == account_id)
+        return list(self._db.scalars(query))
+
+    def newest_outflow_dates_by_label(
+        self, user_id: str
+    ) -> list[Row[tuple[str, str | None, str, date]]]:
+        """The most recent outflow date per `(account_id, merchant, description_clean)`.
+
+        A grouped `MAX(booked_date)`: one row per distinct label rather than one per charge,
+        for a caller that groups labels further under keys of its own.
+        """
+        return list(
+            self._db.execute(
+                select(
+                    Transaction.account_id,
+                    Transaction.merchant,
+                    Transaction.description_clean,
+                    func.max(Transaction.booked_date),
+                )
+                .join(Account, Account.id == Transaction.account_id)
+                .where(Account.user_id == user_id, Transaction.amount_minor < 0)
+                .group_by(
+                    Transaction.account_id, Transaction.merchant, Transaction.description_clean
+                )
+            )
+        )
 
     def get_by_id_for_user(self, transaction_id: str, user_id: str) -> Transaction | None:
         return self._db.scalar(
