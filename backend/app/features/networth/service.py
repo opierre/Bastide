@@ -19,6 +19,7 @@ from app.core.months import (
     month_key,
     parse_month,
 )
+from app.features.accounts.balance import current_balances
 from app.features.accounts.models import Account
 from app.features.auth.models import User
 from app.features.mortgages.engine import Schedule
@@ -98,7 +99,8 @@ class NetWorthService:
         ]
         schedules = [schedule for _, schedule in loans]
 
-        accounts_minor = sum(account.cached_balance_minor for account in accounts)
+        balances = current_balances(accounts)
+        accounts_minor = sum(balances.values())
         held = [
             (prop.kind, held_share_minor(prop.market_value_minor, prop.ownership_bps))
             for prop in properties
@@ -119,7 +121,7 @@ class NetWorthService:
 
         by_type: dict[str, int] = {}
         for account in accounts:
-            by_type[account.type] = by_type.get(account.type, 0) + account.cached_balance_minor
+            by_type[account.type] = by_type.get(account.type, 0) + balances[account.id]
         by_kind: dict[str, int] = {}
         for kind, share in held:
             by_kind[kind] = by_kind.get(kind, 0) + share

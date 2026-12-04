@@ -24,6 +24,14 @@ def current_balance(account: Account) -> int:
     return account.cached_balance_minor
 
 
+def current_balances(accounts: Sequence[Account]) -> dict[str, int]:
+    """`account_id` → its current balance, for every account given; see `current_balance`.
+
+    Read from the cache like `current_balance`, so no query whatever the number of accounts.
+    """
+    return {account.id: current_balance(account) for account in accounts}
+
+
 def apply_delta(account: Account, delta_minor: int) -> None:
     """Adjust ``cached_balance_minor`` by a signed delta.
 
