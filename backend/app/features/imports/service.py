@@ -25,7 +25,7 @@ from app.features.imports.parsers.ofx import (
     parse_statements,
 )
 from app.features.imports.repository import ImportRepository
-from app.features.rules.engine import match_rule
+from app.features.rules.engine import match_rule, prepare
 from app.features.rules.repository import RuleRepository
 from app.features.transactions.models import Transaction
 
@@ -175,7 +175,7 @@ class ImportService:
         period_end = max((t.booked_date for t in canonical_transactions), default=today)
 
         new_rows, duplicate_count = self._dedup(account.id, canonical_transactions)
-        rules = RuleRepository(self._db).list_enabled_by_user(user.id)
+        rules = prepare(RuleRepository(self._db).list_enabled_by_user(user.id))
 
         batch = ImportBatch(
             id=str(uuid4()),

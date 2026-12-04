@@ -1,9 +1,9 @@
 """Deterministic, priority-ordered categorization rule matching. Pure — no DB access."""
 
 import re
-from collections.abc import Sequence
+from collections.abc import Iterable
 from datetime import date
-from typing import Protocol
+from typing import NewType, Protocol
 
 from app.features.rules.models import CategorizationRule
 
@@ -22,20 +22,32 @@ class RuleSubject(Protocol):
     def merchant(self) -> str | None: ...
 
 
-def match_category(transaction: RuleSubject, rules: Sequence[CategorizationRule]) -> str | None:
-    """Return the `category_id` of the first enabled rule (ascending priority) that matches.
+PreparedRules = NewType("PreparedRules", tuple[CategorizationRule, ...])
+"""Enabled rules in evaluation order, as `prepare` returns them."""
 
-    Returns None if no enabled rule matches (the caller leaves the transaction uncategorized).
+
+def prepare(rules: Iterable[CategorizationRule]) -> PreparedRules:
+    """Keep the enabled rules, in the order the engine evaluates them: ascending priority.
+
+    The one place that defines that order. Call it once per batch and hand the result to
+    `match_rule` / `match_category` for every row, rather than ordering per row. The sort is
+    stable, so rules sharing a priority keep the order they came in.
+    """
+    return PreparedRules(tuple(sorted((r for r in rules if r.enabled), key=lambda r: r.priority)))
+
+
+def match_category(transaction: RuleSubject, rules: PreparedRules) -> str | None:
+    """Return the `category_id` of the first prepared rule that matches.
+
+    Returns None if no rule matches (the caller leaves the transaction uncategorized).
     """
     rule = match_rule(transaction, rules)
     return None if rule is None else rule.category_id
 
 
-def match_rule(
-    transaction: RuleSubject, rules: Sequence[CategorizationRule]
-) -> CategorizationRule | None:
-    """Return the first enabled rule (ascending priority) that matches, or None."""
-    for rule in sorted((r for r in rules if r.enabled), key=lambda r: r.priority):
+def match_rule(transaction: RuleSubject, rules: PreparedRules) -> CategorizationRule | None:
+    """Return the first prepared rule that matches, or None."""
+    for rule in rules:
         if matches(transaction, rule):
             return rule
     return None
