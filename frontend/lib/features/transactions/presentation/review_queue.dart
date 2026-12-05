@@ -17,7 +17,6 @@ import '../../../core/widgets/repere_meter.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../categorization/application/run_controller.dart';
-import '../../settings/presentation/settings_screen.dart';
 import '../application/review_session.dart';
 import '../domain/transaction.dart';
 import '../../../core/widgets/app_tooltip.dart';
@@ -26,6 +25,7 @@ import 'always_categorize_modal.dart';
 import 'category_picker.dart';
 import 'transaction_error_localizer.dart';
 import 'transaction_labels.dart';
+import '../../../core/router/routes.dart';
 
 /// The « À vérifier » tab (`07-transactions.md` §Tab « À vérifier »): the
 /// progress row (or the run's banner), then the queue as a table whose rows
@@ -250,7 +250,7 @@ class _AiInvitation extends StatelessWidget {
         AppLink(
           key: const Key('reviewAiInvitationLink'),
           label: l10n.reviewAiInvitationLink,
-          onTap: () => context.go(SettingsScreen.path),
+          onTap: () => context.go(AppRoutes.settings),
         ),
       ],
     );

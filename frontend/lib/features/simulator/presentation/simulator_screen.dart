@@ -26,8 +26,6 @@ import 'simulator_labels.dart';
 class SimulatorScreen extends ConsumerWidget {
   const SimulatorScreen({super.key});
 
-  static const path = '/simulations';
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;

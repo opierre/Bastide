@@ -33,8 +33,6 @@ import '../../../core/widgets/summary_line.dart';
 class SubscriptionsScreen extends ConsumerWidget {
   const SubscriptionsScreen({super.key});
 
-  static const path = '/subscriptions';
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final selected = ref.watch(selectedSeriesProvider);

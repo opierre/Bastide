@@ -29,8 +29,6 @@ import 'trajectory_chart.dart';
 class MortgagesScreen extends ConsumerWidget {
   const MortgagesScreen({super.key});
 
-  static const path = '/mortgages';
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final selected = ref.watch(selectedMortgageProvider);

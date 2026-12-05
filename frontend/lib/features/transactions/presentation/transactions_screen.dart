@@ -9,7 +9,6 @@ import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/search_field.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../imports/presentation/imports_screen.dart';
 import '../application/review_count_provider.dart';
 import '../application/transaction_selection.dart';
 import '../application/transactions_controller.dart';
@@ -18,6 +17,7 @@ import 'review_queue.dart';
 import 'transaction_error_localizer.dart';
 import 'transaction_inspector.dart';
 import 'transactions_list_pane.dart';
+import '../../../core/router/routes.dart';
 
 /// The Transactions panel (`docs/design/07-transactions.md`), flush: the tabs
 /// « Toutes » and « À vérifier », then the selected tab's body. « Toutes » is
@@ -29,17 +29,6 @@ import 'transactions_list_pane.dart';
 /// ignored.
 class TransactionsScreen extends ConsumerStatefulWidget {
   const TransactionsScreen({super.key, this.operationId});
-
-  static const path = '/transactions';
-
-  /// The query parameter carrying [operationId].
-  static const operationParam = 'operation';
-
-  /// The panel opened on operation [operationId].
-  static String location({required String operationId}) => Uri(
-    path: path,
-    queryParameters: {operationParam: operationId},
-  ).toString();
 
   final String? operationId;
 
@@ -90,7 +79,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
           action: PrimaryButton(
             key: const Key('transactionsGoToImportsButton'),
             label: l10n.transactionsGoToImports,
-            onPressed: () => context.go(ImportsScreen.path),
+            onPressed: () => context.go(AppRoutes.imports),
           ),
         ),
       );

@@ -15,10 +15,10 @@ import '../../../../core/widgets/line_area_chart.dart';
 import '../../../../core/widgets/note_line.dart';
 import '../../../../core/widgets/section_heading.dart';
 import '../../../../l10n/app_localizations.dart';
-import '../../../imports/presentation/imports_screen.dart';
 import '../../application/account_detail_controller.dart';
 import '../../domain/account_overview.dart';
 import 'layout.dart';
+import '../../../../core/router/routes.dart';
 
 // ── 2. Balance chart, or a card's cycles ────────────────────────────────────
 
@@ -246,7 +246,7 @@ class _ChartEmpty extends StatelessWidget {
           key: const Key('accountDetailImportCta'),
           label: l10n.accountDetailImportCta,
           icon: LucideIcons300.download,
-          onPressed: () => context.go(ImportsScreen.path),
+          onPressed: () => context.go(AppRoutes.imports),
         ),
       ],
     );

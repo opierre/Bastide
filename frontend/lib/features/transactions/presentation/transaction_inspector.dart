@@ -20,7 +20,6 @@ import '../../../core/widgets/section_heading.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../accounts/application/accounts_controller.dart';
 import '../../accounts/domain/account.dart';
-import '../../imports/presentation/imports_screen.dart';
 import '../../recurring/domain/recurring_series.dart';
 import '../../recurring/presentation/mark_recurring_dialog.dart';
 import '../../recurring/presentation/recurring_labels.dart';
@@ -31,6 +30,7 @@ import '../domain/transaction.dart';
 import 'always_categorize_modal.dart';
 import 'category_picker.dart';
 import 'transaction_labels.dart';
+import '../../../core/router/routes.dart';
 
 /// The inspector pane of the « Toutes » tab (`07-transactions.md` §Inspector
 /// pane) for the selected operation: its header, amount and key/value list,
@@ -196,7 +196,7 @@ class _Summary extends ConsumerWidget {
                       label: fileName,
                       small: false,
                       mono: true,
-                      onTap: () => context.go(ImportsScreen.path),
+                      onTap: () => context.go(AppRoutes.imports),
                     ),
             ),
           ],

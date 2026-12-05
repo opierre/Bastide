@@ -14,8 +14,6 @@ import 'category_tree.dart';
 class CategoriesScreen extends ConsumerWidget {
   const CategoriesScreen({super.key});
 
-  static const path = '/categories';
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Row(

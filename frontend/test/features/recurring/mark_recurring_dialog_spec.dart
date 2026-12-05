@@ -7,7 +7,6 @@ import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/features/recurring/domain/recurring_series.dart';
 import 'package:bastide/features/recurring/domain/series_preview.dart';
 import 'package:bastide/features/recurring/presentation/mark_recurring_dialog.dart';
-import 'package:bastide/features/recurring/presentation/subscriptions_screen.dart';
 import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -17,6 +16,7 @@ import 'package:go_router/go_router.dart';
 import '../../support/fake_api.dart';
 import '../../support/recurring_api.dart';
 import '../../support/recurring_fixtures.dart';
+import 'package:bastide/core/router/routes.dart';
 
 PreviewTransaction _transaction(String id, int day, {int amount = -999}) =>
     PreviewTransaction(
@@ -76,7 +76,7 @@ Future<ProviderContainer> _open(
         ),
       ),
       GoRoute(
-        path: SubscriptionsScreen.path,
+        path: AppRoutes.subscriptions,
         builder: (context, _) => const Scaffold(body: Text('subscriptions')),
       ),
     ],

@@ -40,8 +40,6 @@ import 'import_history.dart';
 class ImportsScreen extends ConsumerStatefulWidget {
   const ImportsScreen({super.key});
 
-  static const path = '/imports';
-
   @override
   ConsumerState<ImportsScreen> createState() => _ImportsScreenState();
 }

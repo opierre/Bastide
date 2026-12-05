@@ -17,11 +17,11 @@ import '../../../l10n/app_localizations.dart';
 import '../../accounts/application/accounts_controller.dart';
 import '../../accounts/domain/account.dart';
 import '../../transactions/application/transactions_controller.dart';
-import '../../transactions/presentation/transactions_screen.dart';
 import '../application/imports_controller.dart';
 import '../domain/import_batch.dart';
 import '../../../core/widgets/app_tooltip.dart';
 import 'import_error_localizer.dart';
+import '../../../core/router/routes.dart';
 
 /// « Historique » (`docs/design/06-imports.md` §2): every import run, newest
 /// first, in a table that takes the remaining height and scrolls inside it.
@@ -167,7 +167,7 @@ class _HistoryRow extends ConsumerWidget {
           ImportBatchFilter(id: batch.id, fileName: batch.fileName),
           accountId: batch.accountId,
         );
-    context.go(TransactionsScreen.path);
+    context.go(AppRoutes.transactions);
   }
 
   @override

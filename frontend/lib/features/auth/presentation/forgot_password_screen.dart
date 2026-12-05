@@ -12,9 +12,9 @@ import '../application/recovery_controllers.dart';
 import '../domain/password_rule.dart';
 import 'auth_error_localizer.dart';
 import 'auth_scaffold.dart';
-import 'login_screen.dart';
 import 'new_password_helper.dart';
 import 'password_field.dart';
+import '../../../core/router/routes.dart';
 
 /// « Mot de passe oublié »: sets a new password with the recovery code, in
 /// the login column (`02-login.md`, Behaviour).
@@ -24,8 +24,6 @@ import 'password_field.dart';
 /// forward itself.
 class ForgotPasswordScreen extends ConsumerStatefulWidget {
   const ForgotPasswordScreen({super.key});
-
-  static const path = '/forgot-password';
 
   @override
   ConsumerState<ForgotPasswordScreen> createState() =>
@@ -182,7 +180,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
           child: AppLink(
             key: const Key('resetBackToLoginButton'),
             label: l10n.authBackToLogin,
-            onTap: () => context.go(LoginScreen.path),
+            onTap: () => context.go(AppRoutes.login),
           ),
         ),
       ],

@@ -16,8 +16,6 @@ import 'recovery_code_plate.dart';
 class RecoveryCodeScreen extends ConsumerWidget {
   const RecoveryCodeScreen({super.key});
 
-  static const path = '/recovery-code';
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;

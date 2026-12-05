@@ -24,7 +24,7 @@ import 'recurring_error_localizer.dart';
 import 'recurring_labels.dart';
 import 'recurring_modal_parts.dart';
 import 'series_picker.dart';
-import 'subscriptions_screen.dart';
+import '../../../core/router/routes.dart';
 
 /// Opens « Marquer comme récurrent » for [transactionId].
 ///
@@ -43,7 +43,7 @@ Future<void> showMarkRecurringDialog(
   );
   if (result is! OpenExistingSeries || !context.mounted) return;
   ref.read(selectedSeriesProvider.notifier).open(result.series.id);
-  context.go(SubscriptionsScreen.path);
+  context.go(AppRoutes.subscriptions);
 }
 
 /// Opens the Abonnements panel on [seriesId], a series a transaction row
@@ -58,7 +58,7 @@ Future<void> openRecurringSeries(
   final opened = await ref.read(seriesOpenerProvider).open(seriesId);
   if (!context.mounted) return;
   if (opened) {
-    context.go(SubscriptionsScreen.path);
+    context.go(AppRoutes.subscriptions);
     return;
   }
   showAppToast(

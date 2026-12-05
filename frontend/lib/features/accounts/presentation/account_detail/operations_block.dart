@@ -19,11 +19,11 @@ import '../../../../core/widgets/state_views.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../transactions/application/transactions_controller.dart';
 import '../../../transactions/domain/transaction.dart';
-import '../../../transactions/presentation/transactions_screen.dart';
 import '../../application/account_detail_controller.dart';
 import '../../domain/account_overview.dart';
 import '../account_error_localizer.dart';
 import 'layout.dart';
+import '../../../../core/router/routes.dart';
 
 // ── 4. Operations ───────────────────────────────────────────────────────────
 
@@ -68,7 +68,7 @@ class DetailOperationsBlock extends ConsumerWidget {
               ref
                   .read(transactionFiltersProvider.notifier)
                   .showAccount(accountId);
-              context.go(TransactionsScreen.path);
+              context.go(AppRoutes.transactions);
             },
           ),
         ),
@@ -139,8 +139,7 @@ class _OperationRow extends StatelessWidget {
     return AppTableRow(
       key: Key('transactionRow-${transaction.id}'),
       columns: columns,
-      onTap: () =>
-          context.go(TransactionsScreen.location(operationId: transaction.id)),
+      onTap: () => context.go(AppRoutes.transaction(transaction.id)),
       // A linked card's purchase names its card under the label.
       twoLines: card != null,
       cells: [
