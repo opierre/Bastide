@@ -88,7 +88,6 @@ MortgageSummary testMortgageSummary({
   monthlyChargeMinor: 150625,
   totalOutstandingMinor: 23412921,
   totalPrincipalMinor: 25500000,
-  repaidPrincipalMinor: 2087079,
   repaidBps: 818,
   nextPaymentOn: DateTime(2026, 6, 1),
   nextPaymentCount: 2,
@@ -98,10 +97,6 @@ MortgageSummary testMortgageSummary({
   hcsfLimitBps: 3500,
   overLimit: overLimit,
   activeCount: activeCount,
-  byLender: const [
-    LenderCharge(lender: 'BNP', monthlyChargeMinor: 122387),
-    LenderCharge(lender: 'Crédit Agricole', monthlyChargeMinor: 28238),
-  ],
   outstandingSeries:
       outstandingSeries ??
       [

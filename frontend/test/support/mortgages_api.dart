@@ -50,7 +50,6 @@ Map<String, dynamic> mortgageSummaryJson(MortgageSummary summary) => {
   'monthly_charge_minor': summary.monthlyChargeMinor,
   'total_outstanding_minor': summary.totalOutstandingMinor,
   'total_principal_minor': summary.totalPrincipalMinor,
-  'repaid_principal_minor': summary.repaidPrincipalMinor,
   'repaid_pct_bps': summary.repaidBps,
   'next_payment_on': _day(summary.nextPaymentOn),
   'next_payment_count': summary.nextPaymentCount,
@@ -60,13 +59,6 @@ Map<String, dynamic> mortgageSummaryJson(MortgageSummary summary) => {
   'hcsf_limit_bps': summary.hcsfLimitBps,
   'over_limit': summary.overLimit,
   'active_count': summary.activeCount,
-  'by_lender': [
-    for (final lender in summary.byLender)
-      {
-        'lender': lender.lender,
-        'monthly_charge_minor': lender.monthlyChargeMinor,
-      },
-  ],
   'outstanding_series': [
     for (final point in summary.outstandingSeries)
       {

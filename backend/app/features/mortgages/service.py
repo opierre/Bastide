@@ -23,7 +23,6 @@ from app.features.mortgages.models import Mortgage
 from app.features.mortgages.repository import MortgageRepository
 from app.features.mortgages.schemas import (
     IncomeSource,
-    LenderCharge,
     LoanEndMarker,
     MortgageCreate,
     MortgageDetail,
@@ -375,10 +374,6 @@ class MortgageService:
         upcoming = [read.next_payment_on for read in reads if read.next_payment_on is not None]
         next_payment_on = min(upcoming) if upcoming else None
 
-        by_lender: dict[str, int] = {}
-        for read in reads:
-            by_lender[read.lender] = by_lender.get(read.lender, 0) + read.total_instalment_minor
-
         income, income_source = self.monthly_income(user.id, today)
         debt_ratio = (
             ratio_bps(monthly_charge, income) if income is not None and income > 0 else None
@@ -389,7 +384,6 @@ class MortgageService:
             monthly_charge_minor=monthly_charge,
             total_outstanding_minor=total_outstanding,
             total_principal_minor=total_principal,
-            repaid_principal_minor=repaid,
             repaid_pct_bps=ratio_bps(repaid, total_principal) if total_principal else 0,
             next_payment_on=next_payment_on,
             next_payment_count=upcoming.count(next_payment_on) if next_payment_on else 0,
@@ -399,10 +393,6 @@ class MortgageService:
             hcsf_limit_bps=HCSF_LIMIT_BPS,
             over_limit=debt_ratio is not None and debt_ratio > HCSF_LIMIT_BPS,
             active_count=len(loans),
-            by_lender=[
-                LenderCharge(lender=lender, monthly_charge_minor=charge)
-                for lender, charge in by_lender.items()
-            ],
             outstanding_series=points,
             loan_ends=ends,
             currency=user.currency,
