@@ -260,13 +260,11 @@ class RecurringRepository {
     label: json['label'] as String,
     categoryId: json['category_id'] as String?,
     cadence: Cadence.fromWire(json['cadence'] as String),
-    medianIntervalDays: json['median_interval_days'] as int,
     expectedAmountMinor: json['expected_amount_minor'] as int,
     currency: json['currency'] as String,
     firstSeenDate: DateTime.parse(json['first_seen_date'] as String),
     lastSeenDate: DateTime.parse(json['last_seen_date'] as String),
     nextExpectedDate: DateTime.parse(json['next_expected_date'] as String),
-    occurrenceCount: json['occurrence_count'] as int,
     status: SeriesStatus.fromWire(json['status'] as String),
     isManual: json['is_manual'] as bool,
     isArchived: json['archived'] as bool? ?? false,
@@ -331,7 +329,6 @@ class RecurringRepository {
     return RecurringSummary(
       monthlyTotalMinor: json['monthly_total_minor'] as int,
       activeCount: json['active_count'] as int,
-      cancelledCount: json['cancelled_count'] as int,
       cadenceCounts: {
         for (final entry in cadenceCounts.entries)
           Cadence.fromWire(entry.key): entry.value as int,

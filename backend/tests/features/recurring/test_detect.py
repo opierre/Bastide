@@ -63,6 +63,10 @@ def _links(client: TestClient, headers: dict[str, str], series_id: str) -> set[s
     return {occurrence["transaction"]["id"] for occurrence in detail["occurrences"]}
 
 
+def _occurrence_count(client: TestClient, headers: dict[str, str], series_id: str) -> int:
+    return len(_links(client, headers, series_id))
+
+
 def _create_manual(
     client: TestClient,
     headers: dict[str, str],
@@ -163,7 +167,6 @@ def test_a_detected_series_carries_its_charges_and_next_date(
         -1799,
         "EUR",
     )
-    assert series["occurrence_count"] == 3
     assert series["last_seen_date"] == (START + timedelta(days=60)).isoformat()
     assert series["next_expected_date"] == (START + timedelta(days=90)).isoformat()
     assert (series["status"], series["is_manual"]) == ("detected", False)
@@ -206,7 +209,6 @@ def test_re_running_updates_in_place_and_a_new_charge_refreshes_the_series(
 
     series = _only(client, headers)
     assert series["id"] == first["id"]
-    assert series["occurrence_count"] == 4
     assert series["next_expected_date"] == (START + timedelta(days=120)).isoformat()
     # €17.99 → €21.99: re-baselined, with the signed step recorded.
     assert series["expected_amount_minor"] == -2199
@@ -262,15 +264,14 @@ def test_a_series_the_user_ruled_out_is_left_alone(
 
     # Never resurrected, refreshed or recreated.
     assert _detect(client, headers) == {"created_count": 0, "updated_count": 0}
-    detail = client.get(url, headers=headers).json()
-    assert detail["occurrence_count"] == 3
+    assert _occurrence_count(client, headers, series_id) == 3
     # Dismissed and cancelled rows stay listed (dimmed); an archived one leaves the list.
     assert len(_listed(client, headers)) == (0 if ruling == "archived" else 1)
 
     if ruling == "archived":
         client.post(f"{url}/unarchive", headers=headers)
         assert _detect(client, headers) == {"created_count": 0, "updated_count": 1}
-        assert _only(client, headers)["occurrence_count"] == 4
+        assert _occurrence_count(client, headers, series_id) == 4
 
 
 def test_a_manual_series_picks_up_its_next_charges_but_keeps_what_the_user_declared(
@@ -293,7 +294,7 @@ def test_a_manual_series_picks_up_its_next_charges_but_keeps_what_the_user_decla
 
     series = _only(client, headers)
     assert series["id"] == series_id
-    assert series["occurrence_count"] == 5
+    assert _occurrence_count(client, headers, series_id) == 5
     assert series["last_seen_date"] == (START + timedelta(days=90)).isoformat()
     # What the user declared is theirs.
     assert (series["is_manual"], series["label"], series["cadence"]) == (True, "Netflix", "monthly")

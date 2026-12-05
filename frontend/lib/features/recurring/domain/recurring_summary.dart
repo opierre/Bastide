@@ -65,7 +65,6 @@ class RecurringSummary {
   const RecurringSummary({
     required this.monthlyTotalMinor,
     required this.activeCount,
-    required this.cancelledCount,
     required this.cadenceCounts,
     required this.nextCharge,
     required this.priceIncreases,
@@ -79,7 +78,6 @@ class RecurringSummary {
   final int monthlyTotalMinor;
 
   final int activeCount;
-  final int cancelledCount;
 
   /// One entry per cadence, zeros included, over the same set as [activeCount].
   final Map<Cadence, int> cadenceCounts;

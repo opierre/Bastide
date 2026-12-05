@@ -70,13 +70,11 @@ class RecurringSeries {
     required this.label,
     required this.categoryId,
     required this.cadence,
-    required this.medianIntervalDays,
     required this.expectedAmountMinor,
     required this.currency,
     required this.firstSeenDate,
     required this.lastSeenDate,
     required this.nextExpectedDate,
-    required this.occurrenceCount,
     required this.status,
     required this.isManual,
     required this.priceChangeMinor,
@@ -90,7 +88,6 @@ class RecurringSeries {
   final String label;
   final String? categoryId;
   final Cadence cadence;
-  final int medianIntervalDays;
 
   /// Signed integer minor units, so negative — a subscription is an outflow.
   final int expectedAmountMinor;
@@ -99,7 +96,6 @@ class RecurringSeries {
   final DateTime firstSeenDate;
   final DateTime lastSeenDate;
   final DateTime nextExpectedDate;
-  final int occurrenceCount;
   final SeriesStatus status;
 
   /// True for a series the user declared. Detection never writes to one.
