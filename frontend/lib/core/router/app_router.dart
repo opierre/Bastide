@@ -16,7 +16,7 @@ import '../../features/auth/presentation/login_screen.dart';
 import '../../features/auth/presentation/recovery_code_screen.dart';
 import '../../features/auth/presentation/register_screen.dart';
 import '../../features/categories/presentation/categories_screen.dart';
-import '../../features/categories/presentation/categories_top_bar_actions.dart';
+import '../../features/categories/presentation/categories_title.dart';
 import '../../features/dashboard/presentation/dashboard_screen.dart';
 import '../../features/dashboard/presentation/month_selector.dart';
 import '../../features/goals/presentation/goals_screen.dart';
@@ -25,6 +25,7 @@ import '../../features/mortgages/presentation/mortgages_screen.dart';
 import '../../features/networth/presentation/networth_screen.dart';
 import '../../features/placements/presentation/placements_screen.dart';
 import '../../features/recurring/presentation/subscriptions_screen.dart';
+import '../../features/rules/rules.dart';
 import '../../features/settings/presentation/settings_screen.dart';
 import '../../features/simulator/presentation/simulator_screen.dart';
 import '../../features/transactions/application/review_count_provider.dart';
@@ -61,7 +62,7 @@ TopBarActionsBuilder? _topBarActions(String path) => switch (path) {
   AppRoutes.dashboard => (context) => const [DashboardTopBarActions()],
   AppRoutes.accounts => (context) => const [AccountsTopBarActions()],
   AppRoutes.transactions => (context) => const [TransactionsTopBarActions()],
-  AppRoutes.categories => (context) => const [CategoriesTopBarActions()],
+  AppRoutes.categories => (context) => const [RulesTopBarActions()],
   AppRoutes.subscriptions => (context) => const [SubscriptionsTopBarActions()],
   AppRoutes.goals => (context) => const [GoalsTopBarActions()],
   AppRoutes.mortgages => (context) => const [MortgagesTopBarActions()],

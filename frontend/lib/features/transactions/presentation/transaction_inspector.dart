@@ -23,11 +23,9 @@ import '../../accounts/domain/account.dart';
 import '../../recurring/domain/recurring_series.dart';
 import '../../recurring/presentation/mark_recurring_dialog.dart';
 import '../../recurring/presentation/recurring_labels.dart';
-import '../../rules/application/rules_controller.dart';
-import '../../rules/presentation/rule_editor_modal.dart';
+import '../../rules/rules.dart';
 import '../application/transaction_selection.dart';
 import '../domain/transaction.dart';
-import 'always_categorize_modal.dart';
 import 'category_picker.dart';
 import 'transaction_labels.dart';
 import '../../../core/router/routes.dart';
@@ -435,9 +433,10 @@ class _History extends ConsumerWidget {
   Future<void> _createRule(BuildContext context) async {
     final l10n = AppLocalizations.of(context)!;
     final overlay = Overlay.of(context);
-    final result = await showAlwaysCategorizeModal(
+    final result = await showAlwaysCategorize(
       context,
-      transaction: transaction,
+      transactionId: transaction.id,
+      categoryId: transaction.category?.id,
     );
     if (result == null) return;
     showAppToastOn(

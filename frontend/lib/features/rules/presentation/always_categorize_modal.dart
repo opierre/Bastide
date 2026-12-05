@@ -14,28 +14,32 @@ import '../../../core/widgets/state_views.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../categories/application/categories_controller.dart';
 import '../../categories/domain/category.dart';
-import '../../rules/application/rule_preview_controller.dart';
-import '../../rules/application/rules_controller.dart';
-import '../../rules/domain/rule.dart';
-import '../../rules/presentation/rule_error_localizer.dart';
-import '../../rules/presentation/rule_labels.dart';
-import '../../rules/presentation/rule_match_preview_banner.dart';
-import '../../rules/presentation/rule_row.dart';
-import '../domain/transaction.dart';
+import '../application/rule_preview_controller.dart';
+import '../application/rules_controller.dart';
+import '../domain/rule.dart';
+import 'rule_error_localizer.dart';
+import 'rule_labels.dart';
+import 'rule_match_preview_banner.dart';
+import 'rule_row.dart';
 
-/// Opens « Toujours catégoriser ainsi » for [transaction]. Resolves to what
-/// the rule changed, or `null` on cancel.
+/// Opens « Toujours catégoriser ainsi » for transaction [transactionId],
+/// with its current [categoryId] as the target. Resolves to what the rule
+/// changed, or `null` on cancel.
 ///
 /// The caller reports the outcome: the toast and the list refresh belong to a
 /// context that outlives this dialog, and the row the modal was opened from is
 /// often the first thing the refresh removes.
-Future<RuleFromTransactionResult?> showAlwaysCategorizeModal(
+Future<RuleFromTransactionResult?> showAlwaysCategorize(
   BuildContext context, {
-  required Transaction transaction,
+  required String transactionId,
+  String? categoryId,
 }) {
   return showAppModal<RuleFromTransactionResult>(
     context: context,
-    builder: (_) => AlwaysCategorizeModal(transaction: transaction),
+    builder: (_) => AlwaysCategorizeModal(
+      transactionId: transactionId,
+      categoryId: categoryId,
+    ),
   );
 }
 
@@ -52,9 +56,17 @@ Future<RuleFromTransactionResult?> showAlwaysCategorizeModal(
 /// learned from a correction always files last), and an apply-now checkbox in
 /// place of the active toggle.
 class AlwaysCategorizeModal extends ConsumerStatefulWidget {
-  const AlwaysCategorizeModal({super.key, required this.transaction});
+  const AlwaysCategorizeModal({
+    super.key,
+    required this.transactionId,
+    this.categoryId,
+  });
 
-  final Transaction transaction;
+  /// The transaction the rule learns from.
+  final String transactionId;
+
+  /// The transaction's current category, the rule's target to begin with.
+  final String? categoryId;
 
   @override
   ConsumerState<AlwaysCategorizeModal> createState() =>
@@ -72,7 +84,7 @@ class _AlwaysCategorizeModalState extends ConsumerState<AlwaysCategorizeModal>
 
   RuleMatchField _matchField = RuleMatchField.descriptionClean;
   RuleMatchType _matchType = RuleMatchType.contains;
-  late String? _categoryId = widget.transaction.category?.id;
+  late String? _categoryId = widget.categoryId;
 
   /// Checked by default (frame ⑧): the user is correcting a row *because* the
   /// pattern is already in their history, so leaving the rest of it uncorrected
@@ -136,7 +148,7 @@ class _AlwaysCategorizeModalState extends ConsumerState<AlwaysCategorizeModal>
       save: (categoryId) => ref
           .read(rulesControllerProvider.notifier)
           .createFromTransaction(
-            transactionId: widget.transaction.id,
+            transactionId: widget.transactionId,
             matchField: _matchField,
             matchType: _matchType,
             pattern: _patternController.text.trim(),
@@ -152,7 +164,7 @@ class _AlwaysCategorizeModalState extends ConsumerState<AlwaysCategorizeModal>
     final l10n = AppLocalizations.of(context)!;
     final categories =
         ref.watch(categoriesControllerProvider).value ?? const <AppCategory>[];
-    final suggestion = ref.watch(ruleSuggestionProvider(widget.transaction.id));
+    final suggestion = ref.watch(ruleSuggestionProvider(widget.transactionId));
     final previewState = ref.watch(rulePreviewControllerProvider);
 
     suggestion.whenData(_prefill);

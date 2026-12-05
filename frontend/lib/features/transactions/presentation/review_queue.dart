@@ -21,7 +21,7 @@ import '../application/review_session.dart';
 import '../domain/transaction.dart';
 import '../../../core/widgets/app_tooltip.dart';
 import 'ai_run_banner.dart';
-import 'always_categorize_modal.dart';
+import '../../rules/rules.dart';
 import 'category_picker.dart';
 import 'transaction_error_localizer.dart';
 import 'transaction_labels.dart';
@@ -302,9 +302,10 @@ class _ReviewRowState extends ConsumerState<_ReviewRow> {
   Future<void> _createRule() async {
     final l10n = AppLocalizations.of(context)!;
     final overlay = Overlay.of(context);
-    final result = await showAlwaysCategorizeModal(
+    final result = await showAlwaysCategorize(
       context,
-      transaction: widget.transaction,
+      transactionId: widget.transaction.id,
+      categoryId: widget.transaction.category?.id,
     );
     if (result == null) return;
     showAppToastOn(

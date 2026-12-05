@@ -11,9 +11,7 @@ import '../../../core/widgets/modal_parts.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../rules/application/rule_preview_controller.dart';
-import '../../rules/domain/rule.dart';
-import '../../rules/presentation/rule_match_preview_banner.dart';
+import '../../rules/rules.dart';
 import '../application/settlement_rule_controller.dart';
 import '../domain/account.dart';
 

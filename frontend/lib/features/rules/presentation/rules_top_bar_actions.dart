@@ -3,39 +3,26 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
 import '../../../core/theme/tokens.dart';
-import '../../../core/widgets/app_shell.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../core/widgets/inline_banner.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../rules/application/rules_controller.dart';
-import '../../rules/application/rules_filter.dart';
-import '../../rules/presentation/rule_editor_modal.dart';
-import '../../rules/presentation/rule_error_localizer.dart';
-
-/// The categories panel's title: « Catégories et règles », where the sidebar
-/// names the section « Catégories » (`docs/design/08`).
-class CategoriesTitle extends StatelessWidget {
-  const CategoriesTitle({super.key});
-
-  @override
-  Widget build(BuildContext context) =>
-      TitleBarTitle(title: AppLocalizations.of(context)!.categoriesPanelTitle);
-}
+import '../application/rules_controller.dart';
+import '../application/rules_filter.dart';
+import 'rule_editor_modal.dart';
+import 'rule_error_localizer.dart';
 
 /// The categories panel's contribution to the title bar (`docs/design/08`):
 /// secondary « Exécuter les règles » (`play`) and primary « Nouvelle règle »
 /// (`plus`). A new rule targets the category the rules pane is filtered on.
-class CategoriesTopBarActions extends ConsumerStatefulWidget {
-  const CategoriesTopBarActions({super.key});
+class RulesTopBarActions extends ConsumerStatefulWidget {
+  const RulesTopBarActions({super.key});
 
   @override
-  ConsumerState<CategoriesTopBarActions> createState() =>
-      _CategoriesTopBarActionsState();
+  ConsumerState<RulesTopBarActions> createState() => _RulesTopBarActionsState();
 }
 
-class _CategoriesTopBarActionsState
-    extends ConsumerState<CategoriesTopBarActions> {
+class _RulesTopBarActionsState extends ConsumerState<RulesTopBarActions> {
   bool _isApplying = false;
 
   Future<void> _apply() async {

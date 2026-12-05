@@ -2,7 +2,7 @@ import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/theme/tokens.dart';
 import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/features/categories/presentation/categories_screen.dart';
-import 'package:bastide/features/categories/presentation/categories_top_bar_actions.dart';
+import 'package:bastide/features/rules/presentation/rules_top_bar_actions.dart';
 import 'package:bastide/features/rules/domain/rule.dart';
 import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/gestures.dart';
@@ -50,7 +50,7 @@ Widget _wrap({
           children: [
             Align(
               alignment: Alignment.centerRight,
-              child: CategoriesTopBarActions(),
+              child: RulesTopBarActions(),
             ),
             Expanded(child: CategoriesScreen()),
           ],
