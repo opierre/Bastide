@@ -16,7 +16,6 @@ from app.features.auth.models import User
 from app.features.placements.engine import (
     ENVELOPES,
     STALE_AFTER_MONTHS,
-    Holding,
     ceiling_for,
     full_months_between,
     ratio_bps,
@@ -113,21 +112,6 @@ class TransactionAlreadyLinkedError(ConflictError):
     code = "INVESTMENT_TRANSACTION_ALREADY_LINKED"
 
 
-def to_holding(
-    investment: Investment,
-    movements: Sequence[InvestmentMovement],
-    valuations: Sequence[InvestmentValuation],
-) -> Holding:
-    """The placement's dated history, as the engine values it."""
-    return Holding(
-        envelope=investment.envelope,
-        opened_on=investment.opened_on,
-        closed_on=investment.closed_on,
-        movements=tuple((m.occurred_on, m.amount_minor) for m in movements),
-        valuations=tuple((v.valued_on, v.value_minor) for v in valuations),
-    )
-
-
 def to_read(
     investment: Investment,
     movements: Sequence[InvestmentMovement],
@@ -191,7 +175,7 @@ class PlacementService:
     def list_for_user(self, user: User, today: date) -> list[InvestmentRead]:
         """Every placement of the user's, open ones first, closed ones last."""
         investments = self._repository.list_for_user(user.id)
-        movements, valuations = self._histories(investments)
+        movements, valuations = self._repository.histories([inv.id for inv in investments])
         return [
             to_read(inv, movements.get(inv.id, []), valuations.get(inv.id, []), today)
             for inv in investments
@@ -549,18 +533,6 @@ class PlacementService:
         if investment is None:
             raise InvestmentNotFoundError("Placement not found.")
         return investment
-
-    def _histories(
-        self, investments: Sequence[Investment]
-    ) -> tuple[dict[str, list[InvestmentMovement]], dict[str, list[InvestmentValuation]]]:
-        ids = [inv.id for inv in investments]
-        movements: dict[str, list[InvestmentMovement]] = {}
-        for movement in self._repository.movements_for(ids):
-            movements.setdefault(movement.investment_id, []).append(movement)
-        valuations: dict[str, list[InvestmentValuation]] = {}
-        for valuation in self._repository.valuations_for(ids):
-            valuations.setdefault(valuation.investment_id, []).append(valuation)
-        return movements, valuations
 
     def _detail(self, investment: Investment, today: date) -> InvestmentDetail:
         movements = self._repository.movements_for([investment.id])
