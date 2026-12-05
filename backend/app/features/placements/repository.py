@@ -1,6 +1,7 @@
 """Data access for placements, their movements and their declared values.
 
-The only place these tables are queried. The two reads of `transactions` and `accounts` — to
+The only place these tables are queried: net worth reads a user's placements through
+`holdings`, never the models. The two reads of `transactions` and `accounts` — to
 check a link and to propose candidates — are read-only lookups over another feature's rows,
 as the net-worth repository reads the ledger; nothing here writes them.
 """
@@ -12,6 +13,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from app.features.accounts.models import Account
+from app.features.placements.engine import Holding
 from app.features.placements.models import Investment, InvestmentMovement, InvestmentValuation
 from app.features.transactions.models import Transaction
 
@@ -51,6 +53,35 @@ class PlacementRepository:
         self._db.delete(investment)
         self._db.commit()
 
+    def holdings(self, user_id: str) -> list[Holding]:
+        """Every placement of the user's with its dated history, oldest first.
+
+        Closed ones are included: they counted until their closing date, which the net-worth
+        series needs. Three queries whatever the number of placements.
+        """
+        investments = list(
+            self._db.scalars(
+                select(Investment)
+                .where(Investment.user_id == user_id)
+                .order_by(Investment.created_at)
+            )
+        )
+        movements, valuations = self.histories([investment.id for investment in investments])
+        return [
+            Holding(
+                envelope=investment.envelope,
+                opened_on=investment.opened_on,
+                closed_on=investment.closed_on,
+                movements=tuple(
+                    (m.occurred_on, m.amount_minor) for m in movements.get(investment.id, ())
+                ),
+                valuations=tuple(
+                    (v.valued_on, v.value_minor) for v in valuations.get(investment.id, ())
+                ),
+            )
+            for investment in investments
+        ]
+
     # --- history ------------------------------------------------------------------------------
 
     def movements_for(self, investment_ids: Sequence[str]) -> list[InvestmentMovement]:
@@ -78,6 +109,21 @@ class PlacementRepository:
                 .order_by(InvestmentValuation.valued_on.desc())
             )
         )
+
+    def histories(
+        self, investment_ids: Sequence[str]
+    ) -> tuple[dict[str, list[InvestmentMovement]], dict[str, list[InvestmentValuation]]]:
+        """The movements and the declared values of these placements, by placement, newest first.
+
+        Two queries whatever the number of placements; a placement without history is absent.
+        """
+        movements: dict[str, list[InvestmentMovement]] = {}
+        for movement in self.movements_for(investment_ids):
+            movements.setdefault(movement.investment_id, []).append(movement)
+        valuations: dict[str, list[InvestmentValuation]] = {}
+        for valuation in self.valuations_for(investment_ids):
+            valuations.setdefault(valuation.investment_id, []).append(valuation)
+        return movements, valuations
 
     def get_movement(self, movement_id: str, investment_id: str) -> InvestmentMovement | None:
         return self._db.scalar(
