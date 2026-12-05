@@ -182,12 +182,11 @@ class BalancePoint(BaseModel):
 class PeriodStats(BaseModel):
     """How an account moved over the last twelve months.
 
-    `change_minor` is `inflow_minor + outflow_minor`: every row booked after `since` counts,
-    transfers included, so the three figures reconcile with the balance itself.
+    Every row booked after `since` counts, transfers included, so the two flows reconcile
+    with the balance itself.
     """
 
     since: date = Field(description="The month-end the period starts after.")
-    change_minor: int
     inflow_minor: int
     outflow_minor: int
     consecutive_rising_months: int = Field(

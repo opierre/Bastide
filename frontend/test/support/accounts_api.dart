@@ -47,7 +47,6 @@ Map<String, dynamic> overviewJson(AccountOverview overview) {
     ],
     'period': {
       'since': _day(overview.period.since),
-      'change_minor': overview.period.changeMinor,
       'inflow_minor': overview.period.inflowMinor,
       'outflow_minor': overview.period.outflowMinor,
       'consecutive_rising_months': overview.period.consecutiveRisingMonths,

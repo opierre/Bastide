@@ -71,13 +71,11 @@ class BalancePoint {
   int get hashCode => Object.hash(monthEnd, balanceMinor);
 }
 
-/// The last twelve months of movement on the account. [changeMinor] is always
-/// [inflowMinor] + [outflowMinor], so the three figures reconcile on screen.
+/// The last twelve months of movement on the account.
 @immutable
 class PeriodStats {
   const PeriodStats({
     required this.since,
-    required this.changeMinor,
     required this.inflowMinor,
     required this.outflowMinor,
     required this.consecutiveRisingMonths,
@@ -86,7 +84,6 @@ class PeriodStats {
   /// Where the window starts; `null` when the account has no history to
   /// measure from.
   final DateTime? since;
-  final int changeMinor;
 
   /// Signed: zero or positive.
   final int inflowMinor;
