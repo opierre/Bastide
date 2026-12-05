@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/changes/data_change.dart';
 import '../../../core/selection/selection.dart';
-import '../../categories/domain/category.dart' show AppCategory;
+import '../../categories/categories.dart' show AppCategory;
 import '../data/transactions_repository.dart';
 import '../domain/transaction.dart';
 import 'transactions_controller.dart';

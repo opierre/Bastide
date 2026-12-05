@@ -20,7 +20,7 @@ import '../../../core/widgets/section_heading.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../core/widgets/summary_line.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../categories/application/categories_controller.dart';
+import '../../categories/categories.dart';
 import '../application/subscriptions_controller.dart';
 import '../domain/recurring_series.dart';
 import 'add_charges_dialog.dart';

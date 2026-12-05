@@ -1,6 +1,6 @@
 import '../../../core/l10n/category_display.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../categories/domain/category.dart';
+import '../../categories/categories.dart';
 import '../domain/rule.dart';
 
 /// The localized name of the transaction field a rule reads.

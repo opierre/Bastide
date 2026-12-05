@@ -6,7 +6,7 @@ import '../../../core/l10n/date_display.dart';
 import '../../../core/widgets/category_label.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../categories/application/categories_controller.dart';
+import '../../categories/categories.dart';
 import '../application/transaction_selection.dart';
 import '../domain/transaction.dart';
 

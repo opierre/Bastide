@@ -16,7 +16,7 @@ import '../../../core/widgets/note_line.dart';
 import '../../../core/widgets/repere_meter.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../categorization/application/run_controller.dart';
+import '../../categorization/categorization.dart';
 import '../application/review_session.dart';
 import '../domain/transaction.dart';
 import '../../../core/widgets/app_tooltip.dart';

@@ -8,8 +8,7 @@ import '../../../core/widgets/app_link.dart';
 import '../../../core/widgets/inline_banner.dart';
 import '../../../core/widgets/repere_meter.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../categorization/application/run_controller.dart';
-import '../../categorization/domain/categorization_run.dart';
+import '../../categorization/categorization.dart';
 
 /// The banner that replaces the review tab's progress row while a run is
 /// classifying (`07-transactions.md` §Tab « À vérifier »): the banner recipe

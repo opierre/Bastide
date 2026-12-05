@@ -14,31 +14,20 @@ import 'package:go_router/go_router.dart';
 
 import '../core/router/routes.dart';
 import '../core/widgets/app_shell.dart';
-import '../features/accounts/presentation/account_detail_screen.dart';
-import '../features/accounts/presentation/account_detail_top_bar.dart';
-import '../features/accounts/presentation/accounts_screen.dart';
-import '../features/accounts/presentation/accounts_top_bar_actions.dart';
-import '../features/auth/application/auth_controller.dart';
-import '../features/auth/application/avatar_picture_controllers.dart';
-import '../features/auth/presentation/forgot_password_screen.dart';
-import '../features/auth/presentation/login_screen.dart';
-import '../features/auth/presentation/recovery_code_screen.dart';
-import '../features/auth/presentation/register_screen.dart';
-import '../features/categories/presentation/categories_screen.dart';
-import '../features/categories/presentation/categories_title.dart';
-import '../features/dashboard/presentation/dashboard_screen.dart';
-import '../features/dashboard/presentation/month_selector.dart';
-import '../features/goals/presentation/goals_screen.dart';
-import '../features/imports/presentation/imports_screen.dart';
-import '../features/mortgages/presentation/mortgages_screen.dart';
-import '../features/networth/presentation/networth_screen.dart';
-import '../features/placements/presentation/placements_screen.dart';
-import '../features/recurring/presentation/subscriptions_screen.dart';
+import '../features/accounts/accounts.dart';
+import '../features/auth/auth.dart';
+import '../features/categories/categories.dart';
+import '../features/dashboard/dashboard.dart';
+import '../features/goals/goals.dart';
+import '../features/imports/imports.dart';
+import '../features/mortgages/mortgages.dart';
+import '../features/networth/networth.dart';
+import '../features/placements/placements.dart';
+import '../features/recurring/recurring.dart';
 import '../features/rules/rules.dart';
-import '../features/settings/presentation/settings_screen.dart';
-import '../features/simulator/presentation/simulator_screen.dart';
-import '../features/transactions/application/review_count_provider.dart';
-import '../features/transactions/presentation/transactions_screen.dart';
+import '../features/settings/settings.dart';
+import '../features/simulator/simulator.dart';
+import '../features/transactions/transactions.dart';
 
 /// Notifies go_router's `redirect` to re-run whenever auth state changes
 /// (session restore resolving, login, logout, a recovery code shown or
