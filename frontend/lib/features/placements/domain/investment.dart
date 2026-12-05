@@ -39,8 +39,6 @@ class Investment {
     required this.openedOn,
     required this.closedOn,
     required this.currency,
-    required this.paidInMinor,
-    required this.withdrawnMinor,
     required this.netPaymentsMinor,
     required this.lastValueMinor,
     required this.lastValuedOn,
@@ -52,7 +50,6 @@ class Investment {
     required this.milestoneYears,
     required this.milestoneOn,
     required this.milestoneReached,
-    required this.movementCount,
     required this.linkedMovementCount,
   });
 
@@ -64,13 +61,7 @@ class Investment {
   final DateTime? closedOn;
   final String currency;
 
-  /// Sum of the payments in, ≥ 0.
-  final int paidInMinor;
-
-  /// Sum of the withdrawals, ≤ 0.
-  final int withdrawnMinor;
-
-  /// Paid in plus withdrawn: what the user put in, net.
+  /// Payments in minus withdrawals: what the user put in, net.
   final int netPaymentsMinor;
 
   /// The latest declared value; `null` before the first declaration.
@@ -97,8 +88,6 @@ class Investment {
   final int? milestoneYears;
   final DateTime? milestoneOn;
   final bool milestoneReached;
-
-  final int movementCount;
 
   /// Movements reconciled with an imported transaction.
   final int linkedMovementCount;
@@ -227,25 +216,21 @@ class InvestmentDetail {
 class InvestmentSummary {
   const InvestmentSummary({
     required this.openCount,
-    required this.closedCount,
     required this.declaredValueMinor,
     required this.netPaymentsMinor,
     required this.unrealisedGainMinor,
     required this.gainBps,
     required this.valuedCount,
-    required this.staleCount,
     required this.lastValuedOn,
     required this.currency,
   });
 
   final int openCount;
-  final int closedCount;
   final int declaredValueMinor;
   final int netPaymentsMinor;
   final int unrealisedGainMinor;
   final int? gainBps;
   final int valuedCount;
-  final int staleCount;
   final DateTime? lastValuedOn;
   final String currency;
 }

@@ -13,8 +13,7 @@ Investment testInvestment({
   Envelope envelope = Envelope.pea,
   DateTime? openedOn,
   DateTime? closedOn,
-  int paidInMinor = 2700000,
-  int withdrawnMinor = 0,
+  int netPaymentsMinor = 2700000,
   int? lastValueMinor = 3184000,
   DateTime? lastValuedOn,
   bool valueStale = false,
@@ -25,7 +24,7 @@ Investment testInvestment({
   bool milestoneReached = false,
   int linkedMovementCount = 0,
 }) {
-  final net = paidInMinor + withdrawnMinor;
+  final net = netPaymentsMinor;
   final gain = lastValueMinor == null || closedOn != null
       ? null
       : lastValueMinor - net;
@@ -37,8 +36,6 @@ Investment testInvestment({
     openedOn: openedOn ?? DateTime(2023, 3, 14),
     closedOn: closedOn,
     currency: 'EUR',
-    paidInMinor: paidInMinor,
-    withdrawnMinor: withdrawnMinor,
     netPaymentsMinor: net,
     lastValueMinor: lastValueMinor,
     lastValuedOn: lastValueMinor == null
@@ -54,7 +51,6 @@ Investment testInvestment({
         ? null
         : (milestoneOn ?? DateTime(2028, 3, 14)),
     milestoneReached: milestoneReached,
-    movementCount: 2,
     linkedMovementCount: linkedMovementCount,
   );
 }
@@ -69,7 +65,7 @@ List<Investment> specInvestments() => [
     institution: 'Assureur Sud',
     envelope: Envelope.lifeInsurance,
     openedOn: DateTime(2017, 9, 2),
-    paidInMinor: 1450000,
+    netPaymentsMinor: 1450000,
     lastValueMinor: 1678000,
     lastValuedOn: DateTime(2026, 3, 31),
     ageMonths: 104,
@@ -84,7 +80,7 @@ List<Investment> specInvestments() => [
     institution: 'Gestion Est',
     envelope: Envelope.pee,
     openedOn: DateTime(2022, 1, 10),
-    paidInMinor: 520000,
+    netPaymentsMinor: 520000,
     lastValueMinor: 561500,
     lastValuedOn: DateTime(2025, 12, 31),
     valueStale: true,
@@ -101,17 +97,14 @@ InvestmentSummary testInvestmentSummary({
   int unrealisedGainMinor = 753500,
   int? gainBps = 1613,
   int valuedCount = 3,
-  int staleCount = 1,
   DateTime? lastValuedOn,
 }) => InvestmentSummary(
   openCount: openCount,
-  closedCount: 0,
   declaredValueMinor: declaredValueMinor,
   netPaymentsMinor: netPaymentsMinor,
   unrealisedGainMinor: unrealisedGainMinor,
   gainBps: gainBps,
   valuedCount: valuedCount,
-  staleCount: staleCount,
   lastValuedOn: valuedCount == 0
       ? null
       : (lastValuedOn ?? DateTime(2026, 4, 30)),
