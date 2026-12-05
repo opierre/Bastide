@@ -45,7 +45,6 @@ class Property {
     required this.archived,
     required this.currency,
     required this.userShareValueMinor,
-    required this.acquisitionDeltaMinor,
   });
 
   final String id;
@@ -64,10 +63,6 @@ class Property {
 
   /// The held share of the declared value — server-derived.
   final int userShareValueMinor;
-
-  /// The held share less the held share of the acquisition price; `null`
-  /// without a price. Server-derived.
-  final int? acquisitionDeltaMinor;
 
   /// Below 100 %: the card and the composition say « part détenue ».
   bool get isPartlyOwned => ownershipBps < fullOwnershipBps;

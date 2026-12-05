@@ -104,7 +104,6 @@ class PropertiesRepository {
     archived: json['archived'] as bool,
     currency: json['currency'] as String,
     userShareValueMinor: json['user_share_value_minor'] as int,
-    acquisitionDeltaMinor: json['acquisition_delta_minor'] as int?,
   );
 }
 
