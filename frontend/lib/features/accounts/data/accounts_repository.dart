@@ -121,7 +121,6 @@ class AccountsRepository {
       ],
       period: PeriodStats(
         since: _date(period['since']),
-        changeMinor: period['change_minor'] as int,
         inflowMinor: period['inflow_minor'] as int,
         outflowMinor: period['outflow_minor'] as int,
         consecutiveRisingMonths: period['consecutive_rising_months'] as int,

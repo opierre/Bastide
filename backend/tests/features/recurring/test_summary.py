@@ -135,7 +135,6 @@ def test_the_summary_matches_the_set_the_panel_draws(client: TestClient, tmp_pat
     # « 212,08 € », signed as an outflow.
     assert summary.monthly_total_minor == -21208
     assert summary.active_count == 7
-    assert summary.cancelled_count == 1
     assert summary.cadence_counts == {
         "weekly": 0,
         "monthly": 5,
@@ -175,7 +174,7 @@ def test_next_charge_is_null_when_no_active_series_expects_one(
     assert _summary(client, owner).next_charge is None
 
 
-def test_a_cancelled_series_is_excluded_from_the_burden_but_still_counted(
+def test_a_cancelled_series_is_excluded_from_the_burden_but_still_listed(
     client: TestClient, tmp_path: Path
 ) -> None:
     owner, account_id = _drawn_panel(client, tmp_path)
@@ -187,7 +186,6 @@ def test_a_cancelled_series_is_excluded_from_the_burden_but_still_counted(
     assert "Canal+" in {series["label"] for series in listed}
     # …and its 24,99 € never entered the 212,08 €.
     assert before.monthly_total_minor == -21208
-    assert before.cancelled_count == 1
     assert before.active_count == 7
 
 
@@ -196,7 +194,8 @@ def test_a_dismissed_series_counts_nowhere(client: TestClient, tmp_path: Path) -
 
     summary = _summary(client, owner)
 
-    assert summary.active_count + summary.cancelled_count == 8
+    # Eight series are drawn: the cancelled one and the dismissed one leave seven active.
+    assert summary.active_count == 7
     assert sum(summary.cadence_counts.values()) == summary.active_count
 
 
@@ -406,6 +405,5 @@ def test_the_endpoint_returns_the_burden_and_the_counts(client: TestClient, tmp_
     body = response.json()
     assert body["monthly_total_minor"] == -21208
     assert body["active_count"] == 7
-    assert body["cancelled_count"] == 1
     assert body["cadence_counts"]["monthly"] == 5
     assert body["currency"] == "EUR"

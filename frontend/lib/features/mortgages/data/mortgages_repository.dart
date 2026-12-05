@@ -252,7 +252,6 @@ class MortgagesRepository {
     monthlyChargeMinor: json['monthly_charge_minor'] as int,
     totalOutstandingMinor: json['total_outstanding_minor'] as int,
     totalPrincipalMinor: json['total_principal_minor'] as int,
-    repaidPrincipalMinor: json['repaid_principal_minor'] as int,
     repaidBps: json['repaid_pct_bps'] as int,
     nextPaymentOn: parseOptionalWireDate(json['next_payment_on']),
     nextPaymentCount: json['next_payment_count'] as int,
@@ -262,14 +261,6 @@ class MortgagesRepository {
     hcsfLimitBps: json['hcsf_limit_bps'] as int,
     overLimit: json['over_limit'] as bool,
     activeCount: json['active_count'] as int,
-    byLender: [
-      for (final entry
-          in (json['by_lender'] as List<dynamic>).cast<Map<String, dynamic>>())
-        LenderCharge(
-          lender: entry['lender'] as String,
-          monthlyChargeMinor: entry['monthly_charge_minor'] as int,
-        ),
-    ],
     outstandingSeries: [
       for (final entry
           in (json['outstanding_series'] as List<dynamic>)

@@ -48,13 +48,8 @@ def held_share_minor(amount_minor: int, ownership_bps: int) -> int:
 
 
 def to_read(prop: Property, currency: str) -> PropertyRead:
-    """The property with its derived share figures. Nothing here is stored."""
+    """The property with its derived held share. Nothing here is stored."""
     share = held_share_minor(prop.market_value_minor, prop.ownership_bps)
-    acquisition_delta = (
-        share - held_share_minor(prop.acquisition_price_minor, prop.ownership_bps)
-        if prop.acquisition_price_minor is not None
-        else None
-    )
     return PropertyRead(
         id=prop.id,
         label=prop.label,
@@ -70,7 +65,6 @@ def to_read(prop: Property, currency: str) -> PropertyRead:
         archived=prop.archived,
         currency=currency,
         user_share_value_minor=share,
-        acquisition_delta_minor=acquisition_delta,
         created_at=prop.created_at,
         updated_at=prop.updated_at,
     )
