@@ -1,9 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client_provider.dart';
+import '../../../core/session/current_user_provider.dart';
 import '../../../core/storage/token_store.dart';
 import '../data/auth_repository.dart';
-import '../domain/auth_user.dart';
+import '../../../core/session/auth_user.dart';
 
 final tokenStoreProvider = Provider<TokenStore>((ref) => SecureTokenStore());
 
@@ -19,6 +20,14 @@ final tokenStoreProvider = Provider<TokenStore>((ref) => SecureTokenStore());
 class AuthController extends AsyncNotifier<AuthUser?> {
   @override
   Future<AuthUser?> build() async {
+    // Everything outside auth reads the user from core's session, so each
+    // change of this state is published there.
+    listenSelf((_, next) {
+      final user = next.value;
+      if (ref.read(sessionUserProvider) != user) {
+        ref.read(sessionUserProvider.notifier).set(user);
+      }
+    });
     final token = await ref.watch(tokenStoreProvider).read();
     if (token == null) return null;
 

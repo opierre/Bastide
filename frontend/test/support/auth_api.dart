@@ -1,5 +1,5 @@
 import 'package:bastide/core/storage/token_store.dart';
-import 'package:bastide/features/auth/domain/auth_user.dart';
+import 'package:bastide/core/session/auth_user.dart';
 
 import 'dashboard_fixtures.dart';
 import 'fake_api.dart';

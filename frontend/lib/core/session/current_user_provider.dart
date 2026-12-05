@@ -1,13 +1,26 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../features/auth/application/auth_controller.dart';
-import '../../features/auth/domain/auth_user.dart';
+import 'auth_user.dart';
 
-/// The signed-in user, re-exposed as a core-level cross-cutting concern (the
-/// same reasoning as `authTokenProvider` in `api_client_provider.dart`) so
-/// non-auth features can read profile fields like `currency` without
-/// reaching into the auth feature's internals — see the architecture
-/// skill's "cross-feature reach-in is forbidden" rule.
+/// The signed-in user, held in core so the theme, the shell and every feature
+/// read profile fields like `currency` without reaching into the auth
+/// feature (the architecture skill's "core never imports features" rule).
+///
+/// The auth feature owns the session's lifecycle and publishes each change
+/// here, the way it publishes the bearer token to `authTokenProvider`
+/// (`api_client_provider.dart`). Read [currentUserProvider], never this.
+class SessionUser extends Notifier<AuthUser?> {
+  @override
+  AuthUser? build() => null;
+
+  void set(AuthUser? user) => state = user;
+}
+
+final sessionUserProvider = NotifierProvider<SessionUser, AuthUser?>(
+  SessionUser.new,
+);
+
+/// The signed-in user, `null` when signed out or while the session restores.
 final currentUserProvider = Provider<AuthUser?>((ref) {
-  return ref.watch(authControllerProvider).value;
+  return ref.watch(sessionUserProvider);
 });

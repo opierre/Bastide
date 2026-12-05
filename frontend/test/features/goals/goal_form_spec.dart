@@ -1,6 +1,6 @@
 import 'package:bastide/core/session/current_user_provider.dart';
 import 'package:bastide/core/theme/app_theme.dart';
-import 'package:bastide/features/auth/domain/auth_user.dart';
+import 'package:bastide/core/session/auth_user.dart';
 import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/features/goals/domain/goal.dart';
 import 'package:bastide/features/goals/presentation/goal_form_modal.dart';

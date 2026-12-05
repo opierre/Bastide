@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../features/auth/domain/theme_preference.dart';
+import '../session/theme_preference.dart';
 import '../session/current_user_provider.dart';
 
 /// The [ThemeMode] the app runs in: the signed-in user's preference, dark

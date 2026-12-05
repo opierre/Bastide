@@ -8,7 +8,7 @@ import 'package:bastide/features/accounts/data/accounts_layout_store.dart';
 import 'package:bastide/features/accounts/domain/account.dart';
 import 'package:bastide/features/accounts/presentation/accounts_screen.dart';
 import 'package:bastide/features/accounts/presentation/accounts_top_bar_actions.dart';
-import 'package:bastide/features/auth/domain/auth_user.dart';
+import 'package:bastide/core/session/auth_user.dart';
 import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

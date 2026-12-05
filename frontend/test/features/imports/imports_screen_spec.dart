@@ -7,7 +7,7 @@ import 'package:bastide/core/widgets/motion/row_arrival.dart';
 import 'package:bastide/core/widgets/primary_button.dart';
 import 'package:bastide/features/accounts/domain/account.dart';
 import 'package:bastide/features/accounts/domain/card_settlement_status.dart';
-import 'package:bastide/features/auth/domain/auth_user.dart';
+import 'package:bastide/core/session/auth_user.dart';
 import 'package:bastide/features/imports/application/imports_controller.dart';
 import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/features/imports/domain/import_batch.dart';

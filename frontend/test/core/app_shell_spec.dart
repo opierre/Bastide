@@ -4,7 +4,7 @@ import 'package:bastide/core/storage/ui_preferences.dart';
 import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/widgets/app_shell.dart';
 import 'package:bastide/core/window/window_providers.dart';
-import 'package:bastide/features/auth/domain/auth_user.dart';
+import 'package:bastide/core/session/auth_user.dart';
 import 'package:bastide/features/transactions/application/review_count_provider.dart';
 import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -62,20 +62,28 @@ Widget _shell({
       theme: theme ?? AppTheme.dark,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      home: AppShell(
-        currentPath: path,
-        onNavigate: onNavigate ?? (_) {},
-        titleBuilder: titleBuilder,
-        actionsBuilder: actionsBuilder,
-        // What the router injects: the review queue's count beside
-        // « Transactions ».
-        badges: {
-          AppRoutes.transactions: reviewCountProvider.select(
-            (count) => count.value ?? 0,
-          ),
+      // The router starts the session at launch; the shell reads the user
+      // from it.
+      home: Consumer(
+        builder: (context, ref, child) {
+          ref.listen(authControllerProvider, (_, _) {});
+          return child!;
         },
-        onSignOut: () {},
-        child: const SizedBox.expand(key: Key('content')),
+        child: AppShell(
+          currentPath: path,
+          onNavigate: onNavigate ?? (_) {},
+          titleBuilder: titleBuilder,
+          actionsBuilder: actionsBuilder,
+          // What the router injects: the review queue's count beside
+          // « Transactions ».
+          badges: {
+            AppRoutes.transactions: reviewCountProvider.select(
+              (count) => count.value ?? 0,
+            ),
+          },
+          onSignOut: () {},
+          child: const SizedBox.expand(key: Key('content')),
+        ),
       ),
     ),
   );
