@@ -37,6 +37,7 @@ from app.features.networth.schemas import (
     PointSource,
 )
 from app.features.placements.engine import Holding
+from app.features.placements.repository import PlacementRepository
 from app.features.properties.service import held_share_minor
 
 _BPS_PER_UNIT = 10_000
@@ -82,8 +83,9 @@ def shares_bps(amounts: Sequence[int]) -> list[int]:
 class NetWorthService:
     """Derives the net-worth summary for one user, per request."""
 
-    def __init__(self, repository: NetWorthRepository) -> None:
+    def __init__(self, repository: NetWorthRepository, placements: PlacementRepository) -> None:
         self._repository = repository
+        self._placements = placements
 
     def summary(self, user: User, today: date) -> NetWorthSummary:
         """The summary as of `today`, with the series over every closed month before it.
@@ -110,7 +112,7 @@ class NetWorthService:
         ]
         properties_minor = sum(share for _, share in held)
         mortgages_minor = sum(schedule.outstanding_at(today) for schedule in schedules)
-        investments = self._repository.investments(user.id)
+        investments = self._placements.holdings(user.id)
         by_envelope: dict[str, int] = {}
         for investment in investments:
             if investment.is_held_on(today):

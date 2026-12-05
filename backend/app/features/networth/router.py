@@ -19,6 +19,7 @@ from app.features.networth.schemas import (
     NetWorthSummary,
 )
 from app.features.networth.service import NetWorthService
+from app.features.placements.repository import PlacementRepository
 
 router = APIRouter(prefix="/api/v1/networth", tags=["networth"])
 
@@ -28,7 +29,7 @@ MonthKey = Annotated[
 
 
 def _service(db: Annotated[Session, Depends(get_db)]) -> NetWorthService:
-    return NetWorthService(NetWorthRepository(db))
+    return NetWorthService(NetWorthRepository(db), PlacementRepository(db))
 
 
 def get_today() -> date:
