@@ -83,12 +83,30 @@ frontend/lib/features/<feature>/
 ├── presentation/    # screens + widgets
 ├── application/     # Riverpod controllers/providers
 ├── data/            # repository + DTO mapping
-└── domain/          # immutable models for this feature
+├── domain/          # immutable models for this feature
+└── <feature>.dart   # the published entry point, only if another module uses the feature
 ```
 
-`core/` holds `theme/`, `router/`, `api/` (client), `l10n/`. Shared widgets (the fixed
-navbar/top bar/bottom bar — see design-system skill) live in `core/` because they are app-wide
-invariants, not feature-owned.
+`core/` holds `theme/`, `router/` (the route table, `AppRoutes`), `api/` (client), `l10n/`,
+`session/` (the signed-in user). Shared widgets (the fixed sidebar/top bar — see design-system
+skill) live in `core/` because they are app-wide invariants, not feature-owned.
+
+`lib/app/` (with `app.dart` and `main.dart`) is the **composition root**: the router puts each
+feature's screen behind its route and injects what the shell shows (top-bar actions, sidebar
+badges, sign-out).
+
+### Frontend dependency rules
+
+- **`core/` imports nothing from `features/` or `app/`.** What the shell needs from a feature
+  is injected by the router; state core needs (the session user, the bearer token) lives in
+  core and the owning feature publishes into it.
+- **A feature reaches another only through its entry point** `features/<x>/<x>.dart`, which
+  re-exports with an explicit `show` list what the rest of the app may use. Never import
+  another feature's `presentation/`, `application/`, `data/` or `domain/` files. Links to
+  another panel use `AppRoutes`, not that panel's screen.
+- **`app/` composes features through their entry points too**; no feature imports `app/`.
+- `test/core/feature_boundaries_spec.dart` enforces these rules. Prefer a narrow entry point
+  (one function, such as rules' `showAlwaysCategorize`) over exporting a feature's internals.
 
 ## API contract is the boundary
 

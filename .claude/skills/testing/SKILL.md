@@ -26,7 +26,8 @@ code's shape.
 - **Few tests per use case.** One happy path, plus one test per business rule a user could hit.
   Edge cases of the same rule go in one parametrized test, not one test each.
 - **Allowed exceptions**, kept minimal: repo guards (migration chain round-trip, `docs/api.md`
-  and `docs/database.md` freshness, ARB fr↔en parity) and a small smoke set for the desktop
+  and `docs/database.md` freshness, ARB fr↔en parity, the frontend's feature-boundary import
+  lint) and a small smoke set for the desktop
   packaging (the sidecar starts and prints `READY`, the CLI runs, the version agrees, the app
   launches its backend). Nothing else outside the two surfaces above.
 

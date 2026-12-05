@@ -71,8 +71,9 @@ feature — they are invariants across every panel (see design-system).
 
 ## Navigation & chrome
 
-- Single router (`go_router` or equivalent) in `core/router/`. Auth-gated routes redirect to
-  login when unauthenticated.
+- Single router (`go_router`) in `lib/app/app_router.dart`, the composition root; every
+  location lives in the route table `core/router/routes.dart` (`AppRoutes`). Auth-gated
+  routes redirect to login when unauthenticated.
 - The navbar/top bar/bottom bar are rendered by a shared shell scaffold so their position and
   behaviour are identical on every panel. Feature screens render *into* the shell, never
   replace the chrome.
