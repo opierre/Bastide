@@ -217,10 +217,10 @@ def test_confirming_links_exactly_the_selected_transactions(
     created = _create(client, owner, account_id, transaction_ids=ticked)
 
     assert created["is_manual"] is True
-    assert created["occurrence_count"] == 3
     assert created["first_seen_date"] == str(START)
     assert created["last_seen_date"] == str(START + timedelta(days=90))
-    assert created["median_interval_days"] == 30
+    # The median gap of the ticked charges (30, 60) is 30 days.
+    assert created["next_expected_date"] == str(START + timedelta(days=120))
     detail = client.get(f"/api/v1/recurring/{created['id']}", headers=owner.headers).json()
     assert sorted(o["transaction"]["id"] for o in detail["occurrences"]) == sorted(ticked)
 
@@ -308,7 +308,6 @@ def test_adding_transactions_links_them_and_refreshes_the_dates(
 
     updated = _attach(client, owner, created["id"], later)
 
-    assert updated["occurrence_count"] == 4
     assert updated["first_seen_date"] == str(START)
     assert updated["last_seen_date"] == str(START + timedelta(days=90))
     assert updated["next_expected_date"] == str(START + timedelta(days=120))

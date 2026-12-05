@@ -48,6 +48,11 @@ def _suggestions(client: TestClient, owner: Owner) -> list[dict]:
     return list(response.json())
 
 
+def _occurrence_count(client: TestClient, owner: Owner, series_id: str) -> int:
+    detail = client.get(f"/api/v1/recurring/{series_id}", headers=owner.headers).json()
+    return len(detail["occurrences"])
+
+
 def _merge(client: TestClient, owner: Owner, target_id: str, source_id: str) -> dict:
     response = client.post(
         f"/api/v1/recurring/{target_id}/merge",
@@ -84,10 +89,8 @@ def test_merging_rebuilds_one_series_that_later_passes_keep(
     merged = _merge(client, owner, suggestion["target"]["id"], suggestion["source"]["id"])
 
     assert merged["label"] == NEW_LABEL
-    assert merged["occurrence_count"] == 6
     assert merged["first_seen_date"] == START.isoformat()
-    detail = client.get(f"/api/v1/recurring/{merged['id']}", headers=owner.headers).json()
-    assert len(detail["occurrences"]) == 6
+    assert _occurrence_count(client, owner, merged["id"]) == 6
 
     # A later charge under the old label still lands in the merged series.
     insert_transaction(
@@ -101,7 +104,7 @@ def test_merging_rebuilds_one_series_that_later_passes_keep(
 
     [only] = _series(client, owner)
     assert only["id"] == merged["id"]
-    assert only["occurrence_count"] == 7
+    assert _occurrence_count(client, owner, only["id"]) == 7
     assert _suggestions(client, owner) == []
 
 
@@ -189,8 +192,8 @@ def test_a_subscription_moved_to_another_account_merges_into_one(
     merged = _merge(client, owner, suggestion["target"]["id"], suggestion["source"]["id"])
 
     assert merged["account_id"] == second
-    assert merged["occurrence_count"] == 6
     assert merged["first_seen_date"] == START.isoformat()
+    assert _occurrence_count(client, owner, merged["id"]) == 6
 
     # A pass over either account alone still sees both halves of the history.
     for account_id in (first, second):
@@ -200,7 +203,7 @@ def test_a_subscription_moved_to_another_account_merges_into_one(
         assert response.status_code == 200
         [only] = _series(client, owner)
         assert only["id"] == merged["id"]
-        assert only["occurrence_count"] == 6
+        assert _occurrence_count(client, owner, only["id"]) == 6
 
 
 def test_another_users_series_cannot_be_merged_or_kept_apart(

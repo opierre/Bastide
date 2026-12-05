@@ -907,7 +907,6 @@ class RecurringService:
         return RecurringSummary(
             monthly_total_minor=monthly_total,
             active_count=len(active),
-            cancelled_count=sum(1 for row in series if row.status == "cancelled"),
             cadence_counts=cadence_counts,
             next_charge=_next_charge(active, today),
             price_increases=_price_increases(active, today),
