@@ -4,7 +4,7 @@ import 'package:bastide/core/backend/backend_providers.dart';
 import 'package:bastide/features/accounts/domain/account.dart';
 import 'package:bastide/features/accounts/presentation/settlement_rule_dialog.dart';
 import 'package:bastide/features/auth/application/auth_controller.dart';
-import 'package:bastide/features/auth/domain/auth_user.dart';
+import 'package:bastide/core/session/auth_user.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

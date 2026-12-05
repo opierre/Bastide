@@ -1,8 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../accounts/domain/account.dart';
-import '../../banks/data/banks_repository.dart';
+import '../../accounts/accounts.dart';
+import '../../banks/banks.dart';
 import '../data/ofx_account_parser.dart';
 import '../domain/ofx_account_info.dart';
 import 'imports_controller.dart';

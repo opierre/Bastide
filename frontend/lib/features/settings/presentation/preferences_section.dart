@@ -5,7 +5,6 @@ import 'package:intl/intl.dart';
 import '../../../core/l10n/date_display.dart';
 import '../../../core/l10n/formats.dart';
 import '../../../core/l10n/locale_provider.dart';
-import '../../../core/session/current_user_provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/amount_text.dart';
@@ -18,9 +17,9 @@ import '../../../core/widgets/money_field.dart';
 import '../../../core/widgets/note_line.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../auth/application/profile_controllers.dart';
-import '../../auth/domain/text_size_preference.dart';
-import '../../auth/domain/theme_preference.dart';
+import '../../auth/auth.dart';
+import '../../../core/session/text_size_preference.dart';
+import '../../../core/session/theme_preference.dart';
 import '../application/settings_controller.dart';
 import '../domain/user_settings.dart';
 import 'setting_row.dart';
@@ -48,7 +47,9 @@ class PreferencesSection extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     final activeLocale = Localizations.localeOf(context);
     final locale = activeLocale.toString();
-    final user = ref.watch(currentUserProvider);
+    // Theme and text size edit the profile, so the section reads the session
+    // from its owner, the auth feature, which also starts it.
+    final user = ref.watch(authControllerProvider).value;
     final currency = user?.currency ?? '';
     // The switch is applied before the save answers; a refusal has already
     // put the previous theme back, so all that is left is to say so.

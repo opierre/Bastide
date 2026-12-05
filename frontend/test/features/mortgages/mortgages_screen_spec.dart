@@ -14,6 +14,7 @@ import 'package:go_router/go_router.dart';
 import '../../support/mortgages_fixtures.dart';
 import '../../support/fake_api.dart';
 import '../../support/mortgages_api.dart';
+import 'package:bastide/core/router/routes.dart';
 
 /// The panel's own money formatting, so expectations can't drift from the
 /// locale's separators (French uses a narrow no-break space before « € »).
@@ -33,10 +34,10 @@ Widget _wrap({
   ThemeData? theme,
 }) {
   final router = GoRouter(
-    initialLocation: MortgagesScreen.path,
+    initialLocation: AppRoutes.mortgages,
     routes: [
       GoRoute(
-        path: MortgagesScreen.path,
+        path: AppRoutes.mortgages,
         builder: (context, state) => const Scaffold(
           body: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

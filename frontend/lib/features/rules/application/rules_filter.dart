@@ -1,8 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../categories/application/categories_controller.dart';
-import '../../categories/domain/category.dart';
+import '../../categories/categories.dart';
 import '../domain/rule.dart';
 import 'rules_controller.dart';
 

@@ -4,7 +4,7 @@ import 'package:bastide/core/theme/tokens.dart';
 import 'package:bastide/core/widgets/app_shell.dart';
 import 'package:bastide/core/window/window_chrome.dart';
 import 'package:bastide/core/window/window_providers.dart';
-import 'package:bastide/features/auth/domain/auth_user.dart';
+import 'package:bastide/core/session/auth_user.dart';
 import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

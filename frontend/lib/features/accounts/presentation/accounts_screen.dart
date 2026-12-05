@@ -11,23 +11,20 @@ import '../../../core/widgets/amount_text.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../imports/presentation/imports_screen.dart';
 import '../application/accounts_controller.dart';
 import '../application/accounts_layout.dart';
 import '../domain/account.dart';
 import 'account_archive.dart';
-import 'account_detail_screen.dart';
 import 'account_error_localizer.dart';
 import 'account_form.dart';
 import 'account_section.dart';
 import 'card_settlement_warnings.dart';
+import '../../../core/router/routes.dart';
 
 /// The Comptes panel (`docs/design/05-accounts.md`): the total line, then one
 /// collapsible section per account type, or per institution.
 class AccountsScreen extends ConsumerWidget {
   const AccountsScreen({super.key});
-
-  static const path = '/accounts';
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -90,7 +87,7 @@ class _Populated extends ConsumerWidget {
                 .read(accountsLayoutProvider.notifier)
                 .toggleSection(group.id),
             onOpenAccount: (account) =>
-                context.go(AccountDetailScreen.location(account.id)),
+                context.go(AppRoutes.account(account.id)),
             onEditCard: (card) => showAccountForm(context, initial: card),
             onArchiveCard: (card) => confirmArchiveAccount(context, ref, card),
           ),
@@ -239,7 +236,7 @@ class _EmptyState extends StatelessWidget {
           AppButton(
             key: const Key('emptyStateImportsButton'),
             label: l10n.accountsGoToImports,
-            onPressed: () => context.go(ImportsScreen.path),
+            onPressed: () => context.go(AppRoutes.imports),
           ),
         ],
       ),

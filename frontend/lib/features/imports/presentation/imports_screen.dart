@@ -13,11 +13,7 @@ import '../../../core/widgets/monogram_avatar.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/status_text.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../accounts/application/accounts_controller.dart';
-import '../../accounts/domain/account.dart';
-import '../../accounts/presentation/account_form.dart';
-import '../../accounts/presentation/account_type_label.dart';
-import '../../accounts/presentation/card_settlement_warnings.dart';
+import '../../accounts/accounts.dart';
 import '../application/import_session.dart';
 import '../application/import_targets.dart';
 import '../application/imports_controller.dart';
@@ -39,8 +35,6 @@ import 'import_history.dart';
 /// statement belong to" is the one question this panel cannot answer alone.
 class ImportsScreen extends ConsumerStatefulWidget {
   const ImportsScreen({super.key});
-
-  static const path = '/imports';
 
   @override
   ConsumerState<ImportsScreen> createState() => _ImportsScreenState();

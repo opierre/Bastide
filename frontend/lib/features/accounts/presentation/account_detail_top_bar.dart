@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
+import '../../../core/router/routes.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_menu.dart';
@@ -30,7 +31,7 @@ class AccountDetailTitle extends ConsumerWidget {
       key: const Key('accountDetailTitle'),
       crumb: TitleBarCrumb(
         label: l10n.navAccounts,
-        onTap: () => context.go('/accounts'),
+        onTap: () => context.go(AppRoutes.accounts),
       ),
       title: account?.name ?? '',
     );
@@ -97,6 +98,6 @@ class _AccountDetailTopBarActionsState
   Future<void> _archive(Account account) async {
     final archived = await confirmArchiveAccount(context, ref, account);
     // An archived account has no detail to stay on.
-    if (archived && mounted) context.go('/accounts');
+    if (archived && mounted) context.go(AppRoutes.accounts);
   }
 }

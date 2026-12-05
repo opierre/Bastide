@@ -19,8 +19,9 @@
 
 ## Structure
 
-- `lib/core/` — theme, router, API client, l10n, utilities.
-- `lib/features/` — one folder per feature (accounts, imports, transactions, rules, recurring, goals, mortgages, simulator, networth, …). Each feature owns its screens, controllers, providers, and widgets.
+- `lib/core/` — theme, route table, session, API client, l10n, utilities. Imports no feature.
+- `lib/app/` — the composition root: the router, which wires features into the shell.
+- `lib/features/` — one folder per feature (accounts, imports, transactions, rules, recurring, goals, mortgages, simulator, networth, …). Each feature owns its screens, controllers, providers, and widgets, and publishes what others may use in `features/<feature>/<feature>.dart`.
 - `l10n/` — ARB files for translations (French and English).
 - `test/` — flutter_test, mocktail.
 - `main.dart` — entry point.
@@ -29,7 +30,7 @@
 ## Key rules
 
 - **No logic in widgets.** Widgets are presentation only. All state and business logic live in Riverpod controllers/providers.
-- **Feature-first folder shape.** A feature owns its screens, controllers, and widgets; no cross-feature reach-through.
+- **Feature-first folder shape.** A feature owns its screens, controllers, and widgets; another feature imports only its entry point (`test/core/feature_boundaries_spec.dart` checks it — see the architecture skill).
 - **Immutable models.** Use `@immutable` or freezed.
 - **No hard-coded strings.** All user-facing text comes from ARB files and localizations.
 - **Format at the edge.** Money, dates, numbers are formatted using `intl` and the current locale at the point of display.

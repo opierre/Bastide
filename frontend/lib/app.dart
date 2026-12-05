@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/backend/backend_providers.dart';
 import 'core/l10n/locale_provider.dart';
-import 'core/router/app_router.dart';
+import 'app/app_router.dart';
 import 'core/startup/startup_screen.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/motion.dart';

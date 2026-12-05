@@ -11,10 +11,10 @@ import '../../../../core/widgets/amount_text.dart';
 import '../../../../core/widgets/app_link.dart';
 import '../../../../core/widgets/summary_line.dart';
 import '../../../../l10n/app_localizations.dart';
-import '../../../imports/presentation/imports_screen.dart';
 import '../../domain/account_overview.dart';
 import '../account_type_label.dart';
 import 'layout.dart';
+import '../../../../core/router/routes.dart';
 
 /// The room the summary line keeps for its two right-hand lines, which wrap
 /// within it.
@@ -209,7 +209,7 @@ class _AccountFacts extends StatelessWidget {
                     detailLocale(context),
                   ).format(imported.toLocal()),
                 ),
-                onTap: () => context.go(ImportsScreen.path),
+                onTap: () => context.go(AppRoutes.imports),
               ),
             ],
           ],

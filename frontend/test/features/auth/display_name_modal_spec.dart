@@ -2,7 +2,7 @@ import 'package:bastide/core/api/api_client.dart';
 import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/features/auth/application/auth_controller.dart';
-import 'package:bastide/features/auth/domain/auth_user.dart';
+import 'package:bastide/core/session/auth_user.dart';
 import 'package:bastide/features/settings/presentation/profile_section.dart';
 import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';

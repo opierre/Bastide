@@ -8,9 +8,7 @@ import '../../../core/widgets/hairline.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../imports/presentation/imports_screen.dart';
-import '../../properties/application/properties_controller.dart';
-import '../../properties/presentation/property_form_modal.dart';
+import '../../properties/properties.dart';
 import '../application/networth_controller.dart';
 import '../domain/networth_summary.dart';
 import 'composition_breakdown.dart';
@@ -18,6 +16,7 @@ import 'networth_equation.dart';
 import 'networth_notes.dart';
 import 'networth_properties.dart';
 import 'networth_series_chart.dart';
+import '../../../core/router/routes.dart';
 
 /// The Synthèse panel (`docs/design/15-synthese.md`): what the user owns
 /// against what they owe, on one page of five blocks 24 px apart: the
@@ -27,8 +26,6 @@ import 'networth_series_chart.dart';
 /// properties CRUD. No figure on it is computed in Dart.
 class NetworthScreen extends ConsumerWidget {
   const NetworthScreen({super.key});
-
-  static const path = '/networth';
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -169,7 +166,7 @@ class _EmptyState extends StatelessWidget {
           AppButton(
             key: const Key('networthEmptyImport'),
             label: l10n.networthEmptyImport,
-            onPressed: () => context.go(ImportsScreen.path),
+            onPressed: () => context.go(AppRoutes.imports),
           ),
         ],
       ),

@@ -16,8 +16,6 @@ import 'placements_list_pane.dart';
 class PlacementsScreen extends ConsumerWidget {
   const PlacementsScreen({super.key});
 
-  static const path = '/investments';
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;

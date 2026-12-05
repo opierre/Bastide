@@ -10,9 +10,9 @@ import '../../../core/widgets/loan_summary_line.dart';
 import '../../../core/widgets/repere_meter.dart';
 import '../../../core/widgets/status_text.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../settings/presentation/settings_screen.dart';
 import '../application/simulator_controller.dart';
 import '../domain/simulation.dart';
+import '../../../core/router/routes.dart';
 
 /// The summary line (`14-simulateur.md` §Reading pane, 1): the shared
 /// [LoanSummaryLine] over the live simulation. None of its figures depends on
@@ -415,7 +415,7 @@ class _UnknownIncomeBlock extends StatelessWidget {
           label: l10n.simulatorDeclareIncome,
           // Paramètres → Préférences holds the one field that edits the
           // income (`09-settings.md` §Préférences).
-          onPressed: () => context.go(SettingsScreen.incomePath),
+          onPressed: () => context.go(AppRoutes.settingsIncome),
         ),
       ],
     );

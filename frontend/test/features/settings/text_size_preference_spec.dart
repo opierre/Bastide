@@ -5,7 +5,7 @@ import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/theme/text_scale_provider.dart';
 import 'package:bastide/core/theme/tokens.dart';
 import 'package:bastide/features/auth/application/auth_controller.dart';
-import 'package:bastide/features/auth/domain/auth_user.dart';
+import 'package:bastide/core/session/auth_user.dart';
 import 'package:bastide/features/settings/presentation/settings_screen.dart';
 import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';

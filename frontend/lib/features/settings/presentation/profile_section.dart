@@ -2,18 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
-import '../../../core/session/current_user_provider.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_modal.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../auth/application/auth_controller.dart';
-import '../../auth/presentation/avatar_picker.dart';
-import '../../auth/domain/password_rule.dart';
-import '../../auth/presentation/display_name_modal.dart';
-import '../../auth/presentation/email_change_modal.dart';
-import '../../auth/presentation/password_change_modal.dart';
-import '../../auth/presentation/recovery_code_modal.dart';
+import '../../auth/auth.dart';
 import 'setting_row.dart';
 
 /// Profil: the avatar, the username and the email, then the password and the
@@ -28,7 +21,9 @@ class ProfileSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final textTheme = Theme.of(context).textTheme;
-    final user = ref.watch(currentUserProvider);
+    // The profile's editor reads the session from its owner, the auth
+    // feature, which also starts it when the section is shown on its own.
+    final user = ref.watch(authControllerProvider).value;
     final name = user?.displayName ?? '';
     final email = user?.email ?? '';
 

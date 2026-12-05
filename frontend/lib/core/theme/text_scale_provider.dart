@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../features/auth/domain/text_size_preference.dart';
+import '../session/text_size_preference.dart';
 import '../session/current_user_provider.dart';
 import 'tokens.dart';
 

@@ -17,9 +17,9 @@ import '../../../../l10n/app_localizations.dart';
 import '../../application/account_detail_controller.dart';
 import '../../domain/account.dart';
 import '../../domain/account_overview.dart';
-import '../account_detail_screen.dart';
 import '../settlement_rule_dialog.dart';
 import 'layout.dart';
+import '../../../../core/router/routes.dart';
 
 // ── 3. A card's settlement account ─────────────────────────────────────────
 
@@ -72,7 +72,7 @@ class DetailSettlementBlock extends ConsumerWidget {
           AppTableRow(
             key: Key('accountDetailPayingAccount-${paying.id}'),
             columns: _payingColumns,
-            onTap: () => context.go(AccountDetailScreen.location(paying.id)),
+            onTap: () => context.go(AppRoutes.account(paying.id)),
             cells: [
               Row(
                 children: [

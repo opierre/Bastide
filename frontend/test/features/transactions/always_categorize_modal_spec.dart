@@ -3,7 +3,7 @@ import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/features/rules/application/rule_preview_controller.dart';
 import 'package:bastide/features/transactions/domain/transaction.dart';
-import 'package:bastide/features/transactions/presentation/always_categorize_modal.dart';
+import 'package:bastide/features/rules/presentation/always_categorize_modal.dart';
 import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -110,7 +110,12 @@ void main() {
       theme: AppTheme.dark,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      home: Scaffold(body: AlwaysCategorizeModal(transaction: _transaction)),
+      home: Scaffold(
+        body: AlwaysCategorizeModal(
+          transactionId: _transaction.id,
+          categoryId: _transaction.category?.id,
+        ),
+      ),
     ),
   );
 

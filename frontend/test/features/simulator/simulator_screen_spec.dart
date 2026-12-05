@@ -2,7 +2,6 @@ import 'package:bastide/core/api/api_client.dart';
 import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/l10n/formats.dart';
 import 'package:bastide/core/widgets/repere_meter.dart';
-import 'package:bastide/features/settings/presentation/settings_screen.dart';
 import 'package:bastide/features/simulator/application/simulator_controller.dart';
 import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:flutter/foundation.dart';
@@ -16,6 +15,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../support/fake_api.dart';
 import '../../support/simulator_fixtures.dart';
+import 'package:bastide/core/router/routes.dart';
 
 /// What reaches `POST /simulations/compute` for the frame's terms.
 const _frameBody = {
@@ -59,10 +59,10 @@ Widget _wrap(
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       routerConfig: GoRouter(
-        initialLocation: SimulatorScreen.path,
+        initialLocation: AppRoutes.simulations,
         routes: [
           GoRoute(
-            path: SimulatorScreen.path,
+            path: AppRoutes.simulations,
             builder: (context, state) => const Scaffold(
               body: Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
@@ -76,7 +76,7 @@ Widget _wrap(
           // Prints the location it was opened at, so a test can tell the
           // Revenu déclaré deep link from a plain visit.
           GoRoute(
-            path: SettingsScreen.path,
+            path: AppRoutes.settings,
             builder: (context, state) => Scaffold(
               body: Text(state.uri.toString(), key: const Key('settingsRoute')),
             ),
