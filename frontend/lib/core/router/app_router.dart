@@ -1,5 +1,8 @@
+import 'dart:typed_data';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 import 'package:go_router/go_router.dart';
 
 import '../../features/accounts/presentation/account_detail_screen.dart';
@@ -7,6 +10,7 @@ import '../../features/accounts/presentation/account_detail_top_bar.dart';
 import '../../features/accounts/presentation/accounts_screen.dart';
 import '../../features/accounts/presentation/accounts_top_bar_actions.dart';
 import '../../features/auth/application/auth_controller.dart';
+import '../../features/auth/application/avatar_picture_controllers.dart';
 import '../../features/auth/presentation/forgot_password_screen.dart';
 import '../../features/auth/presentation/login_screen.dart';
 import '../../features/auth/presentation/recovery_code_screen.dart';
@@ -23,6 +27,7 @@ import '../../features/placements/presentation/placements_screen.dart';
 import '../../features/recurring/presentation/subscriptions_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
 import '../../features/simulator/presentation/simulator_screen.dart';
+import '../../features/transactions/application/review_count_provider.dart';
 import '../../features/transactions/presentation/transactions_screen.dart';
 import '../widgets/app_shell.dart';
 import 'routes.dart';
@@ -82,6 +87,18 @@ TopBarTitleBuilder? _topBarTitle(String path) => switch (path) {
     null => null,
   },
 };
+
+/// The counts the sidebar shows beside its destinations: the review queue's
+/// beside « Transactions », hidden while it loads.
+final Map<String, ProviderListenable<int>> _sidebarBadges = {
+  AppRoutes.transactions: reviewCountProvider.select(
+    (count) => count.value ?? 0,
+  ),
+};
+
+/// The signed-in user's uploaded picture, for the avatar in the sidebar foot.
+final ProviderListenable<Uint8List?> _avatarImage = avatarPictureProvider
+    .select((picture) => picture.value?.bytes);
 
 /// Every route's page: changing panel has no transition (`00` §13), so the new
 /// panel is drawn on the next frame, where it is, and the old one is gone.
@@ -145,6 +162,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             onNavigate: (path) => context.go(path),
             actionsBuilder: _topBarActions(state.matchedLocation),
             titleBuilder: _topBarTitle(state.matchedLocation),
+            badges: _sidebarBadges,
+            avatarImage: _avatarImage,
+            onSignOut: () => ref.read(authControllerProvider.notifier).logout(),
             child: child,
           ),
         ),

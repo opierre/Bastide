@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
-import '../../features/auth/application/auth_controller.dart';
-import '../../features/auth/application/avatar_picture_controllers.dart';
-import '../../features/transactions/application/review_count_provider.dart';
 import '../../l10n/app_localizations.dart';
 import '../navigation/sidebar_controller.dart';
 import '../router/routes.dart';
@@ -27,7 +25,7 @@ class NavDestinationSpec {
     required this.path,
     required this.icon,
     required this.label,
-    this.showsReviewCount = false,
+    this.badge,
   });
 
   final String path;
@@ -37,8 +35,10 @@ class NavDestinationSpec {
   final IconData icon;
   final String label;
 
-  /// Whether the review-queue count sits at the item's right edge.
-  final bool showsReviewCount;
+  /// The count at the item's right edge, hidden at zero. Injected by the
+  /// app's composition (the review queue beside « Transactions »), so the
+  /// shell knows no feature.
+  final ProviderListenable<int>? badge;
 }
 
 class NavSectionSpec {
@@ -84,6 +84,9 @@ class AppShell extends ConsumerWidget {
     required this.child,
     this.actionsBuilder,
     this.titleBuilder,
+    this.badges = const {},
+    this.avatarImage,
+    this.onSignOut,
   });
 
   final String currentPath;
@@ -96,7 +99,22 @@ class AppShell extends ConsumerWidget {
   /// Replaces the section's label in the title bar.
   final TopBarTitleBuilder? titleBuilder;
 
-  static List<NavSectionSpec> sections(AppLocalizations l10n) => [
+  /// The count each destination shows, by its path. Injected by the app's
+  /// composition, like [actionsBuilder].
+  final Map<String, ProviderListenable<int>> badges;
+
+  /// The bytes of the signed-in user's uploaded picture, `null` while there
+  /// is none: the avatar then shows the monogram.
+  final ProviderListenable<Uint8List?>? avatarImage;
+
+  /// Signs the user out, from the user menu. The router's auth redirect then
+  /// takes the user back to the login screen.
+  final VoidCallback? onSignOut;
+
+  static List<NavSectionSpec> sections(
+    AppLocalizations l10n, {
+    Map<String, ProviderListenable<int>> badges = const {},
+  }) => [
     NavSectionSpec(
       label: l10n.navSectionOverview,
       destinations: [
@@ -114,7 +132,7 @@ class AppShell extends ConsumerWidget {
           path: AppRoutes.transactions,
           icon: LucideIcons300.arrowLeftRight,
           label: l10n.navTransactions,
-          showsReviewCount: true,
+          badge: badges[AppRoutes.transactions],
         ),
       ],
     ),
@@ -182,7 +200,7 @@ class AppShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
-    final navSections = sections(l10n);
+    final navSections = sections(l10n, badges: badges);
     final active = [
       ...navSections.expand((section) => section.destinations),
       settings(l10n),
@@ -208,6 +226,8 @@ class AppShell extends ConsumerWidget {
                 settings: settings(l10n),
                 currentPath: currentPath,
                 onNavigate: onNavigate,
+                avatarImage: avatarImage,
+                onSignOut: onSignOut,
               ),
               Expanded(
                 child: Column(
@@ -239,12 +259,16 @@ class _Sidebar extends ConsumerWidget {
     required this.settings,
     required this.currentPath,
     required this.onNavigate,
+    this.avatarImage,
+    this.onSignOut,
   });
 
   final List<NavSectionSpec> sections;
   final NavDestinationSpec settings;
   final String currentPath;
   final ValueChanged<String> onNavigate;
+  final ProviderListenable<Uint8List?>? avatarImage;
+  final VoidCallback? onSignOut;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -336,7 +360,11 @@ class _Sidebar extends ConsumerWidget {
           ),
           _CollapseToggle(collapsed: collapsed),
           item(settings),
-          _SidebarFoot(collapsed: collapsed),
+          _SidebarFoot(
+            collapsed: collapsed,
+            avatarImage: avatarImage,
+            onSignOut: onSignOut,
+          ),
         ],
       ),
     );
@@ -608,9 +636,10 @@ class _NavItem extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
-    final reviewCount = destination.showsReviewCount
-        ? (ref.watch(reviewCountProvider).value ?? 0)
-        : 0;
+    final reviewCount = switch (destination.badge) {
+      final badge? => ref.watch(badge),
+      null => 0,
+    };
 
     return _SidebarRow(
       onTap: onTap,
@@ -661,9 +690,15 @@ class _NavItem extends ConsumerWidget {
 /// The sidebar foot, above a hairline: the user row that opens the user menu,
 /// then the privacy line (`00` §5).
 class _SidebarFoot extends StatelessWidget {
-  const _SidebarFoot({required this.collapsed});
+  const _SidebarFoot({
+    required this.collapsed,
+    this.avatarImage,
+    this.onSignOut,
+  });
 
   final bool collapsed;
+  final ProviderListenable<Uint8List?>? avatarImage;
+  final VoidCallback? onSignOut;
 
   @override
   Widget build(BuildContext context) {
@@ -676,7 +711,11 @@ class _SidebarFoot extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _UserRow(collapsed: collapsed),
+          _UserRow(
+            collapsed: collapsed,
+            avatarImage: avatarImage,
+            onSignOut: onSignOut,
+          ),
           _PrivacyLine(collapsed: collapsed),
         ],
       ),
@@ -687,9 +726,11 @@ class _SidebarFoot extends StatelessWidget {
 /// The user row and its menu. Paramètres is not in it: the sidebar already
 /// has its own item.
 class _UserRow extends ConsumerStatefulWidget {
-  const _UserRow({required this.collapsed});
+  const _UserRow({required this.collapsed, this.avatarImage, this.onSignOut});
 
   final bool collapsed;
+  final ProviderListenable<Uint8List?>? avatarImage;
+  final VoidCallback? onSignOut;
 
   @override
   ConsumerState<_UserRow> createState() => _UserRowState();
@@ -697,10 +738,6 @@ class _UserRow extends ConsumerStatefulWidget {
 
 class _UserRowState extends ConsumerState<_UserRow> {
   final _menu = MenuController();
-
-  // Signing out flips the session to null; the router's auth redirect then
-  // takes the user back to the login screen.
-  void _logout() => ref.read(authControllerProvider.notifier).logout();
 
   @override
   Widget build(BuildContext context) {
@@ -712,7 +749,10 @@ class _UserRowState extends ConsumerState<_UserRow> {
     final avatar = UserAvatar(
       name: user.displayName,
       avatar: user.avatar,
-      image: ref.watch(avatarPictureProvider).value?.bytes,
+      image: switch (widget.avatarImage) {
+        final image? => ref.watch(image),
+        null => null,
+      },
       size: AppSizes.avatarSmall,
     );
 
@@ -723,7 +763,7 @@ class _UserRowState extends ConsumerState<_UserRow> {
           key: const Key('userMenuLogoutItem'),
           label: l10n.userMenuLogout,
           leading: const Icon(LucideIcons300.logOut),
-          onPressed: _logout,
+          onPressed: widget.onSignOut,
         ),
       ],
       child: _SidebarRow(
