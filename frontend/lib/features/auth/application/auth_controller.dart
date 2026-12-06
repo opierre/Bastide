@@ -11,7 +11,7 @@ final tokenStoreProvider = Provider<TokenStore>((ref) => SecureTokenStore());
 /// `build()` restores a session from a stored token on app launch;
 /// `startSession` (after a login, a registration or a password reset) and
 /// `logout` drive the rest of the lifecycle. The router watches this to gate
-/// navigation (see `core/router/app_router.dart`).
+/// navigation (see `app/app_router.dart`).
 ///
 /// It never holds a form's failure: a rejected login or registration leaves
 /// the user signed out, and the error belongs to that form's own controller
