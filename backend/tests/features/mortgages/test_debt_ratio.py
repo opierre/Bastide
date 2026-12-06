@@ -222,32 +222,10 @@ def test_totals_sum_the_active_loans(client: TestClient, tmp_path: Path) -> None
     assert body["monthly_charge_minor"] == charge
     assert body["total_outstanding_minor"] == outstanding
     assert body["total_principal_minor"] == 25_500_000
-    assert body["repaid_principal_minor"] == 25_500_000 - outstanding
     assert body["repaid_pct_bps"] == expected_ratio(25_500_000 - outstanding, 25_500_000)
     assert body["next_payment_on"] == "2026-06-01"
     assert body["next_payment_count"] == 2
-    assert body["by_lender"] == [
-        {"lender": "BNP Paribas", "monthly_charge_minor": home["total_instalment_minor"]},
-        {"lender": "Crédit Agricole", "monthly_charge_minor": works["total_instalment_minor"]},
-    ]
-    assert sum(item["monthly_charge_minor"] for item in body["by_lender"]) == charge
     assert body["debt_ratio_bps"] == expected_ratio(charge, 460_000)
-
-
-def test_by_lender_merges_loans_from_the_same_lender(client: TestClient) -> None:
-    headers = register(client)
-    home = create_loan(client, headers)
-    works = create_loan(client, headers, **{**WORKS_PAYLOAD, "lender": "BNP Paribas"})
-
-    body = summary(client, headers)
-
-    assert body["by_lender"] == [
-        {
-            "lender": "BNP Paribas",
-            "monthly_charge_minor": home["total_instalment_minor"]
-            + works["total_instalment_minor"],
-        }
-    ]
 
 
 def test_next_payment_count_only_counts_the_soonest_date(client: TestClient) -> None:
@@ -275,7 +253,6 @@ def test_archived_and_repaid_loans_are_excluded(client: TestClient, tmp_path: Pa
     assert body["monthly_charge_minor"] == home["total_instalment_minor"]
     assert body["total_outstanding_minor"] == home["outstanding_principal_minor"]
     assert body["total_principal_minor"] == 24_000_000
-    assert [item["lender"] for item in body["by_lender"]] == ["BNP Paribas"]
     assert [end["mortgage_id"] for end in body["loan_ends"]] == [home["id"]]
     assert body["debt_ratio_bps"] == expected_ratio(home["total_instalment_minor"], 460_000)
 

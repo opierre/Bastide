@@ -16,7 +16,6 @@ from app.features.auth.models import User
 from app.features.placements.engine import (
     ENVELOPES,
     STALE_AFTER_MONTHS,
-    Holding,
     ceiling_for,
     full_months_between,
     ratio_bps,
@@ -113,21 +112,6 @@ class TransactionAlreadyLinkedError(ConflictError):
     code = "INVESTMENT_TRANSACTION_ALREADY_LINKED"
 
 
-def to_holding(
-    investment: Investment,
-    movements: Sequence[InvestmentMovement],
-    valuations: Sequence[InvestmentValuation],
-) -> Holding:
-    """The placement's dated history, as the engine values it."""
-    return Holding(
-        envelope=investment.envelope,
-        opened_on=investment.opened_on,
-        closed_on=investment.closed_on,
-        movements=tuple((m.occurred_on, m.amount_minor) for m in movements),
-        valuations=tuple((v.valued_on, v.value_minor) for v in valuations),
-    )
-
-
 def to_read(
     investment: Investment,
     movements: Sequence[InvestmentMovement],
@@ -135,9 +119,7 @@ def to_read(
     today: date,
 ) -> InvestmentRead:
     """The placement with every derived figure. Nothing computed here is stored."""
-    paid_in = sum(m.amount_minor for m in movements if m.amount_minor > 0)
-    withdrawn = sum(m.amount_minor for m in movements if m.amount_minor < 0)
-    net = paid_in + withdrawn
+    net = sum(m.amount_minor for m in movements)
     last = max(valuations, key=lambda v: v.valued_on, default=None)
     is_open = investment.closed_on is None
     gain = last.value_minor - net if last is not None and is_open else None
@@ -158,8 +140,6 @@ def to_read(
         opened_on=investment.opened_on,
         closed_on=investment.closed_on,
         currency=investment.currency,
-        paid_in_minor=paid_in,
-        withdrawn_minor=withdrawn,
         net_payments_minor=net,
         last_value_minor=last.value_minor if last is not None else None,
         last_valued_on=last.valued_on if last is not None else None,
@@ -173,7 +153,6 @@ def to_read(
         milestone_years=rule.milestone_years,
         milestone_on=milestone_on,
         milestone_reached=milestone_on is not None and reference >= milestone_on,
-        movement_count=len(movements),
         linked_movement_count=sum(1 for m in movements if m.transaction_id is not None),
         created_at=investment.created_at,
         updated_at=investment.updated_at,
@@ -191,7 +170,7 @@ class PlacementService:
     def list_for_user(self, user: User, today: date) -> list[InvestmentRead]:
         """Every placement of the user's, open ones first, closed ones last."""
         investments = self._repository.list_for_user(user.id)
-        movements, valuations = self._histories(investments)
+        movements, valuations = self._repository.histories([inv.id for inv in investments])
         return [
             to_read(inv, movements.get(inv.id, []), valuations.get(inv.id, []), today)
             for inv in investments
@@ -213,7 +192,6 @@ class PlacementService:
         gain = sum(read.unrealised_gain_minor or 0 for read in valued)
         return InvestmentSummary(
             open_count=len(open_reads),
-            closed_count=len(reads) - len(open_reads),
             declared_value_minor=sum(read.last_value_minor or 0 for read in valued),
             net_payments_minor=sum(read.net_payments_minor for read in open_reads),
             unrealised_gain_minor=gain,
@@ -221,7 +199,6 @@ class PlacementService:
                 ratio_bps(gain, sum(read.net_payments_minor for read in valued)) if valued else None
             ),
             valued_count=len(valued),
-            stale_count=sum(1 for read in open_reads if read.value_stale),
             last_valued_on=max(
                 (read.last_valued_on for read in valued if read.last_valued_on is not None),
                 default=None,
@@ -549,18 +526,6 @@ class PlacementService:
         if investment is None:
             raise InvestmentNotFoundError("Placement not found.")
         return investment
-
-    def _histories(
-        self, investments: Sequence[Investment]
-    ) -> tuple[dict[str, list[InvestmentMovement]], dict[str, list[InvestmentValuation]]]:
-        ids = [inv.id for inv in investments]
-        movements: dict[str, list[InvestmentMovement]] = {}
-        for movement in self._repository.movements_for(ids):
-            movements.setdefault(movement.investment_id, []).append(movement)
-        valuations: dict[str, list[InvestmentValuation]] = {}
-        for valuation in self._repository.valuations_for(ids):
-            valuations.setdefault(valuation.investment_id, []).append(valuation)
-        return movements, valuations
 
     def _detail(self, investment: Investment, today: date) -> InvestmentDetail:
         movements = self._repository.movements_for([investment.id])

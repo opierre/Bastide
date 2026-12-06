@@ -160,11 +160,7 @@ class InvestmentRead(BaseModel):
     opened_on: date
     closed_on: date | None
     currency: str
-    #: Sum of the payments in, ≥ 0.
-    paid_in_minor: int
-    #: Sum of the withdrawals, ≤ 0 (signed: money out is negative).
-    withdrawn_minor: int
-    #: `paid_in_minor + withdrawn_minor`.
+    #: Payments in minus withdrawals: the signed sum of every movement.
     net_payments_minor: int
     #: The latest declared value and its date; null before the first declaration.
     last_value_minor: int | None
@@ -183,7 +179,6 @@ class InvestmentRead(BaseModel):
     #: The date the age milestone falls on; null for an envelope without one.
     milestone_on: date | None
     milestone_reached: bool
-    movement_count: int
     #: Movements reconciled with an imported transaction (« {n} rapprochés »).
     linked_movement_count: int
     created_at: datetime
@@ -201,7 +196,6 @@ class InvestmentSummary(BaseModel):
     """`GET /investments/summary`: the summary line over the open placements."""
 
     open_count: int
-    closed_count: int
     #: Sum of the latest declared values of the open placements that have one.
     declared_value_minor: int
     #: Sum of the net payments of every open placement.
@@ -211,7 +205,6 @@ class InvestmentSummary(BaseModel):
     #: That gain as a share of the same placements' net payments; null when meaningless.
     gain_bps: int | None
     valued_count: int
-    stale_count: int
     #: The most recent date a value was declared on, over the open placements.
     last_valued_on: date | None
     currency: str

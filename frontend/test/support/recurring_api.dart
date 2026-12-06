@@ -17,13 +17,11 @@ Map<String, dynamic> seriesJson(RecurringSeries series) => {
   'label': series.label,
   'category_id': series.categoryId,
   'cadence': series.cadence.wireValue,
-  'median_interval_days': series.medianIntervalDays,
   'expected_amount_minor': series.expectedAmountMinor,
   'currency': series.currency,
   'first_seen_date': _day(series.firstSeenDate),
   'last_seen_date': _day(series.lastSeenDate),
   'next_expected_date': _day(series.nextExpectedDate),
-  'occurrence_count': series.occurrenceCount,
   'status': series.status.wireValue,
   'is_manual': series.isManual,
   'archived': series.isArchived,
@@ -37,7 +35,6 @@ Map<String, dynamic> seriesJson(RecurringSeries series) => {
 Map<String, dynamic> recurringSummaryJson(RecurringSummary summary) => {
   'monthly_total_minor': summary.monthlyTotalMinor,
   'active_count': summary.activeCount,
-  'cancelled_count': summary.cancelledCount,
   'cadence_counts': {
     for (final entry in summary.cadenceCounts.entries)
       entry.key.wireValue: entry.value,

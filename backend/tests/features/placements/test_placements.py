@@ -94,8 +94,6 @@ def test_create_derives_every_figure_and_stores_none(client: TestClient) -> None
     )
 
     assert created["currency"] == "EUR"
-    assert created["paid_in_minor"] == 1_000_000
-    assert created["withdrawn_minor"] == 0
     assert created["net_payments_minor"] == 1_000_000
     assert created["last_value_minor"] == 1_161_000
     assert created["last_valued_on"] == "2026-04-30"
@@ -134,8 +132,6 @@ def test_withdrawals_are_negative_and_a_loss_carries_its_sign(client: TestClient
     )
 
     detail = get(client, inv["id"], headers)
-    assert detail["paid_in_minor"] == 800_000
-    assert detail["withdrawn_minor"] == -100_000
     assert detail["net_payments_minor"] == 700_000
     assert detail["unrealised_gain_minor"] == -70_000
     assert detail["gain_bps"] == -1_000
@@ -323,7 +319,6 @@ def test_close_records_the_final_withdrawal_and_lists_it_last(client: TestClient
     assert response.status_code == 200, response.json()
     closed = response.json()
     assert closed["closed_on"] == "2026-02-10"
-    assert closed["withdrawn_minor"] == -345_000
     assert closed["net_payments_minor"] == -45_000
     assert closed["unrealised_gain_minor"] is None
     assert closed["age_months"] == 35
@@ -406,13 +401,11 @@ def test_summary_covers_open_placements_only(client: TestClient) -> None:
 
     assert summary == {
         "open_count": 2,
-        "closed_count": 1,
         "declared_value_minor": 1_100_000,
         "net_payments_minor": 1_200_000,
         "unrealised_gain_minor": 100_000,
         "gain_bps": 1_000,
         "valued_count": 1,
-        "stale_count": 0,
         "last_valued_on": "2026-04-30",
         "currency": "EUR",
     }

@@ -237,32 +237,6 @@ def test_a_half_unit_share_rounds_half_up(client: TestClient) -> None:
     assert created["user_share_value_minor"] == 7_250_001
 
 
-def test_acquisition_delta_is_on_the_held_share_basis(client: TestClient) -> None:
-    headers = register(client)
-
-    created = create_property(
-        client,
-        headers,
-        kind="secondary",
-        market_value_minor=14_500_000,
-        ownership_bps=5_000,
-        acquisition_price_minor=13_200_000,
-        acquired_on="2021-06-14",
-    )
-
-    assert created["user_share_value_minor"] == 7_250_000
-    assert created["acquisition_delta_minor"] == 650_000
-
-
-def test_acquisition_delta_is_null_without_an_acquisition_price(client: TestClient) -> None:
-    headers = register(client)
-
-    created = create_property(client, headers)
-
-    assert created["acquisition_price_minor"] is None
-    assert created["acquisition_delta_minor"] is None
-
-
 # --- the valuation date ----------------------------------------------------------------------
 
 

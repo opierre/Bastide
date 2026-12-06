@@ -40,7 +40,6 @@ Map<String, dynamic> checkingOverviewJson() => {
   ],
   'period': {
     'since': '2025-10-31',
-    'change_minor': 124050,
     'inflow_minor': 2841000,
     'outflow_minor': -2716950,
     'consecutive_rising_months': 4,
@@ -90,7 +89,6 @@ Map<String, dynamic> cardOverviewJson() => {
   ],
   'period': {
     'since': '2025-10-31',
-    'change_minor': 0,
     'inflow_minor': 0,
     'outflow_minor': 0,
     'consecutive_rising_months': 0,
@@ -129,7 +127,6 @@ Map<String, dynamic> freshOverviewJson() => {
   'balance_history': <dynamic>[],
   'period': {
     'since': '2025-10-31',
-    'change_minor': 0,
     'inflow_minor': 0,
     'outflow_minor': 0,
     'consecutive_rising_months': 0,
