@@ -12,6 +12,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from app.features.accounts.models import Account
+from app.features.placements.engine import Holding
 from app.features.placements.models import Investment, InvestmentMovement, InvestmentValuation
 from app.features.transactions.models import Transaction
 
@@ -33,6 +34,35 @@ class PlacementRepository:
                 .order_by(Investment.closed_on.is_not(None), Investment.created_at)
             )
         )
+
+    def holdings(self, user_id: str) -> list[Holding]:
+        """Every placement of the user's with its dated history, oldest first.
+
+        Closed ones are included: they counted until their closing date. Three queries whatever
+        the number of placements. Net worth values the user's placements from this.
+        """
+        investments = list(
+            self._db.scalars(
+                select(Investment)
+                .where(Investment.user_id == user_id)
+                .order_by(Investment.created_at)
+            )
+        )
+        movements, valuations = self.histories([investment.id for investment in investments])
+        return [
+            Holding(
+                envelope=investment.envelope,
+                opened_on=investment.opened_on,
+                closed_on=investment.closed_on,
+                movements=tuple(
+                    (m.occurred_on, m.amount_minor) for m in movements.get(investment.id, ())
+                ),
+                valuations=tuple(
+                    (v.valued_on, v.value_minor) for v in valuations.get(investment.id, ())
+                ),
+            )
+            for investment in investments
+        ]
 
     def get_for_user(self, investment_id: str, user_id: str) -> Investment | None:
         """One placement the user owns, or `None` — including another user's."""
@@ -78,6 +108,21 @@ class PlacementRepository:
                 .order_by(InvestmentValuation.valued_on.desc())
             )
         )
+
+    def histories(
+        self, investment_ids: Sequence[str]
+    ) -> tuple[dict[str, list[InvestmentMovement]], dict[str, list[InvestmentValuation]]]:
+        """The movements and the declared values of these placements, by placement id.
+
+        Each list is newest first; a placement with no history has no key. Two queries.
+        """
+        movements: dict[str, list[InvestmentMovement]] = {}
+        for movement in self.movements_for(investment_ids):
+            movements.setdefault(movement.investment_id, []).append(movement)
+        valuations: dict[str, list[InvestmentValuation]] = {}
+        for valuation in self.valuations_for(investment_ids):
+            valuations.setdefault(valuation.investment_id, []).append(valuation)
+        return movements, valuations
 
     def get_movement(self, movement_id: str, investment_id: str) -> InvestmentMovement | None:
         return self._db.scalar(
