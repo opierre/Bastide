@@ -1279,10 +1279,6 @@
   "@importErrorAccountNotFound": {
     "description": "Localized message for the backend's ACCOUNT_NOT_FOUND error code on the imports panel."
   },
-  "importErrorBatchNotFound": "Import introuvable.",
-  "@importErrorBatchNotFound": {
-    "description": "Localized message for the backend's IMPORT_BATCH_NOT_FOUND error code."
-  },
   "importErrorStatementRequired": "Ce fichier contient plusieurs comptes et aucun n’a été désigné.",
   "@importErrorStatementRequired": {
     "description": "Localized message for the backend's IMPORT_STATEMENT_REQUIRED error code: a multi-account file was uploaded without naming the statement to import."
