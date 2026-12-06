@@ -1,8 +1,8 @@
 import 'package:bastide/app.dart';
+import 'package:bastide/app/theme_mode_provider.dart';
 import 'package:bastide/core/backend/backend_connection.dart';
 import 'package:bastide/core/backend/backend_providers.dart';
 import 'package:bastide/core/l10n/locale_provider.dart';
-import 'package:bastide/core/theme/theme_mode_provider.dart';
 import 'package:bastide/core/widgets/brand_mark.dart';
 import 'package:bastide/core/widgets/tomettes.dart';
 import 'package:bastide/features/auth/application/auth_controller.dart';

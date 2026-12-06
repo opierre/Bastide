@@ -3,31 +3,33 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 import 'package:go_router/go_router.dart';
 
-import '../../features/accounts/presentation/account_detail_screen.dart';
-import '../../features/accounts/presentation/account_detail_top_bar.dart';
-import '../../features/accounts/presentation/accounts_screen.dart';
-import '../../features/accounts/presentation/accounts_top_bar_actions.dart';
-import '../../features/auth/application/auth_controller.dart';
-import '../../features/auth/presentation/forgot_password_screen.dart';
-import '../../features/auth/presentation/login_screen.dart';
-import '../../features/auth/presentation/recovery_code_screen.dart';
-import '../../features/auth/presentation/register_screen.dart';
-import '../../features/categories/presentation/categories_screen.dart';
-import '../../features/categories/presentation/categories_top_bar_actions.dart';
-import '../../features/dashboard/presentation/dashboard_screen.dart';
-import '../../features/dashboard/presentation/month_selector.dart';
-import '../../features/goals/presentation/goals_screen.dart';
-import '../../features/imports/presentation/imports_screen.dart';
-import '../../features/mortgages/presentation/mortgages_screen.dart';
-import '../../features/networth/presentation/networth_screen.dart';
-import '../../features/placements/presentation/placements_screen.dart';
-import '../../features/recurring/presentation/subscriptions_screen.dart';
-import '../../features/settings/presentation/settings_screen.dart';
-import '../../features/simulator/presentation/simulator_screen.dart';
-import '../../features/transactions/application/review_count_provider.dart';
-import '../../features/transactions/presentation/transactions_screen.dart';
-import '../widgets/app_shell.dart';
-import 'routes.dart';
+import '../core/router/routes.dart';
+import '../core/widgets/app_shell.dart';
+import '../features/accounts/presentation/account_detail_screen.dart';
+import '../features/accounts/presentation/account_detail_top_bar.dart';
+import '../features/accounts/presentation/accounts_screen.dart';
+import '../features/accounts/presentation/accounts_top_bar_actions.dart';
+import '../features/auth/application/auth_controller.dart';
+import '../features/auth/application/avatar_picture_controllers.dart';
+import '../features/auth/application/current_user_provider.dart';
+import '../features/auth/presentation/forgot_password_screen.dart';
+import '../features/auth/presentation/login_screen.dart';
+import '../features/auth/presentation/recovery_code_screen.dart';
+import '../features/auth/presentation/register_screen.dart';
+import '../features/categories/presentation/categories_screen.dart';
+import '../features/categories/presentation/categories_top_bar_actions.dart';
+import '../features/dashboard/presentation/dashboard_screen.dart';
+import '../features/dashboard/presentation/month_selector.dart';
+import '../features/goals/presentation/goals_screen.dart';
+import '../features/imports/presentation/imports_screen.dart';
+import '../features/mortgages/presentation/mortgages_screen.dart';
+import '../features/networth/presentation/networth_screen.dart';
+import '../features/placements/presentation/placements_screen.dart';
+import '../features/recurring/presentation/subscriptions_screen.dart';
+import '../features/settings/presentation/settings_screen.dart';
+import '../features/simulator/presentation/simulator_screen.dart';
+import '../features/transactions/application/review_count_provider.dart';
+import '../features/transactions/presentation/transactions_screen.dart';
 
 /// Notifies go_router's `redirect` to re-run whenever auth state changes
 /// (session restore resolving, login, logout, a recovery code shown or
@@ -93,6 +95,18 @@ final Map<String, ProviderListenable<int>> _navBadges = {
   ),
 };
 
+/// The signed-in user as the sidebar's user row shows them, with their
+/// uploaded picture once it has loaded.
+final _shellUserProvider = Provider<ShellUser?>((ref) {
+  final user = ref.watch(currentUserProvider);
+  if (user == null) return null;
+  return ShellUser(
+    name: user.displayName,
+    avatar: user.avatar,
+    picture: ref.watch(avatarPictureProvider).value?.bytes,
+  );
+});
+
 /// Every route's page: changing panel has no transition (`00` §13), so the new
 /// panel is drawn on the next frame, where it is, and the old one is gone.
 /// Material's default page transition would otherwise play on every route,
@@ -102,6 +116,10 @@ Page<void> _page(GoRouterState state, Widget child) =>
 
 final appRouterProvider = Provider<GoRouter>((ref) {
   final authRefresh = _AuthRefreshListenable(ref);
+  final session = ShellSession(
+    user: _shellUserProvider,
+    signOut: () => ref.read(authControllerProvider.notifier).logout(),
+  );
 
   return GoRouter(
     initialLocation: AppRoutes.login,
@@ -156,6 +174,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             actionsBuilder: _topBarActions(state.matchedLocation),
             titleBuilder: _topBarTitle(state.matchedLocation),
             badges: _navBadges,
+            session: session,
             child: child,
           ),
         ),

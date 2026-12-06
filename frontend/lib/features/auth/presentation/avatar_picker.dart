@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
-import '../../../core/session/current_user_provider.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_modal.dart';
@@ -13,6 +12,7 @@ import '../../../core/widgets/inline_banner.dart';
 import '../../../core/widgets/user_avatar.dart';
 import '../../../l10n/app_localizations.dart';
 import '../application/avatar_picture_controllers.dart';
+import '../application/current_user_provider.dart';
 import '../application/profile_controllers.dart';
 import 'avatar_crop_modal.dart';
 import 'avatar_upload_failure_text.dart';

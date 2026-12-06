@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/session/current_user_provider.dart';
+import '../../auth/application/current_user_provider.dart';
 import '../data/accounts_layout_store.dart';
 import '../domain/account.dart';
 import '../domain/account_group.dart';

@@ -1,15 +1,15 @@
 import 'dart:convert';
 
-import 'package:bastide/core/session/current_user_provider.dart';
+import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/theme/tokens.dart';
 import 'package:bastide/core/widgets/motion/row_arrival.dart';
 import 'package:bastide/core/widgets/primary_button.dart';
 import 'package:bastide/features/accounts/domain/account.dart';
 import 'package:bastide/features/accounts/domain/card_settlement_status.dart';
+import 'package:bastide/features/auth/application/current_user_provider.dart';
 import 'package:bastide/features/auth/domain/auth_user.dart';
 import 'package:bastide/features/imports/application/imports_controller.dart';
-import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/features/imports/domain/import_batch.dart';
 import 'package:bastide/features/imports/presentation/imports_screen.dart';
 import 'package:bastide/l10n/app_localizations.dart';

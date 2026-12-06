@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
-import '../../../core/session/current_user_provider.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_modal.dart';
@@ -11,6 +10,7 @@ import '../../../core/widgets/key_value_list.dart';
 import '../../../core/widgets/labeled_field.dart';
 import '../../../core/widgets/note_line.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../auth/application/current_user_provider.dart';
 import '../application/reset_controller.dart';
 import '../domain/database_reset.dart';
 import 'export_first_action.dart';

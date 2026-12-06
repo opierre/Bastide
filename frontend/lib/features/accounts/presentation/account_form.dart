@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
-import '../../../core/session/current_user_provider.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_modal.dart';
 import '../../../core/widgets/app_segmented.dart';
@@ -14,6 +13,7 @@ import '../../../core/widgets/money_field.dart';
 import '../../../core/widgets/note_line.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../auth/application/current_user_provider.dart';
 import '../application/accounts_controller.dart';
 import '../application/settlement_account.dart';
 import '../domain/account.dart';

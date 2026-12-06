@@ -2,31 +2,23 @@ import 'package:bastide/core/navigation/sidebar_controller.dart';
 import 'package:bastide/core/storage/ui_preferences.dart';
 import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/widgets/app_shell.dart';
+import 'package:bastide/core/widgets/avatar_choice.dart';
 import 'package:bastide/core/window/window_providers.dart';
-import 'package:bastide/features/auth/domain/auth_user.dart';
 import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:bastide/core/api/api_client_provider.dart';
-import 'package:bastide/features/auth/application/auth_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fake_sidebar.dart';
-import '../support/auth_api.dart';
-import '../support/fake_api.dart';
 import '../support/fake_ui_preferences.dart';
 
-const _user = AuthUser(
-  id: 'u1',
-  email: 'ada@example.com',
-  displayName: 'Ada',
-  locale: 'fr',
-  currency: 'EUR',
+/// The signed-in user the router would inject.
+final _session = ShellSession(
+  user: Provider(
+    (ref) => const ShellUser(name: 'Ada', avatar: MonogramChoice()),
+  ),
+  signOut: () {},
 );
-
-/// The session's user.
-FakeApi _api() =>
-    FakeApi()..reply('GET', '/auth/me', {'user': userJson(_user)});
 
 Widget _shell({
   required String path,
@@ -43,8 +35,6 @@ Widget _shell({
       uiPreferencesStoreProvider.overrideWithValue(FakeUiPreferencesStore()),
       if (collapsed)
         sidebarCollapsedProvider.overrideWith(FakeCollapsedSidebar.new),
-      apiClientProvider.overrideWithValue(_api()),
-      tokenStoreProvider.overrideWithValue(MemoryTokenStore()..token = 'tok-1'),
       systemWindowButtonsProvider.overrideWithValue(systemWindowButtons),
     ],
     child: MaterialApp(
@@ -57,6 +47,7 @@ Widget _shell({
         onNavigate: onNavigate ?? (_) {},
         titleBuilder: titleBuilder,
         actionsBuilder: actionsBuilder,
+        session: _session,
         child: const SizedBox.expand(key: Key('content')),
       ),
     ),

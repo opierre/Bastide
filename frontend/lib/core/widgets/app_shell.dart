@@ -4,18 +4,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
-import '../../features/auth/application/auth_controller.dart';
-import '../../features/auth/application/avatar_picture_controllers.dart';
 import '../../l10n/app_localizations.dart';
 import '../navigation/sidebar_controller.dart';
 import '../router/routes.dart';
-import '../session/current_user_provider.dart';
 import '../theme/motion.dart';
 import '../theme/tokens.dart';
 import '../window/window_providers.dart';
 import 'app_menu.dart';
 import 'app_popover.dart';
 import 'app_tooltip.dart';
+import 'avatar_choice.dart';
 import 'brand_mark.dart';
 import 'focus_ring.dart';
 import 'tomettes.dart';
@@ -35,6 +33,41 @@ class NavDestinationSpec {
   /// never by a filled variant (`00` §5).
   final IconData icon;
   final String label;
+}
+
+/// The signed-in user as the sidebar's user row shows them.
+@immutable
+class ShellUser {
+  const ShellUser({required this.name, required this.avatar, this.picture});
+
+  final String name;
+  final AvatarChoice avatar;
+
+  /// The uploaded picture's bytes, when [avatar] is one and they are loaded.
+  final Uint8List? picture;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ShellUser &&
+      other.name == name &&
+      other.avatar == avatar &&
+      other.picture == picture;
+
+  @override
+  int get hashCode => Object.hash(name, avatar, picture);
+}
+
+/// Who the sidebar's foot shows, and how its menu signs them out. The router
+/// injects it, so the shell never reaches into the auth feature.
+@immutable
+class ShellSession {
+  const ShellSession({required this.user, required this.signOut});
+
+  /// The signed-in user; `null` hides the user row.
+  final ProviderListenable<ShellUser?> user;
+
+  /// Ends the session; the router's auth redirect then shows the login screen.
+  final VoidCallback signOut;
 }
 
 class NavSectionSpec {
@@ -81,6 +114,7 @@ class AppShell extends ConsumerWidget {
     this.actionsBuilder,
     this.titleBuilder,
     this.badges = const {},
+    this.session,
   });
 
   final String currentPath;
@@ -97,6 +131,9 @@ class AppShell extends ConsumerWidget {
   /// path. The router injects them, as it does [actionsBuilder], so the shell
   /// never reaches into the feature that owns a count.
   final Map<String, ProviderListenable<int>> badges;
+
+  /// The user row in the sidebar's foot; none without a session.
+  final ShellSession? session;
 
   static List<NavSectionSpec> sections(AppLocalizations l10n) => [
     NavSectionSpec(
@@ -210,6 +247,7 @@ class AppShell extends ConsumerWidget {
                 currentPath: currentPath,
                 onNavigate: onNavigate,
                 badges: badges,
+                session: session,
               ),
               Expanded(
                 child: Column(
@@ -242,6 +280,7 @@ class _Sidebar extends ConsumerWidget {
     required this.currentPath,
     required this.onNavigate,
     required this.badges,
+    required this.session,
   });
 
   final List<NavSectionSpec> sections;
@@ -249,6 +288,7 @@ class _Sidebar extends ConsumerWidget {
   final String currentPath;
   final ValueChanged<String> onNavigate;
   final Map<String, ProviderListenable<int>> badges;
+  final ShellSession? session;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -341,7 +381,7 @@ class _Sidebar extends ConsumerWidget {
           ),
           _CollapseToggle(collapsed: collapsed),
           item(settings),
-          _SidebarFoot(collapsed: collapsed),
+          _SidebarFoot(collapsed: collapsed, session: session),
         ],
       ),
     );
@@ -667,9 +707,10 @@ class _NavItem extends ConsumerWidget {
 /// The sidebar foot, above a hairline: the user row that opens the user menu,
 /// then the privacy line (`00` §5).
 class _SidebarFoot extends StatelessWidget {
-  const _SidebarFoot({required this.collapsed});
+  const _SidebarFoot({required this.collapsed, required this.session});
 
   final bool collapsed;
+  final ShellSession? session;
 
   @override
   Widget build(BuildContext context) {
@@ -682,7 +723,8 @@ class _SidebarFoot extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _UserRow(collapsed: collapsed),
+          if (session case final session?)
+            _UserRow(collapsed: collapsed, session: session),
           _PrivacyLine(collapsed: collapsed),
         ],
       ),
@@ -693,9 +735,10 @@ class _SidebarFoot extends StatelessWidget {
 /// The user row and its menu. Paramètres is not in it: the sidebar already
 /// has its own item.
 class _UserRow extends ConsumerStatefulWidget {
-  const _UserRow({required this.collapsed});
+  const _UserRow({required this.collapsed, required this.session});
 
   final bool collapsed;
+  final ShellSession session;
 
   @override
   ConsumerState<_UserRow> createState() => _UserRowState();
@@ -704,21 +747,17 @@ class _UserRow extends ConsumerStatefulWidget {
 class _UserRowState extends ConsumerState<_UserRow> {
   final _menu = MenuController();
 
-  // Signing out flips the session to null; the router's auth redirect then
-  // takes the user back to the login screen.
-  void _logout() => ref.read(authControllerProvider.notifier).logout();
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final user = ref.watch(currentUserProvider);
+    final user = ref.watch(widget.session.user);
     if (user == null) return const SizedBox.shrink();
 
     final colors = context.colors;
     final avatar = UserAvatar(
-      name: user.displayName,
+      name: user.name,
       avatar: user.avatar,
-      image: ref.watch(avatarPictureProvider).value?.bytes,
+      image: user.picture,
       size: AppSizes.avatarSmall,
     );
 
@@ -729,7 +768,7 @@ class _UserRowState extends ConsumerState<_UserRow> {
           key: const Key('userMenuLogoutItem'),
           label: l10n.userMenuLogout,
           leading: const Icon(LucideIcons300.logOut),
-          onPressed: _logout,
+          onPressed: widget.session.signOut,
         ),
       ],
       child: _SidebarRow(
@@ -737,7 +776,7 @@ class _UserRowState extends ConsumerState<_UserRow> {
         onTap: () => _menu.isOpen ? _menu.close() : _menu.open(),
         selected: false,
         collapsed: widget.collapsed,
-        tooltip: user.displayName,
+        tooltip: user.name,
         height: AppSizes.navItem + AppSpacing.xs,
         builder: (context, hovered) {
           if (widget.collapsed) return avatar;
@@ -747,7 +786,7 @@ class _UserRowState extends ConsumerState<_UserRow> {
               const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Text(
-                  user.displayName,
+                  user.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(

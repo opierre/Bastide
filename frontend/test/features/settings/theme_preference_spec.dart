@@ -1,8 +1,8 @@
+import 'package:bastide/app/theme_mode_provider.dart';
 import 'package:bastide/core/api/api_client.dart';
 import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/core/app_info.dart';
 import 'package:bastide/core/theme/app_theme.dart';
-import 'package:bastide/core/theme/theme_mode_provider.dart';
 import 'package:bastide/core/theme/tokens.dart';
 import 'package:bastide/features/auth/application/auth_controller.dart';
 import 'package:bastide/features/auth/domain/auth_user.dart';
@@ -13,8 +13,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
-import '../../support/desktop_surface.dart';
 import '../../support/auth_api.dart';
+import '../../support/desktop_surface.dart';
 
 class _MockApiClient extends Mock implements ApiClient {}
 
