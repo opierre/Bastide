@@ -8,7 +8,7 @@ import '../../../core/widgets/app_table.dart';
 import '../../../core/widgets/repere_meter.dart';
 import '../../../core/widgets/section_heading.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../goals/domain/goal.dart';
+import '../../goals/goals.dart';
 
 /// « Objectifs » (`docs/design/04-dashboard.md` §5b): a table without header,
 /// up to four active goals by creation order.

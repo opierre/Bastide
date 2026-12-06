@@ -7,23 +7,19 @@ import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_select.dart';
 import '../../../core/widgets/app_toast.dart';
+import '../../../core/widgets/app_tooltip.dart';
 import '../../../core/widgets/dashed_border.dart';
 import '../../../core/widgets/inline_banner.dart';
 import '../../../core/widgets/monogram_avatar.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/status_text.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../accounts/application/accounts_controller.dart';
-import '../../accounts/domain/account.dart';
-import '../../accounts/presentation/account_form.dart';
-import '../../accounts/presentation/account_type_label.dart';
-import '../../accounts/presentation/card_settlement_warnings.dart';
+import '../../accounts/accounts.dart';
 import '../application/import_session.dart';
 import '../application/import_targets.dart';
 import '../application/imports_controller.dart';
 import '../application/ofx_account_detection.dart';
 import '../domain/ofx_account_info.dart';
-import '../../../core/widgets/app_tooltip.dart';
 import 'import_error_localizer.dart';
 import 'import_history.dart';
 
@@ -39,8 +35,6 @@ import 'import_history.dart';
 /// statement belong to" is the one question this panel cannot answer alone.
 class ImportsScreen extends ConsumerStatefulWidget {
   const ImportsScreen({super.key});
-
-  static const path = '/imports';
 
   @override
   ConsumerState<ImportsScreen> createState() => _ImportsScreenState();

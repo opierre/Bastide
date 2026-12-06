@@ -123,7 +123,9 @@ class NetworthEquation extends StatelessWidget {
         _ => LucideIcons300.minus,
       },
       label: l10n.networthDeltaCaption(
-        AppFormats.forLocale(locale).money(delta, currency: summary.currency, signed: true),
+        AppFormats.forLocale(
+          locale,
+        ).money(delta, currency: summary.currency, signed: true),
         since,
       ),
     );

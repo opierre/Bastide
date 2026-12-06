@@ -25,17 +25,6 @@ const _bodyMaxWidth = 900.0;
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key, this.focusIncome = false});
 
-  static const path = '/settings';
-
-  /// The query parameter, and its value, that open Préférences on the
-  /// Revenu déclaré field.
-  static const focusParam = 'focus';
-  static const focusIncomeValue = 'income';
-
-  /// Where every « Déclarer un revenu » action leads: Préférences, scrolled to
-  /// Revenu déclaré with its field focused (`09-settings.md` §Préférences).
-  static const incomePath = '$path?$focusParam=$focusIncomeValue';
-
   /// Whether to bring the Revenu déclaré field into view and focus it.
   final bool focusIncome;
 

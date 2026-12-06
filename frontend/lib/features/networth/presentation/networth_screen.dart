@@ -3,14 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
+import '../../../core/router/routes.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/hairline.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../imports/presentation/imports_screen.dart';
-import '../../properties/application/properties_controller.dart';
-import '../../properties/presentation/property_form_modal.dart';
+import '../../properties/properties.dart';
 import '../application/networth_controller.dart';
 import '../domain/networth_summary.dart';
 import 'composition_breakdown.dart';
@@ -27,8 +26,6 @@ import 'networth_series_chart.dart';
 /// properties CRUD. No figure on it is computed in Dart.
 class NetworthScreen extends ConsumerWidget {
   const NetworthScreen({super.key});
-
-  static const path = '/networth';
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -169,7 +166,7 @@ class _EmptyState extends StatelessWidget {
           AppButton(
             key: const Key('networthEmptyImport'),
             label: l10n.networthEmptyImport,
-            onPressed: () => context.go(ImportsScreen.path),
+            onPressed: () => context.go(AppRoutes.imports),
           ),
         ],
       ),

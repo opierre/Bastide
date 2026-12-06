@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
 import '../../../core/l10n/date_display.dart';
+import '../../../core/router/routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/amount_text.dart';
@@ -11,18 +12,17 @@ import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_link.dart';
 import '../../../core/widgets/app_table.dart';
 import '../../../core/widgets/app_toast.dart';
+import '../../../core/widgets/app_tooltip.dart';
 import '../../../core/widgets/inline_banner.dart';
 import '../../../core/widgets/note_line.dart';
 import '../../../core/widgets/repere_meter.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../categorization/application/run_controller.dart';
-import '../../settings/presentation/settings_screen.dart';
+import '../../categorization/categorization.dart';
+import '../../rules/rules.dart';
 import '../application/review_session.dart';
 import '../domain/transaction.dart';
-import '../../../core/widgets/app_tooltip.dart';
 import 'ai_run_banner.dart';
-import 'always_categorize_modal.dart';
 import 'category_picker.dart';
 import 'transaction_error_localizer.dart';
 import 'transaction_labels.dart';
@@ -250,7 +250,7 @@ class _AiInvitation extends StatelessWidget {
         AppLink(
           key: const Key('reviewAiInvitationLink'),
           label: l10n.reviewAiInvitationLink,
-          onTap: () => context.go(SettingsScreen.path),
+          onTap: () => context.go(AppRoutes.settings),
         ),
       ],
     );
@@ -302,9 +302,10 @@ class _ReviewRowState extends ConsumerState<_ReviewRow> {
   Future<void> _createRule() async {
     final l10n = AppLocalizations.of(context)!;
     final overlay = Overlay.of(context);
-    final result = await showAlwaysCategorizeModal(
+    final result = await showAlwaysCategorize(
       context,
-      transaction: widget.transaction,
+      transactionId: widget.transaction.id,
+      categoryId: widget.transaction.category?.id,
     );
     if (result == null) return;
     showAppToastOn(

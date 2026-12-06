@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
 import '../../../../core/l10n/date_display.dart';
+import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/tokens.dart';
 import '../../../../core/widgets/amount_text.dart';
@@ -17,7 +18,6 @@ import '../../../../l10n/app_localizations.dart';
 import '../../application/account_detail_controller.dart';
 import '../../domain/account.dart';
 import '../../domain/account_overview.dart';
-import '../account_detail_screen.dart';
 import '../settlement_rule_dialog.dart';
 import 'layout.dart';
 
@@ -72,7 +72,7 @@ class DetailSettlementBlock extends ConsumerWidget {
           AppTableRow(
             key: Key('accountDetailPayingAccount-${paying.id}'),
             columns: _payingColumns,
-            onTap: () => context.go(AccountDetailScreen.location(paying.id)),
+            onTap: () => context.go(AppRoutes.account(paying.id)),
             cells: [
               Row(
                 children: [

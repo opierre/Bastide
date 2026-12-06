@@ -8,10 +8,7 @@ import '../../../core/widgets/app_toast.dart';
 import '../../../core/widgets/inline_banner.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../rules/application/rules_controller.dart';
-import '../../rules/application/rules_filter.dart';
-import '../../rules/presentation/rule_editor_modal.dart';
-import '../../rules/presentation/rule_error_localizer.dart';
+import '../../rules/rules.dart';
 
 /// The categories panel's title: « Catégories et règles », where the sidebar
 /// names the section « Catégories » (`docs/design/08`).

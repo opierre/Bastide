@@ -1,16 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/l10n/formats.dart';
 import '../../../core/l10n/loan_display.dart';
+import '../../../core/router/routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/tokens.dart';
-import '../../../core/l10n/formats.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/loan_summary_line.dart';
 import '../../../core/widgets/repere_meter.dart';
 import '../../../core/widgets/status_text.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../settings/presentation/settings_screen.dart';
 import '../application/simulator_controller.dart';
 import '../domain/simulation.dart';
 
@@ -415,7 +415,7 @@ class _UnknownIncomeBlock extends StatelessWidget {
           label: l10n.simulatorDeclareIncome,
           // Paramètres → Préférences holds the one field that edits the
           // income (`09-settings.md` §Préférences).
-          onPressed: () => context.go(SettingsScreen.incomePath),
+          onPressed: () => context.go(AppRoutes.settingsIncome),
         ),
       ],
     );

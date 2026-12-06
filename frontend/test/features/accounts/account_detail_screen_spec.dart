@@ -330,29 +330,26 @@ void main() {
   });
 
   for (final locale in const [Locale('fr'), Locale('en')]) {
-    testWidgets(
-      'a card\'s spending axis writes its amounts with a minus sign '
-      '(${locale.languageCode})',
-      (tester) async {
-        await _pump(
-          tester,
-          _wrap(
-            accountId: 'card-1',
-            overview: () => cardOverviewJson(),
-            locale: locale,
-          ),
-        );
+    testWidgets('a card\'s spending axis writes its amounts with a minus sign '
+        '(${locale.languageCode})', (tester) async {
+      await _pump(
+        tester,
+        _wrap(
+          accountId: 'card-1',
+          overview: () => cardOverviewJson(),
+          locale: locale,
+        ),
+      );
 
-        final figures = _axisFigures(
-          tester,
-          find.byKey(const Key('accountDetailCycleChart')),
-        );
-        // Every cycle is an outflow, so the axis runs below zero.
-        final negative = figures.where((figure) => figure.contains('−'));
-        expect(negative, isNotEmpty);
-        expect(figures.where((figure) => figure.contains('-')), isEmpty);
-      },
-    );
+      final figures = _axisFigures(
+        tester,
+        find.byKey(const Key('accountDetailCycleChart')),
+      );
+      // Every cycle is an outflow, so the axis runs below zero.
+      final negative = figures.where((figure) => figure.contains('−'));
+      expect(negative, isNotEmpty);
+      expect(figures.where((figure) => figure.contains('-')), isEmpty);
+    });
   }
 
   testWidgets('a card without a rule says so and offers to set it up', (

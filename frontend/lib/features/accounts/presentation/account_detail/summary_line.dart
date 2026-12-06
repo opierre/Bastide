@@ -5,13 +5,13 @@ import 'package:intl/intl.dart';
 
 import '../../../../core/clock/clock_provider.dart';
 import '../../../../core/l10n/date_display.dart';
+import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/tokens.dart';
 import '../../../../core/widgets/amount_text.dart';
 import '../../../../core/widgets/app_link.dart';
 import '../../../../core/widgets/summary_line.dart';
 import '../../../../l10n/app_localizations.dart';
-import '../../../imports/presentation/imports_screen.dart';
 import '../../domain/account_overview.dart';
 import '../account_type_label.dart';
 import 'layout.dart';
@@ -209,7 +209,7 @@ class _AccountFacts extends StatelessWidget {
                     detailLocale(context),
                   ).format(imported.toLocal()),
                 ),
-                onTap: () => context.go(ImportsScreen.path),
+                onTap: () => context.go(AppRoutes.imports),
               ),
             ],
           ],

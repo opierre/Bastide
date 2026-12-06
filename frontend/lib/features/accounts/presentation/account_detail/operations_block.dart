@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import '../../../../core/l10n/card_display.dart';
 import '../../../../core/l10n/category_display.dart';
 import '../../../../core/l10n/date_display.dart';
+import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/tokens.dart';
 import '../../../../core/widgets/amount_text.dart';
@@ -17,9 +18,7 @@ import '../../../../core/widgets/note_line.dart';
 import '../../../../core/widgets/section_heading.dart';
 import '../../../../core/widgets/state_views.dart';
 import '../../../../l10n/app_localizations.dart';
-import '../../../transactions/application/transactions_controller.dart';
-import '../../../transactions/domain/transaction.dart';
-import '../../../transactions/presentation/transactions_screen.dart';
+import '../../../transactions/transactions.dart';
 import '../../application/account_detail_controller.dart';
 import '../../domain/account_overview.dart';
 import '../account_error_localizer.dart';
@@ -68,7 +67,7 @@ class DetailOperationsBlock extends ConsumerWidget {
               ref
                   .read(transactionFiltersProvider.notifier)
                   .showAccount(accountId);
-              context.go(TransactionsScreen.path);
+              context.go(AppRoutes.transactions);
             },
           ),
         ),
@@ -139,8 +138,7 @@ class _OperationRow extends StatelessWidget {
     return AppTableRow(
       key: Key('transactionRow-${transaction.id}'),
       columns: columns,
-      onTap: () =>
-          context.go(TransactionsScreen.location(operationId: transaction.id)),
+      onTap: () => context.go(AppRoutes.transaction(transaction.id)),
       // A linked card's purchase names its card under the label.
       twoLines: card != null,
       cells: [

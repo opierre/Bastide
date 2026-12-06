@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/api/api_client.dart';
+import '../../../core/router/routes.dart';
 import '../../../core/widgets/app_link.dart';
 import '../../../core/widgets/labeled_field.dart';
 import '../../../core/widgets/primary_button.dart';
@@ -10,15 +11,11 @@ import '../../../l10n/app_localizations.dart';
 import '../application/auth_form_controllers.dart';
 import 'auth_error_localizer.dart';
 import 'auth_scaffold.dart';
-import 'forgot_password_screen.dart';
 import 'password_field.dart';
-import 'register_screen.dart';
 
 /// « Connexion » (`docs/design/02-login.md`).
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
-
-  static const path = '/login';
 
   @override
   ConsumerState<LoginScreen> createState() => _LoginScreenState();
@@ -125,14 +122,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               child: AppLink(
                 key: const Key('goToRegisterButton'),
                 label: l10n.authGoToRegister,
-                onTap: () => context.go(RegisterScreen.path),
+                onTap: () => context.go(AppRoutes.register),
               ),
             ),
             Flexible(
               child: AppLink(
                 key: const Key('goToForgotPasswordButton'),
                 label: l10n.authForgotPasswordLink,
-                onTap: () => context.go(ForgotPasswordScreen.path),
+                onTap: () => context.go(AppRoutes.forgotPassword),
               ),
             ),
           ],

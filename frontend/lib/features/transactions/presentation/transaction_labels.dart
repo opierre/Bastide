@@ -3,10 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/l10n/category_display.dart';
 import '../../../core/l10n/date_display.dart';
-import '../../../core/widgets/category_label.dart';
 import '../../../core/theme/tokens.dart';
+import '../../../core/widgets/category_label.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../categories/application/categories_controller.dart';
+import '../../categories/categories.dart';
 import '../application/transaction_selection.dart';
 import '../domain/transaction.dart';
 

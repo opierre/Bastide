@@ -6,8 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/pictures/pictures.dart';
+import '../../../core/widgets/avatar_choice.dart';
 import '../data/auth_repository.dart';
-import '../domain/avatar_choice.dart';
 import '../domain/avatar_picture.dart';
 import 'auth_controller.dart';
 

@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'app/app_router.dart';
+import 'app/text_scale_provider.dart';
+import 'app/theme_mode_provider.dart';
 import 'core/backend/backend_providers.dart';
 import 'core/l10n/locale_provider.dart';
-import 'core/router/app_router.dart';
 import 'core/startup/startup_screen.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/motion.dart';
-import 'core/theme/text_scale_provider.dart';
-import 'core/theme/theme_mode_provider.dart';
+import 'core/theme/text_scale_scope.dart';
 import 'l10n/app_localizations.dart';
 
 class BastideApp extends ConsumerWidget {

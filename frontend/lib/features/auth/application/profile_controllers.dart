@@ -2,10 +2,10 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/theme/text_size_preference.dart';
+import '../../../core/theme/theme_preference.dart';
+import '../../../core/widgets/avatar_choice.dart';
 import '../data/auth_repository.dart';
-import '../domain/avatar_choice.dart';
-import '../domain/text_size_preference.dart';
-import '../domain/theme_preference.dart';
 import 'auth_controller.dart';
 
 /// Renames the user from Settings › Profil. Separate from [AuthController] so

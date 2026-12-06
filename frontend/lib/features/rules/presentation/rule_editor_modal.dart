@@ -10,14 +10,13 @@ import '../../../core/widgets/labeled_field.dart';
 import '../../../core/widgets/modal_parts.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../categories/application/categories_controller.dart';
-import '../../categories/domain/category.dart';
+import '../../categories/categories.dart';
 import '../application/rule_preview_controller.dart';
 import '../application/rules_controller.dart';
 import '../domain/rule.dart';
 import 'rule_error_localizer.dart';
-import 'rule_logo_field.dart';
 import 'rule_labels.dart';
+import 'rule_logo_field.dart';
 import 'rule_match_preview_banner.dart';
 import 'rule_row.dart';
 

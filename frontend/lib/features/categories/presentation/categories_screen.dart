@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/tokens.dart';
-import '../../rules/presentation/rules_view.dart';
+import '../../rules/rules.dart';
 import 'category_tree.dart';
 
 /// The Catégories et règles panel (`docs/design/08-categories-rules.md`): a
@@ -13,8 +13,6 @@ import 'category_tree.dart';
 /// spending lives on the dashboard.
 class CategoriesScreen extends ConsumerWidget {
   const CategoriesScreen({super.key});
-
-  static const path = '/categories';
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

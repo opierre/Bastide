@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/l10n/formats.dart';
+import '../../../core/router/routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/tokens.dart';
-import '../../../core/l10n/formats.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_link.dart';
 import '../../../core/widgets/repere_meter.dart';
 import '../../../core/widgets/status_text.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../settings/presentation/settings_screen.dart';
 import '../domain/mortgage.dart';
 
 /// « Taux d’endettement », the third item of the Crédits summary line
@@ -64,7 +64,7 @@ class DebtRatioItem extends StatelessWidget {
     // A declared income ends the ledger reading; Paramètres → Préférences
     // holds the one field that edits it, focused on arrival
     // (`09-settings.md` §Préférences).
-    void declare() => context.go(SettingsScreen.incomePath);
+    void declare() => context.go(AppRoutes.settingsIncome);
 
     return SizedBox(
       key: const Key('debtRatioItem'),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/router/routes.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_tabs.dart';
 import '../../../core/widgets/inspector_pane.dart';
@@ -9,7 +10,6 @@ import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/search_field.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../imports/presentation/imports_screen.dart';
 import '../application/review_count_provider.dart';
 import '../application/transaction_selection.dart';
 import '../application/transactions_controller.dart';
@@ -29,17 +29,6 @@ import 'transactions_list_pane.dart';
 /// ignored.
 class TransactionsScreen extends ConsumerStatefulWidget {
   const TransactionsScreen({super.key, this.operationId});
-
-  static const path = '/transactions';
-
-  /// The query parameter carrying [operationId].
-  static const operationParam = 'operation';
-
-  /// The panel opened on operation [operationId].
-  static String location({required String operationId}) => Uri(
-    path: path,
-    queryParameters: {operationParam: operationId},
-  ).toString();
 
   final String? operationId;
 
@@ -90,7 +79,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
           action: PrimaryButton(
             key: const Key('transactionsGoToImportsButton'),
             label: l10n.transactionsGoToImports,
-            onPressed: () => context.go(ImportsScreen.path),
+            onPressed: () => context.go(AppRoutes.imports),
           ),
         ),
       );

@@ -1,20 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
-import '../../features/auth/application/auth_controller.dart';
-import '../../features/auth/application/avatar_picture_controllers.dart';
-import '../../features/transactions/application/review_count_provider.dart';
 import '../../l10n/app_localizations.dart';
 import '../navigation/sidebar_controller.dart';
-import '../session/current_user_provider.dart';
+import '../router/routes.dart';
 import '../theme/motion.dart';
 import '../theme/tokens.dart';
 import '../window/window_providers.dart';
-import 'app_tooltip.dart';
 import 'app_menu.dart';
 import 'app_popover.dart';
+import 'app_tooltip.dart';
+import 'avatar_choice.dart';
 import 'brand_mark.dart';
 import 'focus_ring.dart';
 import 'tomettes.dart';
@@ -26,7 +25,6 @@ class NavDestinationSpec {
     required this.path,
     required this.icon,
     required this.label,
-    this.showsReviewCount = false,
   });
 
   final String path;
@@ -35,9 +33,41 @@ class NavDestinationSpec {
   /// never by a filled variant (`00` §5).
   final IconData icon;
   final String label;
+}
 
-  /// Whether the review-queue count sits at the item's right edge.
-  final bool showsReviewCount;
+/// The signed-in user as the sidebar's user row shows them.
+@immutable
+class ShellUser {
+  const ShellUser({required this.name, required this.avatar, this.picture});
+
+  final String name;
+  final AvatarChoice avatar;
+
+  /// The uploaded picture's bytes, when [avatar] is one and they are loaded.
+  final Uint8List? picture;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ShellUser &&
+      other.name == name &&
+      other.avatar == avatar &&
+      other.picture == picture;
+
+  @override
+  int get hashCode => Object.hash(name, avatar, picture);
+}
+
+/// Who the sidebar's foot shows, and how its menu signs them out. The router
+/// injects it, so the shell never reaches into the auth feature.
+@immutable
+class ShellSession {
+  const ShellSession({required this.user, required this.signOut});
+
+  /// The signed-in user; `null` hides the user row.
+  final ProviderListenable<ShellUser?> user;
+
+  /// Ends the session; the router's auth redirect then shows the login screen.
+  final VoidCallback signOut;
 }
 
 class NavSectionSpec {
@@ -83,6 +113,8 @@ class AppShell extends ConsumerWidget {
     required this.child,
     this.actionsBuilder,
     this.titleBuilder,
+    this.badges = const {},
+    this.session,
   });
 
   final String currentPath;
@@ -95,25 +127,32 @@ class AppShell extends ConsumerWidget {
   /// Replaces the section's label in the title bar.
   final TopBarTitleBuilder? titleBuilder;
 
+  /// The count each destination shows at its right edge, by destination
+  /// path. The router injects them, as it does [actionsBuilder], so the shell
+  /// never reaches into the feature that owns a count.
+  final Map<String, ProviderListenable<int>> badges;
+
+  /// The user row in the sidebar's foot; none without a session.
+  final ShellSession? session;
+
   static List<NavSectionSpec> sections(AppLocalizations l10n) => [
     NavSectionSpec(
       label: l10n.navSectionOverview,
       destinations: [
         NavDestinationSpec(
-          path: '/dashboard',
+          path: AppRoutes.dashboard,
           icon: LucideIcons300.layoutDashboard,
           label: l10n.navDashboard,
         ),
         NavDestinationSpec(
-          path: '/accounts',
+          path: AppRoutes.accounts,
           icon: LucideIcons300.wallet,
           label: l10n.navAccounts,
         ),
         NavDestinationSpec(
-          path: '/transactions',
+          path: AppRoutes.transactions,
           icon: LucideIcons300.arrowLeftRight,
           label: l10n.navTransactions,
-          showsReviewCount: true,
         ),
       ],
     ),
@@ -121,22 +160,22 @@ class AppShell extends ConsumerWidget {
       label: l10n.navSectionManage,
       destinations: [
         NavDestinationSpec(
-          path: '/imports',
+          path: AppRoutes.imports,
           icon: LucideIcons300.download,
           label: l10n.navImports,
         ),
         NavDestinationSpec(
-          path: '/categories',
+          path: AppRoutes.categories,
           icon: LucideIcons300.tags,
           label: l10n.navCategories,
         ),
         NavDestinationSpec(
-          path: '/subscriptions',
+          path: AppRoutes.subscriptions,
           icon: LucideIcons300.repeat,
           label: l10n.navSubscriptions,
         ),
         NavDestinationSpec(
-          path: '/goals',
+          path: AppRoutes.goals,
           icon: LucideIcons300.flag,
           label: l10n.navGoals,
         ),
@@ -146,22 +185,22 @@ class AppShell extends ConsumerWidget {
       label: l10n.navSectionWealth,
       destinations: [
         NavDestinationSpec(
-          path: '/mortgages',
+          path: AppRoutes.mortgages,
           icon: LucideIcons300.house,
           label: l10n.navMortgages,
         ),
         NavDestinationSpec(
-          path: '/investments',
+          path: AppRoutes.investments,
           icon: LucideIcons300.chartLine,
           label: l10n.navPlacements,
         ),
         NavDestinationSpec(
-          path: '/simulations',
+          path: AppRoutes.simulations,
           icon: LucideIcons300.calculator,
           label: l10n.navSimulator,
         ),
         NavDestinationSpec(
-          path: '/networth',
+          path: AppRoutes.networth,
           icon: LucideIcons300.chartPie,
           label: l10n.navNetworth,
         ),
@@ -173,7 +212,7 @@ class AppShell extends ConsumerWidget {
   /// keep their vertical position as the app grows.
   static NavDestinationSpec settings(AppLocalizations l10n) =>
       NavDestinationSpec(
-        path: '/settings',
+        path: AppRoutes.settings,
         icon: LucideIcons300.settings,
         label: l10n.navSettings,
       );
@@ -207,6 +246,8 @@ class AppShell extends ConsumerWidget {
                 settings: settings(l10n),
                 currentPath: currentPath,
                 onNavigate: onNavigate,
+                badges: badges,
+                session: session,
               ),
               Expanded(
                 child: Column(
@@ -238,12 +279,16 @@ class _Sidebar extends ConsumerWidget {
     required this.settings,
     required this.currentPath,
     required this.onNavigate,
+    required this.badges,
+    required this.session,
   });
 
   final List<NavSectionSpec> sections;
   final NavDestinationSpec settings;
   final String currentPath;
   final ValueChanged<String> onNavigate;
+  final Map<String, ProviderListenable<int>> badges;
+  final ShellSession? session;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -283,6 +328,7 @@ class _Sidebar extends ConsumerWidget {
     Widget item(NavDestinationSpec destination) => _NavItem(
       key: Key('nav${destination.path}'),
       destination: destination,
+      badge: badges[destination.path],
       selected: isWithinDestination(currentPath, destination.path),
       collapsed: collapsed,
       onTap: () => onNavigate(destination.path),
@@ -335,7 +381,7 @@ class _Sidebar extends ConsumerWidget {
           ),
           _CollapseToggle(collapsed: collapsed),
           item(settings),
-          _SidebarFoot(collapsed: collapsed),
+          _SidebarFoot(collapsed: collapsed, session: session),
         ],
       ),
     );
@@ -592,12 +638,14 @@ class _NavItem extends ConsumerWidget {
   const _NavItem({
     super.key,
     required this.destination,
+    required this.badge,
     required this.selected,
     required this.collapsed,
     required this.onTap,
   });
 
   final NavDestinationSpec destination;
+  final ProviderListenable<int>? badge;
   final bool selected;
   final bool collapsed;
   final VoidCallback onTap;
@@ -607,9 +655,8 @@ class _NavItem extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
-    final reviewCount = destination.showsReviewCount
-        ? (ref.watch(reviewCountProvider).value ?? 0)
-        : 0;
+    final badge = this.badge;
+    final reviewCount = badge == null ? 0 : ref.watch(badge);
 
     return _SidebarRow(
       onTap: onTap,
@@ -660,9 +707,10 @@ class _NavItem extends ConsumerWidget {
 /// The sidebar foot, above a hairline: the user row that opens the user menu,
 /// then the privacy line (`00` §5).
 class _SidebarFoot extends StatelessWidget {
-  const _SidebarFoot({required this.collapsed});
+  const _SidebarFoot({required this.collapsed, required this.session});
 
   final bool collapsed;
+  final ShellSession? session;
 
   @override
   Widget build(BuildContext context) {
@@ -675,7 +723,8 @@ class _SidebarFoot extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _UserRow(collapsed: collapsed),
+          if (session case final session?)
+            _UserRow(collapsed: collapsed, session: session),
           _PrivacyLine(collapsed: collapsed),
         ],
       ),
@@ -686,9 +735,10 @@ class _SidebarFoot extends StatelessWidget {
 /// The user row and its menu. Paramètres is not in it: the sidebar already
 /// has its own item.
 class _UserRow extends ConsumerStatefulWidget {
-  const _UserRow({required this.collapsed});
+  const _UserRow({required this.collapsed, required this.session});
 
   final bool collapsed;
+  final ShellSession session;
 
   @override
   ConsumerState<_UserRow> createState() => _UserRowState();
@@ -697,21 +747,17 @@ class _UserRow extends ConsumerStatefulWidget {
 class _UserRowState extends ConsumerState<_UserRow> {
   final _menu = MenuController();
 
-  // Signing out flips the session to null; the router's auth redirect then
-  // takes the user back to the login screen.
-  void _logout() => ref.read(authControllerProvider.notifier).logout();
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final user = ref.watch(currentUserProvider);
+    final user = ref.watch(widget.session.user);
     if (user == null) return const SizedBox.shrink();
 
     final colors = context.colors;
     final avatar = UserAvatar(
-      name: user.displayName,
+      name: user.name,
       avatar: user.avatar,
-      image: ref.watch(avatarPictureProvider).value?.bytes,
+      image: user.picture,
       size: AppSizes.avatarSmall,
     );
 
@@ -722,7 +768,7 @@ class _UserRowState extends ConsumerState<_UserRow> {
           key: const Key('userMenuLogoutItem'),
           label: l10n.userMenuLogout,
           leading: const Icon(LucideIcons300.logOut),
-          onPressed: _logout,
+          onPressed: widget.session.signOut,
         ),
       ],
       child: _SidebarRow(
@@ -730,7 +776,7 @@ class _UserRowState extends ConsumerState<_UserRow> {
         onTap: () => _menu.isOpen ? _menu.close() : _menu.open(),
         selected: false,
         collapsed: widget.collapsed,
-        tooltip: user.displayName,
+        tooltip: user.name,
         height: AppSizes.navItem + AppSpacing.xs,
         builder: (context, hovered) {
           if (widget.collapsed) return avatar;
@@ -740,7 +786,7 @@ class _UserRowState extends ConsumerState<_UserRow> {
               const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Text(
-                  user.displayName,
+                  user.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(

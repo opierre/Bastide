@@ -4,11 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_client_provider.dart';
+import '../../../core/theme/text_size_preference.dart';
+import '../../../core/theme/theme_preference.dart';
+import '../../../core/widgets/avatar_choice.dart';
 import '../domain/auth_user.dart';
-import '../domain/avatar_choice.dart';
 import '../domain/avatar_picture.dart';
-import '../domain/text_size_preference.dart';
-import '../domain/theme_preference.dart';
 
 /// The session a successful register/login/reset call returns: a bearer token
 /// plus the user it belongs to.

@@ -12,7 +12,7 @@ import '../../../core/widgets/form_session.dart';
 import '../../../core/widgets/inline_banner.dart';
 import '../../../core/widgets/picker_search_field.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../categories/application/categories_controller.dart';
+import '../../categories/categories.dart';
 import '../application/transaction_selection.dart';
 import '../application/transactions_controller.dart';
 import '../domain/transaction.dart';
@@ -26,7 +26,7 @@ import 'transaction_error_localizer.dart';
 /// one closes it and applies it.
 ///
 /// Assigning only. « Toujours catégoriser ainsi » is a rule form of its own
-/// (`always_categorize_modal.dart`), because a rule needs a field, a condition
+/// (`rules/presentation/always_categorize_modal.dart`), because a rule needs a field, a condition
 /// and a pattern the user can see and change.
 Future<void> showCategoryPicker(
   BuildContext anchorContext,
