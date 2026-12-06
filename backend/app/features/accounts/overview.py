@@ -121,7 +121,6 @@ class AccountOverviewService:
         inflow, outflow = self._flows(account, since)
         return PeriodStats(
             since=since,
-            change_minor=inflow + outflow,
             inflow_minor=inflow,
             outflow_minor=outflow,
             consecutive_rising_months=consecutive_rises(history),

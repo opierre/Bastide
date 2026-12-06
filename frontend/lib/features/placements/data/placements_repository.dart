@@ -26,13 +26,11 @@ class PlacementsRepository {
         await _apiClient.get('/investments/summary') as Map<String, dynamic>;
     return InvestmentSummary(
       openCount: json['open_count'] as int,
-      closedCount: json['closed_count'] as int,
       declaredValueMinor: json['declared_value_minor'] as int,
       netPaymentsMinor: json['net_payments_minor'] as int,
       unrealisedGainMinor: json['unrealised_gain_minor'] as int,
       gainBps: json['gain_bps'] as int?,
       valuedCount: json['valued_count'] as int,
-      staleCount: json['stale_count'] as int,
       lastValuedOn: parseOptionalWireDate(json['last_valued_on']),
       currency: json['currency'] as String,
     );
@@ -210,8 +208,6 @@ class PlacementsRepository {
     openedOn: DateTime.parse(json['opened_on'] as String),
     closedOn: parseOptionalWireDate(json['closed_on']),
     currency: json['currency'] as String,
-    paidInMinor: json['paid_in_minor'] as int,
-    withdrawnMinor: json['withdrawn_minor'] as int,
     netPaymentsMinor: json['net_payments_minor'] as int,
     lastValueMinor: json['last_value_minor'] as int?,
     lastValuedOn: parseOptionalWireDate(json['last_valued_on']),
@@ -223,7 +219,6 @@ class PlacementsRepository {
     milestoneYears: json['milestone_years'] as int?,
     milestoneOn: parseOptionalWireDate(json['milestone_on']),
     milestoneReached: json['milestone_reached'] as bool,
-    movementCount: json['movement_count'] as int,
     linkedMovementCount: json['linked_movement_count'] as int,
   );
 
