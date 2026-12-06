@@ -11,20 +11,19 @@ import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_link.dart';
 import '../../../core/widgets/app_select.dart';
 import '../../../core/widgets/app_table.dart';
+import '../../../core/widgets/app_tooltip.dart';
 import '../../../core/widgets/category_label.dart';
 import '../../../core/widgets/focus_ring.dart';
 import '../../../core/widgets/institution_avatar.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../accounts/application/accounts_controller.dart';
-import '../../accounts/domain/account.dart';
-import '../../categories/domain/category.dart';
+import '../../accounts/accounts.dart';
+import '../../categories/categories.dart';
 import '../application/transaction_selection.dart';
 import '../application/transactions_controller.dart';
 import '../domain/transaction.dart';
 import 'category_picker.dart';
 import 'date_range_modal.dart';
 import 'transaction_labels.dart';
-import '../../../core/widgets/app_tooltip.dart';
 
 /// The list pane of the « Toutes » tab (`07-transactions.md` §List pane): the
 /// filter row, the table grouped by day, and the pager.

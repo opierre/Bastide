@@ -9,8 +9,7 @@ import '../../../core/widgets/category_label.dart';
 import '../../../core/widgets/institution_avatar.dart';
 import '../../../core/widgets/monogram_avatar.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../categories/domain/category.dart';
-import '../../categories/presentation/category_color.dart';
+import '../../categories/categories.dart';
 import '../domain/rule.dart';
 import 'rule_labels.dart';
 

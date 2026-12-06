@@ -1,4 +1,4 @@
-import '../../accounts/domain/account.dart';
+import '../../accounts/accounts.dart';
 import 'ofx_account_detection.dart';
 
 /// One statement of the staged file and the account it will be imported into.

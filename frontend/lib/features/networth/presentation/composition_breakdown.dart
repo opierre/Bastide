@@ -1,14 +1,13 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/l10n/formats.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/tokens.dart';
-import '../../../core/l10n/formats.dart';
 import '../../../core/widgets/app_table.dart';
 import '../../../core/widgets/category_label.dart';
 import '../../../core/widgets/section_heading.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../properties/domain/property.dart';
-import '../../properties/presentation/property_form_modal.dart';
+import '../../properties/properties.dart';
 import '../domain/networth_summary.dart';
 
 /// « Composition de l’actif » (`15-synthese.md` §3a): the composition bar of

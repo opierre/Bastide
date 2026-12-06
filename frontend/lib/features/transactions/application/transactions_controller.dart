@@ -4,9 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/changes/data_change.dart';
+import '../../categories/categories.dart';
 import '../data/transactions_repository.dart';
-import '../../categories/application/categories_controller.dart';
-import '../../categories/domain/category.dart' show AppCategory;
 import '../domain/transaction.dart';
 import 'review_count_provider.dart';
 

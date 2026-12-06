@@ -1,8 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/changes/data_change.dart';
-import '../../transactions/data/transactions_repository.dart';
-import '../../transactions/domain/transaction.dart';
+import '../../transactions/transactions.dart';
 import '../data/accounts_repository.dart';
 import '../domain/account.dart';
 import '../domain/account_overview.dart';

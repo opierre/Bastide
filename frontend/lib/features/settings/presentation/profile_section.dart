@@ -6,14 +6,7 @@ import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_modal.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../auth/application/auth_controller.dart';
-import '../../auth/application/current_user_provider.dart';
-import '../../auth/domain/password_rule.dart';
-import '../../auth/presentation/avatar_picker.dart';
-import '../../auth/presentation/display_name_modal.dart';
-import '../../auth/presentation/email_change_modal.dart';
-import '../../auth/presentation/password_change_modal.dart';
-import '../../auth/presentation/recovery_code_modal.dart';
+import '../../auth/auth.dart';
 import 'setting_row.dart';
 
 /// Profil: the avatar, the username and the email, then the password and the

@@ -12,7 +12,7 @@ import '../../../core/widgets/form_session.dart';
 import '../../../core/widgets/inline_banner.dart';
 import '../../../core/widgets/picker_search_field.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../categories/application/categories_controller.dart';
+import '../../categories/categories.dart';
 import '../application/transaction_selection.dart';
 import '../application/transactions_controller.dart';
 import '../domain/transaction.dart';

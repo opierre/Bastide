@@ -10,7 +10,7 @@ import '../../../core/widgets/key_value_list.dart';
 import '../../../core/widgets/labeled_field.dart';
 import '../../../core/widgets/note_line.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../auth/application/current_user_provider.dart';
+import '../../auth/auth.dart';
 import '../application/reset_controller.dart';
 import '../domain/database_reset.dart';
 import 'export_first_action.dart';

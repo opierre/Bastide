@@ -13,7 +13,7 @@ import '../../../core/widgets/modal_parts.dart';
 import '../../../core/widgets/money_field.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../auth/application/current_user_provider.dart';
+import '../../auth/auth.dart';
 import '../application/goal_image_controller.dart';
 import '../application/goal_inputs.dart';
 import '../application/goals_controller.dart';

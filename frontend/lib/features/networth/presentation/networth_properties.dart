@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
-import '../../../core/theme/tokens.dart';
 import '../../../core/l10n/formats.dart';
+import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_link.dart';
 import '../../../core/widgets/app_menu.dart';
@@ -13,9 +13,7 @@ import '../../../core/widgets/archived_toggle.dart';
 import '../../../core/widgets/inline_banner.dart';
 import '../../../core/widgets/note_line.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../properties/application/properties_controller.dart';
-import '../../properties/domain/property.dart';
-import '../../properties/presentation/property_form_modal.dart';
+import '../../properties/properties.dart';
 
 /// « Biens » (`15-synthese.md` §5a): the declared properties as a table, a
 /// row menu (Modifier · Nouvelle estimation · Archiver), and the archived ones

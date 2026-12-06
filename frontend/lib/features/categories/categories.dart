@@ -1,0 +1,8 @@
+/// What the categories feature publishes to the other features. Anything not
+/// exported here is the feature's own (see `test/architecture_spec.dart`).
+library;
+
+export 'application/categories_controller.dart'
+    show categoriesByIdProvider, categoriesControllerProvider;
+export 'domain/category.dart' show AppCategory;
+export 'presentation/category_color.dart' show categorySlot;

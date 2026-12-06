@@ -14,7 +14,7 @@ import '../../../core/widgets/money_field.dart';
 import '../../../core/widgets/monogram_avatar.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../auth/application/current_user_provider.dart';
+import '../../auth/auth.dart';
 import '../application/placement_inputs.dart';
 import '../application/placements_controller.dart';
 import '../domain/investment.dart';

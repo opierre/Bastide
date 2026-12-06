@@ -1,8 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../goals/application/goals_controller.dart';
-import '../../goals/domain/goal.dart';
+import '../../goals/goals.dart';
 import '../domain/upcoming_charges.dart';
 import 'upcoming_charges_provider.dart';
 

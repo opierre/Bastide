@@ -13,7 +13,7 @@ import '../../../core/widgets/money_field.dart';
 import '../../../core/widgets/note_line.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../auth/application/current_user_provider.dart';
+import '../../auth/auth.dart';
 import '../application/accounts_controller.dart';
 import '../application/settlement_account.dart';
 import '../domain/account.dart';
