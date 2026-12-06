@@ -154,13 +154,6 @@ class ScheduleRead(BaseModel):
 IncomeSource = Literal["declared", "ledger", "unknown"]
 
 
-class LenderCharge(BaseModel):
-    """The monthly charge of the active loans held with one lender."""
-
-    lender: str
-    monthly_charge_minor: int
-
-
 class OutstandingPoint(BaseModel):
     """Combined capital still owed across active loans after one month's instalments."""
 
@@ -188,7 +181,6 @@ class MortgageSummary(BaseModel):
     monthly_charge_minor: int
     total_outstanding_minor: int
     total_principal_minor: int
-    repaid_principal_minor: int
     repaid_pct_bps: int
     #: The soonest upcoming instalment across active loans; null when none remains.
     next_payment_on: date | None
@@ -200,7 +192,6 @@ class MortgageSummary(BaseModel):
     hcsf_limit_bps: int
     over_limit: bool
     active_count: int
-    by_lender: list[LenderCharge]
     #: One point per month, earliest first payment to the last instalment of the longest loan.
     outstanding_series: list[OutstandingPoint]
     loan_ends: list[LoanEndMarker]

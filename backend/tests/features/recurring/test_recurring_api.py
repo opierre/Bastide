@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from app.features.recurring.service import LEGAL_TRANSITIONS, NOMINAL_INTERVAL_DAYS
+from app.features.recurring.service import LEGAL_TRANSITIONS
 from tests.api import RegisteredUser as Owner
 from tests.api import register_user as register
 from tests.factories import insert_transaction
@@ -207,8 +207,8 @@ def test_editable_fields_are_patched_without_a_status_change(
     assert body["expected_amount_minor"] == -1999
     assert body["cadence"] == "yearly"
     assert body["status"] == "detected"
-    # The observed median is what the ledger showed, not a consequence of the cadence label.
-    assert body["median_interval_days"] == NOMINAL_INTERVAL_DAYS["monthly"]
+    # The observed date is what the ledger showed, not a consequence of the cadence label.
+    assert body["next_expected_date"] == str(TODAY)
 
 
 # --- manual series --------------------------------------------------------------------------
@@ -251,12 +251,13 @@ def test_manual_creation_marks_the_series_and_takes_its_dates_from_the_charges(
     assert response.status_code == 201, response.json()
     body = response.json()
     assert body["is_manual"] is True
-    assert body["occurrence_count"] == 2
     assert body["status"] == "detected"
     assert body["expected_amount_minor"] == -2999
     assert body["currency"] == "EUR"
-    assert body["median_interval_days"] == 30
+    # The 30-day gap between the two charges puts the next one today.
     assert body["next_expected_date"] == str(TODAY)
+    detail = client.get(f"/api/v1/recurring/{body['id']}", headers=owner.headers).json()
+    assert len(detail["occurrences"]) == 2
 
 
 def test_manual_creation_without_transactions_is_refused(client: TestClient) -> None:
@@ -294,8 +295,9 @@ def test_manual_creation_accepts_the_irregular_cadence_detection_never_produces(
     assert response.status_code == 201, response.json()
     body = response.json()
     assert body["cadence"] == "irregular"
-    # No period: the interval stays the nominal none, whatever the gap between the charges.
-    assert body["median_interval_days"] == NOMINAL_INTERVAL_DAYS["irregular"]
+    # No period: no interval is measured, whatever the gap, so nothing is expected after the
+    # last charge.
+    assert body["next_expected_date"] == body["last_seen_date"] == str(TODAY - timedelta(days=20))
 
 
 def test_manual_creation_rejects_a_merchant_the_account_already_tracks(

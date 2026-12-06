@@ -18,8 +18,6 @@ Map<String, dynamic> investmentJson(Investment investment) => {
   'opened_on': _day(investment.openedOn),
   'closed_on': _day(investment.closedOn),
   'currency': investment.currency,
-  'paid_in_minor': investment.paidInMinor,
-  'withdrawn_minor': investment.withdrawnMinor,
   'net_payments_minor': investment.netPaymentsMinor,
   'last_value_minor': investment.lastValueMinor,
   'last_valued_on': _day(investment.lastValuedOn),
@@ -31,7 +29,6 @@ Map<String, dynamic> investmentJson(Investment investment) => {
   'milestone_years': investment.milestoneYears,
   'milestone_on': _day(investment.milestoneOn),
   'milestone_reached': investment.milestoneReached,
-  'movement_count': investment.movementCount,
   'linked_movement_count': investment.linkedMovementCount,
 };
 
@@ -63,13 +60,11 @@ Map<String, dynamic> investmentDetailJson(InvestmentDetail detail) => {
 
 Map<String, dynamic> investmentSummaryJson(InvestmentSummary summary) => {
   'open_count': summary.openCount,
-  'closed_count': summary.closedCount,
   'declared_value_minor': summary.declaredValueMinor,
   'net_payments_minor': summary.netPaymentsMinor,
   'unrealised_gain_minor': summary.unrealisedGainMinor,
   'gain_bps': summary.gainBps,
   'valued_count': summary.valuedCount,
-  'stale_count': summary.staleCount,
   'last_valued_on': _day(summary.lastValuedOn),
   'currency': summary.currency,
 };

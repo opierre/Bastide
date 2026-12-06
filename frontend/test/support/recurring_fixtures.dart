@@ -12,7 +12,6 @@ RecurringSeries testSeries({
   DateTime? firstSeenDate,
   DateTime? lastSeenDate,
   DateTime? nextExpectedDate,
-  int occurrenceCount = 5,
   SeriesStatus status = SeriesStatus.detected,
   bool isManual = false,
   int? priceChangeMinor,
@@ -24,13 +23,11 @@ RecurringSeries testSeries({
   label: label,
   categoryId: categoryId,
   cadence: cadence,
-  medianIntervalDays: 30,
   expectedAmountMinor: expectedAmountMinor,
   currency: currency,
   firstSeenDate: firstSeenDate ?? DateTime(2025, 12, 15),
   lastSeenDate: lastSeenDate ?? DateTime(2026, 4, 15),
   nextExpectedDate: nextExpectedDate ?? DateTime(2026, 5, 15),
-  occurrenceCount: occurrenceCount,
   status: status,
   isManual: isManual,
   priceChangeMinor: priceChangeMinor,
@@ -41,7 +38,6 @@ RecurringSeries testSeries({
 RecurringSummary testSummary({
   int monthlyTotalMinor = -21208,
   int activeCount = 1,
-  int cancelledCount = 0,
   Map<Cadence, int>? cadenceCounts,
   NextCharge? nextCharge,
   List<PriceIncrease> priceIncreases = const [],
@@ -50,7 +46,6 @@ RecurringSummary testSummary({
 }) => RecurringSummary(
   monthlyTotalMinor: monthlyTotalMinor,
   activeCount: activeCount,
-  cancelledCount: cancelledCount,
   cadenceCounts:
       cadenceCounts ??
       {

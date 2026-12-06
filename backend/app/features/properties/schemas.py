@@ -69,7 +69,7 @@ class PropertyUpdate(BaseModel):
 
 
 class PropertyRead(BaseModel):
-    """A declared property with the two figures every card prints (`15-synthese.md` §Biens)."""
+    """A declared property with the held share its row prints (`15-synthese.md` §Biens)."""
 
     id: str
     label: str
@@ -84,8 +84,6 @@ class PropertyRead(BaseModel):
     currency: str
     #: The held share of the declared value; derived here and nowhere else.
     user_share_value_minor: int
-    #: The held share less the held share of the acquisition price; null without a price.
-    acquisition_delta_minor: int | None
     created_at: datetime
     updated_at: datetime
 

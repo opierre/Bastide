@@ -289,22 +289,18 @@ class RulePackLogoFailure {
 class RulePackImportResult {
   const RulePackImportResult({
     required this.createdCount,
-    required this.skippedCount,
     required this.unresolved,
     required this.recategorizedCount,
     this.logoCount = 0,
-    this.logoSkippedCount = 0,
     this.logoFailures = const [],
   });
 
   factory RulePackImportResult.fromJson(Map<String, dynamic> json) =>
       RulePackImportResult(
         createdCount: json['created_count'] as int,
-        skippedCount: json['skipped_count'] as int,
         unresolved: (json['unresolved'] as List<dynamic>).cast<String>(),
         recategorizedCount: json['recategorized_count'] as int,
         logoCount: json['logo_count'] as int? ?? 0,
-        logoSkippedCount: json['logo_skipped_count'] as int? ?? 0,
         logoFailures: (json['logo_failures'] as List<dynamic>? ?? const [])
             .map(
               (entry) =>
@@ -314,15 +310,11 @@ class RulePackImportResult {
       );
 
   final int createdCount;
-  final int skippedCount;
   final List<String> unresolved;
   final int recategorizedCount;
 
   /// Logos stored: on new rules, and on matching rules that had none.
   final int logoCount;
-
-  /// Linked logos left out because the import wasn't asked to download them.
-  final int logoSkippedCount;
 
   /// Logos that could not be attached. A failing logo never fails the import.
   final List<RulePackLogoFailure> logoFailures;

@@ -231,7 +231,6 @@ void main() {
           ],
           summary: testSummary(
             activeCount: 2,
-            cancelledCount: 1,
             missed: [
               MissedCharge(
                 seriesId: 's2',

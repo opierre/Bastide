@@ -13,7 +13,6 @@ Property testProperty({
   DateTime? acquiredOn,
   bool archived = false,
   int userShareValueMinor = 42000000,
-  int? acquisitionDeltaMinor = 3500000,
 }) => Property(
   id: id,
   label: label,
@@ -27,7 +26,6 @@ Property testProperty({
   archived: archived,
   currency: 'EUR',
   userShareValueMinor: userShareValueMinor,
-  acquisitionDeltaMinor: acquisitionDeltaMinor,
 );
 
 /// The frame's locatif held at 50 % (`15-synthese.md` §Biens, card 2).
@@ -43,5 +41,4 @@ Property testStudio({bool archived = false, String? address}) => testProperty(
   acquiredOn: DateTime(2021, 6, 14),
   archived: archived,
   userShareValueMinor: 7250000,
-  acquisitionDeltaMinor: 650000,
 );

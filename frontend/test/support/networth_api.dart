@@ -67,7 +67,6 @@ Map<String, dynamic> propertyJson(Property property) => {
   'archived': property.archived,
   'currency': property.currency,
   'user_share_value_minor': property.userShareValueMinor,
-  'acquisition_delta_minor': property.acquisitionDeltaMinor,
 };
 
 /// The `/properties` endpoints over in-memory properties: archiving and
@@ -98,7 +97,6 @@ class PropertiesApi {
         'acquired_on': null,
         'archived': false,
         'currency': 'EUR',
-        'acquisition_delta_minor': null,
         ...call.json,
         'user_share_value_minor': call.json['market_value_minor'],
       };

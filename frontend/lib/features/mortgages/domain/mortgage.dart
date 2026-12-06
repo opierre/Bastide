@@ -161,15 +161,6 @@ class MortgageDetailView {
   final int interestStillDueMinor;
 }
 
-/// The monthly charge of the active loans held with one lender.
-@immutable
-class LenderCharge {
-  const LenderCharge({required this.lender, required this.monthlyChargeMinor});
-
-  final String lender;
-  final int monthlyChargeMinor;
-}
-
 /// Combined capital still owed across active loans after one month.
 @immutable
 class OutstandingPoint {
@@ -204,7 +195,6 @@ class MortgageSummary {
     required this.monthlyChargeMinor,
     required this.totalOutstandingMinor,
     required this.totalPrincipalMinor,
-    required this.repaidPrincipalMinor,
     required this.repaidBps,
     required this.nextPaymentOn,
     required this.nextPaymentCount,
@@ -214,7 +204,6 @@ class MortgageSummary {
     required this.hcsfLimitBps,
     required this.overLimit,
     required this.activeCount,
-    required this.byLender,
     required this.outstandingSeries,
     required this.loanEnds,
     required this.currency,
@@ -223,7 +212,6 @@ class MortgageSummary {
   final int monthlyChargeMinor;
   final int totalOutstandingMinor;
   final int totalPrincipalMinor;
-  final int repaidPrincipalMinor;
   final int repaidBps;
   final DateTime? nextPaymentOn;
   final int nextPaymentCount;
@@ -237,7 +225,6 @@ class MortgageSummary {
   /// Information only — the app makes no lending decisions.
   final bool overLimit;
   final int activeCount;
-  final List<LenderCharge> byLender;
   final List<OutstandingPoint> outstandingSeries;
   final List<LoanEndMarker> loanEnds;
   final String currency;

@@ -65,14 +65,12 @@ class SeriesRead(BaseModel):
     label: str
     category_id: str | None
     cadence: Cadence
-    median_interval_days: int
     #: Signed, so negative — a subscription is an outflow.
     expected_amount_minor: int
     currency: str
     first_seen_date: date
     last_seen_date: date
     next_expected_date: date
-    occurrence_count: int
     status: SeriesStatus
     is_manual: bool
     #: Put away by the user: listed only on `?archived=true`, left out of the summary and of
@@ -200,9 +198,6 @@ class RecurringSummary(BaseModel):
     monthly_total_minor: int
     #: Non-dismissed, non-cancelled series — what the panel calls « Abonnements actifs ».
     active_count: int
-    #: Counted separately because the panel names the exclusion (« Canal+ (résilié) exclu »)
-    #: rather than leaving the burden and the count to disagree silently.
-    cancelled_count: int
     #: One entry per cadence, zeros included, over the same set as `active_count`.
     cadence_counts: dict[str, int]
     next_charge: NextCharge | None

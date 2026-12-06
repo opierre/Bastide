@@ -103,7 +103,6 @@ def test_a_checking_accounts_history_and_period(pinned: TestClient) -> None:
     assert body["account"]["balance_minor"] == 235000
     assert body["period"] == {
         "since": "2025-02-28",
-        "change_minor": 135000,
         "inflow_minor": 250000,
         "outflow_minor": -115000,
         "consecutive_rising_months": 0,
@@ -214,7 +213,8 @@ def test_a_fresh_account_has_empty_figures(pinned: TestClient) -> None:
     assert body["first_transaction_date"] is None
     assert body["last_import_at"] is None
     assert body["balance_history"] == []
-    assert body["period"]["change_minor"] == 0
+    assert body["period"]["inflow_minor"] == 0
+    assert body["period"]["outflow_minor"] == 0
     assert body["month"]["inflow_minor"] == 0
     assert body["linked_cards"] == []
 
