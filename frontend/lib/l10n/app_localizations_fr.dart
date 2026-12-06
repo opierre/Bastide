@@ -1046,9 +1046,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get importErrorAccountNotFound => 'Compte introuvable.';
 
   @override
-  String get importErrorBatchNotFound => 'Import introuvable.';
-
-  @override
   String get importErrorStatementRequired =>
       'Ce fichier contient plusieurs comptes et aucun n’a été désigné.';
 

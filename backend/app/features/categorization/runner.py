@@ -157,10 +157,6 @@ class CategorizationRunService:
         )
         return run
 
-    def list_for_user(self, user_id: str, limit: int) -> list[CategorizationRun]:
-        """The user's run history, newest first."""
-        return self._repository.list_by_user(user_id, limit)
-
     def get(self, user_id: str, run_id: str) -> CategorizationRun:
         """Fetch a single run the user owns — the progress poll.
 

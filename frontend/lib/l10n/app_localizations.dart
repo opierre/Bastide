@@ -1669,12 +1669,6 @@ abstract class AppLocalizations {
   /// **'Compte introuvable.'**
   String get importErrorAccountNotFound;
 
-  /// Localized message for the backend's IMPORT_BATCH_NOT_FOUND error code.
-  ///
-  /// In fr, this message translates to:
-  /// **'Import introuvable.'**
-  String get importErrorBatchNotFound;
-
   /// Localized message for the backend's IMPORT_STATEMENT_REQUIRED error code: a multi-account file was uploaded without naming the statement to import.
   ///
   /// In fr, this message translates to:

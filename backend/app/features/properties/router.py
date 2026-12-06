@@ -53,16 +53,6 @@ async def create_property(
     return service.create(user, payload, today)
 
 
-@router.get("/{property_id}", response_model=PropertyDetail)
-async def get_property(
-    property_id: str,
-    service: Annotated[PropertyService, Depends(_service)],
-    user: Annotated[User, Depends(get_current_user)],
-) -> PropertyDetail:
-    """One property with the loans linked to it, so the user sees what the IFI base nets off."""
-    return service.get(user, property_id)
-
-
 @router.patch("/{property_id}", response_model=PropertyDetail)
 async def update_property(
     property_id: str,

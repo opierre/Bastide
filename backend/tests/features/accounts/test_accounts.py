@@ -55,7 +55,8 @@ def test_a_user_creates_edits_and_archives_an_account(client: TestClient) -> Non
     assert patched["balance_minor"] == 100_000
 
     assert client.delete(f"/api/v1/accounts/{account_id}", headers=headers).status_code == 204
-    archived = client.get(f"/api/v1/accounts/{account_id}", headers=headers).json()
+    overview = client.get(f"/api/v1/accounts/{account_id}/overview", headers=headers).json()
+    archived = overview["account"]
     assert archived["archived"] is True
     assert client.get("/api/v1/accounts", headers=headers).json() == []
 
@@ -84,7 +85,7 @@ def test_another_users_account_is_a_404(client: TestClient) -> None:
     url = f"/api/v1/accounts/{account_id}"
 
     for response in (
-        client.get(url, headers=stranger),
+        client.get(f"{url}/overview", headers=stranger),
         client.patch(url, json={"name": "Hacked"}, headers=stranger),
         client.delete(url, headers=stranger),
     ):
@@ -197,7 +198,8 @@ def test_accounts_report_their_latest_transaction_import_and_month_change(
     assert imported.status_code == 201, imported.json()
 
     listed = {a["id"]: a for a in client.get("/api/v1/accounts", headers=headers).json()}
-    single = client.get(f"/api/v1/accounts/{active_id}", headers=headers).json()
+    overview = client.get(f"/api/v1/accounts/{active_id}/overview", headers=headers).json()
+    single = overview["account"]
 
     assert listed[active_id]["last_transaction_date"] == "2026-02-05"
     assert single["last_transaction_date"] == "2026-02-05"

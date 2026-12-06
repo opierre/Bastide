@@ -130,7 +130,9 @@ def test_allocating_writes_no_transaction_and_moves_no_balance(client: TestClien
     allocate(client, headers, goal_id, -15_000)
 
     assert client.get("/api/v1/transactions", headers=headers).json()["items"] == []
-    unchanged = client.get(f"/api/v1/accounts/{account['id']}", headers=headers).json()
+    unchanged = client.get(f"/api/v1/accounts/{account['id']}/overview", headers=headers).json()[
+        "account"
+    ]
     assert unchanged["balance_minor"] == ACCOUNT_PAYLOAD["opening_balance_minor"]
 
 

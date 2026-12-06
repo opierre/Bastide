@@ -1041,9 +1041,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get importErrorAccountNotFound => 'Account not found.';
 
   @override
-  String get importErrorBatchNotFound => 'Import not found.';
-
-  @override
   String get importErrorStatementRequired =>
       'This file holds several accounts and none was named.';
 

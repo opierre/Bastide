@@ -23,7 +23,6 @@ from app.features.rules.packs.schema import (
     BuiltinPackRead,
     RulePackExportResult,
     RulePackImportRequest,
-    RulePackImportResult,
     RulePackImportRunRead,
     RulePackPreviewResult,
     RulePackSource,
@@ -187,35 +186,6 @@ async def preview_pack(
     return service.preview(user.id, service.load_source(payload))
 
 
-@router.post("/packs/import", response_model=RulePackImportResult)
-async def import_pack(
-    payload: RulePackImportRequest,
-    service: Annotated[RulePackService, Depends(_pack_service)],
-    user: Annotated[User, Depends(get_current_user)],
-) -> RulePackImportResult:
-    """Import a pack's resolvable, non-duplicate rules and their logos.
-
-    Optionally re-applies the rules after; linked logos are downloaded only with
-    `download_logos`. A logo that fails is reported and never blocks its rule.
-    """
-    result = await service.import_pack(
-        user.id,
-        service.load_source(payload),
-        payload.apply_now,
-        payload.download_logos,
-        builtin_id=payload.builtin_id,
-    )
-    return RulePackImportResult(
-        created_count=result.created_count,
-        skipped_count=result.skipped_count,
-        unresolved=result.unresolved,
-        recategorized_count=result.recategorized_count,
-        logo_count=result.logo_count,
-        logo_skipped_count=result.logo_skipped_count,
-        logo_failures=result.logo_failures,
-    )
-
-
 @router.post(
     "/packs/import-runs",
     response_model=RulePackImportRunRead,
@@ -231,8 +201,8 @@ async def start_pack_import(
 
     The run imports the rules, then downloads the linked logos (with `download_logos`),
     publishing one `rule_pack_import` event per settled download on `/api/v1/runs/ws`. Read the
-    result with `GET /packs/import-runs/{run_id}`; it has the shape `POST /packs/import`
-    returns. 409 while another of the caller's imports is running.
+    result with `GET /packs/import-runs/{run_id}`. 409 while another of the caller's imports is
+    running.
     """
     pack = packs.load_source(payload)
     run = runs.start(

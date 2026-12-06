@@ -122,17 +122,6 @@ class CategorizationRunRepository:
             .order_by(CategorizationRun.created_at.desc())
         )
 
-    def list_by_user(self, user_id: str, limit: int) -> list[CategorizationRun]:
-        """A user's run history, newest first."""
-        return list(
-            self._db.scalars(
-                select(CategorizationRun)
-                .where(CategorizationRun.user_id == user_id)
-                .order_by(CategorizationRun.created_at.desc(), CategorizationRun.id.desc())
-                .limit(limit)
-            )
-        )
-
     def get_by_id_for_user(self, run_id: str, user_id: str) -> CategorizationRun | None:
         return self._db.scalar(
             select(CategorizationRun).where(

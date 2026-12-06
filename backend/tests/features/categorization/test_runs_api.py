@@ -352,23 +352,6 @@ def test_one_run_at_a_time_per_user(
     launcher.discard()
 
 
-def test_history_is_newest_first_and_honours_limit(
-    client: TestClient,
-    api_session_factory: SessionFactory,
-    launcher: RunLauncherSpy,
-    runtime: StubRuntime,
-) -> None:
-    headers = _register(client)
-    _seed(api_session_factory, client, headers)
-    created = [_run(client, headers, launcher)["id"] for _ in range(3)]
-
-    history = client.get(RUNS, headers=headers).json()
-    limited = client.get(RUNS, params={"limit": 2}, headers=headers).json()
-
-    assert [run["id"] for run in history] == list(reversed(created))
-    assert [run["id"] for run in limited] == list(reversed(created))[:2]
-
-
 def test_a_run_in_flight_can_be_cancelled_but_not_a_finished_one(
     client: TestClient,
     api_session_factory: SessionFactory,
@@ -411,7 +394,6 @@ def test_runs_are_user_scoped(
         RUNS, json={"scope": "pending", "account_id": bobs_ledger.account_id}, headers=alice
     )
 
-    assert client.get(RUNS, headers=bob).json() == []
     assert client.get(f"{RUNS}/{alices_run['id']}", headers=bob).status_code == 404
     assert client.post(f"{RUNS}/{alices_run['id']}/cancel", headers=bob).status_code == 404
     assert client.get(f"{RUNS}/does-not-exist", headers=alice).json()["error"]["code"] == (

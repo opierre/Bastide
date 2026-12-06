@@ -8,7 +8,7 @@ from uuid import uuid4
 
 from sqlalchemy.orm import Session
 
-from app.core.errors import NotFoundError, ValidationError
+from app.core.errors import ValidationError
 from app.features.accounts.ledger import Ledger
 from app.features.accounts.models import Account
 from app.features.accounts.service import AccountService
@@ -41,12 +41,6 @@ class RunEnqueuer(Protocol):
     """
 
     def __call__(self, user: User, account_id: str, import_batch_id: str) -> None: ...
-
-
-class ImportBatchNotFoundError(NotFoundError):
-    """Raised when an import batch doesn't exist or doesn't belong to the caller."""
-
-    code = "IMPORT_BATCH_NOT_FOUND"
 
 
 class ImportStatementRequiredError(ValidationError):
@@ -108,17 +102,6 @@ class ImportService:
     def list_for_user(self, user_id: str) -> list[ImportBatch]:
         """List a user's import batches, most recent first (the import history)."""
         return self._repository.list_by_user(user_id)
-
-    def get(self, user_id: str, batch_id: str) -> ImportBatch:
-        """Fetch a single import batch the user owns.
-
-        Raises:
-            ImportBatchNotFoundError: no such batch, or it belongs to another user.
-        """
-        batch = self._repository.get_by_id_for_user(batch_id, user_id)
-        if batch is None:
-            raise ImportBatchNotFoundError("Import batch not found.")
-        return batch
 
     def import_file(
         self,

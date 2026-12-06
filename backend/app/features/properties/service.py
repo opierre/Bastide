@@ -87,14 +87,6 @@ class PropertyService:
             for prop in self._repository.list_for_user(user.id, archived)
         ]
 
-    def get(self, user: User, property_id: str) -> PropertyDetail:
-        """One property with the loans pointing at it.
-
-        Raises:
-            PropertyNotFoundError: no such property, or it belongs to another user.
-        """
-        return self._detail(self._owned(user.id, property_id), user.currency)
-
     def create(self, user: User, data: PropertyCreate, today: date) -> PropertyDetail:
         """Declare a property. Currency is the user's; no per-property currency exists.
 

@@ -294,7 +294,6 @@
   "importHistoryDuplicatesHeader": "Duplicates",
   "importRetry": "Try again",
   "importErrorAccountNotFound": "Account not found.",
-  "importErrorBatchNotFound": "Import not found.",
   "importErrorStatementRequired": "This file holds several accounts and none was named.",
   "importErrorStatementNotFound": "That account isn’t in the file.",
   "importDuplicateDestination": "Two statements go to the same account. Choose a different destination.",

@@ -81,13 +81,3 @@ async def list_imports(
 ) -> list[ImportBatchRead]:
     """The caller's import history, most recent first."""
     return [_to_read(batch) for batch in service.list_for_user(user.id)]
-
-
-@router.get("/imports/{batch_id}", response_model=ImportBatchRead)
-async def get_import(
-    batch_id: str,
-    service: Annotated[ImportService, Depends(_import_service)],
-    user: Annotated[User, Depends(get_current_user)],
-) -> ImportBatchRead:
-    """Fetch a single import batch."""
-    return _to_read(service.get(user.id, batch_id))

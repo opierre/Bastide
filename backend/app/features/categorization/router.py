@@ -1,8 +1,8 @@
-"""Categorisation run endpoints: start a run, poll its progress, cancel it, read the history."""
+"""Categorisation run endpoints: start a run, poll its progress, cancel it."""
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, status
 
 from app.features.auth.deps import get_current_user
 from app.features.auth.models import User
@@ -11,9 +11,6 @@ from app.features.categorization.runner import CategorizationRunService
 from app.features.categorization.schemas import CategorizationRunRead, RunCreate
 
 router = APIRouter(prefix="/api/v1/categorization/runs", tags=["categorization"])
-
-DEFAULT_HISTORY_LIMIT = 20
-MAX_HISTORY_LIMIT = 100
 
 
 @router.post("", response_model=CategorizationRunRead, status_code=status.HTTP_202_ACCEPTED)
@@ -30,18 +27,6 @@ async def create_run(
     """
     run = service.request(user, payload)
     return CategorizationRunRead.model_validate(run)
-
-
-@router.get("", response_model=list[CategorizationRunRead])
-async def list_runs(
-    service: Annotated[CategorizationRunService, Depends(get_categorization_run_service)],
-    user: Annotated[User, Depends(get_current_user)],
-    limit: Annotated[int, Query(ge=1, le=MAX_HISTORY_LIMIT)] = DEFAULT_HISTORY_LIMIT,
-) -> list[CategorizationRunRead]:
-    """The caller's run history, newest first."""
-    return [
-        CategorizationRunRead.model_validate(run) for run in service.list_for_user(user.id, limit)
-    ]
 
 
 @router.get("/{run_id}", response_model=CategorizationRunRead)

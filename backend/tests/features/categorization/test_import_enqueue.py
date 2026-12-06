@@ -23,6 +23,7 @@ from tests.runs import RunLauncherSpy
 
 FIXTURES = Path(__file__).resolve().parent.parent.parent / "fixtures" / "imports"
 RUNS = "/api/v1/categorization/runs"
+WS = "/api/v1/runs/ws"
 
 
 def _enable_ai(client: TestClient, headers: dict[str, str]) -> None:
@@ -48,6 +49,15 @@ def _upload(
         )
 
 
+def _run_queued(client: TestClient, headers: dict[str, str], launcher: RunLauncherSpy) -> dict:
+    """Run the one queued run, learning its id from the socket as the app does, and read it."""
+    with client.websocket_connect(WS, headers=headers) as socket:
+        assert socket.receive_json()["runs"] == []
+        assert launcher.drain() == 1
+        run_id = socket.receive_json()["event"]["run_id"]
+    return client.get(f"{RUNS}/{run_id}", headers=headers).json()
+
+
 def _uncategorized_ids(client: TestClient, headers: dict[str, str]) -> list[str]:
     rows = client.get("/api/v1/transactions", headers=headers).json()["items"]
     return [row["id"] for row in rows if row["categorization_source"] == "uncategorized"]
@@ -64,8 +74,7 @@ def test_ai_disabled_creates_no_run_and_leaves_the_import_response_unchanged(
     assert response.status_code == 201
     assert response.json()["status"] == "success"
     assert response.json()["new_count"] == 2
-    # Do nothing at all: no run row, no scheduled executor, no runtime contact.
-    assert client.get(RUNS, headers=headers).json() == []
+    # Do nothing at all: no scheduled run, no runtime contact.
     assert launcher.pending == []
     assert runtime.calls == []
 
@@ -86,14 +95,10 @@ def test_the_enqueued_run_categorizes_the_rows_the_import_left_for_review(
 
     # The import returned without waiting for a single token.
     assert runtime.calls == []
-    queued = client.get(RUNS, headers=headers).json()
-    assert len(queued) == 1
-    assert (queued[0]["trigger"], queued[0]["status"]) == ("import", "pending")
-    assert queued[0]["import_batch_id"] == imported.json()["id"]
-    assert queued[0]["account_id"] == account_id
-    assert launcher.drain() == 1
-
-    run = client.get(RUNS, headers=headers).json()[0]
+    run = _run_queued(client, headers, launcher)
+    assert run["trigger"] == "import"
+    assert run["import_batch_id"] == imported.json()["id"]
+    assert run["account_id"] == account_id
     assert run["status"] == "success"
     assert run["assigned_count"] == len(pending_ids)
     row = client.get(f"/api/v1/transactions/{pending_ids[0]}", headers=headers).json()
@@ -114,14 +119,13 @@ def test_an_import_still_succeeds_when_the_runtime_is_down_and_the_run_ends_fail
 
     imported = _upload(client, headers, account_id)
     pending_ids = _uncategorized_ids(client, headers)
-    launcher.drain()
+    run = _run_queued(client, headers, launcher)
 
     # The import is untouched by the runtime's absence — that is the whole point.
     assert imported.status_code == 201
     assert imported.json()["status"] == "success"
     assert imported.json()["new_count"] == 2
 
-    run = client.get(RUNS, headers=headers).json()[0]
     assert run["status"] == "failed"
     assert run["error_message"] is not None
     assert run["assigned_count"] == 0
@@ -154,5 +158,4 @@ def test_an_import_with_nothing_new_or_a_run_in_flight_enqueues_nothing(
     )
     assert again.json()["id"] == first.json()["id"]
     assert broken.json()["status"] == "failed"
-    assert len(client.get(RUNS, headers=headers).json()) == 1
     assert launcher.pending == []
