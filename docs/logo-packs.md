@@ -57,7 +57,7 @@ looks like `https://upload.wikimedia.org/wikipedia/commons/thumb/x/xy/Name.svg/5
 - **Validation.** The whole pack is checked first: base64, sizes, the link's host and path. A pack that
   fails is refused, and nothing is imported.
 - **Downloads are opt-in.** Linked logos are fetched only when the import is asked to
-  (`download_logos: true` on `POST /rules/packs/import`). Otherwise they are counted in
+  (`download_logos: true` on `POST /rules/packs/import-runs`). Otherwise they are counted in
   `logo_skipped_count`, and their rules are imported without them.
 - **Each download** has a timeout, is held to the size caps, follows at most a few redirects
   (each one checked against the allowed host and path again), and sends only a fixed `User-Agent`

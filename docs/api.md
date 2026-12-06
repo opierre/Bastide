@@ -45,10 +45,9 @@ details?}}`. Model names refer to the Pydantic schemas in `backend/app/features/
 | `GET` | `/accounts` | `ofx_account_id` |  | 200 [`AccountRead`] |
 | `POST` | `/accounts` |  | `AccountCreate` | 201 `AccountRead` |
 | `GET` | `/accounts/settlement-status` |  |  | 200 `CardSettlementStatus` |
-| `GET` | `/accounts/{account_id}` |  |  | 200 `AccountRead` |
+| `GET` | `/accounts/{account_id}/overview` |  |  | 200 `AccountOverview` |
 | `PATCH` | `/accounts/{account_id}` |  | `AccountUpdate` | 200 `AccountRead` |
 | `DELETE` | `/accounts/{account_id}` |  |  | 204 |
-| `GET` | `/accounts/{account_id}/overview` |  |  | 200 `AccountOverview` |
 | `GET` | `/accounts/{account_id}/settlement-rule` |  |  | 200 `SettlementRuleState` |
 | `PUT` | `/accounts/{account_id}/settlement-rule` |  | `SettlementRuleWrite` | 200 `SettlementRuleSaved` |
 
@@ -64,7 +63,6 @@ details?}}`. Model names refer to the Pydantic schemas in `backend/app/features/
 |--------|------|-------|------|----------|
 | `GET` | `/imports` |  |  | 200 [`ImportBatchRead`] |
 | `POST` | `/imports` |  | multipart | 201 `ImportBatchRead` |
-| `GET` | `/imports/{batch_id}` |  |  | 200 `ImportBatchRead` |
 
 ## categories
 
@@ -87,7 +85,6 @@ details?}}`. Model names refer to the Pydantic schemas in `backend/app/features/
 | `POST` | `/rules/from-transaction` |  | `RuleFromTransactionRequest` | 201 `RuleFromTransactionResult` |
 | `GET` | `/rules/packs/builtin` |  |  | 200 [`BuiltinPackRead`] |
 | `POST` | `/rules/packs/preview` |  | `RulePackSource` | 200 `RulePackPreviewResult` |
-| `POST` | `/rules/packs/import` |  | `RulePackImportRequest` | 200 `RulePackImportResult` |
 | `POST` | `/rules/packs/import-runs` |  | `RulePackImportRequest` | 202 `RulePackImportRunRead` |
 | `GET` | `/rules/packs/import-runs/{run_id}` |  |  | 200 `RulePackImportRunRead` |
 | `GET` | `/rules/packs/export` | `enabled_only`, `include_logos`, `name` |  | 200 `RulePackExportResult` |
@@ -155,7 +152,6 @@ details?}}`. Model names refer to the Pydantic schemas in `backend/app/features/
 
 | Method | Path | Query | Body | Response |
 |--------|------|-------|------|----------|
-| `GET` | `/categorization/runs` | `limit` |  | 200 [`CategorizationRunRead`] |
 | `POST` | `/categorization/runs` |  | `RunCreate` | 202 `CategorizationRunRead` |
 | `GET` | `/categorization/runs/{run_id}` |  |  | 200 `CategorizationRunRead` |
 | `POST` | `/categorization/runs/{run_id}/cancel` |  |  | 200 `CategorizationRunRead` |
@@ -224,7 +220,6 @@ details?}}`. Model names refer to the Pydantic schemas in `backend/app/features/
 |--------|------|-------|------|----------|
 | `GET` | `/properties` | `archived` |  | 200 [`PropertyRead`] |
 | `POST` | `/properties` |  | `PropertyCreate` | 201 `PropertyDetail` |
-| `GET` | `/properties/{property_id}` |  |  | 200 `PropertyDetail` |
 | `PATCH` | `/properties/{property_id}` |  | `PropertyUpdate` | 200 `PropertyDetail` |
 | `DELETE` | `/properties/{property_id}` |  |  | 204 |
 

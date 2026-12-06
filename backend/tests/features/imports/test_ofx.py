@@ -36,7 +36,13 @@ def _upload(
 
 
 def _account(client: TestClient, headers: dict[str, str], account_id: str) -> dict:
-    return client.get(f"/api/v1/accounts/{account_id}", headers=headers).json()
+    return client.get(f"/api/v1/accounts/{account_id}/overview", headers=headers).json()["account"]
+
+
+def _batch(client: TestClient, headers: dict[str, str], batch_id: str) -> dict:
+    """One batch, as the import history shows it."""
+    history = client.get("/api/v1/imports", headers=headers).json()
+    return next(batch for batch in history if batch["id"] == batch_id)
 
 
 def _rows(client: TestClient, headers: dict[str, str], account_id: str) -> list[dict]:
@@ -160,7 +166,6 @@ def test_a_first_import_takes_the_declared_balance_and_a_reimport_adds_nothing(
     assert len(_rows(client, headers, account_id)) == 2
     history = client.get("/api/v1/imports", headers=headers).json()
     assert [batch["id"] for batch in history] == [body["id"]]
-    assert client.get(f"/api/v1/imports/{body['id']}", headers=headers).json() == history[0]
 
 
 def test_an_overlapping_statement_skips_the_rows_already_held(client: TestClient) -> None:
@@ -233,7 +238,7 @@ def test_filling_a_gap_settles_its_mismatch_and_the_balances_after_it(
     feb = _upload(client, headers, account_id, FIXTURES / "sample_sgml_second_matching.ofx").json()
 
     assert feb["balance_mismatch_minor"] is None
-    settled = client.get(f"/api/v1/imports/{after_gap['id']}", headers=headers).json()
+    settled = _batch(client, headers, after_gap["id"])
     assert (settled["balance_mismatch_minor"], settled["balance_mismatch_as_of"]) == (None, None)
     assert _account(client, headers, account_id)["balance_minor"] == 147_750
     history = client.get(f"/api/v1/accounts/{account_id}/overview", headers=headers).json()
@@ -364,13 +369,13 @@ def test_a_mismatch_shrinks_as_the_missing_rows_arrive_then_clears(pinned: TestC
     )
 
     _upload(pinned, headers, account_id, _statement([("2025-02-03", -4_000)]))
-    partly = pinned.get(f"/api/v1/imports/{april['id']}", headers=headers).json()
+    partly = _batch(pinned, headers, april["id"])
     assert (partly["balance_mismatch_minor"], partly["balance_mismatch_as_of"]) == (
         -6_000,
         "2025-04-30",
     )
 
     _upload(pinned, headers, account_id, _statement([("2025-03-17", -6_000)]))
-    settled = pinned.get(f"/api/v1/imports/{april['id']}", headers=headers).json()
+    settled = _batch(pinned, headers, april["id"])
     assert (settled["balance_mismatch_minor"], settled["balance_mismatch_as_of"]) == (None, None)
     assert ("2025-04-30", 80_000) in _history(pinned, headers, account_id)

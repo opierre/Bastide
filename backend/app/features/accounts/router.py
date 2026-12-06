@@ -124,17 +124,6 @@ async def create_account(
     return _to_read(service.create(user, payload), service, as_of)
 
 
-@router.get("/{account_id}", response_model=AccountRead)
-async def get_account(
-    account_id: str,
-    service: Annotated[AccountService, Depends(get_account_service)],
-    user: Annotated[User, Depends(get_current_user)],
-    as_of: Annotated[date, Depends(today)],
-) -> AccountRead:
-    """Fetch a single account, including its derived current balance."""
-    return _to_read(service.get(user.id, account_id), service, as_of)
-
-
 @router.get("/{account_id}/overview", response_model=AccountOverview)
 async def get_account_overview(
     account_id: str,

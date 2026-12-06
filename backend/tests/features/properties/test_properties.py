@@ -261,10 +261,7 @@ def test_a_patch_cannot_move_the_valuation_into_the_future(client: TestClient) -
 
     assert response.status_code == 422, response.json()
     assert error_of(response)["code"] == "PROPERTY_VALUATION_IN_FUTURE"
-    assert (
-        client.get(f"/api/v1/properties/{created['id']}", headers=headers).json()["valued_on"]
-        == "2026-01-12"
-    )
+    assert list_properties(client, headers)[0]["valued_on"] == "2026-01-12"
 
 
 # --- rent fields are gone --------------------------------------------------------------------
@@ -298,15 +295,15 @@ def test_delete_archives_and_hides_from_the_default_list(client: TestClient) -> 
     assert list_properties(client, headers) == []
 
 
-def test_an_archived_property_is_still_readable_by_id(client: TestClient) -> None:
+def test_an_archived_property_is_listed_with_the_archived_ones(client: TestClient) -> None:
     headers = register(client)
     created = create_property(client, headers)
     client.delete(f"/api/v1/properties/{created['id']}", headers=headers)
 
-    response = client.get(f"/api/v1/properties/{created['id']}", headers=headers)
+    archived = list_properties(client, headers, archived="true")
 
-    assert response.status_code == 200, response.json()
-    assert response.json()["archived"] is True
+    assert [prop["id"] for prop in archived] == [created["id"]]
+    assert archived[0]["archived"] is True
 
 
 def test_a_property_can_be_unarchived(client: TestClient) -> None:
@@ -330,8 +327,6 @@ def test_archiving_keeps_the_loan_link_intact(client: TestClient) -> None:
 
     client.delete(f"/api/v1/properties/{created['id']}", headers=headers)
 
-    detail = client.get(f"/api/v1/properties/{created['id']}", headers=headers).json()
-    assert detail["linked_mortgages"] == [loan["id"]]
     assert (
         client.get(f"/api/v1/mortgages/{loan['id']}", headers=headers).json()["property_id"]
         == created["id"]
@@ -350,7 +345,9 @@ def test_linked_mortgages_lists_the_loans_pointing_at_the_property(client: TestC
     create_loan(client, headers, label="Studio", property_id=other["id"])
     create_loan(client, headers, label="Auto", kind="auto")
 
-    detail = client.get(f"/api/v1/properties/{target['id']}", headers=headers).json()
+    detail = client.patch(
+        f"/api/v1/properties/{target['id']}", json={"label": "Maison Lyon"}, headers=headers
+    ).json()
 
     assert detail["linked_mortgages"] == [first["id"], second["id"]]
 
@@ -364,7 +361,6 @@ def test_another_users_property_is_a_404(client: TestClient) -> None:
     created = create_property(client, owner)
 
     for response in (
-        client.get(f"/api/v1/properties/{created['id']}", headers=intruder),
         client.patch(
             f"/api/v1/properties/{created['id']}", json={"label": "Mine"}, headers=intruder
         ),
@@ -379,14 +375,4 @@ def test_the_list_only_shows_the_callers_properties(client: TestClient) -> None:
     intruder = register(client, email="bruno@example.com")
     create_property(client, owner)
 
-    assert list_properties(client, intruder) == []
-
-
-def test_linked_mortgages_never_shows_another_users_loan(client: TestClient) -> None:
-    owner = register(client)
-    intruder = register(client, email="bruno@example.com")
-    created = create_property(client, owner)
-    create_loan(client, owner, property_id=created["id"])
-
-    assert client.get(f"/api/v1/properties/{created['id']}", headers=intruder).status_code == 404
     assert list_properties(client, intruder) == []

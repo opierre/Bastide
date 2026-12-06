@@ -29,11 +29,6 @@ class ImportRepository:
             )
         )
 
-    def get_by_id_for_user(self, batch_id: str, user_id: str) -> ImportBatch | None:
-        return self._db.scalar(
-            select(ImportBatch).where(ImportBatch.id == batch_id, ImportBatch.user_id == user_id)
-        )
-
     def existing_fitids(self, account_id: str, fitids: list[str]) -> set[str]:
         """Which of these `fitid`s are already booked on this account."""
         if not fitids:
