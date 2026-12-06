@@ -1,6 +1,6 @@
 [project]
 name = "bastide-backend"
-version = "0.2.0-dev.75"
+version = "0.2.0-dev.76"
 description = "Local sidecar API of Bastide, a local-first personal finance manager"
 requires-python = ">=3.14"
 dependencies = [
