@@ -135,6 +135,51 @@ void main() {
     expect(find.byKey(const Key('appTopBar')), findsOneWidget);
   });
 
+  testWidgets('Transactions carries the review count, hidden at zero', (
+    tester,
+  ) async {
+    _useDesignViewport(tester);
+    Future<void> pumpWithQueue(int waiting) async {
+      final api = FakeApi();
+      final overrides = _signedIn(api);
+      api.reply('GET', '/transactions', {
+        'items': <Object>[],
+        'page': 1,
+        'page_size': 50,
+        'total': waiting,
+        'net_minor': 0,
+      });
+      // A fresh scope: overrides are read once per container.
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            ...overrides,
+            uiPreferencesStoreProvider.overrideWithValue(
+              FakeUiPreferencesStore(),
+            ),
+          ],
+          child: const BastideApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await pumpWithQueue(12);
+    final count = find.byKey(const Key('sidebarReviewCount'));
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('nav/transactions')),
+        matching: count,
+      ),
+      findsOneWidget,
+    );
+    expect(tester.widget<Text>(count).data, '12');
+
+    await pumpWithQueue(0);
+    expect(count, findsNothing);
+  });
+
   testWidgets('renders under en without missing localized keys', (
     tester,
   ) async {

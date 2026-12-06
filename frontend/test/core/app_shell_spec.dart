@@ -24,22 +24,14 @@ const _user = AuthUser(
   currency: 'EUR',
 );
 
-/// The session's user, and the review queue's count the sidebar shows.
-FakeApi _api({int reviewCount = 0}) => FakeApi()
-  ..reply('GET', '/auth/me', {'user': userJson(_user)})
-  ..reply('GET', '/transactions', {
-    'items': <Object>[],
-    'page': 1,
-    'page_size': 50,
-    'total': reviewCount,
-    'net_minor': 0,
-  });
+/// The session's user.
+FakeApi _api() =>
+    FakeApi()..reply('GET', '/auth/me', {'user': userJson(_user)});
 
 Widget _shell({
   required String path,
   Locale locale = const Locale('fr'),
   bool collapsed = false,
-  int reviewCount = 0,
   ThemeData? theme,
   TopBarTitleBuilder? titleBuilder,
   TopBarActionsBuilder? actionsBuilder,
@@ -51,7 +43,7 @@ Widget _shell({
       uiPreferencesStoreProvider.overrideWithValue(FakeUiPreferencesStore()),
       if (collapsed)
         sidebarCollapsedProvider.overrideWith(FakeCollapsedSidebar.new),
-      apiClientProvider.overrideWithValue(_api(reviewCount: reviewCount)),
+      apiClientProvider.overrideWithValue(_api()),
       tokenStoreProvider.overrideWithValue(MemoryTokenStore()..token = 'tok-1'),
       systemWindowButtonsProvider.overrideWithValue(systemWindowButtons),
     ],
@@ -82,30 +74,6 @@ Finder _inTopBar(Finder finder) =>
     find.descendant(of: find.byKey(const Key('appTopBar')), matching: finder);
 
 void main() {
-  testWidgets('Transactions carries the review count, hidden at zero', (
-    tester,
-  ) async {
-    _useFrame(tester);
-    await tester.pumpWidget(_shell(path: '/dashboard', reviewCount: 12));
-    await tester.pumpAndSettle();
-
-    final count = find.byKey(const Key('sidebarReviewCount'));
-    expect(
-      find.descendant(
-        of: find.byKey(const Key('nav/transactions')),
-        matching: count,
-      ),
-      findsOneWidget,
-    );
-    expect(tester.widget<Text>(count).data, '12');
-
-    // A fresh scope: overrides are read once per container.
-    await tester.pumpWidget(const SizedBox());
-    await tester.pumpWidget(_shell(path: '/dashboard'));
-    await tester.pumpAndSettle();
-    expect(count, findsNothing);
-  });
-
   testWidgets('a crumb leads back to the parent, then the title', (
     tester,
   ) async {

@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 import 'package:go_router/go_router.dart';
 
 import '../../features/accounts/presentation/account_detail_screen.dart';
@@ -23,6 +24,7 @@ import '../../features/placements/presentation/placements_screen.dart';
 import '../../features/recurring/presentation/subscriptions_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
 import '../../features/simulator/presentation/simulator_screen.dart';
+import '../../features/transactions/application/review_count_provider.dart';
 import '../../features/transactions/presentation/transactions_screen.dart';
 import '../widgets/app_shell.dart';
 import 'routes.dart';
@@ -81,6 +83,14 @@ TopBarTitleBuilder? _topBarTitle(String path) => switch (path) {
     final id? => (context) => AccountDetailTitle(accountId: id),
     null => null,
   },
+};
+
+/// The counts the sidebar shows beside its destinations: the review queue's
+/// beside « Transactions », hidden while it loads or fails.
+final Map<String, ProviderListenable<int>> _navBadges = {
+  AppRoutes.transactions: reviewCountProvider.select(
+    (count) => count.value ?? 0,
+  ),
 };
 
 /// Every route's page: changing panel has no transition (`00` §13), so the new
@@ -145,6 +155,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             onNavigate: (path) => context.go(path),
             actionsBuilder: _topBarActions(state.matchedLocation),
             titleBuilder: _topBarTitle(state.matchedLocation),
+            badges: _navBadges,
             child: child,
           ),
         ),

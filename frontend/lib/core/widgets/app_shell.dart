@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
 import '../../features/auth/application/auth_controller.dart';
 import '../../features/auth/application/avatar_picture_controllers.dart';
-import '../../features/transactions/application/review_count_provider.dart';
 import '../../l10n/app_localizations.dart';
 import '../navigation/sidebar_controller.dart';
 import '../router/routes.dart';
@@ -27,7 +27,6 @@ class NavDestinationSpec {
     required this.path,
     required this.icon,
     required this.label,
-    this.showsReviewCount = false,
   });
 
   final String path;
@@ -36,9 +35,6 @@ class NavDestinationSpec {
   /// never by a filled variant (`00` §5).
   final IconData icon;
   final String label;
-
-  /// Whether the review-queue count sits at the item's right edge.
-  final bool showsReviewCount;
 }
 
 class NavSectionSpec {
@@ -84,6 +80,7 @@ class AppShell extends ConsumerWidget {
     required this.child,
     this.actionsBuilder,
     this.titleBuilder,
+    this.badges = const {},
   });
 
   final String currentPath;
@@ -95,6 +92,11 @@ class AppShell extends ConsumerWidget {
 
   /// Replaces the section's label in the title bar.
   final TopBarTitleBuilder? titleBuilder;
+
+  /// The count each destination shows at its right edge, by destination
+  /// path. The router injects them, as it does [actionsBuilder], so the shell
+  /// never reaches into the feature that owns a count.
+  final Map<String, ProviderListenable<int>> badges;
 
   static List<NavSectionSpec> sections(AppLocalizations l10n) => [
     NavSectionSpec(
@@ -114,7 +116,6 @@ class AppShell extends ConsumerWidget {
           path: AppRoutes.transactions,
           icon: LucideIcons300.arrowLeftRight,
           label: l10n.navTransactions,
-          showsReviewCount: true,
         ),
       ],
     ),
@@ -208,6 +209,7 @@ class AppShell extends ConsumerWidget {
                 settings: settings(l10n),
                 currentPath: currentPath,
                 onNavigate: onNavigate,
+                badges: badges,
               ),
               Expanded(
                 child: Column(
@@ -239,12 +241,14 @@ class _Sidebar extends ConsumerWidget {
     required this.settings,
     required this.currentPath,
     required this.onNavigate,
+    required this.badges,
   });
 
   final List<NavSectionSpec> sections;
   final NavDestinationSpec settings;
   final String currentPath;
   final ValueChanged<String> onNavigate;
+  final Map<String, ProviderListenable<int>> badges;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -284,6 +288,7 @@ class _Sidebar extends ConsumerWidget {
     Widget item(NavDestinationSpec destination) => _NavItem(
       key: Key('nav${destination.path}'),
       destination: destination,
+      badge: badges[destination.path],
       selected: isWithinDestination(currentPath, destination.path),
       collapsed: collapsed,
       onTap: () => onNavigate(destination.path),
@@ -593,12 +598,14 @@ class _NavItem extends ConsumerWidget {
   const _NavItem({
     super.key,
     required this.destination,
+    required this.badge,
     required this.selected,
     required this.collapsed,
     required this.onTap,
   });
 
   final NavDestinationSpec destination;
+  final ProviderListenable<int>? badge;
   final bool selected;
   final bool collapsed;
   final VoidCallback onTap;
@@ -608,9 +615,8 @@ class _NavItem extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
-    final reviewCount = destination.showsReviewCount
-        ? (ref.watch(reviewCountProvider).value ?? 0)
-        : 0;
+    final badge = this.badge;
+    final reviewCount = badge == null ? 0 : ref.watch(badge);
 
     return _SidebarRow(
       onTap: onTap,
