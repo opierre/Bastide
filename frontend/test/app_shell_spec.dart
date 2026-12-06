@@ -1,12 +1,12 @@
 import 'package:bastide/app.dart';
+import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/core/backend/backend_providers.dart';
 import 'package:bastide/core/l10n/locale_provider.dart';
 import 'package:bastide/core/storage/ui_preferences.dart';
 import 'package:bastide/core/theme/tokens.dart';
-import 'package:bastide/core/api/api_client_provider.dart';
+import 'package:bastide/core/widgets/avatar_choice.dart';
 import 'package:bastide/features/auth/application/auth_controller.dart';
 import 'package:bastide/features/auth/domain/auth_user.dart';
-import 'package:bastide/features/auth/domain/avatar_choice.dart';
 import 'package:bastide/features/auth/presentation/login_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';

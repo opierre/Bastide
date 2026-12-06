@@ -6,14 +6,14 @@ import '../../../core/session/current_user_provider.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_modal.dart';
+import '../../../core/widgets/app_tooltip.dart';
+import '../../../core/widgets/avatar_choice.dart';
 import '../../../core/widgets/focus_ring.dart';
 import '../../../core/widgets/inline_banner.dart';
 import '../../../core/widgets/user_avatar.dart';
 import '../../../l10n/app_localizations.dart';
 import '../application/avatar_picture_controllers.dart';
 import '../application/profile_controllers.dart';
-import '../domain/avatar_choice.dart';
-import '../../../core/widgets/app_tooltip.dart';
 import 'avatar_crop_modal.dart';
 import 'avatar_upload_failure_text.dart';
 

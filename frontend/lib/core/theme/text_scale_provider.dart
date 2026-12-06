@@ -1,8 +1,8 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../features/auth/domain/text_size_preference.dart';
 import '../session/current_user_provider.dart';
+import 'text_size_preference.dart';
 import 'tokens.dart';
 
 /// The factor every text in the app is scaled by: the signed-in user's text

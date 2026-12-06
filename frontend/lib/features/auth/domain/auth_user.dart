@@ -1,8 +1,8 @@
 import 'package:flutter/foundation.dart';
 
-import 'avatar_choice.dart';
-import 'text_size_preference.dart';
-import 'theme_preference.dart';
+import '../../../core/theme/text_size_preference.dart';
+import '../../../core/theme/theme_preference.dart';
+import '../../../core/widgets/avatar_choice.dart';
 
 /// The authenticated user's profile. Locale and currency are account-wide
 /// (one currency per user, chosen at registration — see

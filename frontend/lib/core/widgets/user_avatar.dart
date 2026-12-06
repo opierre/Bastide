@@ -2,8 +2,8 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
-import '../../features/auth/domain/avatar_choice.dart';
 import '../theme/tokens.dart';
+import 'avatar_choice.dart';
 import 'monogram_avatar.dart';
 
 /// The user's avatar wherever it appears: the top-bar pill and Settings ›
