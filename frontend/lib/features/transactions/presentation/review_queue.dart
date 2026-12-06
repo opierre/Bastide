@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
 import '../../../core/l10n/date_display.dart';
+import '../../../core/router/routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/amount_text.dart';
@@ -11,16 +12,15 @@ import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_link.dart';
 import '../../../core/widgets/app_table.dart';
 import '../../../core/widgets/app_toast.dart';
+import '../../../core/widgets/app_tooltip.dart';
 import '../../../core/widgets/inline_banner.dart';
 import '../../../core/widgets/note_line.dart';
 import '../../../core/widgets/repere_meter.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../categorization/application/run_controller.dart';
-import '../../settings/presentation/settings_screen.dart';
 import '../application/review_session.dart';
 import '../domain/transaction.dart';
-import '../../../core/widgets/app_tooltip.dart';
 import 'ai_run_banner.dart';
 import 'always_categorize_modal.dart';
 import 'category_picker.dart';
@@ -250,7 +250,7 @@ class _AiInvitation extends StatelessWidget {
         AppLink(
           key: const Key('reviewAiInvitationLink'),
           label: l10n.reviewAiInvitationLink,
-          onTap: () => context.go(SettingsScreen.path),
+          onTap: () => context.go(AppRoutes.settings),
         ),
       ],
     );

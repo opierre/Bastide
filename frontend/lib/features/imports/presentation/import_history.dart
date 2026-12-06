@@ -5,9 +5,11 @@ import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
 import '../../../core/l10n/date_display.dart';
-import '../../../core/theme/tokens.dart';
 import '../../../core/l10n/formats.dart';
+import '../../../core/router/routes.dart';
+import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_table.dart';
+import '../../../core/widgets/app_tooltip.dart';
 import '../../../core/widgets/monogram_avatar.dart';
 import '../../../core/widgets/motion/row_arrival.dart';
 import '../../../core/widgets/section_heading.dart';
@@ -17,10 +19,8 @@ import '../../../l10n/app_localizations.dart';
 import '../../accounts/application/accounts_controller.dart';
 import '../../accounts/domain/account.dart';
 import '../../transactions/application/transactions_controller.dart';
-import '../../transactions/presentation/transactions_screen.dart';
 import '../application/imports_controller.dart';
 import '../domain/import_batch.dart';
-import '../../../core/widgets/app_tooltip.dart';
 import 'import_error_localizer.dart';
 
 /// « Historique » (`docs/design/06-imports.md` §2): every import run, newest
@@ -167,7 +167,7 @@ class _HistoryRow extends ConsumerWidget {
           ImportBatchFilter(id: batch.id, fileName: batch.fileName),
           accountId: batch.accountId,
         );
-    context.go(TransactionsScreen.path);
+    context.go(AppRoutes.transactions);
   }
 
   @override

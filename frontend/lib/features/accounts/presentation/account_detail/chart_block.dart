@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import '../../../../core/clock/clock_provider.dart';
 import '../../../../core/l10n/date_display.dart';
 import '../../../../core/l10n/formats.dart';
+import '../../../../core/router/routes.dart';
 import '../../../../core/theme/tokens.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_segmented.dart';
@@ -15,7 +16,6 @@ import '../../../../core/widgets/line_area_chart.dart';
 import '../../../../core/widgets/note_line.dart';
 import '../../../../core/widgets/section_heading.dart';
 import '../../../../l10n/app_localizations.dart';
-import '../../../imports/presentation/imports_screen.dart';
 import '../../application/account_detail_controller.dart';
 import '../../domain/account_overview.dart';
 import 'layout.dart';
@@ -246,7 +246,7 @@ class _ChartEmpty extends StatelessWidget {
           key: const Key('accountDetailImportCta'),
           label: l10n.accountDetailImportCta,
           icon: LucideIcons300.download,
-          onPressed: () => context.go(ImportsScreen.path),
+          onPressed: () => context.go(AppRoutes.imports),
         ),
       ],
     );

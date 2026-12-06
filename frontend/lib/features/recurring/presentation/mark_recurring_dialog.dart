@@ -4,8 +4,9 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
 import '../../../core/l10n/date_display.dart';
-import '../../../core/theme/tokens.dart';
 import '../../../core/l10n/formats.dart';
+import '../../../core/router/routes.dart';
+import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_modal.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../core/widgets/form_session.dart';
@@ -24,7 +25,6 @@ import 'recurring_error_localizer.dart';
 import 'recurring_labels.dart';
 import 'recurring_modal_parts.dart';
 import 'series_picker.dart';
-import 'subscriptions_screen.dart';
 
 /// Opens « Marquer comme récurrent » for [transactionId].
 ///
@@ -43,7 +43,7 @@ Future<void> showMarkRecurringDialog(
   );
   if (result is! OpenExistingSeries || !context.mounted) return;
   ref.read(selectedSeriesProvider.notifier).open(result.series.id);
-  context.go(SubscriptionsScreen.path);
+  context.go(AppRoutes.subscriptions);
 }
 
 /// Opens the Abonnements panel on [seriesId], a series a transaction row
@@ -58,7 +58,7 @@ Future<void> openRecurringSeries(
   final opened = await ref.read(seriesOpenerProvider).open(seriesId);
   if (!context.mounted) return;
   if (opened) {
-    context.go(SubscriptionsScreen.path);
+    context.go(AppRoutes.subscriptions);
     return;
   }
   showAppToast(

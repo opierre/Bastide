@@ -3,18 +3,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/api/api_client.dart';
+import '../../../core/router/routes.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/hairline.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../goals/application/goals_controller.dart';
-import '../../goals/presentation/goals_screen.dart';
-import '../../imports/presentation/imports_screen.dart';
 import '../../recurring/application/subscriptions_controller.dart';
-import '../../recurring/presentation/subscriptions_screen.dart';
 import '../../transactions/application/transactions_controller.dart';
-import '../../transactions/presentation/transactions_screen.dart';
 import '../application/dashboard_band.dart';
 import '../application/dashboard_controller.dart';
 import '../domain/dashboard_summary.dart';
@@ -35,8 +32,6 @@ import 'upcoming_charges_section.dart';
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
 
-  static const path = '/dashboard';
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
@@ -50,7 +45,7 @@ class DashboardScreen extends ConsumerWidget {
       ),
       child: switch (stateAsync) {
         AsyncData(:final value) when !value.hasTransactions => _EmptyState(
-          onGoToImports: () => context.go(ImportsScreen.path),
+          onGoToImports: () => context.go(AppRoutes.imports),
         ),
         AsyncData(:final value) => _DashboardContent(state: value),
         AsyncError(:final error) => ErrorStateView(
@@ -117,7 +112,7 @@ class _DashboardContent extends ConsumerWidget {
       ref
           .read(transactionFiltersProvider.notifier)
           .focusCategoryMonth(categoryId, month);
-      context.go(TransactionsScreen.path);
+      context.go(AppRoutes.transactions);
     }
 
     final charts = SizedBox(
@@ -141,19 +136,19 @@ class _DashboardContent extends ConsumerWidget {
     Widget goals({required bool compact}) => GoalsSection(
       goals: band.goals,
       compact: compact,
-      onViewAll: () => context.go(GoalsScreen.path),
+      onViewAll: () => context.go(AppRoutes.goals),
       onOpen: (goalId) {
         ref.read(selectedGoalProvider.notifier).select(goalId);
-        context.go(GoalsScreen.path);
+        context.go(AppRoutes.goals);
       },
     );
 
     Widget upcoming(UpcomingCharges upcoming) => UpcomingChargesSection(
       upcoming: upcoming,
-      onViewAll: () => context.go(SubscriptionsScreen.path),
+      onViewAll: () => context.go(AppRoutes.subscriptions),
       onOpen: (seriesId) {
         ref.read(selectedSeriesProvider.notifier).open(seriesId);
-        context.go(SubscriptionsScreen.path);
+        context.go(AppRoutes.subscriptions);
       },
     );
 

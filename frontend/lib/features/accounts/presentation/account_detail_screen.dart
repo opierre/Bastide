@@ -24,19 +24,6 @@ import 'account_error_localizer.dart';
 class AccountDetailScreen extends ConsumerWidget {
   const AccountDetailScreen({super.key, required this.accountId});
 
-  static const path = '/accounts/:accountId';
-
-  /// The route for [accountId]'s detail.
-  static String location(String accountId) => '/accounts/$accountId';
-
-  /// The account id in [path] when it is an account's detail, else `null`.
-  static String? idFromPath(String path) {
-    final segments = Uri.parse(path).pathSegments;
-    return segments.length == 2 && segments.first == 'accounts'
-        ? segments[1]
-        : null;
-  }
-
   final String accountId;
 
   @override

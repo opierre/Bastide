@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
 import '../../../../core/l10n/date_display.dart';
+import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/tokens.dart';
 import '../../../../core/widgets/amount_text.dart';
@@ -16,7 +17,6 @@ import '../../../../l10n/app_localizations.dart';
 import '../../application/account_detail_controller.dart';
 import '../../domain/account.dart';
 import '../../domain/account_overview.dart';
-import '../account_detail_screen.dart';
 import '../link_card_dialog.dart';
 import '../settlement_rule_dialog.dart';
 import 'layout.dart';
@@ -99,7 +99,7 @@ class _LinkedCardRow extends ConsumerWidget {
       key: Key('accountDetailLinkedCard-${card.accountId}'),
       columns: _cardColumns,
       twoLines: true,
-      onTap: () => context.go(AccountDetailScreen.location(card.accountId)),
+      onTap: () => context.go(AppRoutes.account(card.accountId)),
       cells: [
         Row(
           children: [

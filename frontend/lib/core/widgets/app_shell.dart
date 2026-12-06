@@ -8,13 +8,14 @@ import '../../features/auth/application/avatar_picture_controllers.dart';
 import '../../features/transactions/application/review_count_provider.dart';
 import '../../l10n/app_localizations.dart';
 import '../navigation/sidebar_controller.dart';
+import '../router/routes.dart';
 import '../session/current_user_provider.dart';
 import '../theme/motion.dart';
 import '../theme/tokens.dart';
 import '../window/window_providers.dart';
-import 'app_tooltip.dart';
 import 'app_menu.dart';
 import 'app_popover.dart';
+import 'app_tooltip.dart';
 import 'brand_mark.dart';
 import 'focus_ring.dart';
 import 'tomettes.dart';
@@ -100,17 +101,17 @@ class AppShell extends ConsumerWidget {
       label: l10n.navSectionOverview,
       destinations: [
         NavDestinationSpec(
-          path: '/dashboard',
+          path: AppRoutes.dashboard,
           icon: LucideIcons300.layoutDashboard,
           label: l10n.navDashboard,
         ),
         NavDestinationSpec(
-          path: '/accounts',
+          path: AppRoutes.accounts,
           icon: LucideIcons300.wallet,
           label: l10n.navAccounts,
         ),
         NavDestinationSpec(
-          path: '/transactions',
+          path: AppRoutes.transactions,
           icon: LucideIcons300.arrowLeftRight,
           label: l10n.navTransactions,
           showsReviewCount: true,
@@ -121,22 +122,22 @@ class AppShell extends ConsumerWidget {
       label: l10n.navSectionManage,
       destinations: [
         NavDestinationSpec(
-          path: '/imports',
+          path: AppRoutes.imports,
           icon: LucideIcons300.download,
           label: l10n.navImports,
         ),
         NavDestinationSpec(
-          path: '/categories',
+          path: AppRoutes.categories,
           icon: LucideIcons300.tags,
           label: l10n.navCategories,
         ),
         NavDestinationSpec(
-          path: '/subscriptions',
+          path: AppRoutes.subscriptions,
           icon: LucideIcons300.repeat,
           label: l10n.navSubscriptions,
         ),
         NavDestinationSpec(
-          path: '/goals',
+          path: AppRoutes.goals,
           icon: LucideIcons300.flag,
           label: l10n.navGoals,
         ),
@@ -146,22 +147,22 @@ class AppShell extends ConsumerWidget {
       label: l10n.navSectionWealth,
       destinations: [
         NavDestinationSpec(
-          path: '/mortgages',
+          path: AppRoutes.mortgages,
           icon: LucideIcons300.house,
           label: l10n.navMortgages,
         ),
         NavDestinationSpec(
-          path: '/investments',
+          path: AppRoutes.investments,
           icon: LucideIcons300.chartLine,
           label: l10n.navPlacements,
         ),
         NavDestinationSpec(
-          path: '/simulations',
+          path: AppRoutes.simulations,
           icon: LucideIcons300.calculator,
           label: l10n.navSimulator,
         ),
         NavDestinationSpec(
-          path: '/networth',
+          path: AppRoutes.networth,
           icon: LucideIcons300.chartPie,
           label: l10n.navNetworth,
         ),
@@ -173,7 +174,7 @@ class AppShell extends ConsumerWidget {
   /// keep their vertical position as the app grows.
   static NavDestinationSpec settings(AppLocalizations l10n) =>
       NavDestinationSpec(
-        path: '/settings',
+        path: AppRoutes.settings,
         icon: LucideIcons300.settings,
         label: l10n.navSettings,
       );

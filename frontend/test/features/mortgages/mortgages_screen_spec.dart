@@ -1,8 +1,9 @@
-import 'package:bastide/core/clock/clock_provider.dart';
-import 'package:bastide/core/theme/app_theme.dart';
-import 'package:bastide/core/l10n/formats.dart';
-import 'package:bastide/core/widgets/app_button.dart';
 import 'package:bastide/core/api/api_client_provider.dart';
+import 'package:bastide/core/clock/clock_provider.dart';
+import 'package:bastide/core/l10n/formats.dart';
+import 'package:bastide/core/router/routes.dart';
+import 'package:bastide/core/theme/app_theme.dart';
+import 'package:bastide/core/widgets/app_button.dart';
 import 'package:bastide/features/mortgages/domain/mortgage.dart';
 import 'package:bastide/features/mortgages/presentation/mortgages_screen.dart';
 import 'package:bastide/l10n/app_localizations.dart';
@@ -11,9 +12,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../support/mortgages_fixtures.dart';
 import '../../support/fake_api.dart';
 import '../../support/mortgages_api.dart';
+import '../../support/mortgages_fixtures.dart';
 
 /// The panel's own money formatting, so expectations can't drift from the
 /// locale's separators (French uses a narrow no-break space before « € »).
@@ -33,10 +34,10 @@ Widget _wrap({
   ThemeData? theme,
 }) {
   final router = GoRouter(
-    initialLocation: MortgagesScreen.path,
+    initialLocation: AppRoutes.mortgages,
     routes: [
       GoRoute(
-        path: MortgagesScreen.path,
+        path: AppRoutes.mortgages,
         builder: (context, state) => const Scaffold(
           body: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

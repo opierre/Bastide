@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/l10n/locale_provider.dart';
+import '../../../core/router/routes.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_link.dart';
 import '../../../core/widgets/app_segmented.dart';
@@ -19,15 +20,12 @@ import '../domain/password_rule.dart';
 import '../domain/supported_currencies.dart';
 import 'auth_error_localizer.dart';
 import 'auth_scaffold.dart';
-import 'login_screen.dart';
 import 'new_password_helper.dart';
 import 'password_field.dart';
 
 /// « Inscription » (`docs/design/03-register.md`).
 class RegisterScreen extends ConsumerStatefulWidget {
   const RegisterScreen({super.key});
-
-  static const path = '/register';
 
   @override
   ConsumerState<RegisterScreen> createState() => _RegisterScreenState();
@@ -263,7 +261,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             AppLink(
               key: const Key('goToLoginButton'),
               label: l10n.authGoToLoginLink,
-              onTap: () => context.go(LoginScreen.path),
+              onTap: () => context.go(AppRoutes.login),
             ),
           ],
         ),

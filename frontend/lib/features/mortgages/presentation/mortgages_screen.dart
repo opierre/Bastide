@@ -3,8 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
 import '../../../core/clock/clock_provider.dart';
-import '../../../core/theme/tokens.dart';
 import '../../../core/l10n/formats.dart';
+import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_shell.dart';
 import '../../../core/widgets/inline_banner.dart';
 import '../../../core/widgets/primary_button.dart';
@@ -28,8 +28,6 @@ import 'trajectory_chart.dart';
 /// backend engine's.
 class MortgagesScreen extends ConsumerWidget {
   const MortgagesScreen({super.key});
-
-  static const path = '/mortgages';
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

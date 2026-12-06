@@ -13,6 +13,7 @@ import '../../../core/widgets/app_toast.dart';
 import '../../../core/widgets/inline_banner.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/state_views.dart';
+import '../../../core/widgets/summary_line.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../categories/application/categories_controller.dart';
 import '../application/recurring_detection.dart';
@@ -25,15 +26,12 @@ import 'recurring_labels.dart';
 import 'series_detail.dart';
 import 'series_form_modal.dart';
 import 'series_row.dart';
-import '../../../core/widgets/summary_line.dart';
 
 /// « Abonnements » (`docs/design/10-subscriptions.md`): the summary line, the
 /// merge suggestions when there are any, then the table sorted by next
 /// charge. Sections, not cards: nothing here is framed.
 class SubscriptionsScreen extends ConsumerWidget {
   const SubscriptionsScreen({super.key});
-
-  static const path = '/subscriptions';
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

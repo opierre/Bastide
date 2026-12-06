@@ -25,6 +25,7 @@ import '../../features/settings/presentation/settings_screen.dart';
 import '../../features/simulator/presentation/simulator_screen.dart';
 import '../../features/transactions/presentation/transactions_screen.dart';
 import '../widgets/app_shell.dart';
+import 'routes.dart';
 
 /// Notifies go_router's `redirect` to re-run whenever auth state changes
 /// (session restore resolving, login, logout, a recovery code shown or
@@ -40,9 +41,9 @@ class _AuthRefreshListenable extends ChangeNotifier {
 /// The signed-out screens: reachable without a session, and left for the
 /// dashboard as soon as one exists.
 const _signedOutPaths = {
-  LoginScreen.path,
-  RegisterScreen.path,
-  ForgotPasswordScreen.path,
+  AppRoutes.login,
+  AppRoutes.register,
+  AppRoutes.forgotPassword,
 };
 
 /// The contextual controls each panel contributes to the top bar.
@@ -52,17 +53,17 @@ const _signedOutPaths = {
 /// slot in the same frame. Each panel's controls are their own widget and watch
 /// whatever providers they need, which keeps the shell ignorant of features.
 TopBarActionsBuilder? _topBarActions(String path) => switch (path) {
-  '/dashboard' => (context) => const [DashboardTopBarActions()],
-  '/accounts' => (context) => const [AccountsTopBarActions()],
-  '/transactions' => (context) => const [TransactionsTopBarActions()],
-  '/categories' => (context) => const [CategoriesTopBarActions()],
-  '/subscriptions' => (context) => const [SubscriptionsTopBarActions()],
-  '/goals' => (context) => const [GoalsTopBarActions()],
-  '/mortgages' => (context) => const [MortgagesTopBarActions()],
-  '/simulations' => (context) => const [SimulatorTopBarActions()],
-  '/investments' => (context) => const [PlacementsTopBarActions()],
-  '/networth' => (context) => const [NetworthTopBarActions()],
-  _ => switch (AccountDetailScreen.idFromPath(path)) {
+  AppRoutes.dashboard => (context) => const [DashboardTopBarActions()],
+  AppRoutes.accounts => (context) => const [AccountsTopBarActions()],
+  AppRoutes.transactions => (context) => const [TransactionsTopBarActions()],
+  AppRoutes.categories => (context) => const [CategoriesTopBarActions()],
+  AppRoutes.subscriptions => (context) => const [SubscriptionsTopBarActions()],
+  AppRoutes.goals => (context) => const [GoalsTopBarActions()],
+  AppRoutes.mortgages => (context) => const [MortgagesTopBarActions()],
+  AppRoutes.simulations => (context) => const [SimulatorTopBarActions()],
+  AppRoutes.investments => (context) => const [PlacementsTopBarActions()],
+  AppRoutes.networth => (context) => const [NetworthTopBarActions()],
+  _ => switch (AppRoutes.accountIdFromPath(path)) {
     final id? => (context) => [AccountDetailTopBarActions(accountId: id)],
     null => null,
   },
@@ -73,10 +74,10 @@ TopBarActionsBuilder? _topBarActions(String path) => switch (path) {
 TopBarTitleBuilder? _topBarTitle(String path) => switch (path) {
   // An open series is a state of the panel, so its crumb and name come from
   // the panel's own title widget rather than from a route.
-  '/categories' => (context) => const CategoriesTitle(),
-  '/subscriptions' => (context) => const SubscriptionsTitle(),
-  '/mortgages' => (context) => const MortgagesTitle(),
-  _ => switch (AccountDetailScreen.idFromPath(path)) {
+  AppRoutes.categories => (context) => const CategoriesTitle(),
+  AppRoutes.subscriptions => (context) => const SubscriptionsTitle(),
+  AppRoutes.mortgages => (context) => const MortgagesTitle(),
+  _ => switch (AppRoutes.accountIdFromPath(path)) {
     final id? => (context) => AccountDetailTitle(accountId: id),
     null => null,
   },
@@ -93,7 +94,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   final authRefresh = _AuthRefreshListenable(ref);
 
   return GoRouter(
-    initialLocation: LoginScreen.path,
+    initialLocation: AppRoutes.login,
     refreshListenable: authRefresh,
     redirect: (context, state) {
       final authState = ref.read(authControllerProvider);
@@ -102,35 +103,35 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       final isAuthenticated = authState.value != null;
       final location = state.matchedLocation;
       final isSignedOutRoute = _signedOutPaths.contains(location);
-      final isRecoveryCodeRoute = location == RecoveryCodeScreen.path;
+      final isRecoveryCodeRoute = location == AppRoutes.recoveryCode;
 
       if (!isAuthenticated) {
-        return isSignedOutRoute ? null : LoginScreen.path;
+        return isSignedOutRoute ? null : AppRoutes.login;
       }
       // A fresh recovery code exists only in memory; hold the user on it until
       // they confirm they've kept it.
       if (ref.read(pendingRecoveryCodeProvider) != null) {
-        return isRecoveryCodeRoute ? null : RecoveryCodeScreen.path;
+        return isRecoveryCodeRoute ? null : AppRoutes.recoveryCode;
       }
-      if (isSignedOutRoute || isRecoveryCodeRoute) return DashboardScreen.path;
+      if (isSignedOutRoute || isRecoveryCodeRoute) return AppRoutes.dashboard;
       return null;
     },
     routes: [
       GoRoute(
-        path: LoginScreen.path,
+        path: AppRoutes.login,
         pageBuilder: (context, state) => _page(state, const LoginScreen()),
       ),
       GoRoute(
-        path: RegisterScreen.path,
+        path: AppRoutes.register,
         pageBuilder: (context, state) => _page(state, const RegisterScreen()),
       ),
       GoRoute(
-        path: ForgotPasswordScreen.path,
+        path: AppRoutes.forgotPassword,
         pageBuilder: (context, state) =>
             _page(state, const ForgotPasswordScreen()),
       ),
       GoRoute(
-        path: RecoveryCodeScreen.path,
+        path: AppRoutes.recoveryCode,
         pageBuilder: (context, state) =>
             _page(state, const RecoveryCodeScreen()),
       ),
@@ -149,17 +150,17 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         ),
         routes: [
           GoRoute(
-            path: DashboardScreen.path,
+            path: AppRoutes.dashboard,
             pageBuilder: (context, state) =>
                 _page(state, const DashboardScreen()),
           ),
           GoRoute(
-            path: AccountsScreen.path,
+            path: AppRoutes.accounts,
             pageBuilder: (context, state) =>
                 _page(state, const AccountsScreen()),
           ),
           GoRoute(
-            path: AccountDetailScreen.path,
+            path: AppRoutes.accountDetail,
             pageBuilder: (context, state) => _page(
               state,
               AccountDetailScreen(
@@ -168,63 +169,63 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             ),
           ),
           GoRoute(
-            path: TransactionsScreen.path,
+            path: AppRoutes.transactions,
             pageBuilder: (context, state) => _page(
               state,
               TransactionsScreen(
                 operationId: state
                     .uri
-                    .queryParameters[TransactionsScreen.operationParam],
+                    .queryParameters[AppRoutes.transactionOperationParam],
               ),
             ),
           ),
           GoRoute(
-            path: ImportsScreen.path,
+            path: AppRoutes.imports,
             pageBuilder: (context, state) =>
                 _page(state, const ImportsScreen()),
           ),
           GoRoute(
-            path: CategoriesScreen.path,
+            path: AppRoutes.categories,
             pageBuilder: (context, state) =>
                 _page(state, const CategoriesScreen()),
           ),
           GoRoute(
-            path: SubscriptionsScreen.path,
+            path: AppRoutes.subscriptions,
             pageBuilder: (context, state) =>
                 _page(state, const SubscriptionsScreen()),
           ),
           GoRoute(
-            path: GoalsScreen.path,
+            path: AppRoutes.goals,
             pageBuilder: (context, state) => _page(state, const GoalsScreen()),
           ),
           GoRoute(
-            path: MortgagesScreen.path,
+            path: AppRoutes.mortgages,
             pageBuilder: (context, state) =>
                 _page(state, const MortgagesScreen()),
           ),
           GoRoute(
-            path: PlacementsScreen.path,
+            path: AppRoutes.investments,
             pageBuilder: (context, state) =>
                 _page(state, const PlacementsScreen()),
           ),
           GoRoute(
-            path: SimulatorScreen.path,
+            path: AppRoutes.simulations,
             pageBuilder: (context, state) =>
                 _page(state, const SimulatorScreen()),
           ),
           GoRoute(
-            path: NetworthScreen.path,
+            path: AppRoutes.networth,
             pageBuilder: (context, state) =>
                 _page(state, const NetworthScreen()),
           ),
           GoRoute(
-            path: SettingsScreen.path,
+            path: AppRoutes.settings,
             pageBuilder: (context, state) => _page(
               state,
               SettingsScreen(
                 focusIncome:
-                    state.uri.queryParameters[SettingsScreen.focusParam] ==
-                    SettingsScreen.focusIncomeValue,
+                    state.uri.queryParameters[AppRoutes.settingsFocusParam] ==
+                    AppRoutes.settingsFocusIncome,
               ),
             ),
           ),

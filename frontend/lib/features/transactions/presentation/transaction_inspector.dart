@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
 import '../../../core/l10n/date_display.dart';
+import '../../../core/router/routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/amount_text.dart';
@@ -20,7 +21,6 @@ import '../../../core/widgets/section_heading.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../accounts/application/accounts_controller.dart';
 import '../../accounts/domain/account.dart';
-import '../../imports/presentation/imports_screen.dart';
 import '../../recurring/domain/recurring_series.dart';
 import '../../recurring/presentation/mark_recurring_dialog.dart';
 import '../../recurring/presentation/recurring_labels.dart';
@@ -196,7 +196,7 @@ class _Summary extends ConsumerWidget {
                       label: fileName,
                       small: false,
                       mono: true,
-                      onTap: () => context.go(ImportsScreen.path),
+                      onTap: () => context.go(AppRoutes.imports),
                     ),
             ),
           ],
