@@ -138,15 +138,25 @@ Future<void> _pump(WidgetTester tester, Widget widget) async {
 
 void main() {
   testWidgets('an operation row opens Transactions on it', (tester) async {
+    final accounts = AccountsApi(FakeApi(), accounts: _accounts());
     await _pump(
       tester,
       _wrap(
         accountId: 'acc-1',
         overview: () => checkingOverviewJson(),
         transactions: [_transaction('t1', -2999)],
+        accounts: accounts,
         routed: true,
       ),
     );
+
+    // The list asks for the rows it shows, the linked cards' among them.
+    expect(accounts.api.callsTo('GET', '/transactions').single.query, {
+      'page': '1',
+      'limit': '8',
+      'account_id': 'acc-1',
+      'include_linked_cards': 'true',
+    });
 
     await tester.tap(find.byKey(const Key('transactionRow-t1')));
     await tester.pumpAndSettle();

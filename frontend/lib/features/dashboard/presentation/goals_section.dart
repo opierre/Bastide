@@ -30,7 +30,7 @@ class GoalsSection extends StatelessWidget {
     this.compact = false,
   });
 
-  /// Already narrowed by `GoalsState.topGoals`.
+  /// Already narrowed by `topGoalsProvider`.
   final List<Goal> goals;
 
   /// « Tous les objectifs »: opens Objectifs.

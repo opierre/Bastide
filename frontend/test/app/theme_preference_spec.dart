@@ -8,9 +8,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
-import '../../support/auth_api.dart';
-import '../../support/desktop_surface.dart';
-import '../../support/pump_panel.dart';
+import '../support/auth_api.dart';
+import '../support/desktop_surface.dart';
+import '../support/pump_panel.dart';
 
 class _MockApiClient extends Mock implements ApiClient {}
 

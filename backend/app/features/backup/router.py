@@ -12,6 +12,7 @@ from app.features.auth.models import User
 from app.features.backup.repository import BackupRepository
 from app.features.backup.schemas import BackupSummary
 from app.features.backup.service import BackupService
+from app.features.rules.packs.runs import PackImportRunStore, get_pack_import_run_store
 from app.features.settings.deps import get_settings_service
 from app.features.settings.service import SettingsService
 
@@ -24,8 +25,9 @@ SUMMARY_HEADER = "X-Backup-Summary"
 def _service(
     db: Annotated[Session, Depends(get_db)],
     settings: Annotated[SettingsService, Depends(get_settings_service)],
+    pack_imports: Annotated[PackImportRunStore, Depends(get_pack_import_run_store)],
 ) -> BackupService:
-    return BackupService(BackupRepository(db), settings)
+    return BackupService(BackupRepository(db), settings, pack_imports)
 
 
 @router.post("/export", response_class=Response)

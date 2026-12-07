@@ -69,6 +69,31 @@ String _richText(WidgetTester tester, Key key) =>
 Finder _byKey(String key) => find.byKey(Key(key));
 
 void main() {
+  testWidgets('the dashboard lists its goals without asking for the archived '
+      'ones', (tester) async {
+    _useDesktopSurface(tester);
+    await tester.pumpWidget(
+      _wrap(
+        goals: [
+          testGoal(id: 'g1'),
+          testGoal(id: 'g2', name: 'Voyage Japon', status: GoalStatus.archived),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(_byKey('dashboardGoalRow-g1'), findsOneWidget);
+    expect(_byKey('dashboardGoalRow-g2'), findsNothing);
+    final api =
+        ProviderScope.containerOf(
+              tester.element(find.byType(DashboardScreen)),
+            ).read(apiClientProvider)
+            as FakeApi;
+    final goalReads = api.callsTo('GET', '/goals');
+    expect(goalReads, hasLength(1));
+    expect(goalReads.single.query?['status'], isNull);
+  });
+
   testWidgets('an archived goal leaves the dashboard', (tester) async {
     _useDesktopSurface(tester);
     await tester.pumpWidget(
@@ -85,6 +110,8 @@ void main() {
     final container = ProviderScope.containerOf(
       tester.element(find.byType(DashboardScreen)),
     );
+    // The goals panel archives from its own loaded state.
+    await container.read(goalsControllerProvider.future);
     await container.read(goalsControllerProvider.notifier).archive('g1');
     await tester.pumpAndSettle();
 

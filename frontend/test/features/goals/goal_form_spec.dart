@@ -93,6 +93,27 @@ void main() {
     );
   });
 
+  testWidgets('a refused save stays in the form, which stays open', (
+    tester,
+  ) async {
+    final goals = GoalsApi(FakeApi());
+    goals.api.fail('POST', '/goals', code: 'VALIDATION_ERROR');
+    await tester.pumpWidget(_wrap(goals: goals));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const Key('goalFormName')),
+      'Voyage Japon',
+    );
+    await tester.enterText(find.byKey(const Key('goalFormTarget')), '4000');
+    await tester.tap(find.byKey(const Key('goalFormSubmit')));
+    await tester.pumpAndSettle();
+
+    expect(goals.created, hasLength(1));
+    expect(find.byKey(const Key('goalFormModal')), findsOneWidget);
+    expect(find.text('Vérifiez les informations saisies.'), findsOneWidget);
+  });
+
   testWidgets('editing loads the deadline as a month', (tester) async {
     await tester.pumpWidget(
       _wrap(

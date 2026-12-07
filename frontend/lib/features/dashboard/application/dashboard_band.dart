@@ -49,8 +49,7 @@ class DashboardBand {
 /// side section on the dashboard; « À venir » also stays away while there is
 /// no charge left to show this month, or no recurring series at all.
 final dashboardBandProvider = Provider.autoDispose<DashboardBand>((ref) {
-  final goals =
-      ref.watch(goalsControllerProvider).value?.topGoals ?? const <Goal>[];
+  final goals = ref.watch(topGoalsProvider).value ?? const <Goal>[];
   final upcoming = ref.watch(upcomingChargesProvider).value;
   return DashboardBand(
     goals: goals,
