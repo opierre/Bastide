@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../l10n/app_localizations.dart';
 import '../../accounts/accounts.dart';
 import '../../banks/banks.dart';
 import '../data/ofx_account_parser.dart';
@@ -104,6 +105,44 @@ AccountType? accountTypeFromOfx(String? ofxType) =>
       'CREDITLINE' => AccountType.credit,
       _ => null,
     };
+
+/// The statement's account phrased for the account form: a name built from the
+/// type and the last digits of the account number, plus the bank's own name for
+/// itself. Everything stays editable — the user renames it if they prefer.
+AccountPrefill accountPrefillFrom(
+  OfxAccountInfo info,
+  AppLocalizations l10n, {
+  String? settlementAccountId,
+}) {
+  final type = accountTypeFromOfx(info.accountType);
+  // A card is named "Carte", not after its proposed type: the form asks how the
+  // card is debited, and a name spelling out the answer would contradict a
+  // user who picks the other one.
+  final label = info.isCardStatement
+      ? l10n.importCardAccountName
+      : type == null
+      ? info.institutionLabel
+      : accountTypeLabel(l10n, type);
+  return AccountPrefill(
+    name: [?label, info.maskedNumber].join(' '),
+    institution: info.institutionLabel,
+    type: type,
+    isCardStatement: info.isCardStatement,
+    // Bound to the account so the next statement from it matches on identity
+    // rather than on how the bank happens to spell its own name.
+    ofxAccountId: info.accountNumber.trim(),
+    // The statement's own closing balance, so the form asks the user to confirm
+    // a figure rather than to remember one — dated, so the form can say which
+    // day it belongs to instead of implying it is today's.
+    balanceMinor: info.ledgerBalanceMinor,
+    balanceAsOf: info.ledgerBalanceAsOf,
+    // `CURDEF` — the currency the statement's own figures are in. Read from the
+    // file rather than inherited from the profile: the balance just above comes
+    // from this statement, and naming it in another currency would misstate it.
+    currency: info.currency,
+    settlementAccountId: settlementAccountId,
+  );
+}
 
 /// Whether an account of [type] can be the one a statement of [ofxType]
 /// describes. A card statement fits either card type, since the file can't
