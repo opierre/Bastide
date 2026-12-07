@@ -175,6 +175,27 @@ def test_list_pagination_is_stable_and_bounded(client: TestClient, tmp_path: Pat
     assert {i["id"] for i in page_1["items"]}.isdisjoint({i["id"] for i in page_2["items"]})
 
 
+def test_a_limit_sets_the_page_size(client: TestClient, tmp_path: Path) -> None:
+    headers, _ = _register(client)
+    account_id = create_account(client, headers)
+    for i in range(12):
+        insert_transaction(tmp_path, account_id, description_clean=f"TX {i}")
+
+    page = client.get("/api/v1/transactions", params={"limit": 8}, headers=headers).json()
+
+    assert (len(page["items"]), page["page_size"], page["total"]) == (8, 8, 12)
+
+
+@pytest.mark.parametrize("limit", [0, 201])
+def test_an_out_of_range_limit_is_refused(client: TestClient, limit: int) -> None:
+    headers, _ = _register(client)
+
+    response = client.get("/api/v1/transactions", params={"limit": limit}, headers=headers)
+
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "TRANSACTION_LIMIT_INVALID"
+
+
 # --- detail and edits ---------------------------------------------------------------------------
 
 
