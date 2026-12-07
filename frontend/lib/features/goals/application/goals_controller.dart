@@ -148,9 +148,11 @@ class GoalsController extends AsyncNotifier<GoalsState> {
   }
 
   Future<GoalsState> _load() async {
-    final goals = await _repository.list();
-    final archived = await _repository.list(status: GoalStatus.archived);
-    final savingsAccounts = await _repository.listSavingsAccounts();
+    final (goals, archived, savingsAccounts) = await (
+      _repository.list(),
+      _repository.list(status: GoalStatus.archived),
+      _repository.listSavingsAccounts(),
+    ).wait;
     // Every write reloads through here: the dashboard's rows follow.
     ref.invalidate(topGoalsProvider);
     return GoalsState(
