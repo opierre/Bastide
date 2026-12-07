@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
+import '../../../core/l10n/formats.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_modal.dart';
@@ -26,9 +26,7 @@ class BackupGroup extends ConsumerWidget {
 
   Future<void> _export(BuildContext context, WidgetRef ref) async {
     final l10n = AppLocalizations.of(context)!;
-    final number = NumberFormat.decimalPattern(
-      Localizations.localeOf(context).toString(),
-    );
+    final formats = AppFormats.of(context);
     try {
       final summary = await ref
           .read(backupControllerProvider.notifier)
@@ -39,9 +37,9 @@ class BackupGroup extends ConsumerWidget {
         context,
         title: l10n.settingsBackupExported(
           counts.transactions,
-          number.format(counts.transactions),
+          formats.count(counts.transactions),
           counts.accounts,
-          number.format(counts.accounts),
+          formats.count(counts.accounts),
         ),
       );
     } catch (_) {

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../../core/clock/clock_provider.dart';
+import '../../../core/l10n/formats.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_modal.dart';
 import '../../../core/widgets/app_select.dart';
@@ -64,9 +64,9 @@ class _PlacementFormModalState extends ConsumerState<PlacementFormModal>
     if (_filled) return;
     _filled = true;
     final locale = Localizations.localeOf(context).toString();
-    _openedOn.text = appDateFormat(
+    _openedOn.text = AppFormats.forLocale(
       locale,
-    ).format(widget.initial?.openedOn ?? ref.read(clockProvider)());
+    ).numericDate(widget.initial?.openedOn ?? ref.read(clockProvider)());
   }
 
   /// The destructive confirmation, over the form; the form closes once the
@@ -128,10 +128,7 @@ class _PlacementFormModalState extends ConsumerState<PlacementFormModal>
         ? l10n.placementFormAmountInvalid
         : null;
     // The placeholder of an optional amount: « 0,00 ».
-    final zero = NumberFormat.decimalPatternDigits(
-      locale: locale,
-      decimalDigits: 2,
-    ).format(0);
+    final zero = moneyInputHint(locale);
     const gap = SizedBox(height: AppSpacing.fieldGap);
 
     return AppModal(

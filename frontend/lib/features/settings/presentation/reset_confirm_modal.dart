@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
+import '../../../core/l10n/formats.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_modal.dart';
@@ -157,9 +157,7 @@ class _Counts extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final number = NumberFormat.decimalPattern(
-      Localizations.localeOf(context).toString(),
-    );
+    final formats = AppFormats.of(context);
 
     final rows = <(String, int?)>[
       (l10n.settingsBackupConfirmAccounts, counts?.accounts),
@@ -178,7 +176,7 @@ class _Counts extends StatelessWidget {
       entries: [
         for (final (label, count) in rows)
           // The dash is the empty-value placeholder (`00` §14).
-          KeyValue(label, count == null ? '—' : number.format(count)),
+          KeyValue(label, count == null ? '—' : formats.count(count)),
       ],
     );
   }

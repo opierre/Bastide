@@ -249,8 +249,19 @@ int? parseMoneyMinor(String raw, String locale, {bool allowNegative = false}) {
 /// Whole amounts print without decimals (« 145 000 »); an amount with cents
 /// prints both digits (« 2 847,50 », not « 2 847,5 »), the way money reads
 /// everywhere else in the app.
-String formatMoneyInput(int amountMinor, String locale) =>
-    NumberFormat.decimalPatternDigits(
-      locale: locale,
-      decimalDigits: amountMinor % 100 == 0 ? 0 : 2,
-    ).format(amountMinor / 100);
+String formatMoneyInput(int amountMinor, String locale) {
+  final format = NumberFormat.decimalPattern(locale);
+  final sign = amountMinor < 0 ? '-' : '';
+  final whole = format.format(amountMinor.abs() ~/ 100);
+  final cents = amountMinor.abs() % 100;
+  return cents == 0
+      ? '$sign$whole'
+      : '$sign$whole${format.symbols.DECIMAL_SEP}'
+            '${cents.toString().padLeft(2, '0')}';
+}
+
+/// « 0,00 »: the placeholder of an amount field that opens empty.
+String moneyInputHint(String locale) => NumberFormat.decimalPatternDigits(
+  locale: locale,
+  decimalDigits: 2,
+).format(0);

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
 import '../../../core/l10n/loan_display.dart';
@@ -23,9 +22,7 @@ import 'simulator_labels.dart';
 
 /// A property price in thousands, as scenario names read it: « 320 k€ ».
 String scenarioPriceLabel(AppLocalizations l10n, String locale, int minor) =>
-    l10n.simulatorPriceThousands(
-      NumberFormat.decimalPattern(locale).format(minor / 100000),
-    );
+    l10n.simulatorPriceThousands(AppFormats.forLocale(locale).thousands(minor));
 
 /// The live row's name: its price once there is one.
 String liveScenarioName(

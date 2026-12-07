@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/clock/clock_provider.dart';
+import '../../../core/l10n/formats.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_modal.dart';
 import '../../../core/widgets/date_field.dart';
@@ -68,12 +69,12 @@ class _DateRangeModalState extends ConsumerState<DateRangeModal>
     if (_filled) return;
     _filled = true;
     final locale = Localizations.localeOf(context).toString();
-    final format = appDateFormat(locale);
+    final format = AppFormats.forLocale(locale);
     if (widget.from case final date?) {
-      _fromController.text = format.format(date);
+      _fromController.text = format.numericDate(date);
     }
     if (widget.to case final date?) {
-      _toController.text = format.format(date);
+      _toController.text = format.numericDate(date);
     }
   }
 

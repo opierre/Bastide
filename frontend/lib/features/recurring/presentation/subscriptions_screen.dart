@@ -273,7 +273,7 @@ class SubscriptionsSummaryLine extends ConsumerWidget {
                         next.amountMinor.abs(),
                         currency: summary.currency,
                       ),
-                      seriesLongDateFormat(locale).format(next.dueOn),
+                      AppFormats.forLocale(locale).longDate(next.dueOn),
                     ),
               figure: Text(
                 next == null

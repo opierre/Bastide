@@ -202,7 +202,7 @@ class NetworthSeriesPlot extends StatelessWidget {
         : _index(months.last) - _index(months.first);
     final monthLabel = formats.monthAxis;
     // Past a year the month alone is ambiguous: « janv. 24 ».
-    final longMonthLabel = formats.monthYearAxis;
+    final longMonthLabel = formats.monthYearShort;
     final stride = (span / (_maxLabels - 1)).ceil();
     final evenMonths = [
       if (span >= _maxLabels)

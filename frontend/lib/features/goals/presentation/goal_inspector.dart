@@ -8,7 +8,6 @@ import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/amount_text.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_table.dart';
-import '../../../core/widgets/date_field.dart';
 import '../../../core/widgets/inspector_pane.dart';
 import '../../../core/widgets/repere_meter.dart';
 import '../../../core/widgets/section_heading.dart';
@@ -349,7 +348,7 @@ class _AllocationRowState extends State<_AllocationRow> {
       columns: widget.columns,
       cells: [
         Text(
-          appDateFormat(locale).format(allocation.allocatedOn),
+          AppFormats.forLocale(locale).numericDate(allocation.allocatedOn),
           maxLines: 1,
           style: tabularNumberStyle(
             textTheme.bodyMedium!,

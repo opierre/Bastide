@@ -1,4 +1,3 @@
-import 'package:bastide/core/l10n/date_display.dart';
 import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/l10n/formats.dart';
 import 'package:bastide/features/accounts/domain/account.dart';
@@ -94,7 +93,7 @@ void main() {
   testWidgets('renders the spec columns and a batch in fr', (tester) async {
     _useDesktopSurface(tester);
     await tester.pumpWidget(
-      _wrap(imports: ImportsApi(FakeApi(), batches: [_batch()])),
+      _wrap(imports: ImportsApi(FakeApi(), batches: [_batch(newCount: 1234)])),
     );
     await tester.pumpAndSettle();
 
@@ -118,19 +117,9 @@ void main() {
     Finder inRow(Finder f) => find.descendant(of: row, matching: f);
     expect(inRow(find.text('releve-mai.ofx')), findsOneWidget);
     expect(inRow(find.text('Compte courant')), findsOneWidget);
-    expect(
-      inRow(find.text(DayMonthFormat.yMMMd('fr').format(DateTime(2026, 6, 1)))),
-      findsOneWidget,
-    );
-    expect(
-      inRow(
-        find.text(
-          '1 – ${DayMonthFormat.yMMMd('fr').format(DateTime(2026, 5, 31))}',
-        ),
-      ),
-      findsOneWidget,
-    );
-    expect(inRow(find.text('42')), findsOneWidget);
+    expect(inRow(find.text('1\u00A0juin 2026')), findsOneWidget);
+    expect(inRow(find.text('1 – 31\u00A0mai 2026')), findsOneWidget);
+    expect(inRow(find.text('1\u202F234')), findsOneWidget);
     expect(inRow(find.text('Réussi')), findsOneWidget);
   });
 
@@ -138,17 +127,15 @@ void main() {
     _useDesktopSurface(tester);
     await tester.pumpWidget(
       _wrap(
-        imports: ImportsApi(FakeApi(), batches: [_batch()]),
+        imports: ImportsApi(FakeApi(), batches: [_batch(newCount: 1234)]),
         locale: const Locale('en'),
       ),
     );
     await tester.pumpAndSettle();
 
     expect(find.text('History'), findsOneWidget);
-    expect(
-      find.text(DayMonthFormat.yMMMd('en').format(DateTime(2026, 6, 1))),
-      findsOneWidget,
-    );
+    expect(find.text('Jun\u00A01, 2026'), findsOneWidget);
+    expect(find.text('1,234'), findsOneWidget);
     expect(find.text('Succeeded'), findsOneWidget);
     expect(find.text('Result'), findsOneWidget);
     expect(tester.takeException(), isNull);

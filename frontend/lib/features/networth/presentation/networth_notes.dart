@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
+import '../../../core/l10n/formats.dart';
 import '../../../core/theme/tokens.dart';
-import '../../../core/widgets/date_field.dart';
 import '../../../core/widgets/note_line.dart';
 import '../../../core/widgets/section_heading.dart';
 import '../../../l10n/app_localizations.dart';
@@ -54,7 +54,7 @@ class NetworthNotes extends StatelessWidget {
           NoteLine(
             key: const Key('networthNoteHeldFlat'),
             text: l10n.networthSeriesCaveat(
-              appDateFormat(locale).format(oldest),
+              AppFormats.forLocale(locale).numericDate(oldest),
             ),
           ),
         ],

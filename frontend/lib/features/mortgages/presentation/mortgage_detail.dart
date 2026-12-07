@@ -105,7 +105,6 @@ class _DetailSummaryLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final locale = Localizations.localeOf(context).toString();
     final secondary = tabularNumberStyle(
       Theme.of(context).textTheme.bodySmall!,
     ).copyWith(color: context.colors.textSecondary);
@@ -113,9 +112,7 @@ class _DetailSummaryLine extends StatelessWidget {
 
     final formats = AppFormats.of(context);
 
-    final firstPayment = mortgageDateFormat(
-      locale,
-    ).format(mortgage.firstPaymentDate);
+    final firstPayment = formats.tableDate(mortgage.firstPaymentDate);
 
     return IntrinsicHeight(
       key: const Key('mortgageDetailSummaryLine'),
@@ -166,7 +163,7 @@ class _DetailSummaryLine extends StatelessWidget {
             child: LoanSummaryItem(
               label: l10n.mortgageNextLabel,
               figure: switch (mortgage.nextPaymentOn) {
-                final next? => mortgageLongDateFormat(locale).format(next),
+                final next? => formats.longDate(next),
                 null => '—',
               },
               figureKey: const Key('mortgageDetailNext'),

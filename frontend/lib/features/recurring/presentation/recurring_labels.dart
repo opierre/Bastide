@@ -24,20 +24,6 @@ String cadenceCountLabel(AppLocalizations l10n, Cadence cadence, int count) =>
       Cadence.irregular => l10n.subscriptionsCadenceIrregularCount(count),
     };
 
-/// Charge dates as the panel prints them, in the locale's short numeric form —
-/// the same formatter the transactions feed and the import history use, so a
-/// date means the same shape wherever the user meets it.
-DateFormat seriesDateFormat(String locale) => DateFormat.yMd(locale);
-
-/// An upcoming or recent charge in the table: « 15 mai », "May 15". The year
-/// is left out because these dates sit within a cadence of today.
-DayMonthFormat seriesShortDateFormat(String locale) =>
-    DayMonthFormat.MMMd(locale);
-
-/// A date stated in a sentence or a caption: « 15 mai 2026 », "May 15, 2026".
-DayMonthFormat seriesLongDateFormat(String locale) =>
-    DayMonthFormat.yMMMMd(locale);
-
 /// Axis ticks under the price curve, for the charges at [dates]. Day-and-month
 /// while the whole history fits inside a year, month-and-year beyond it: a
 /// weekly series would otherwise print « mai 2026 » under every tick, and a
@@ -45,7 +31,7 @@ DayMonthFormat seriesLongDateFormat(String locale) =>
 /// place it in. Every charge is labelled, so when two of them share a month in
 /// a history longer than a year, the day comes back — otherwise two ticks
 /// would name the same month and neither would date its charge.
-String Function(DateTime) seriesAxisDateFormat(
+String Function(DateTime) seriesAxisFormat(
   String locale,
   List<DateTime> dates,
 ) {

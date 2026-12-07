@@ -47,7 +47,7 @@ Future<Property?> showRevalueForm(BuildContext context, Property property) {
 String formatOwnershipInput(int bps, String locale) {
   final whole = '${bps ~/ 100}';
   if (bps % 100 == 0) return whole;
-  final separator = NumberFormat.decimalPattern(locale).symbols.DECIMAL_SEP;
+  final separator = AppFormats.forLocale(locale).decimalSeparator;
   return '$whole$separator${(bps % 100).toString().padLeft(2, '0')}';
 }
 
@@ -151,7 +151,9 @@ class _PropertyFormModalState extends ConsumerState<PropertyFormModal>
       return;
     }
     _valueController.text = formatMoneyInput(initial.marketValueMinor, locale);
-    _valuedOnController.text = appDateFormat(locale).format(initial.valuedOn);
+    _valuedOnController.text = AppFormats.forLocale(
+      locale,
+    ).numericDate(initial.valuedOn);
     _ownershipController.text = formatOwnershipInput(
       initial.ownershipBps,
       locale,
@@ -160,7 +162,9 @@ class _PropertyFormModalState extends ConsumerState<PropertyFormModal>
       _priceController.text = formatMoneyInput(price, locale);
     }
     if (initial.acquiredOn case final acquiredOn?) {
-      _acquiredOnController.text = appDateFormat(locale).format(acquiredOn);
+      _acquiredOnController.text = AppFormats.forLocale(
+        locale,
+      ).numericDate(acquiredOn);
     }
   }
 

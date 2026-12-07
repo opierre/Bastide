@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/clock/clock_provider.dart';
+import '../../../core/l10n/formats.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_modal.dart';
 import '../../../core/widgets/date_field.dart';
@@ -67,9 +68,9 @@ class _AllocationModalState extends ConsumerState<AllocationModal>
     // pre-filled date the user can overwrite beats an empty field they must
     // fill to move on.
     final locale = Localizations.localeOf(context).toString();
-    _dateController.text = appDateFormat(
+    _dateController.text = AppFormats.forLocale(
       locale,
-    ).format(ref.read(clockProvider)());
+    ).numericDate(ref.read(clockProvider)());
   }
 
   Future<void> _submit() {

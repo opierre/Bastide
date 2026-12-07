@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/clock/clock_provider.dart';
+import '../../../core/l10n/formats.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_modal.dart';
 import '../../../core/widgets/date_field.dart';
@@ -54,9 +55,9 @@ class _ValuationModalState extends ConsumerState<ValuationModal>
     _filled = true;
     final locale = Localizations.localeOf(context).toString();
     final initial = widget.initial;
-    _date.text = appDateFormat(
+    _date.text = AppFormats.forLocale(
       locale,
-    ).format(initial?.valuedOn ?? ref.read(clockProvider)());
+    ).numericDate(initial?.valuedOn ?? ref.read(clockProvider)());
     if (initial != null) {
       _value.text = formatMoneyInput(initial.valueMinor, locale);
     }

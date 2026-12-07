@@ -246,7 +246,6 @@ class LoansSummaryLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final locale = Localizations.localeOf(context).toString();
     final next = summary.nextPaymentOn;
 
     final formats = AppFormats.of(context);
@@ -269,7 +268,7 @@ class LoansSummaryLine extends StatelessWidget {
                   ? l10n.mortgagesChargeCaptionNoNext
                   : l10n.mortgagesChargeCaption(
                       summary.nextPaymentCount,
-                      mortgageLongDateFormat(locale).format(next),
+                      formats.longDate(next),
                     ),
               captionKey: const Key('mortgagesChargeCaption'),
             ),
