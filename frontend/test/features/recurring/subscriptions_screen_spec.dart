@@ -254,6 +254,33 @@ void main() {
     expect(find.text('1 missed charge'), findsOneWidget);
   });
 
+  for (final (locale, next, cancelled) in const [
+    ('fr', '15 mai', 'Résilié, dernier prélèvement le 15 avril 2026'),
+    ('en', 'May 15', 'Cancelled, last charge on April 15, 2026'),
+  ]) {
+    testWidgets('a row dates its next charge without the year and a '
+        'cancelled one its last charge in full ($locale)', (tester) async {
+      _useDesktopSurface(tester);
+      await tester.pumpWidget(
+        _wrap(
+          locale: Locale(locale),
+          controller: RecurringApi(
+            FakeApi(),
+            series: [
+              testSeries(),
+              testSeries(id: 's3', status: SeriesStatus.cancelled),
+            ],
+            summary: testSummary(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text(next), findsOneWidget);
+      expect(find.text(cancelled), findsOneWidget);
+    });
+  }
+
   testWidgets('a row opens its series under the « Abonnements » crumb', (
     tester,
   ) async {

@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
-import '../../../core/l10n/date_display.dart';
 import '../../../core/l10n/formats.dart';
 import '../../../core/l10n/locale_provider.dart';
 import '../../../core/theme/app_theme.dart';
@@ -170,8 +168,8 @@ class PreferencesSection extends ConsumerWidget {
             _FormatsList(
               dateLabel: l10n.settingsFormatsDates,
               date: l10n.settingsFormatsDatePair(
-                DayMonthFormat.yMMMMd(locale).format(_sampleDate),
-                DateFormat.yMd(locale).format(_sampleDate),
+                AppFormats.forLocale(locale).longDate(_sampleDate),
+                AppFormats.forLocale(locale).numericDate(_sampleDate),
               ),
               amountLabel: l10n.settingsFormatsAmounts,
               amount: AmountText(
@@ -225,10 +223,7 @@ class PreferencesSection extends ConsumerWidget {
     String locale,
   ) {
     final name = l10n.authCurrencyName(code);
-    final symbol = NumberFormat.simpleCurrency(
-      locale: locale,
-      name: code,
-    ).currencySymbol;
+    final symbol = AppFormats.forLocale(locale).currencySymbol(code);
     return symbol == code
         ? l10n.authCurrencyOption(code, name)
         : l10n.settingsCurrencyValue(code, name, symbol);

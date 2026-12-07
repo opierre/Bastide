@@ -1,6 +1,8 @@
 import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart';
 
+import 'date_display.dart';
+
 /// The U+2212 minus sign. `intl` emits an ASCII hyphen-minus, which is narrower
 /// than the digits around it and breaks the tabular alignment the spec relies
 /// on for stacked figures (`00-design-system.md` §3).
@@ -15,8 +17,9 @@ String signOf(num value) => switch (value) {
   _ => '',
 };
 
-/// The one place money, percentages and months are turned into display text,
-/// for one locale: `AppFormats.of(context).money(minor, currency: 'EUR')`.
+/// The one place money, counts, percentages and dates are turned into display
+/// text, for one locale:
+/// `AppFormats.of(context).money(minor, currency: 'EUR')`.
 ///
 /// Every figure goes through the same rules: integer minor units divided once
 /// here, [minusSign] instead of the hyphen `intl` writes, and French month
@@ -46,23 +49,71 @@ class AppFormats {
   late final _monthName = DateFormat.MMMM(locale);
   late final _shortMonth = DateFormat('LLL', locale);
   late final _shortMonthYear = DateFormat('MMM yy', locale);
+  late final _count = NumberFormat.decimalPattern(locale);
+  late final _numericDate = DateFormat.yMd(locale);
+  late final _longDate = DayMonthFormat.yMMMMd(locale);
+  late final _tableDate = DayMonthFormat.yMMMd(locale);
+  late final _shortDate = DayMonthFormat.MMMd(locale);
+
+  NumberFormat _moneyFormat(String currency) => _money.putIfAbsent(
+    currency,
+    // `simpleCurrency` rather than `currency`: the latter prints the ISO code
+    // where the glyph belongs (« EUR 2 850,00 »), and every amount in the spec
+    // reads with the symbol. A code with no distinct glyph still falls back to
+    // the code itself, which is what we want.
+    () => NumberFormat.simpleCurrency(locale: locale, name: currency),
+  );
 
   /// « 2 850,00 € », « €2,850.00 », « −42,10 € ». [signed] prefixes a
   /// positive amount with `+`: on for a movement, where the explicit sign
   /// keeps income and expense apart without relying on colour; off for a
   /// balance or a total.
   String money(int minor, {required String currency, bool signed = false}) {
-    // `simpleCurrency` rather than `currency`: the latter prints the ISO code
-    // where the glyph belongs (« EUR 2 850,00 »), and every amount in the spec
-    // reads with the symbol. A code with no distinct glyph still falls back to
-    // the code itself, which is what we want.
-    final format = _money.putIfAbsent(
-      currency,
-      () => NumberFormat.simpleCurrency(locale: locale, name: currency),
-    );
-    final formatted = _withMinus(format.format(minor / 100));
+    final formatted = _withMinus(_moneyFormat(currency).format(minor / 100));
     return signed && minor > 0 ? '+$formatted' : formatted;
   }
+
+  /// « € »: the currency's glyph, or its code where `intl` has none.
+  String currencySymbol(String currency) =>
+      _moneyFormat(currency).currencySymbol;
+
+  /// « 320 », « 320,5 »: an amount in thousands of its currency, as a property
+  /// price reads in a scenario name. Rounded to the unit, so three decimals at
+  /// most, trailing zeros dropped; computed on the integer, never a double.
+  String thousands(int minor) {
+    final units = (minor.abs() + 50) ~/ 100;
+    final fraction = (units % 1000)
+        .toString()
+        .padLeft(3, '0')
+        .replaceFirst(RegExp(r'0+$'), '');
+    final whole = _count.format(units ~/ 1000);
+    final sign = minor < 0 && units > 0 ? minusSign : '';
+    return fraction.isEmpty
+        ? '$sign$whole'
+        : '$sign$whole$decimalSeparator$fraction';
+  }
+
+  /// « 1 234 »: a count of things, grouped the locale's way.
+  String count(int value) => _count.format(value);
+
+  /// The locale's decimal separator: « , » in French, « . » in English.
+  String get decimalSeparator => _count.symbols.DECIMAL_SEP;
+
+  /// « 12/05/2026 », « 5/12/2026 »: the short numeric date every form reads
+  /// and writes, and the lists that print a date as a form would.
+  String numericDate(DateTime date) => _numericDate.format(date);
+
+  /// « 12 mai 2026 », « May 12, 2026 »: a date stated in a sentence, a summary
+  /// line or a caption.
+  String longDate(DateTime date) => _longDate.format(date);
+
+  /// « 12 mai 2026 », « May 12, 2026 » with the abbreviated month: a date in a
+  /// table cell or a secondary line.
+  String tableDate(DateTime date) => _tableDate.format(date);
+
+  /// « 12 mai », « May 12 »: a date close enough to today that its year goes
+  /// without saying.
+  String shortDate(DateTime date) => _shortDate.format(date);
 
   /// A chart axis figure: « 12 k€ », « −1,5 k€ », « €12K ». [minor] is a
   /// `num` because axis ticks fall between cents. [decimalDigits] fixes the
@@ -113,7 +164,7 @@ class AppFormats {
 
   /// « janv. 24 »: an axis tick on a span past a year, where the month alone
   /// is ambiguous.
-  String monthYearAxis(DateTime date) => _shortMonthYear.format(date);
+  String monthYearShort(DateTime date) => _shortMonthYear.format(date);
 
   String _percentOf(double value, int maxDigits, int minDigits) {
     final format = _percent.putIfAbsent(

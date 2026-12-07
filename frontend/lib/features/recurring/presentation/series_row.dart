@@ -213,20 +213,20 @@ class _NextChargeCell extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final colors = context.colors;
-    final format = seriesShortDateFormat(locale);
+    final formats = AppFormats.forLocale(locale);
 
     if (row.isSettled) return Text(l10n.subscriptionsValueNone);
 
     if (row.signal case MissedChargeSignal(:final expectedOn)) {
       return Text(
-        l10n.subscriptionNextExpected(format.format(expectedOn)),
+        l10n.subscriptionNextExpected(formats.shortDate(expectedOn)),
         key: Key('seriesNextExpected-${row.series.id}'),
         style: TextStyle(color: colors.warning),
       );
     }
 
     return Text(
-      format.format(row.series.nextExpectedDate),
+      formats.shortDate(row.series.nextExpectedDate),
       style: TextStyle(color: colors.textSecondary),
     );
   }
@@ -274,9 +274,7 @@ class _StatusCell extends StatelessWidget {
       // Neutral text with no icon, in the dimmed row's `textTertiary`: a
       // cancelled subscription is settled, not something to look at.
       CancelledSignal(:final lastChargeOn) => Text(
-        l10n.subscriptionSignalCancelled(
-          seriesLongDateFormat(locale).format(lastChargeOn),
-        ),
+        l10n.subscriptionSignalCancelled(formats.longDate(lastChargeOn)),
         key: const Key('seriesStatusCancelled'),
         style: Theme.of(
           context,

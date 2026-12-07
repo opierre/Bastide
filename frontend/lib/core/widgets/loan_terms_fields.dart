@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../theme/tokens.dart';
 import 'modal_parts.dart';
@@ -68,10 +67,7 @@ class LoanTermsFields extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hint = NumberFormat.decimalPatternDigits(
-      locale: Localizations.localeOf(context).toString(),
-      decimalDigits: 2,
-    ).format(0);
+    final hint = moneyInputHint(Localizations.localeOf(context).toString());
 
     ModalFieldCell money(LoanTermsInput input) => ModalFieldCell(
       label: input.label,

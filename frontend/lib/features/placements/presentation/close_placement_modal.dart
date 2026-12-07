@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/clock/clock_provider.dart';
+import '../../../core/l10n/formats.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_modal.dart';
 import '../../../core/widgets/date_field.dart';
@@ -51,7 +52,9 @@ class _ClosePlacementModalState extends ConsumerState<ClosePlacementModal>
     if (_filled) return;
     _filled = true;
     final locale = Localizations.localeOf(context).toString();
-    _date.text = appDateFormat(locale).format(ref.read(clockProvider)());
+    _date.text = AppFormats.forLocale(
+      locale,
+    ).numericDate(ref.read(clockProvider)());
   }
 
   Future<void> _submit() {

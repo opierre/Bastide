@@ -61,9 +61,9 @@ class _MovementModalState extends ConsumerState<MovementModal>
     _filled = true;
     final locale = Localizations.localeOf(context).toString();
     final initial = widget.initial;
-    _date.text = appDateFormat(
+    _date.text = AppFormats.forLocale(
       locale,
-    ).format(initial?.occurredOn ?? ref.read(clockProvider)());
+    ).numericDate(initial?.occurredOn ?? ref.read(clockProvider)());
     if (initial != null) {
       _amount.text = formatMoneyInput(initial.amountMinor, locale);
     }

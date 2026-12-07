@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/l10n/formats.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_modal.dart';
 import '../../../core/widgets/app_toast.dart';
@@ -148,7 +149,7 @@ class _SettlementRuleDialogState extends ConsumerState<SettlementRuleDialog>
       final locale = Localizations.localeOf(context).toString();
       _fromController.text = from == null
           ? ''
-          : appDateFormat(locale).format(from);
+          : AppFormats.forLocale(locale).numericDate(from);
       markPristine();
       Future.microtask(_preview);
     }

@@ -57,7 +57,7 @@ class PriceHistoryChart extends StatelessWidget {
     // actually is.
     final line = ChartSeries.line(values, step: true);
     final stepIndex = _stepIndex(points);
-    final format = seriesAxisDateFormat(locale, [
+    final format = seriesAxisFormat(locale, [
       for (final point in points) point.bookedDate,
     ]);
     final axis = ChartAxis.spread(points.length);
@@ -142,7 +142,7 @@ class PriceHistoryChart extends StatelessWidget {
     final formats = AppFormats.forLocale(locale);
     final previous = series.previousAmountMinor;
     return ChartReadout(
-      title: seriesDateFormat(locale).format(occurrence.bookedDate),
+      title: formats.numericDate(occurrence.bookedDate),
       // Signed and colorized here, unlike the axis: the card names the
       // transaction itself, money that actually left the account.
       value: formats.money(

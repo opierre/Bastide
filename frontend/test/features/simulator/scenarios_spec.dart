@@ -178,6 +178,23 @@ void main() {
     expect(_text(tester, 'scenarioName-s9'), 'Lyon 3e, 320\u00A0k€');
   });
 
+  for (final (locale, typed, name) in const [
+    (Locale('fr'), '1234567,89', '1 234,568 k€'),
+    (Locale('en'), '1234567.89', '€1,234.568k'),
+  ]) {
+    testWidgets('the live row names its price in thousands, rounded to the '
+        'unit (${locale.languageCode})', (tester) async {
+      _useDesktopSurface(tester);
+      await tester.pumpWidget(_wrap(api, locale: locale));
+      await _load(tester);
+
+      await tester.enterText(find.byKey(const Key('simulatorPrice')), typed);
+      await _settle(tester);
+
+      expect(_text(tester, 'scenarioName-live'), name);
+    });
+  }
+
   testWidgets('delete removes a saved row at once, with no confirmation', (
     tester,
   ) async {

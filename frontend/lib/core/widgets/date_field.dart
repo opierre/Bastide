@@ -3,15 +3,14 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
+import '../l10n/formats.dart';
 import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
 import 'app_modal.dart';
 import 'app_tooltip.dart';
 
-/// The date shape every form in the app reads and writes — the locale's short
-/// numeric form, the same one the transactions feed and the allocation history
-/// print, so a date means one thing wherever the user meets it.
-DateFormat appDateFormat(String locale) => DateFormat.yMd(locale);
+/// The shape the field parses: the one [AppFormats.numericDate] prints.
+DateFormat _inputFormat(String locale) => DateFormat.yMd(locale);
 
 /// Material's calendar dialog, opened through [showAppDialog] rather than
 /// `showDatePicker`, so it appears and leaves on the motion tokens like every
@@ -89,7 +88,9 @@ class DateField extends StatelessWidget {
     );
     if (picked == null) return;
 
-    controller.text = appDateFormat(locale.toString()).format(picked);
+    controller.text = AppFormats.forLocale(
+      locale.toString(),
+    ).numericDate(picked);
     onChanged?.call(picked);
   }
 
@@ -252,7 +253,7 @@ class _DateInputFormatter extends TextInputFormatter {
   /// in French, « M/d/y » in English — so nothing here hard-codes an order or
   /// a slash.
   factory _DateInputFormatter.forLocale(String locale) {
-    final pattern = appDateFormat(locale).pattern ?? _fallbackPattern;
+    final pattern = _inputFormat(locale).pattern ?? _fallbackPattern;
     final separator = pattern
         .split('')
         .firstWhere(
@@ -359,7 +360,7 @@ DateTime? parseDateInput(String raw, String locale) {
   final text = raw.trim();
   if (text.isEmpty) return null;
   try {
-    return appDateFormat(locale).parseStrict(text);
+    return _inputFormat(locale).parseStrict(text);
   } on FormatException {
     return null;
   }

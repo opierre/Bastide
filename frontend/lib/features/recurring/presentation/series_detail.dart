@@ -328,9 +328,9 @@ class _DetailSummaryLine extends ConsumerWidget {
                     figure: Text(
                       settled
                           ? l10n.subscriptionsValueNone
-                          : seriesLongDateFormat(
+                          : AppFormats.forLocale(
                               locale,
-                            ).format(series.nextExpectedDate),
+                            ).longDate(series.nextExpectedDate),
                       key: const Key('seriesDetailNextCharge'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,

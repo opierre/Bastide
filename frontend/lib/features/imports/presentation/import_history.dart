@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
 import '../../../core/l10n/date_display.dart';
@@ -174,7 +173,7 @@ class _HistoryRow extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     final colors = context.colors;
     final locale = Localizations.localeOf(context).toString();
-    final numberFormat = NumberFormat.decimalPattern(locale);
+    final formats = AppFormats.forLocale(locale);
     final secondary = TextStyle(color: colors.textSecondary);
     final note = _note(l10n, colors, Theme.of(context).textTheme.bodySmall);
     final account = this.account;
@@ -223,8 +222,8 @@ class _HistoryRow extends ConsumerWidget {
           key: Key('importBatchPeriod-${batch.id}'),
           style: secondary,
         ),
-        Text(numberFormat.format(batch.newCount)),
-        Text(numberFormat.format(batch.duplicateCount), style: secondary),
+        Text(formats.count(batch.newCount)),
+        Text(formats.count(batch.duplicateCount), style: secondary),
         _Result(batch: batch, currency: account?.currency ?? ''),
       ],
     );

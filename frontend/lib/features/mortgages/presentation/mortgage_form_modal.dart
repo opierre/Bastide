@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/l10n/formats.dart';
 import '../../../core/l10n/loan_display.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_modal.dart';
@@ -115,9 +116,9 @@ class _MortgageFormModalState extends ConsumerState<MortgageFormModal>
       locale,
     );
     _rateController.text = formatRateInput(initial.annualRateBps, locale);
-    _dateController.text = appDateFormat(
+    _dateController.text = AppFormats.forLocale(
       locale,
-    ).format(initial.firstPaymentDate);
+    ).numericDate(initial.firstPaymentDate);
     if (initial.insuranceMonthlyMinor > 0) {
       _insuranceController.text = formatMoneyInput(
         initial.insuranceMonthlyMinor,

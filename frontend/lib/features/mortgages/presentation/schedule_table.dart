@@ -11,7 +11,6 @@ import '../../../core/widgets/state_views.dart';
 import '../../../l10n/app_localizations.dart';
 import '../application/mortgages_controller.dart';
 import '../domain/schedule_row.dart';
-import 'mortgage_labels.dart';
 
 /// « Tableau d’amortissement » (`12-credits.md` § Loan detail, block 3): the
 /// heading and its line on the left, the year switcher on the right, then one
@@ -190,7 +189,6 @@ class ScheduleTable extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final locale = Localizations.localeOf(context).toString();
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
     final cellStyle = tabularNumberStyle(
@@ -238,7 +236,7 @@ class ScheduleTable extends StatelessWidget {
             border: colors.line,
             color: years.isCurrentInstalment(row) ? colors.accentSoft : null,
             cells: [
-              cell(mortgageDateFormat(locale).format(row.dueOn)),
+              cell(formats.tableDate(row.dueOn)),
               cell(
                 formats.money(row.interestMinor, currency: window.currency),
                 key: Key('scheduleInterest-${row.ordinal}'),
@@ -295,9 +293,7 @@ class ScheduleTable extends StatelessWidget {
             ),
             cell(
               l10n.mortgageScheduleFootOutstanding(
-                mortgageDateFormat(
-                  locale,
-                ).format(DateTime(window.year, 12, 31)),
+                formats.tableDate(DateTime(window.year, 12, 31)),
                 formats.money(
                   window.outstandingAtYearEndMinor,
                   currency: window.currency,

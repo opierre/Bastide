@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart' show DateFormat;
 
+import '../../../core/l10n/formats.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/chart_frame.dart';
 import '../../../core/widgets/chart_readout.dart';
@@ -102,11 +102,11 @@ List<_TimeTick> _timeTicks(DateTime start, DateTime end, String locale) {
     }
   } else {
     final step = days >= 90 ? 3 : 1;
-    final format = DateFormat('MMM yy', locale);
+    final formats = AppFormats.forLocale(locale);
     var cursor = DateTime(start.year, start.month + 1);
     while (!cursor.isAfter(end)) {
       if ((cursor.month - 1) % step == 0) {
-        ticks.add((date: cursor, label: format.format(cursor)));
+        ticks.add((date: cursor, label: formats.monthYearShort(cursor)));
       }
       cursor = DateTime(cursor.year, cursor.month + 1);
     }

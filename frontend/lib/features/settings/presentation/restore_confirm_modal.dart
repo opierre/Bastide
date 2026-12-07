@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../../core/l10n/date_display.dart';
+import '../../../core/l10n/formats.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_modal.dart';
@@ -139,10 +139,10 @@ class _Comparison extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final locale = Localizations.localeOf(context).toString();
-    final number = NumberFormat.decimalPattern(locale);
+    final formats = AppFormats.forLocale(locale);
     // The dash is the empty-value placeholder (`00` §14).
     String date(DateTime? at) => at == null ? '—' : _longDate(locale, at);
-    String count(int? value) => value == null ? '—' : number.format(value);
+    String count(int? value) => value == null ? '—' : formats.count(value);
     final now = current?.counts;
     final then = backup.counts;
 
