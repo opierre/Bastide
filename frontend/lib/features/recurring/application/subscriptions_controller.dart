@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/changes/data_change.dart';
 import '../../../core/api/api_client.dart';
+import '../../../core/panels/panel_writes.dart';
 import '../../../core/selection/selection.dart';
 import '../data/recurring_repository.dart';
 import '../domain/recurring_series.dart';
@@ -14,13 +15,8 @@ import 'series_sort.dart';
 /// Everything the subscriptions panel renders in one value: the series, the
 /// server-computed summary, the filter they were fetched under, and the last
 /// action that failed.
-///
-/// [actionError] lives *inside* the data rather than turning the whole
-/// `AsyncValue` into an error: a rejected lifecycle transition says nothing
-/// about the list the user is looking at, and blanking eight rows to report one
-/// refused click would lose more than it explained.
 @immutable
-class SubscriptionsState {
+class SubscriptionsState implements PanelState<SubscriptionsState> {
   SubscriptionsState({
     required this.series,
     required this.summary,
@@ -65,6 +61,7 @@ class SubscriptionsState {
   final SeriesSort sort;
 
   /// The last write the panel attempted and the server refused, or `null`.
+  @override
   final Object? actionError;
 
   SubscriptionsState copyWith({
@@ -76,8 +73,6 @@ class SubscriptionsState {
     SeriesStatus? statusFilter,
     bool clearStatusFilter = false,
     SeriesSort? sort,
-    Object? actionError,
-    bool clearActionError = false,
   }) => SubscriptionsState(
     series: series ?? this.series,
     summary: summary ?? this.summary,
@@ -88,8 +83,27 @@ class SubscriptionsState {
         ? null
         : (statusFilter ?? this.statusFilter),
     sort: sort ?? this.sort,
-    actionError: clearActionError ? null : (actionError ?? this.actionError),
+    actionError: actionError,
   );
+
+  @override
+  SubscriptionsState withActionError(Object? error) => SubscriptionsState(
+    series: series,
+    summary: summary,
+    archived: archived,
+    showArchived: showArchived,
+    mergeSuggestions: mergeSuggestions,
+    statusFilter: statusFilter,
+    sort: sort,
+    actionError: error,
+  );
+
+  /// The reveal and the sort are view choices, not facts about the data: a
+  /// reload behind an archive must not fold the archived list back up or
+  /// reshuffle the rows under the user.
+  @override
+  SubscriptionsState keepViewFlags(SubscriptionsState previous) =>
+      copyWith(showArchived: previous.showArchived, sort: previous.sort);
 
   static List<SubscriptionRow> _joinSignals(
     List<RecurringSeries> series,
@@ -152,7 +166,8 @@ class SubscriptionsState {
 /// server-side over the whole set, and a client that
 /// recomputed them from the rows it happens to be showing would drift the
 /// moment a filter was applied.
-class SubscriptionsController extends AsyncNotifier<SubscriptionsState> {
+class SubscriptionsController extends AsyncNotifier<SubscriptionsState>
+    with ActionErrors<SubscriptionsState>, PanelWrites<SubscriptionsState> {
   RecurringRepository get _repository => ref.read(recurringRepositoryProvider);
 
   @override
@@ -166,6 +181,9 @@ class SubscriptionsController extends AsyncNotifier<SubscriptionsState> {
     );
     return _load(null);
   }
+
+  @override
+  Future<SubscriptionsState> load() => _load(state.value?.statusFilter);
 
   /// Whether this controller is reporting its own archive, which it reloads
   /// for itself: the quiet refresh would only read the same list twice.
@@ -215,12 +233,16 @@ class SubscriptionsController extends AsyncNotifier<SubscriptionsState> {
   /// its status and history, and can be restored from the archived list.
   /// Resolves to whether the server took it; a refusal is kept as
   /// [SubscriptionsState.actionError] once the list has loaded.
-  Future<bool> archive(String seriesId) =>
-      _answer(() => _repository.archive(seriesId), seriesId: seriesId);
+  Future<bool> archive(String seriesId) => panelWrite(() async {
+    await _repository.archive(seriesId);
+    _seriesChanged(seriesId);
+  });
 
   /// Brings an archived series back exactly as it was put away.
-  Future<bool> unarchive(String seriesId) =>
-      _answer(() => _repository.unarchive(seriesId), seriesId: seriesId);
+  Future<bool> unarchive(String seriesId) => panelWrite(() async {
+    await _repository.unarchive(seriesId);
+    _seriesChanged(seriesId);
+  });
 
   /// Reveals the archived series under the live ones, or folds them away.
   void toggleArchived() {
@@ -235,68 +257,26 @@ class SubscriptionsController extends AsyncNotifier<SubscriptionsState> {
   /// list, the summary and the remaining suggestions all change with it.
   /// Resolves to whether the merge went through; a refusal is kept as
   /// [SubscriptionsState.actionError] with the panel left standing.
-  Future<bool> merge(MergeSuggestion suggestion) => _answer(
+  Future<bool> merge(MergeSuggestion suggestion) => panelWrite(
     () => _repository.merge(suggestion.target.id, suggestion.source.id),
   );
 
   /// Tells the server the two series are distinct subscriptions.
-  Future<bool> keepApart(MergeSuggestion suggestion) => _answer(
+  Future<bool> keepApart(MergeSuggestion suggestion) => panelWrite(
     () => _repository.keepApart(suggestion.target.id, suggestion.source.id),
   );
 
-  /// Sends the user's answer, then reloads the panel behind it.
-  ///
-  /// Every failure of the write is kept as [SubscriptionsState.actionError],
-  /// not only a refusal from the server: a sidecar that cannot be reached
-  /// throws something else, and letting it escape would leave the banner
-  /// spinning with nothing said. The reload is a separate step, because once
-  /// the write has landed the answer is given — a reload that then fails turns
-  /// the panel into its error state with a retry rather than leaving the
-  /// answered suggestion on screen as if nothing had happened.
-  ///
-  /// [seriesId] names the series the write changed, whose open detail is
-  /// re-read with it.
-  ///
-  /// The write does not wait for the list: a detail opened from elsewhere
-  /// (the dashboard's « À venir ») archives before the list has ever loaded.
-  /// With no list to keep, a refusal has nowhere to be kept, and the load in
-  /// flight was read before the write, so the list starts over instead.
-  Future<bool> _answer(
-    Future<Object?> Function() write, {
-    String? seriesId,
-  }) async {
-    final current = state.value;
+  /// Re-reads [seriesId]'s open detail, and tells the rest of the app: an
+  /// archived series leaves the dashboard's « À venir », and comes back to it
+  /// when unarchived.
+  void _seriesChanged(String seriesId) {
+    ref.invalidate(seriesDetailProvider(seriesId));
+    _reporting = true;
     try {
-      await write();
-    } on Object catch (error) {
-      if (current != null) {
-        state = AsyncValue.data(current.copyWith(actionError: error));
-      }
-      return false;
+      ref.reportChange(DataChange.labels);
+    } finally {
+      _reporting = false;
     }
-    if (seriesId != null) {
-      ref.invalidate(seriesDetailProvider(seriesId));
-      // An archived series leaves the dashboard's « À venir », and comes back
-      // to it when unarchived.
-      _reporting = true;
-      try {
-        ref.reportChange(DataChange.labels);
-      } finally {
-        _reporting = false;
-      }
-    }
-    if (current == null) {
-      ref.invalidateSelf();
-      return true;
-    }
-    state = await AsyncValue.guard(
-      () => _load(
-        current.statusFilter,
-        showArchived: current.showArchived,
-        sort: current.sort,
-      ),
-    );
-    return true;
   }
 
   Future<void> refresh() async {
@@ -352,14 +332,12 @@ class SubscriptionsController extends AsyncNotifier<SubscriptionsState> {
       final updated = await _repository.update(seriesId, status: status);
       final summary = await _repository.summary();
       state = AsyncValue.data(
-        current.copyWith(
-          series: _replace(current, updated),
-          summary: summary,
-          clearActionError: true,
-        ),
+        current
+            .copyWith(series: _replace(current, updated), summary: summary)
+            .withActionError(null),
       );
     } on ApiFailure catch (failure) {
-      state = AsyncValue.data(current.copyWith(actionError: failure));
+      state = AsyncValue.data(current.withActionError(failure));
     }
   }
 
@@ -372,30 +350,27 @@ class SubscriptionsController extends AsyncNotifier<SubscriptionsState> {
     required Cadence cadence,
     String? categoryId,
     required List<String> transactionIds,
-  }) async {
-    final created = await _repository.create(
+  }) => formWrite(
+    () => _repository.create(
       label: label,
       accountId: accountId,
       expectedAmountMinor: expectedAmountMinor,
       cadence: cadence,
       categoryId: categoryId,
       transactionIds: transactionIds,
-    );
-    await refresh();
-    return created;
-  }
+    ),
+  );
 
   /// Adds transactions to an existing series. Like [create], failures reach
   /// the dialog that asked.
   Future<RecurringSeries> attach(
     String seriesId,
     List<String> transactionIds,
-  ) async {
+  ) => formWrite(() async {
     final updated = await _repository.attach(seriesId, transactionIds);
     ref.invalidate(seriesDetailProvider(seriesId));
-    await refresh();
     return updated;
-  }
+  });
 
   /// Edits a series' user-owned fields. Like [create], failures reach the form.
   Future<RecurringSeries> updateSeries(
@@ -416,33 +391,19 @@ class SubscriptionsController extends AsyncNotifier<SubscriptionsState> {
     if (current != null) {
       final summary = await _repository.summary();
       state = AsyncValue.data(
-        current.copyWith(
-          series: _replace(current, updated),
-          summary: summary,
-          clearActionError: true,
-        ),
+        current
+            .copyWith(series: _replace(current, updated), summary: summary)
+            .withActionError(null),
       );
     }
     return updated;
   }
 
-  Future<void> delete(String seriesId) async {
-    await _repository.delete(seriesId);
-    await refresh();
-  }
+  Future<void> delete(String seriesId) =>
+      formWrite(() => _repository.delete(seriesId));
 
   /// Re-runs detection over every account and reloads the panel behind it.
-  Future<DetectionResult> detect() async {
-    final result = await _repository.detect();
-    await refresh();
-    return result;
-  }
-
-  void clearActionError() {
-    final current = state.value;
-    if (current == null) return;
-    state = AsyncValue.data(current.copyWith(clearActionError: true));
-  }
+  Future<DetectionResult> detect() => formWrite(_repository.detect);
 
   /// The list with [updated] swapped in — or dropped, when a status change has
   /// moved it out of the filter the list was fetched under.

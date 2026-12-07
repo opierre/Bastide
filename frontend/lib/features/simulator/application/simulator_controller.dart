@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/changes/data_change.dart';
+import '../../../core/panels/panel_writes.dart';
 import '../data/simulations_repository.dart';
 import '../domain/simulation.dart';
 import '../domain/simulation_result.dart';
@@ -39,7 +40,7 @@ class ComparisonColumn {
 /// or when the last compute was refused ([computeError]). The live result is
 /// never stored anywhere: it is the answer to the inputs on screen.
 @immutable
-class SimulatorState {
+class SimulatorState implements ActionErrorState<SimulatorState> {
   const SimulatorState({
     required this.inputs,
     required this.household,
@@ -82,6 +83,7 @@ class SimulatorState {
   final AsyncValue<List<ComparisonColumn>>? comparison;
 
   /// A refused delete, shown without replacing the panel.
+  @override
   final Object? actionError;
 
   bool get canCompute => inputs.terms != null;
@@ -138,7 +140,6 @@ class SimulatorState {
     bool? computing,
     List<String>? selection,
     Object? comparison = _unset,
-    Object? actionError = _unset,
   }) => SimulatorState(
     inputs: inputs ?? this.inputs,
     principalDerived: principalDerived ?? this.principalDerived,
@@ -156,9 +157,22 @@ class SimulatorState {
     comparison: identical(comparison, _unset)
         ? this.comparison
         : comparison as AsyncValue<List<ComparisonColumn>>?,
-    actionError: identical(actionError, _unset)
-        ? this.actionError
-        : actionError,
+    actionError: actionError,
+  );
+
+  @override
+  SimulatorState withActionError(Object? error) => SimulatorState(
+    inputs: inputs,
+    principalDerived: principalDerived,
+    household: household,
+    scenarios: scenarios,
+    scenarioInstalments: scenarioInstalments,
+    result: result,
+    computeError: computeError,
+    computing: computing,
+    selection: selection,
+    comparison: comparison,
+    actionError: error,
   );
 }
 
@@ -168,7 +182,11 @@ class SimulatorState {
 /// The result is fed by a debounced `POST /simulations/compute` and never by a
 /// formula written here (one engine). The only arithmetic this class does
 /// is the borrowed amount's default, a convenience the user can overwrite.
-class SimulatorController extends AsyncNotifier<SimulatorState> {
+///
+/// Its writes patch the scenario list in place rather than reloading: a
+/// reload would reset the form the user is filling in.
+class SimulatorController extends AsyncNotifier<SimulatorState>
+    with ActionErrors<SimulatorState> {
   /// Long enough to let a figure be typed out, short enough to feel live.
   static const debounce = Duration(milliseconds: 350);
 
@@ -359,9 +377,7 @@ class SimulatorController extends AsyncNotifier<SimulatorState> {
     try {
       await _repository.delete(simulationId);
     } catch (error) {
-      final current = state.value;
-      if (current == null || !ref.mounted) return;
-      state = AsyncValue.data(current.copyWith(actionError: error));
+      if (ref.mounted) reportError(error);
       return;
     }
     final current = state.value;
@@ -371,17 +387,18 @@ class SimulatorController extends AsyncNotifier<SimulatorState> {
         if (id != simulationId) id,
     ];
     state = AsyncValue.data(
-      current.copyWith(
-        scenarios: [
-          for (final scenario in current.scenarios)
-            if (scenario.id != simulationId) scenario,
-        ],
-        scenarioInstalments: {...current.scenarioInstalments}
-          ..remove(simulationId),
-        selection: selection,
-        comparison: selection.isEmpty ? null : current.comparison,
-        actionError: null,
-      ),
+      current
+          .copyWith(
+            scenarios: [
+              for (final scenario in current.scenarios)
+                if (scenario.id != simulationId) scenario,
+            ],
+            scenarioInstalments: {...current.scenarioInstalments}
+              ..remove(simulationId),
+            selection: selection,
+            comparison: selection.isEmpty ? null : current.comparison,
+          )
+          .withActionError(null),
     );
     if (selection.isNotEmpty) await _refreshComparison();
   }
@@ -426,12 +443,6 @@ class SimulatorController extends AsyncNotifier<SimulatorState> {
     final current = state.value;
     if (current == null) return;
     state = AsyncValue.data(current.copyWith(comparison: null));
-  }
-
-  void clearActionError() {
-    final current = state.value;
-    if (current == null) return;
-    state = AsyncValue.data(current.copyWith(actionError: null));
   }
 
   Future<void> _refreshComparisonIfLive() async {

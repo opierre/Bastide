@@ -4,8 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/changes/data_change.dart';
-import '../../../core/api/api_client.dart';
 import '../../../core/clock/clock_provider.dart';
+import '../../../core/panels/panel_writes.dart';
 import '../../../core/selection/selection.dart';
 import '../data/mortgages_repository.dart';
 import '../domain/mortgage.dart';
@@ -13,12 +13,8 @@ import '../domain/schedule_row.dart';
 
 /// Everything the Crédits list renders: the loans, the server-computed summary,
 /// the filter they were fetched under, and the last action the server refused.
-///
-/// [actionError] lives inside the data rather than turning the whole
-/// `AsyncValue` into an error: a refused archive says nothing about the list the
-/// user is looking at.
 @immutable
-class MortgagesState {
+class MortgagesState implements PanelState<MortgagesState> {
   const MortgagesState({
     required this.mortgages,
     required this.summary,
@@ -31,6 +27,7 @@ class MortgagesState {
 
   /// `null` is the API's default view: every loan but the archived ones.
   final MortgageStatus? statusFilter;
+  @override
   final Object? actionError;
 
   /// The kind of the loan a trajectory end marker belongs to — the chart labels
@@ -42,17 +39,17 @@ class MortgagesState {
     return null;
   }
 
-  MortgagesState copyWith({
-    List<Mortgage>? mortgages,
-    MortgageSummary? summary,
-    Object? actionError,
-    bool clearActionError = false,
-  }) => MortgagesState(
-    mortgages: mortgages ?? this.mortgages,
-    summary: summary ?? this.summary,
+  @override
+  MortgagesState withActionError(Object? error) => MortgagesState(
+    mortgages: mortgages,
+    summary: summary,
     statusFilter: statusFilter,
-    actionError: clearActionError ? null : (actionError ?? this.actionError),
+    actionError: error,
   );
+
+  /// The status filter is a fetch parameter, which the load already carries.
+  @override
+  MortgagesState keepViewFlags(MortgagesState previous) => this;
 }
 
 /// The Crédits panel's state: the loan list and the summary, loaded together and
@@ -62,7 +59,8 @@ class MortgagesState {
 /// outstanding, the ratio, the trajectory — is the engine's,
 /// and a client that patched it from the rows it holds would be a second
 /// amortisation implementation.
-class MortgagesController extends AsyncNotifier<MortgagesState> {
+class MortgagesController extends AsyncNotifier<MortgagesState>
+    with ActionErrors<MortgagesState>, PanelWrites<MortgagesState> {
   MortgagesRepository get _repository => ref.read(mortgagesRepositoryProvider);
 
   @override
@@ -70,6 +68,13 @@ class MortgagesController extends AsyncNotifier<MortgagesState> {
     ref.reloadOn(const {DataChange.income});
     return _load(null);
   }
+
+  @override
+  Future<MortgagesState> load() => _load(state.value?.statusFilter);
+
+  /// Every loan write moves the liabilities Synthèse subtracts.
+  @override
+  void afterWrite() => ref.reportChange(DataChange.balances);
 
   Future<MortgagesState> _load(MortgageStatus? status) async {
     final mortgages = await _repository.list(status: status);
@@ -95,58 +100,29 @@ class MortgagesController extends AsyncNotifier<MortgagesState> {
 
   /// Declares a loan. Failures are rethrown: the form is still open and shows
   /// them inline, beside the number the user has to change.
-  Future<MortgageDetail> create(LoanDraft draft) async {
-    final created = await _repository.create(draft);
-    await _reload();
-    return created;
-  }
+  Future<MortgageDetail> create(LoanDraft draft) =>
+      formWrite(() => _repository.create(draft));
 
   /// Edits a loan's declared inputs. Like [create], failures reach the form.
-  Future<MortgageDetail> updateLoan(String mortgageId, LoanDraft draft) async {
-    final updated = await _repository.update(mortgageId, draft);
-    ref.invalidate(mortgageDetailProvider(mortgageId));
-    await _reload();
-    return updated;
-  }
+  Future<MortgageDetail> updateLoan(String mortgageId, LoanDraft draft) =>
+      formWrite(() async {
+        final updated = await _repository.update(mortgageId, draft);
+        ref.invalidate(mortgageDetailProvider(mortgageId));
+        return updated;
+      });
 
   /// Archives a loan: it leaves the list and every aggregate of the summary.
   /// Rethrown, since the confirmation that asked for it is still on screen.
-  Future<void> archive(String mortgageId) async {
+  Future<void> archive(String mortgageId) => formWrite(() async {
     await _repository.archive(mortgageId);
     ref.invalidate(mortgageDetailProvider(mortgageId));
-    await _reload();
-  }
+  });
 
-  /// Brings an archived loan back to active.
-  Future<void> restore(String mortgageId) async {
-    try {
-      await _repository.setStatus(mortgageId, MortgageStatus.active);
-      ref.invalidate(mortgageDetailProvider(mortgageId));
-      await _reload();
-    } on ApiFailure catch (failure) {
-      final current = state.value;
-      if (current != null) {
-        state = AsyncValue.data(current.copyWith(actionError: failure));
-      }
-    }
-  }
-
-  void clearActionError() {
-    final current = state.value;
-    if (current == null) return;
-    state = AsyncValue.data(current.copyWith(clearActionError: true));
-  }
-
-  /// Re-reads list and summary without passing through a loading state, so a
-  /// save doesn't blank the panel behind the closing modal.
-  ///
-  /// Every loan write passes through here, and each one moves the liabilities
-  /// Synthèse subtracts.
-  Future<void> _reload() async {
-    ref.reportChange(DataChange.balances);
-    final status = state.value?.statusFilter;
-    state = await AsyncValue.guard(() => _load(status));
-  }
+  /// Brings an archived loan back to active; a refusal lands in the banner.
+  Future<void> restore(String mortgageId) => panelWrite(() async {
+    await _repository.setStatus(mortgageId, MortgageStatus.active);
+    ref.invalidate(mortgageDetailProvider(mortgageId));
+  });
 }
 
 final mortgagesControllerProvider =

@@ -2,8 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/changes/data_change.dart';
-import '../../../core/api/api_client.dart';
 import '../../../core/clock/clock_provider.dart';
+import '../../../core/panels/panel_writes.dart';
 import '../../../core/selection/selection.dart' as core;
 import '../data/placements_repository.dart';
 import '../domain/investment.dart';
@@ -15,11 +15,8 @@ const staleBannerLimit = 3;
 
 /// Everything the Placements panel's list renders: the placements, the
 /// summary line, and the last panel action that failed.
-///
-/// [actionError] lives inside the data, as on Objectifs: a refused delete
-/// says nothing about the placements on screen.
 @immutable
-class PlacementsState {
+class PlacementsState implements PanelState<PlacementsState> {
   const PlacementsState({
     required this.investments,
     required this.summary,
@@ -29,6 +26,7 @@ class PlacementsState {
   /// Open placements first, closed ones last (the API's order).
   final List<Investment> investments;
   final InvestmentSummary summary;
+  @override
   final Object? actionError;
 
   /// The open placements whose value is older than the stale limit.
@@ -42,14 +40,16 @@ class PlacementsState {
   Investment? selectedIn(String? id) =>
       core.selectedIn(investments, id, (investment) => investment.id);
 
-  PlacementsState copyWith({
-    Object? actionError,
-    bool clearActionError = false,
-  }) => PlacementsState(
+  @override
+  PlacementsState withActionError(Object? error) => PlacementsState(
     investments: investments,
     summary: summary,
-    actionError: clearActionError ? null : (actionError ?? this.actionError),
+    actionError: error,
   );
+
+  /// The panel has no view flags of its own: the selection is a provider.
+  @override
+  PlacementsState keepViewFlags(PlacementsState previous) => this;
 }
 
 /// The Placements panel's state. Every write reloads: each figure on the
@@ -58,7 +58,8 @@ class PlacementsState {
 /// Writes issued from a form rethrow, so the form shows the failure where
 /// the user can fix it; writes issued from the panel (delete, reopen) land
 /// in [PlacementsState.actionError].
-class PlacementsController extends AsyncNotifier<PlacementsState> {
+class PlacementsController extends AsyncNotifier<PlacementsState>
+    with ActionErrors<PlacementsState>, PanelWrites<PlacementsState> {
   PlacementsRepository get _repository =>
       ref.read(placementsRepositoryProvider);
 
@@ -67,6 +68,13 @@ class PlacementsController extends AsyncNotifier<PlacementsState> {
     ref.reloadOn(const {});
     return _load();
   }
+
+  @override
+  Future<PlacementsState> load() => _load();
+
+  /// A placement counts in the net worth at its last declared value.
+  @override
+  void afterWrite() => ref.reportChange(DataChange.balances);
 
   Future<PlacementsState> _load() async {
     final (investments, summary) = await (
@@ -81,16 +89,8 @@ class PlacementsController extends AsyncNotifier<PlacementsState> {
     state = await AsyncValue.guard(_load);
   }
 
-  /// Reloads after a write without the loading silhouette: the panel stays
-  /// on screen while the figures come back.
-  Future<void> _reload(String? investmentId) async {
-    if (investmentId != null) {
-      ref.invalidate(placementDetailProvider(investmentId));
-    }
-    // A placement counts in the net worth at its last declared value.
-    ref.reportChange(DataChange.balances);
-    state = await AsyncValue.guard(_load);
-  }
+  /// Re-reads [id]'s open inspector after a write on it.
+  void _detailChanged(String id) => ref.invalidate(placementDetailProvider(id));
 
   Future<InvestmentDetail> create({
     required String name,
@@ -99,7 +99,7 @@ class PlacementsController extends AsyncNotifier<PlacementsState> {
     required DateTime openedOn,
     int? initialPaymentsMinor,
     int? initialValueMinor,
-  }) async {
+  }) => formWrite(() async {
     final created = await _repository.create(
       name: name,
       institution: institution,
@@ -109,9 +109,9 @@ class PlacementsController extends AsyncNotifier<PlacementsState> {
       initialValueMinor: initialValueMinor,
     );
     ref.read(selectedPlacementProvider.notifier).select(created.investment.id);
-    await _reload(created.investment.id);
+    _detailChanged(created.investment.id);
     return created;
-  }
+  });
 
   Future<void> updatePlacement(
     String id, {
@@ -119,7 +119,7 @@ class PlacementsController extends AsyncNotifier<PlacementsState> {
     required String institution,
     required Envelope envelope,
     required DateTime openedOn,
-  }) async {
+  }) => formWrite(() async {
     await _repository.update(
       id,
       name: name,
@@ -127,29 +127,30 @@ class PlacementsController extends AsyncNotifier<PlacementsState> {
       envelope: envelope,
       openedOn: openedOn,
     );
-    await _reload(id);
-  }
+    _detailChanged(id);
+  });
 
   Future<void> close(
     String id, {
     required DateTime closedOn,
     required int finalAmountMinor,
-  }) async {
+  }) => formWrite(() async {
     await _repository.close(
       id,
       closedOn: closedOn,
       finalAmountMinor: finalAmountMinor,
     );
-    await _reload(id);
-  }
+    _detailChanged(id);
+  });
 
-  Future<void> reopen(String id) =>
-      _panelWrite(id, () => _repository.reopen(id));
+  Future<void> reopen(String id) => panelWrite(() async {
+    await _repository.reopen(id);
+    _detailChanged(id);
+  });
 
   /// Deletes a placement and its whole history. A failure lands in the
   /// panel's banner; the confirmation closes either way.
-  Future<void> delete(String id) =>
-      _panelWrite(null, () => _repository.delete(id));
+  Future<void> delete(String id) => panelWrite(() => _repository.delete(id));
 
   Future<void> addMovement(
     String id, {
@@ -157,7 +158,7 @@ class PlacementsController extends AsyncNotifier<PlacementsState> {
     required int amountMinor,
     String? note,
     String? transactionId,
-  }) async {
+  }) => formWrite(() async {
     await _repository.addMovement(
       id,
       occurredOn: occurredOn,
@@ -165,8 +166,8 @@ class PlacementsController extends AsyncNotifier<PlacementsState> {
       note: note,
       transactionId: transactionId,
     );
-    await _reload(id);
-  }
+    _detailChanged(id);
+  });
 
   Future<void> updateMovement(
     String id,
@@ -175,7 +176,7 @@ class PlacementsController extends AsyncNotifier<PlacementsState> {
     required int amountMinor,
     String? note,
     String? transactionId,
-  }) async {
+  }) => formWrite(() async {
     await _repository.updateMovement(
       id,
       movementId,
@@ -184,28 +185,29 @@ class PlacementsController extends AsyncNotifier<PlacementsState> {
       note: note,
       transactionId: transactionId,
     );
-    await _reload(id);
-  }
+    _detailChanged(id);
+  });
 
-  Future<void> deleteMovement(String id, String movementId) async {
-    await _repository.deleteMovement(id, movementId);
-    await _reload(id);
-  }
+  Future<void> deleteMovement(String id, String movementId) =>
+      formWrite(() async {
+        await _repository.deleteMovement(id, movementId);
+        _detailChanged(id);
+      });
 
   Future<void> addValuation(
     String id, {
     required DateTime valuedOn,
     required int valueMinor,
     String? note,
-  }) async {
+  }) => formWrite(() async {
     await _repository.addValuation(
       id,
       valuedOn: valuedOn,
       valueMinor: valueMinor,
       note: note,
     );
-    await _reload(id);
-  }
+    _detailChanged(id);
+  });
 
   Future<void> updateValuation(
     String id,
@@ -213,7 +215,7 @@ class PlacementsController extends AsyncNotifier<PlacementsState> {
     required DateTime valuedOn,
     required int valueMinor,
     String? note,
-  }) async {
+  }) => formWrite(() async {
     await _repository.updateValuation(
       id,
       valuationId,
@@ -221,30 +223,14 @@ class PlacementsController extends AsyncNotifier<PlacementsState> {
       valueMinor: valueMinor,
       note: note,
     );
-    await _reload(id);
-  }
+    _detailChanged(id);
+  });
 
-  Future<void> deleteValuation(String id, String valuationId) async {
-    await _repository.deleteValuation(id, valuationId);
-    await _reload(id);
-  }
-
-  void clearActionError() {
-    final current = state.value;
-    if (current == null) return;
-    state = AsyncValue.data(current.copyWith(clearActionError: true));
-  }
-
-  Future<void> _panelWrite(String? id, Future<void> Function() write) async {
-    final current = state.value;
-    if (current == null) return;
-    try {
-      await write();
-      await _reload(id);
-    } on ApiFailure catch (failure) {
-      state = AsyncValue.data(current.copyWith(actionError: failure));
-    }
-  }
+  Future<void> deleteValuation(String id, String valuationId) =>
+      formWrite(() async {
+        await _repository.deleteValuation(id, valuationId);
+        _detailChanged(id);
+      });
 }
 
 final placementsControllerProvider =
