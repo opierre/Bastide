@@ -24,9 +24,12 @@ class TransactionsRepository {
     String? q,
     int page = 1,
     bool includeLinkedCards = false,
+    int? limit,
   }) async {
     final query = <String, String>{
       'page': '$page',
+      // Page size; the backend's default when absent.
+      if (limit != null) 'limit': '$limit',
       'account_id': ?accountId,
       // Widens the account filter to the deferred cards settled on it.
       if (includeLinkedCards) 'include_linked_cards': 'true',

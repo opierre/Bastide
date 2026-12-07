@@ -1,15 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/changes/data_change.dart';
-import '../../transactions/transactions.dart';
 import '../data/accounts_repository.dart';
 import '../domain/account.dart';
 import '../domain/account_overview.dart';
 import 'accounts_controller.dart';
 import 'settlement_account.dart';
-
-/// How many of the account's latest transactions the detail panel lists.
-const recentTransactionCount = 8;
 
 /// The account detail panel's data, one read per account.
 ///
@@ -25,23 +21,6 @@ final accountOverviewProvider = FutureProvider.autoDispose
         DataChange.balances,
       });
       return ref.read(accountsRepositoryProvider).overview(accountId);
-    });
-
-/// The account's latest transactions, newest first, its linked cards' purchases
-/// among them — card spending is paid from this account, so the list reads
-/// incomplete without it. Re-read when rows are imported or relabelled.
-///
-/// Both a card's monthly settlement debit and the purchases it pays show here;
-/// the settlement rule files the debit as a transfer, and the page's figures
-/// (balance, period stats) stay the account's own ledger, so nothing is summed
-/// twice.
-final recentAccountTransactionsProvider = FutureProvider.autoDispose
-    .family<List<Transaction>, String>((ref, accountId) async {
-      ref.reloadOn(const {DataChange.ledger, DataChange.labels});
-      final page = await ref
-          .read(transactionsRepositoryProvider)
-          .list(accountId: accountId, includeLinkedCards: true);
-      return page.items.take(recentTransactionCount).toList();
     });
 
 /// The account's linked cards by id, so a card's row — in the recent list, or
