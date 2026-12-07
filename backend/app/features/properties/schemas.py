@@ -86,10 +86,3 @@ class PropertyRead(BaseModel):
     user_share_value_minor: int
     created_at: datetime
     updated_at: datetime
-
-
-class PropertyDetail(PropertyRead):
-    """A property with the loans pointing at it, so the user sees the link they made."""
-
-    #: Ids of the caller's mortgages whose `property_id` is this property, oldest first.
-    linked_mortgages: list[str]

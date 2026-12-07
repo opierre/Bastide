@@ -84,7 +84,6 @@ def test_create_returns_the_declared_property(client: TestClient) -> None:
     assert created["valued_on"] == "2026-01-12"
     assert created["ownership_bps"] == 10_000
     assert created["archived"] is False
-    assert created["linked_mortgages"] == []
 
 
 def test_list_returns_the_user_properties_oldest_first(client: TestClient) -> None:
@@ -331,25 +330,6 @@ def test_archiving_keeps_the_loan_link_intact(client: TestClient) -> None:
         client.get(f"/api/v1/mortgages/{loan['id']}", headers=headers).json()["property_id"]
         == created["id"]
     )
-
-
-# --- linked mortgages ------------------------------------------------------------------------
-
-
-def test_linked_mortgages_lists_the_loans_pointing_at_the_property(client: TestClient) -> None:
-    headers = register(client)
-    target = create_property(client, headers)
-    other = create_property(client, headers, label="Studio Villeurbanne", kind="secondary")
-    first = create_loan(client, headers, property_id=target["id"])
-    second = create_loan(client, headers, label="Travaux", kind="works", property_id=target["id"])
-    create_loan(client, headers, label="Studio", property_id=other["id"])
-    create_loan(client, headers, label="Auto", kind="auto")
-
-    detail = client.patch(
-        f"/api/v1/properties/{target['id']}", json={"label": "Maison Lyon"}, headers=headers
-    ).json()
-
-    assert detail["linked_mortgages"] == [first["id"], second["id"]]
 
 
 # --- user scoping and currency ---------------------------------------------------------------

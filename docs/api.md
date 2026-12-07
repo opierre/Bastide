@@ -219,8 +219,8 @@ details?}}`. Model names refer to the Pydantic schemas in `backend/app/features/
 | Method | Path | Query | Body | Response |
 |--------|------|-------|------|----------|
 | `GET` | `/properties` | `archived` |  | 200 [`PropertyRead`] |
-| `POST` | `/properties` |  | `PropertyCreate` | 201 `PropertyDetail` |
-| `PATCH` | `/properties/{property_id}` |  | `PropertyUpdate` | 200 `PropertyDetail` |
+| `POST` | `/properties` |  | `PropertyCreate` | 201 `PropertyRead` |
+| `PATCH` | `/properties/{property_id}` |  | `PropertyUpdate` | 200 `PropertyRead` |
 | `DELETE` | `/properties/{property_id}` |  |  | 204 |
 
 ## networth

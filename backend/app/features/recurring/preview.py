@@ -46,8 +46,6 @@ class Grade:
     confidence: PreviewConfidence
     reasons: tuple[PreviewReason, ...]
     cadence: Cadence
-    #: `0` when there is no rhythm, as for a declared `irregular` series.
-    median_interval_days: int
     label: str
     #: Signed, so negative — the group is made of outflows.
     expected_amount_minor: int
@@ -106,7 +104,6 @@ def grade(transactions: Sequence[Transaction]) -> Grade:
         confidence=confidence,
         reasons=tuple(reasons),
         cadence=cadence,
-        median_interval_days=interval,
         label=label,
         expected_amount_minor=expected,
         transactions=occurrences,
@@ -124,7 +121,6 @@ def _low(
         confidence="low",
         reasons=reasons,
         cadence="irregular",
-        median_interval_days=0,
         label=label,
         expected_amount_minor=median_low(amounts),
         transactions=occurrences,
