@@ -37,6 +37,7 @@ from app.features.rules import models as _rules_models  # noqa: F401
 from app.features.settings import models as _settings_models  # noqa: F401
 from app.features.transactions import models as _transactions_models  # noqa: F401
 from app.main import create_app
+from tests.api import pin_today
 from tests.migrations import engine_with_foreign_keys
 from tests.runs import RunLauncherSpy
 
@@ -99,8 +100,10 @@ def app() -> FastAPI:
 
 
 @pytest.fixture
-def client(app: FastAPI, tmp_path: Path, seeded_template: Path) -> Generator[TestClient]:
-    """A TestClient whose DB session dependency points at a temp SQLite file."""
+def client(
+    app: FastAPI, tmp_path: Path, seeded_template: Path, request: pytest.FixtureRequest
+) -> Generator[TestClient]:
+    """A TestClient on a temp SQLite file, its clock pinned by a `today` marker if there is one."""
     db_path = tmp_path / "test.db"
     shutil.copyfile(seeded_template, db_path)
     engine = engine_with_foreign_keys(db_path)
@@ -129,6 +132,8 @@ def client(app: FastAPI, tmp_path: Path, seeded_template: Path) -> Generator[Tes
 
     try:
         with TestClient(app) as test_client:
+            if (marker := request.node.get_closest_marker("today")) is not None:
+                pin_today(test_client, marker.args[0])
             yield test_client
     finally:
         app.dependency_overrides.clear()

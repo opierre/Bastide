@@ -1,22 +1,22 @@
 """Two deferred cards paid from one account: their figures, and what reading them costs."""
 
 import re
-from collections.abc import Generator, Iterator
+from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import date
 from typing import Any
 from uuid import uuid4
 
 import pytest
-from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import event
 from sqlalchemy.engine import Engine
 
-from app.features.accounts.router import today
 from tests.api import register as _register
 
 TODAY = date(2026, 4, 10)
+
+pytestmark = pytest.mark.today(TODAY)
 
 _CHECKING_OFX = b"""<OFX><BANKMSGSRSV1><STMTTRNRS><STMTRS><CURDEF>EUR
 <BANKACCTFROM><BANKID>13306<ACCTID>0009876543<ACCTTYPE>CHECKING</BANKACCTFROM>
@@ -46,13 +46,6 @@ _LEDGER_SCAN = re.compile(
     r"^SELECT transactions\.id, .* FROM transactions "
     r"WHERE transactions\.account_id = \?( ORDER BY transactions\.booked_date)?$"
 )
-
-
-@pytest.fixture
-def pinned(app: FastAPI, client: TestClient) -> Generator[TestClient]:
-    """The client, with the overview computed as of `TODAY`."""
-    app.dependency_overrides[today] = lambda: TODAY
-    yield client
 
 
 @contextmanager
@@ -117,11 +110,11 @@ def _setup(client: TestClient) -> tuple[dict[str, str], str, str, str]:
     return headers, checking, cards[0], cards[1]
 
 
-def test_two_cards_on_one_paying_account(pinned: TestClient) -> None:
-    headers, checking, first, second = _setup(pinned)
+def test_two_cards_on_one_paying_account(client: TestClient) -> None:
+    headers, checking, first, second = _setup(client)
 
     with _ledger_scans(checking) as scans:
-        response = pinned.get(f"/api/v1/accounts/{checking}/overview", headers=headers)
+        response = client.get(f"/api/v1/accounts/{checking}/overview", headers=headers)
     assert response.status_code == 200, response.json()
 
     assert response.json()["linked_cards"] == [
@@ -149,11 +142,11 @@ def test_two_cards_on_one_paying_account(pinned: TestClient) -> None:
     assert scans == []
 
 
-def test_the_settlement_status_never_reads_the_whole_paying_account(pinned: TestClient) -> None:
-    headers, checking, _, second = _setup(pinned)
+def test_the_settlement_status_never_reads_the_whole_paying_account(client: TestClient) -> None:
+    headers, checking, _, second = _setup(client)
 
     with _ledger_scans(checking) as scans:
-        response = pinned.get("/api/v1/accounts/settlement-status", headers=headers)
+        response = client.get("/api/v1/accounts/settlement-status", headers=headers)
     assert response.status_code == 200, response.json()
 
     assert response.json()["cards"] == [
@@ -168,17 +161,17 @@ def test_the_settlement_status_never_reads_the_whole_paying_account(pinned: Test
     assert scans == []
 
 
-def test_rows_filed_before_a_pattern_edit_stay_settlements(pinned: TestClient) -> None:
-    headers, checking, first, _ = _setup(pinned)
+def test_rows_filed_before_a_pattern_edit_stay_settlements(client: TestClient) -> None:
+    headers, checking, first, _ = _setup(client)
     # The bank renames the debit: the new pattern no longer matches January's and February's.
-    response = pinned.put(
+    response = client.put(
         f"/api/v1/accounts/{first}/settlement-rule",
         json={"pattern": "ECHEANCE CARTE 4821"},
         headers=headers,
     )
     assert response.status_code == 200, response.json()
 
-    response = pinned.get(f"/api/v1/accounts/{checking}/overview", headers=headers)
+    response = client.get(f"/api/v1/accounts/{checking}/overview", headers=headers)
     assert response.status_code == 200, response.json()
 
     card = next(card for card in response.json()["linked_cards"] if card["id"] == first)

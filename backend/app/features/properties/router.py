@@ -6,6 +6,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
+from app.core.clock import get_today
 from app.core.db import get_db
 from app.features.auth.deps import get_current_user
 from app.features.auth.models import User
@@ -22,11 +23,6 @@ router = APIRouter(prefix="/api/v1/properties", tags=["properties"])
 
 def _service(db: Annotated[Session, Depends(get_db)]) -> PropertyService:
     return PropertyService(PropertyRepository(db))
-
-
-def get_today() -> date:
-    """The date a valuation is checked against; a dependency so tests can pin it."""
-    return date.today()
 
 
 @router.get("", response_model=list[PropertyRead])

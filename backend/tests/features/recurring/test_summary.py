@@ -13,12 +13,12 @@ from fastapi.testclient import TestClient
 
 from app.features.recurring.schemas import RecurringSummary
 from tests.api import RegisteredUser as Owner
+from tests.api import pin_today
 from tests.api import register_user as register
 from tests.factories import insert_transaction
 from tests.features.recurring.factories import (
     create_account,
     insert_series,
-    pinned_today,
 )
 
 #: The day frame ① is drawn on: Netflix is due « demain », Basic-Fit is « 9 jours de retard ».
@@ -27,8 +27,8 @@ TODAY = date(2026, 5, 14)
 
 def _summary(client: TestClient, owner: Owner, today: date = TODAY) -> RecurringSummary:
     """Read the summary through its endpoint, on a pinned ``today``."""
-    with pinned_today(today):
-        response = client.get("/api/v1/recurring/summary", headers=owner.headers)
+    pin_today(client, today)
+    response = client.get("/api/v1/recurring/summary", headers=owner.headers)
     assert response.status_code == 200, response.json()
     return RecurringSummary.model_validate(response.json())
 

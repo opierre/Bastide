@@ -60,7 +60,10 @@ testpaths = ["tests"]
 # `loadgroup` keeps tests marked `xdist_group` on one worker, so they can share a module fixture.
 # The frozen-build smoke test needs a PyInstaller build first: `pytest -m frozen` runs it.
 addopts = ["-n", "auto", "--dist", "loadgroup", "-m", "not frozen"]
-markers = ["frozen: runs the PyInstaller build in dist/ (build it first)"]
+markers = [
+    "frozen: runs the PyInstaller build in dist/ (build it first)",
+    "today(day): pins the clock every router reads to `day` (see tests/api.py:pin_today)",
+]
 
 # Used by `uv run pytest --cov`; CI adds the XML report for the job summary.
 [tool.coverage.run]

@@ -6,19 +6,19 @@ derived figure is computed on read, and a placement never reaches another user.
 
 from datetime import date
 from pathlib import Path
-from typing import Any, cast
+from typing import Any
 
 import pytest
-from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app.features.placements.router import get_today
 from app.features.transactions.models import Transaction
 from tests.api import register, register_user
 from tests.db import open_session
 from tests.factories import make_account, make_import_batch
 
 TODAY = date(2026, 5, 15)
+
+pytestmark = pytest.mark.today(TODAY)
 BASE = "/api/v1/investments"
 
 PEA = {
@@ -27,11 +27,6 @@ PEA = {
     "envelope": "pea",
     "opened_on": "2023-03-10",
 }
-
-
-@pytest.fixture(autouse=True)
-def pinned_today(client: TestClient) -> None:
-    cast(FastAPI, client.app).dependency_overrides[get_today] = lambda: TODAY
 
 
 def create(client: TestClient, headers: dict[str, str], **overrides: object) -> dict[str, Any]:

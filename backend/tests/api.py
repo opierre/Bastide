@@ -1,10 +1,23 @@
-"""Acting as a registered user in API tests."""
+"""Acting as a registered user in API tests, on a pinned clock."""
 
 from dataclasses import dataclass
+from datetime import date
+from typing import cast
 
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from app.core.clock import get_today
+
 PASSWORD = "correct-horse-battery-staple"
+
+
+def pin_today(client: TestClient, day: date) -> None:
+    """Pin the day every router reads as today, until the next pin or the end of the test.
+
+    For a whole test or module, mark it `@pytest.mark.today(day)`: the `client` fixture pins it.
+    """
+    cast(FastAPI, client.app).dependency_overrides[get_today] = lambda: day
 
 
 @dataclass(frozen=True, slots=True)

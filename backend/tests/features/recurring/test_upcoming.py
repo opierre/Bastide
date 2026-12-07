@@ -8,12 +8,12 @@ from fastapi.testclient import TestClient
 from app.core.months import last_of_month, month_index
 from app.features.recurring.schemas import UpcomingCharges
 from tests.api import RegisteredUser as Owner
+from tests.api import pin_today
 from tests.api import register_user as register
 from tests.factories import insert_transaction
 from tests.features.recurring.factories import (
     create_account,
     insert_series,
-    pinned_today,
 )
 
 TODAY = date(2026, 5, 14)
@@ -21,8 +21,8 @@ TODAY = date(2026, 5, 14)
 
 def _upcoming(client: TestClient, owner: Owner, today: date = TODAY) -> UpcomingCharges:
     """Read « À venir » through its endpoint, on a pinned ``today``."""
-    with pinned_today(today):
-        response = client.get("/api/v1/recurring/upcoming", headers=owner.headers)
+    pin_today(client, today)
+    response = client.get("/api/v1/recurring/upcoming", headers=owner.headers)
     assert response.status_code == 200, response.json()
     return UpcomingCharges.model_validate(response.json())
 

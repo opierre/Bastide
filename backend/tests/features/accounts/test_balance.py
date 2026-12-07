@@ -9,27 +9,18 @@ from datetime import date
 from pathlib import Path
 
 import pytest
-from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app.features.accounts.models import AccountBalanceSnapshot
-from app.features.accounts.router import today
-from app.features.networth.router import get_today
 from tests.api import register
 from tests.db import open_session
 from tests.factories import insert_transaction
 
 TODAY = date(2026, 5, 15)
 
+pytestmark = pytest.mark.today(TODAY)
+
 Rows = list[tuple[date, int]]
-
-
-@pytest.fixture
-def pinned(app: FastAPI, client: TestClient) -> TestClient:
-    """The client, with the overview and net worth computed as of `TODAY`."""
-    app.dependency_overrides[today] = lambda: TODAY
-    app.dependency_overrides[get_today] = lambda: TODAY
-    return client
 
 
 def _account(client: TestClient, headers: dict[str, str], opening: int, type_: str) -> str:
@@ -122,7 +113,7 @@ _ROWS = [(date(2026, 2, 10), 50_000), (date(2026, 3, 5), -20_000)]
     ],
 )
 def test_the_curve_and_net_worth_follow_one_balance_rule(
-    pinned: TestClient,
+    client: TestClient,
     tmp_path: Path,
     opening: int,
     snapshots: Rows,
@@ -130,11 +121,11 @@ def test_the_curve_and_net_worth_follow_one_balance_rule(
     curve: list[int],
     net_worth: list[tuple[str, int]],
 ) -> None:
-    headers = register(pinned)
-    account = _account(pinned, headers, opening, "checking")
+    headers = register(client)
+    account = _account(client, headers, opening, "checking")
     _seed(tmp_path, account, snapshots, _ROWS)
     if shifted_to is not None:
-        response = pinned.patch(
+        response = client.patch(
             f"/api/v1/accounts/{account}",
             json={"opening_balance_minor": shifted_to},
             headers=headers,
@@ -142,22 +133,22 @@ def test_the_curve_and_net_worth_follow_one_balance_rule(
         assert response.status_code == 200, response.json()
 
     month_ends = [date(2026, 2, 28), date(2026, 3, 31), date(2026, 4, 30), TODAY]
-    assert _curve(pinned, headers, account) == list(zip(month_ends, curve, strict=True))
-    assert _net_worth(pinned, headers) == net_worth
+    assert _curve(client, headers, account) == list(zip(month_ends, curve, strict=True))
+    assert _net_worth(client, headers) == net_worth
 
 
-def test_net_worth_adds_up_each_accounts_curve(pinned: TestClient, tmp_path: Path) -> None:
+def test_net_worth_adds_up_each_accounts_curve(client: TestClient, tmp_path: Path) -> None:
     """In a month one account has a snapshot for, the others count at their own balance."""
-    headers = register(pinned)
-    first = _account(pinned, headers, 0, "checking")
-    second = _account(pinned, headers, 0, "savings")
-    third = _account(pinned, headers, 30_000, "cash")
+    headers = register(client)
+    first = _account(client, headers, 0, "checking")
+    second = _account(client, headers, 0, "savings")
+    third = _account(client, headers, 30_000, "cash")
     _seed(tmp_path, first, [(date(2026, 3, 31), 1_050_000)], [(date(2026, 3, 2), 1_000)])
     _seed(tmp_path, second, [(date(2026, 2, 28), 1_200_000)], [(date(2026, 3, 12), -45_000)])
     _seed(tmp_path, third, [], [(date(2026, 3, 20), -2_500)])
 
     march = date(2026, 3, 31)
-    balances = [dict(_curve(pinned, headers, account))[march] for account in (first, second, third)]
+    balances = [dict(_curve(client, headers, account))[march] for account in (first, second, third)]
 
     assert balances == [1_050_000, 1_155_000, 27_500]
-    assert dict(_net_worth(pinned, headers))["2026-03"] == sum(balances)
+    assert dict(_net_worth(client, headers))["2026-03"] == sum(balances)

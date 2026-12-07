@@ -35,7 +35,7 @@ class DashboardMonthInvalidError(ValidationError):
 class DashboardService:
     """Builds what the dashboard shows for a month, on the server's clock.
 
-    `today` is injected rather than read from `date.today()` so every rule that depends on it
+    `today` is injected rather than read from the system clock so every rule that depends on it
     (the month to open on for a user without data, the month in progress, its days elapsed) is
     testable with a fixed date, and one request sees one clock.
     """

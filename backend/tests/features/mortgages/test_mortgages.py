@@ -6,19 +6,18 @@ request, and nothing but the mortgage row itself is ever written.
 
 from datetime import date
 from pathlib import Path
-from typing import cast
 
 import pytest
-from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app.features.mortgages.engine import RepaymentType, build_schedule, taeg_bps
-from app.features.mortgages.router import get_today
 from app.features.properties.models import Property
 from tests.api import register
 from tests.db import open_session
 
 TODAY = date(2026, 5, 15)
+
+pytestmark = pytest.mark.today(TODAY)
 
 LOAN_PAYLOAD = {
     "label": "Appartement Lyon 3e",
@@ -32,11 +31,6 @@ LOAN_PAYLOAD = {
     "first_payment_date": "2023-09-01",
     "upfront_fees_minor": 145_000,
 }
-
-
-@pytest.fixture(autouse=True)
-def pinned_today(client: TestClient) -> None:
-    cast(FastAPI, client.app).dependency_overrides[get_today] = lambda: TODAY
 
 
 def create_loan(client: TestClient, headers: dict[str, str], **overrides: object) -> dict:

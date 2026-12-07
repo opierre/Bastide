@@ -2,10 +2,13 @@
 
 from datetime import date
 
+import pytest
 from fastapi.testclient import TestClient
 
 from tests.api import register
-from tests.features.networth.test_networth import add_snapshot, create_account, summary
+from tests.features.networth.test_networth import TODAY, add_snapshot, create_account, summary
+
+pytestmark = pytest.mark.today(TODAY)
 
 PEA = {
     "name": "PEA Bourse",

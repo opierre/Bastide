@@ -21,7 +21,10 @@ from app.features.accounts.models import AccountBalanceSnapshot
 from app.features.mortgages.engine import RepaymentType, build_schedule
 from tests.api import register
 from tests.factories import insert_transaction
-from tests.features.networth.conftest import TODAY
+
+TODAY = date(2026, 5, 15)
+
+pytestmark = pytest.mark.today(TODAY)
 
 LOAN_PAYLOAD = {
     "label": "Appartement Lyon 3e",

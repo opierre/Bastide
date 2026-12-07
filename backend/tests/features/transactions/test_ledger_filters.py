@@ -7,18 +7,16 @@ features pick different filters on purpose, the test shows both sides on the sam
 
 from datetime import date, timedelta
 from pathlib import Path
-from typing import cast
 
 import pytest
-from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app.features.mortgages.router import get_today as mortgages_today
-from app.features.networth.router import get_today as networth_today
 from tests.api import register
 from tests.factories import create_account, create_category, insert_transaction
 
 TODAY = date(2026, 5, 15)
+
+pytestmark = pytest.mark.today(TODAY)
 
 #: The month the dashboard is read for, and a day inside it.
 MONTH = "2026-04"
@@ -26,13 +24,6 @@ DAY = date(2026, 4, 10)
 
 #: Three complete months before TODAY: the least the debt ratio reads a ledger income from.
 INCOME_MONTHS = (date(2026, 2, 5), date(2026, 3, 5), date(2026, 4, 5))
-
-
-@pytest.fixture(autouse=True)
-def pinned_today(client: TestClient) -> None:
-    overrides = cast(FastAPI, client.app).dependency_overrides
-    overrides[mortgages_today] = lambda: TODAY
-    overrides[networth_today] = lambda: TODAY
 
 
 def _system_category(client: TestClient, headers: dict[str, str], key: str) -> str:

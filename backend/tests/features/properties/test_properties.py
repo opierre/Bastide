@@ -5,16 +5,15 @@ the held share is derived on the way out (net-worth assets), never recomputed el
 """
 
 from datetime import date
-from typing import cast
 
 import pytest
-from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app.features.properties.router import get_today
 from tests.api import register
 
 TODAY = date(2026, 5, 15)
+
+pytestmark = pytest.mark.today(TODAY)
 
 PROPERTY_PAYLOAD = {
     "label": "Appartement Lyon 3e",
@@ -35,11 +34,6 @@ LOAN_PAYLOAD = {
     "first_payment_date": "2023-09-01",
     "upfront_fees_minor": 145_000,
 }
-
-
-@pytest.fixture(autouse=True)
-def pinned_today(client: TestClient) -> None:
-    cast(FastAPI, client.app).dependency_overrides[get_today] = lambda: TODAY
 
 
 def create_property(client: TestClient, headers: dict[str, str], **overrides: object) -> dict:

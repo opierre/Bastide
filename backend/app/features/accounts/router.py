@@ -5,6 +5,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, status
 
+from app.core.clock import get_today
 from app.features.accounts import balance
 from app.features.accounts.deps import (
     get_account_overview_service,
@@ -29,11 +30,6 @@ from app.features.auth.deps import get_current_user
 from app.features.auth.models import User
 
 router = APIRouter(prefix="/api/v1/accounts", tags=["accounts"])
-
-
-def today() -> date:
-    """The day figures are computed as of. A dependency so tests can pin it."""
-    return date.today()
 
 
 def _to_read(account: Account, service: AccountService, as_of: date) -> AccountRead:
@@ -84,7 +80,7 @@ def _read(
 async def list_accounts(
     service: Annotated[AccountService, Depends(get_account_service)],
     user: Annotated[User, Depends(get_current_user)],
-    as_of: Annotated[date, Depends(today)],
+    as_of: Annotated[date, Depends(get_today)],
     ofx_account_id: Annotated[
         str | None,
         Query(description="Return only the account carrying this bank account id (OFX ACCTID)."),
@@ -118,7 +114,7 @@ async def create_account(
     payload: AccountCreate,
     service: Annotated[AccountService, Depends(get_account_service)],
     user: Annotated[User, Depends(get_current_user)],
-    as_of: Annotated[date, Depends(today)],
+    as_of: Annotated[date, Depends(get_today)],
 ) -> AccountRead:
     """Open a new account; currency defaults to the caller's unless the payload declares one."""
     return _to_read(service.create(user, payload), service, as_of)
@@ -130,7 +126,7 @@ async def get_account_overview(
     service: Annotated[AccountService, Depends(get_account_service)],
     overviews: Annotated[AccountOverviewService, Depends(get_account_overview_service)],
     user: Annotated[User, Depends(get_current_user)],
-    as_of: Annotated[date, Depends(today)],
+    as_of: Annotated[date, Depends(get_today)],
 ) -> AccountOverview:
     """The account detail page's figures: balance history, 12-month stats, card settlement."""
     account = service.get(user.id, account_id)
@@ -143,7 +139,7 @@ async def update_account(
     payload: AccountUpdate,
     service: Annotated[AccountService, Depends(get_account_service)],
     user: Annotated[User, Depends(get_current_user)],
-    as_of: Annotated[date, Depends(today)],
+    as_of: Annotated[date, Depends(get_today)],
 ) -> AccountRead:
     """Patch mutable account fields."""
     return _to_read(service.update(user.id, account_id, payload), service, as_of)
