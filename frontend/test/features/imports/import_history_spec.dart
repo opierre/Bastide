@@ -1,11 +1,8 @@
-import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/l10n/formats.dart';
 import 'package:bastide/features/accounts/domain/account.dart';
-import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/features/imports/domain/import_batch.dart';
 import 'package:bastide/features/imports/presentation/import_history.dart';
 import 'package:bastide/features/transactions/application/transactions_controller.dart';
-import 'package:bastide/l10n/app_localizations.dart';
 import 'package:bastide/core/widgets/app_tooltip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,6 +13,7 @@ import 'package:intl/intl.dart';
 import '../../support/accounts_api.dart';
 import '../../support/fake_api.dart';
 import '../../support/imports_api.dart';
+import '../../support/pump_panel.dart';
 
 final _account = Account(
   id: 'a1',
@@ -62,23 +60,15 @@ ImportBatch _batch({
 Widget _wrap({
   required ImportsApi imports,
   Locale locale = const Locale('fr'),
-  ThemeData? theme,
+  ThemeMode? theme,
 }) {
-  return ProviderScope(
-    overrides: [
-      apiClientProvider.overrideWithValue(
-        AccountsApi(imports.api, accounts: [_account]).api,
-      ),
-    ],
-    child: MaterialApp(
-      locale: locale,
-      theme: theme ?? AppTheme.dark,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      // The panel gives the history the remaining height; the test pins one so
-      // the table's Expanded has something to fill.
-      home: const Scaffold(body: SizedBox(height: 640, child: ImportHistory())),
-    ),
+  return panelApp(
+    // The panel gives the history the remaining height; the test pins one so
+    // the table's Expanded has something to fill.
+    const Scaffold(body: SizedBox(height: 640, child: ImportHistory())),
+    api: AccountsApi(imports.api, accounts: [_account]).api,
+    locale: locale,
+    theme: theme,
   );
 }
 
@@ -206,22 +196,12 @@ void main() {
     );
     addTearDown(router.dispose);
     await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          apiClientProvider.overrideWithValue(
-            AccountsApi(
-              ImportsApi(FakeApi(), batches: [_batch()]).api,
-              accounts: [_account],
-            ).api,
-          ),
-        ],
-        child: MaterialApp.router(
-          routerConfig: router,
-          locale: const Locale('fr'),
-          theme: AppTheme.dark,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-        ),
+      routedPanelApp(
+        router,
+        api: AccountsApi(
+          ImportsApi(FakeApi(), batches: [_batch()]).api,
+          accounts: [_account],
+        ).api,
       ),
     );
     await tester.pumpAndSettle();

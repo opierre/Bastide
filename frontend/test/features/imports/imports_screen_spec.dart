@@ -1,7 +1,5 @@
 import 'dart:convert';
 
-import 'package:bastide/core/api/api_client_provider.dart';
-import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/theme/tokens.dart';
 import 'package:bastide/core/widgets/motion/row_arrival.dart';
 import 'package:bastide/core/widgets/primary_button.dart';
@@ -12,14 +10,13 @@ import 'package:bastide/features/auth/domain/auth_user.dart';
 import 'package:bastide/features/imports/application/imports_controller.dart';
 import 'package:bastide/features/imports/domain/import_batch.dart';
 import 'package:bastide/features/imports/presentation/imports_screen.dart';
-import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/accounts_api.dart';
 import '../../support/fake_api.dart';
 import '../../support/imports_api.dart';
+import '../../support/pump_panel.dart';
 
 /// Hands the panel a fixed file instead of opening the native dialog.
 class FakeImportFilePicker extends ImportFilePicker {
@@ -136,7 +133,7 @@ Widget _wrap({
   AccountsApi? accounts,
   List<Account>? accountList,
   Locale locale = const Locale('fr'),
-  ThemeData? theme,
+  ThemeMode? theme,
   List<CardSettlementIssue> settlements = const [],
 }) {
   accounts ??= AccountsApi(
@@ -144,21 +141,17 @@ Widget _wrap({
     accounts: accountList ?? [_account],
     settlements: settlements,
   );
-  return ProviderScope(
+  return panelApp(
+    const Scaffold(body: ImportsScreen()),
+    api: imports.api,
+    locale: locale,
+    theme: theme,
     overrides: [
-      apiClientProvider.overrideWithValue(imports.api),
       currentUserProvider.overrideWithValue(_user),
       importFilePickerProvider.overrideWithValue(
         picker ?? FakeImportFilePicker(file),
       ),
     ],
-    child: MaterialApp(
-      locale: locale,
-      theme: theme ?? AppTheme.dark,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: const Scaffold(body: ImportsScreen()),
-    ),
   );
 }
 
