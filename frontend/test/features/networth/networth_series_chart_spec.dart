@@ -1,21 +1,18 @@
 import 'package:bastide/core/clock/clock_provider.dart';
-import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/l10n/formats.dart';
 import 'package:bastide/features/networth/domain/networth_summary.dart';
 import 'package:bastide/features/networth/presentation/networth_screen.dart';
 import 'package:bastide/features/networth/presentation/networth_series_chart.dart';
-import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:bastide/core/api/api_client_provider.dart';
 
 import '../../support/fake_api.dart';
 import '../../support/networth_api.dart';
 
 import '../../support/networth_fixtures.dart';
 import '../../support/properties_fixtures.dart';
+import '../../support/pump_panel.dart';
 
 /// Today in these stories, unless one pins its own.
 final _today = DateTime(2026, 5, 14);
@@ -29,18 +26,11 @@ Widget _wrap(
   final api = networth?.api ?? FakeApi();
   networth ?? NetworthApi(api, summary: summary);
   PropertiesApi(api, properties: [testProperty(), testStudio()]);
-  return ProviderScope(
-    overrides: [
-      apiClientProvider.overrideWithValue(api),
-      clockProvider.overrideWithValue(() => today ?? _today),
-    ],
-    child: MaterialApp(
-      locale: locale,
-      theme: AppTheme.dark,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: const Scaffold(body: NetworthScreen()),
-    ),
+  return panelApp(
+    const Scaffold(body: NetworthScreen()),
+    api: api,
+    locale: locale,
+    overrides: [clockProvider.overrideWithValue(() => today ?? _today)],
   );
 }
 

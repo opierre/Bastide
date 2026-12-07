@@ -1,18 +1,15 @@
-import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/theme/tokens.dart';
 import 'package:bastide/core/l10n/formats.dart';
 import 'package:bastide/features/networth/presentation/networth_screen.dart';
-import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:bastide/core/api/api_client_provider.dart';
 
 import '../../support/fake_api.dart';
 import '../../support/networth_api.dart';
 
 import '../../support/networth_fixtures.dart';
 import '../../support/properties_fixtures.dart';
+import '../../support/pump_panel.dart';
 
 String _money(int amountMinor, {String locale = 'fr'}) =>
     AppFormats.forLocale(locale).money(amountMinor, currency: 'EUR');
@@ -20,18 +17,14 @@ String _money(int amountMinor, {String locale = 'fr'}) =>
 Widget _wrap(
   PropertiesApi properties, {
   Locale locale = const Locale('fr'),
-  ThemeData? theme,
+  ThemeMode? theme,
 }) {
   NetworthApi(properties.api, summary: testNetworthSummary());
-  return ProviderScope(
-    overrides: [apiClientProvider.overrideWithValue(properties.api)],
-    child: MaterialApp(
-      locale: locale,
-      theme: theme ?? AppTheme.dark,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: const Scaffold(body: NetworthScreen()),
-    ),
+  return panelApp(
+    const Scaffold(body: NetworthScreen()),
+    api: properties.api,
+    locale: locale,
+    theme: theme,
   );
 }
 
