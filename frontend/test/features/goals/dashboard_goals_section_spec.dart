@@ -1,3 +1,4 @@
+import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/core/l10n/formats.dart';
 import 'package:bastide/features/dashboard/application/dashboard_controller.dart';
 import 'package:bastide/features/dashboard/domain/upcoming_charges.dart';
