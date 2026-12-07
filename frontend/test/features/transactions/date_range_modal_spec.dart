@@ -1,26 +1,20 @@
-import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/features/transactions/presentation/date_range_modal.dart';
-import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../support/pump_panel.dart';
 
 Widget _wrap({
   DateTime? from,
   DateTime? to,
   Locale locale = const Locale('fr'),
 }) {
-  return ProviderScope(
-    child: MaterialApp(
-      locale: locale,
-      theme: AppTheme.dark,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: Scaffold(
-        body: DateRangeModal(from: from, to: to),
-      ),
+  return panelApp(
+    Scaffold(
+      body: DateRangeModal(from: from, to: to),
     ),
+    locale: locale,
   );
 }
 
@@ -40,24 +34,18 @@ Future<(DateTime?, DateTime?)?> _openAndSubmit(
 }) async {
   (DateTime?, DateTime?)? result;
   await tester.pumpWidget(
-    ProviderScope(
-      child: MaterialApp(
-        locale: const Locale('fr'),
-        theme: AppTheme.dark,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: Builder(
-            builder: (context) => TextButton(
-              onPressed: () async {
-                result = await showTransactionDateRange(
-                  context,
-                  from: from,
-                  to: to,
-                );
-              },
-              child: const Text('open'),
-            ),
+    panelApp(
+      Scaffold(
+        body: Builder(
+          builder: (context) => TextButton(
+            onPressed: () async {
+              result = await showTransactionDateRange(
+                context,
+                from: from,
+                to: to,
+              );
+            },
+            child: const Text('open'),
           ),
         ),
       ),

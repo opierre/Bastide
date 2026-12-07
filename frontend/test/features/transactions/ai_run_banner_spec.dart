@@ -1,16 +1,12 @@
 import 'dart:async';
 
-import 'package:bastide/core/api/api_client_provider.dart';
-import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/features/accounts/domain/account.dart';
 import 'package:bastide/core/runs/run_event.dart';
 import 'package:bastide/core/runs/run_progress_provider.dart';
 import 'package:bastide/features/transactions/application/transactions_controller.dart';
 import 'package:bastide/features/transactions/domain/transaction.dart';
 import 'package:bastide/features/transactions/presentation/review_queue.dart';
-import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -19,6 +15,7 @@ import '../../support/fake_api.dart';
 import '../../support/pack_import_runs.dart';
 import '../../support/settings_api.dart';
 import '../../support/transactions_api.dart';
+import '../../support/pump_panel.dart';
 
 final _account = Account(
   id: 'a1',
@@ -116,19 +113,14 @@ Widget _wrap(
   when(() => progress.watch(any())).thenAnswer(
     (_) => updates ?? Stream<RunUpdate>.value(const RunResync(null)),
   );
-  return ProviderScope(
+  return panelApp(
+    const Scaffold(body: ReviewQueue()),
+    api: api,
+    locale: locale,
     overrides: [
-      apiClientProvider.overrideWithValue(api),
       runProgressClientProvider.overrideWithValue(progress),
       transactionFiltersProvider.overrideWith(_ReviewFilters.new),
     ],
-    child: MaterialApp(
-      locale: locale,
-      theme: AppTheme.dark,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: const Scaffold(body: ReviewQueue()),
-    ),
   );
 }
 

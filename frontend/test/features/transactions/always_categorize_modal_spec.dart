@@ -1,16 +1,13 @@
 import 'package:bastide/core/api/api_client.dart';
-import 'package:bastide/core/api/api_client_provider.dart';
-import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/features/rules/application/rule_preview_controller.dart';
 import 'package:bastide/features/rules/presentation/always_categorize_modal.dart';
 import 'package:bastide/features/transactions/domain/transaction.dart';
-import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../support/transactions_api.dart';
+import '../../support/pump_panel.dart';
 
 class MockApiClient extends Mock implements ApiClient {}
 
@@ -103,17 +100,10 @@ void main() {
     ).thenAnswer((_) async => {'rule': _ruleJson(), 'recategorized_count': 7});
   });
 
-  Widget wrap({Locale locale = const Locale('fr')}) => ProviderScope(
-    overrides: [apiClientProvider.overrideWithValue(apiClient)],
-    child: MaterialApp(
-      locale: locale,
-      theme: AppTheme.dark,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: Scaffold(
-        body: AlwaysCategorizeModal(transactionId: _transaction.id),
-      ),
-    ),
+  Widget wrap({Locale locale = const Locale('fr')}) => panelApp(
+    Scaffold(body: AlwaysCategorizeModal(transactionId: _transaction.id)),
+    api: apiClient,
+    locale: locale,
   );
 
   /// The modal is 520 px on the 1440×900 desktop frame the design targets;

@@ -1,5 +1,3 @@
-import 'package:bastide/core/api/api_client_provider.dart';
-import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/widgets/app_button.dart';
 import 'package:bastide/features/accounts/domain/account.dart';
 import 'package:bastide/features/categories/domain/category.dart';
@@ -7,15 +5,14 @@ import 'package:bastide/features/categorization/domain/categorization_run.dart';
 import 'package:bastide/features/transactions/application/transactions_controller.dart';
 import 'package:bastide/features/transactions/domain/transaction.dart';
 import 'package:bastide/features/transactions/presentation/review_queue.dart';
-import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/accounts_api.dart';
 import '../../support/fake_api.dart';
 import '../../support/settings_api.dart';
 import '../../support/transactions_api.dart';
+import '../../support/pump_panel.dart';
 
 final _account = Account(
   id: 'a1',
@@ -113,18 +110,11 @@ Widget _wrap({
     aiEnabled: availability.enabled,
     reachable: availability.reachable,
   );
-  return ProviderScope(
-    overrides: [
-      apiClientProvider.overrideWithValue(backend.api),
-      transactionFiltersProvider.overrideWith(_ReviewFilters.new),
-    ],
-    child: MaterialApp(
-      locale: locale,
-      theme: AppTheme.dark,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: const Scaffold(body: ReviewQueue()),
-    ),
+  return panelApp(
+    const Scaffold(body: ReviewQueue()),
+    api: backend.api,
+    locale: locale,
+    overrides: [transactionFiltersProvider.overrideWith(_ReviewFilters.new)],
   );
 }
 
