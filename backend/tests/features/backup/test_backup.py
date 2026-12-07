@@ -5,9 +5,10 @@ import json
 import zipfile
 from datetime import UTC, date, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import inspect, select, update
 from sqlalchemy.orm import Session
@@ -34,9 +35,12 @@ from app.features.recurring.models import (
     RecurringSeries,
 )
 from app.features.rules.models import CategorizationRule, RuleLogo, RulePackImport
+from app.features.rules.packs.runs import PackImportRunStore, get_pack_import_run_store
 from app.features.transactions.models import Transaction
 from tests.api import register as _register
 from tests.db import open_session
+from tests.features.rules.packs.helpers import entry, pack
+from tests.runs import RunLauncherSpy
 
 PLACEMENT_MEMBERS = (
     "investments.jsonl",
@@ -514,6 +518,28 @@ def test_restore_is_refused_while_a_run_is_in_flight(client: TestClient, tmp_pat
 
     assert response.status_code == 409
     assert response.json()["error"]["code"] == "BACKUP_RUN_ACTIVE"
+
+
+def test_restore_is_refused_while_a_rule_pack_import_is_in_flight(
+    client: TestClient, launcher: RunLauncherSpy
+) -> None:
+    store = PackImportRunStore()
+    cast(FastAPI, client.app).dependency_overrides[get_pack_import_run_store] = lambda: store
+    headers = _register(client, "amelie@example.com")
+    content = _export(client, headers)
+    started = client.post(
+        "/api/v1/rules/packs/import-runs",
+        json={"pack": pack(entry("EPICERIE LUNE"))},
+        headers=headers,
+    )
+    assert started.status_code == 202, started.text
+
+    response = _upload(client, "restore", headers, content)
+
+    assert response.status_code == 409
+    assert response.json()["error"]["code"] == "BACKUP_RUN_ACTIVE"
+    launcher.drain()
+    assert _upload(client, "restore", headers, content).status_code == 200
 
 
 def test_backup_round_trips_a_card_settled_from_a_later_account(

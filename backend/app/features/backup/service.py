@@ -32,6 +32,7 @@ from app.features.backup.repository import (
 )
 from app.features.backup.schemas import BackupCounts, BackupSummary
 from app.features.categories.hues import HUES
+from app.features.rules.packs.runs import PackImportRunStore
 from app.features.settings.service import SettingsService
 
 
@@ -42,10 +43,12 @@ class BackupService:
         self,
         repository: BackupRepository,
         settings_service: SettingsService,
+        pack_imports: PackImportRunStore,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
         self._repository = repository
         self._settings = settings_service
+        self._pack_imports = pack_imports
         self._clock = clock
 
     def export(self, user: User) -> tuple[bytes, BackupSummary]:
@@ -91,13 +94,14 @@ class BackupService:
         Raises:
             BackupInvalidError / BackupTooNewError / BackupCurrencyMismatchError: as `inspect`,
                 plus malformed rows and references to rows the archive does not hold.
-            BackupRunActiveError: a categorisation run is still writing to this data.
+            BackupRunActiveError: a categorisation run or a rule pack import is still writing to
+                this data.
             BackupConflictError: the archive's rows collide with another user's.
         """
         reader = ArchiveReader(content)
         manifest = self._checked_manifest(reader, user)
-        if self._repository.has_active_run(user.id):
-            raise BackupRunActiveError("A categorisation run is in progress.")
+        if self._repository.has_active_run(user.id) or self._pack_imports.has_running(user.id):
+            raise BackupRunActiveError("A background run is in progress.")
         # The time of the latest backup and the update check are facts about this install, not
         # about the archive.
         current = self._settings.get_or_create(user.id)
