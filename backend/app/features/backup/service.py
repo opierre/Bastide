@@ -14,7 +14,6 @@ from app.features.auth.models import User
 from app.features.backup.archive import (
     FORMAT_MARKER,
     FORMAT_VERSION,
-    TABLE_SINCE_VERSION,
     ArchiveReader,
     write_archive,
 )
@@ -113,8 +112,6 @@ class BackupService:
             self._repository.delete_user_data(user.id)
             known: dict[str, set[str]] = {"categories": self._repository.system_category_ids()}
             for name in backup_tables():
-                if manifest["format_version"] < TABLE_SINCE_VERSION.get(name, 1):
-                    continue  # the archive predates this table: it has nothing to restore
                 specs = describe(name)
                 batch: list[dict[str, Any]] = []
                 for raw in reader.rows(name):

@@ -19,10 +19,6 @@ FORMAT_MARKER = "bastide-backup"
 FORMAT_VERSION = 1
 MANIFEST_NAME = "manifest.json"
 
-#: The format version that first archived each table; tables absent here date from version 1.
-#: An older archive has no member for a newer table, and restores it as empty.
-TABLE_SINCE_VERSION: dict[str, int] = {}
-
 
 def table_member(table: str) -> str:
     return f"{table}.jsonl"
