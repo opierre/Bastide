@@ -8,6 +8,7 @@ import '../../../core/selection/selection.dart' as core;
 import '../data/goals_repository.dart';
 import '../domain/goal.dart';
 import '../domain/goal_allocation.dart';
+import 'top_goals_provider.dart';
 
 /// Why a goal's banner image did not change, after the goal itself was saved.
 ///
@@ -111,18 +112,6 @@ class GoalsState {
       savingsAccounts.firstOrNull?.currency ??
       '';
 
-  /// The dashboard's « Objectifs » rows: up to four active goals, by creation
-  /// order (`docs/design/04-dashboard.md` §5b).
-  /// Ties keep the API's order (`List.sort` is not stable on its own).
-  List<Goal> get topGoals {
-    final indexed = goals.indexed.toList()
-      ..sort((a, b) {
-        final byDate = a.$2.createdAt.compareTo(b.$2.createdAt);
-        return byDate != 0 ? byDate : a.$1.compareTo(b.$1);
-      });
-    return [for (final (_, goal) in indexed.take(4)) goal];
-  }
-
   GoalsState copyWith({
     List<Goal>? goals,
     List<Goal>? archived,
@@ -162,6 +151,8 @@ class GoalsController extends AsyncNotifier<GoalsState> {
     final goals = await _repository.list();
     final archived = await _repository.list(status: GoalStatus.archived);
     final savingsAccounts = await _repository.listSavingsAccounts();
+    // Every write reloads through here: the dashboard's rows follow.
+    ref.invalidate(topGoalsProvider);
     return GoalsState(
       goals: goals,
       archived: archived,
