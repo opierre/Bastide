@@ -2,7 +2,8 @@
 /// exported here is the feature's own (see `test/architecture_spec.dart`).
 library;
 
+export 'application/recent_account_transactions_provider.dart'
+    show recentAccountTransactionsProvider;
 export 'application/transactions_controller.dart'
     show ImportBatchFilter, transactionFiltersProvider;
-export 'data/transactions_repository.dart' show transactionsRepositoryProvider;
 export 'domain/transaction.dart' show Transaction;
