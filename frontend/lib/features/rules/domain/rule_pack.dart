@@ -215,8 +215,8 @@ class RulePackPreview {
         samples: (json['samples'] as List<dynamic>)
             .map((entry) => RuleSample.fromJson(entry as Map<String, dynamic>))
             .toList(),
-        logoCount: json['logo_count'] as int? ?? 0,
-        logoDownloadCount: json['logo_download_count'] as int? ?? 0,
+        logoCount: json['logo_count'] as int,
+        logoDownloadCount: json['logo_download_count'] as int,
       );
 
   final String name;
@@ -300,8 +300,8 @@ class RulePackImportResult {
         createdCount: json['created_count'] as int,
         unresolved: (json['unresolved'] as List<dynamic>).cast<String>(),
         recategorizedCount: json['recategorized_count'] as int,
-        logoCount: json['logo_count'] as int? ?? 0,
-        logoFailures: (json['logo_failures'] as List<dynamic>? ?? const [])
+        logoCount: json['logo_count'] as int,
+        logoFailures: (json['logo_failures'] as List<dynamic>)
             .map(
               (entry) =>
                   RulePackLogoFailure.fromJson(entry as Map<String, dynamic>),
@@ -353,8 +353,8 @@ class RulePackImportRun {
       RulePackImportRun(
         id: json['id'] as String,
         status: RulePackImportRunStatus.fromWire(json['status'] as String),
-        logoDone: json['logo_done'] as int? ?? 0,
-        logoTotal: json['logo_total'] as int? ?? 0,
+        logoDone: json['logo_done'] as int,
+        logoTotal: json['logo_total'] as int,
         result: switch (json['result']) {
           final Map<String, dynamic> result => RulePackImportResult.fromJson(
             result,
@@ -449,9 +449,9 @@ class RulePackExport {
     omitted: (json['omitted'] as List<dynamic>)
         .map((entry) => OmittedRule.fromJson(entry as Map<String, dynamic>))
         .toList(),
-    logoCount: json['logo_count'] as int? ?? 0,
-    logoBytes: json['logo_bytes'] as int? ?? 0,
-    logosTooLarge: json['logos_too_large'] as bool? ?? false,
+    logoCount: json['logo_count'] as int,
+    logoBytes: json['logo_bytes'] as int,
+    logosTooLarge: json['logos_too_large'] as bool,
   );
 
   final RulePack pack;
