@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from datetime import date
 
-from app.core.errors import NotFoundError
+from app.core.errors import NotFoundError, ValidationError
 from app.features.categories.repository import CategoryRepository
 from app.features.recurring.models import RecurringSeries
 from app.features.rules.engine import matches, prepare
@@ -16,6 +16,9 @@ from app.features.transactions.repository import TransactionRepository
 from app.features.transactions.schemas import TransactionPage, TransactionRead, TransactionUpdate
 
 PAGE_SIZE = 50
+
+#: The largest page a client may ask for with `limit`.
+MAX_PAGE_SIZE = 200
 
 #: How many earlier operations of the same merchant the inspector lists.
 SAME_MERCHANT_LIMIT = 5
@@ -37,6 +40,12 @@ class TransactionNotFoundError(NotFoundError):
     """Raised when a transaction doesn't exist or doesn't belong to the caller."""
 
     code = "TRANSACTION_NOT_FOUND"
+
+
+class TransactionLimitInvalidError(ValidationError):
+    """Raised when a list asks for fewer than one or more than `MAX_PAGE_SIZE` rows."""
+
+    code = "TRANSACTION_LIMIT_INVALID"
 
 
 class TransactionService:
@@ -65,14 +74,20 @@ class TransactionService:
         page: int,
         include_linked_cards: bool = False,
         import_batch_id: str | None = None,
+        limit: int = PAGE_SIZE,
     ) -> TransactionPage:
         """A filtered, paginated page of the user's transactions, the match count and the net.
 
-        Page size is fixed. The net sums every matching row.
+        `limit` sets the page size, 1 to `MAX_PAGE_SIZE`. The net sums every matching row.
 
         `include_linked_cards` adds, to an account filter, the rows of the deferred cards
         settled on that account. `import_batch_id` keeps only the rows that import added.
+
+        Raises:
+            TransactionLimitInvalidError: `limit` is out of range.
         """
+        if not 1 <= limit <= MAX_PAGE_SIZE:
+            raise TransactionLimitInvalidError(f"limit must be between 1 and {MAX_PAGE_SIZE}")
         items, total, net = self._repository.list_for_user(
             user_id,
             account_id=account_id,
@@ -82,7 +97,7 @@ class TransactionService:
             needs_review=needs_review,
             q=q,
             page=max(page, 1),
-            page_size=PAGE_SIZE,
+            page_size=limit,
             include_linked_cards=include_linked_cards,
             import_batch_id=import_batch_id,
         )
@@ -91,7 +106,7 @@ class TransactionService:
                 items
             ),
             page=page,
-            page_size=PAGE_SIZE,
+            page_size=limit,
             total=total,
             net_minor=net,
         )

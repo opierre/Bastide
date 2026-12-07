@@ -115,6 +115,11 @@ class PackImportRunStore:
                 del runs[key]
             return run
 
+    def has_running(self, user_id: str) -> bool:
+        """Whether one of the user's imports is still writing rules or logos."""
+        with self._lock:
+            return any(run.status == "running" for run in self._runs.get(user_id, {}).values())
+
     def get(self, user_id: str, run_id: str) -> PackImportRun | None:
         with self._lock:
             return self._runs.get(user_id, {}).get(run_id)
