@@ -50,7 +50,6 @@ Sidebar: mark 20 px, name 14/600. Auth: mark 20 px, name 16/600. À propos: mark
 | File | Content |
 |---|---|
 | `frontend/assets/brand/bastide-mark.svg` | App-icon colours |
-| `frontend/assets/brand/bastide-mark-small.svg` | Same geometry (kept for the callers that load it) |
 | `frontend/assets/brand/bastide-glyph-mono.svg` | Monochrome, no tile |
 | `frontend/assets/brand/bastide-lockup-dark.svg`, `-light.svg` | For a dark and a light ground |
 | `frontend/assets/brand/bastide-mark-256.png` | Rendered from the SVG; the AppImage icon |
