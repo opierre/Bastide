@@ -273,7 +273,9 @@ class PersistedRun:
         if run is None:
             return None
         run.finished_at = finished_at
-        if outcome == "cancelled":
+        # Reading the status reloads the row the last batch's commit expired, so this also
+        # catches a cancel that landed while that batch waited on the model.
+        if outcome == "cancelled" or run.status == "cancelled":
             # `cancel` already made it terminal and published it; only the stop time is ours.
             db.commit()
             return None
