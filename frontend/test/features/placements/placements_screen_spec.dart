@@ -1,17 +1,15 @@
-import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/l10n/formats.dart';
 import 'package:bastide/core/widgets/app_table.dart';
 import 'package:bastide/core/widgets/repere_meter.dart';
 import 'package:bastide/features/placements/presentation/placements_screen.dart';
-import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fake_api.dart';
 import '../../support/placements_api.dart';
 import '../../support/placements_fixtures.dart';
+import '../../support/pump_panel.dart';
 
 String _money(int minor, {String locale = 'fr', bool signed = false}) =>
     AppFormats.forLocale(locale).money(minor, currency: 'EUR', signed: signed);
@@ -19,36 +17,26 @@ String _money(int minor, {String locale = 'fr', bool signed = false}) =>
 Widget _wrap(
   PlacementsApi controller, {
   Locale locale = const Locale('fr'),
-  ThemeData? theme,
+  ThemeMode? theme,
   DateTime? today,
-}) => ProviderScope(
+}) => panelApp(
+  const Scaffold(body: PlacementsScreen()),
+  locale: locale,
+  theme: theme,
   overrides: placementsOverrides(controller, today: today),
-  child: MaterialApp(
-    locale: locale,
-    theme: theme ?? AppTheme.dark,
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
-    supportedLocales: AppLocalizations.supportedLocales,
-    home: const Scaffold(body: PlacementsScreen()),
-  ),
 );
 
 /// [_wrap] with the top bar's actions, where « Nouveau placement » lives.
-Widget _wrapWithActions(PlacementsApi controller) => ProviderScope(
-  overrides: placementsOverrides(controller),
-  child: MaterialApp(
-    locale: const Locale('fr'),
-    theme: AppTheme.dark,
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
-    supportedLocales: AppLocalizations.supportedLocales,
-    home: const Scaffold(
-      body: Column(
-        children: [
-          PlacementsTopBarActions(),
-          Expanded(child: PlacementsScreen()),
-        ],
-      ),
+Widget _wrapWithActions(PlacementsApi controller) => panelApp(
+  const Scaffold(
+    body: Column(
+      children: [
+        PlacementsTopBarActions(),
+        Expanded(child: PlacementsScreen()),
+      ],
     ),
   ),
+  overrides: placementsOverrides(controller),
 );
 
 /// The 1440 × 900 frame less the sidebar: 224 px expanded, 56 collapsed.
