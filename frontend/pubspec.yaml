@@ -70,7 +70,7 @@ flutter:
     - assets/fonts/GeistMono/OFL.txt
 
   # Geist carries the whole UI at 400, 500 and 600; Geist Mono 400 sets raw bank
-  # labels, rule patterns, file names and URLs. Space Grotesk is gone.
+  # labels, rule patterns, file names and URLs.
   # See docs/design/00-design-system.md §3.
   #
   # Both ship from Google Fonts as `wght` variable fonts only; the statics here
