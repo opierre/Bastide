@@ -87,10 +87,13 @@ def _parse_date(value: str) -> date:
 
 
 def _parse_amount_minor(value: str) -> int:
+    # OFX 1.x allows a comma as the decimal mark, and amounts carry no thousands separator.
     try:
-        decimal_value = Decimal(value)
+        decimal_value = Decimal(value.replace(",", "."))
     except InvalidOperation as exc:
         raise OfxParseError(f"Invalid OFX amount: {value!r}") from exc
+    if not decimal_value.is_finite():
+        raise OfxParseError(f"Invalid OFX amount: {value!r}")
     minor = (decimal_value * 100).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
     return int(minor)
 

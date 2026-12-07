@@ -128,7 +128,10 @@ class ImportService:
         # Keyed by account, so each statement of a multi-account file gets its own batch.
         existing_batch = self._repository.find_batch_by_file_hash(account.id, file_hash)
         if existing_batch is not None:
-            return existing_batch
+            if existing_batch.status == "success":
+                return existing_batch
+            # A failed batch holds no rows: drop it so a fixed parser gets another go.
+            self._repository.delete(existing_batch)
 
         source_format = "qfx" if file_name.lower().endswith(_QFX_EXTENSION) else "ofx"
 
