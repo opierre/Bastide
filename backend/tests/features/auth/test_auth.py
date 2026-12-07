@@ -54,7 +54,11 @@ def _reset(
 def test_a_user_registers_logs_in_by_email_or_name_and_logs_out(client: TestClient) -> None:
     response = client.post(
         "/api/v1/auth/register",
-        json={**REGISTER_PAYLOAD, "display_name": "  Camille   Dubois "},
+        json={
+            **REGISTER_PAYLOAD,
+            "email": " Amelie@Example.com ",
+            "display_name": "  Camille   Dubois ",
+        },
     )
     assert response.status_code == 201
     body = response.json()
@@ -64,8 +68,13 @@ def test_a_user_registers_logs_in_by_email_or_name_and_logs_out(client: TestClie
     assert (body["user"]["locale"], body["user"]["currency"]) == ("fr", "EUR")
     assert RECOVERY_CODE.fullmatch(body["recovery_code"])
 
-    # The display name is a login identifier too, any case, any spacing.
-    for identifier in ("amelie@example.com", "camille dubois", " CAMILLE   DUBOIS "):
+    # Both identifiers ignore case and surrounding spaces.
+    for identifier in (
+        "amelie@example.com",
+        " AMELIE@EXAMPLE.COM ",
+        "camille dubois",
+        " CAMILLE   DUBOIS ",
+    ):
         assert _login(client, identifier).status_code == 200
 
     token = _login(client).json()["token"]
@@ -110,6 +119,7 @@ def test_register_refuses_a_password_under_twelve_characters(client: TestClient)
     ("overrides", "code"),
     [
         ({"display_name": "other"}, "EMAIL_TAKEN"),
+        ({"email": " AMELIE@Example.com ", "display_name": "other"}, "EMAIL_TAKEN"),
         ({"email": "other@example.com", "display_name": "camille  DUBOIS"}, "DISPLAY_NAME_TAKEN"),
     ],
 )
@@ -133,7 +143,7 @@ def test_availability_reports_what_is_free_before_registering(client: TestClient
         "display_name_available": True,
     }
     _register(client)
-    assert availability(email="amelie@example.com", display_name=" AMELIE ") == {
+    assert availability(email=" Amelie@EXAMPLE.com ", display_name=" AMELIE ") == {
         "email_available": False,
         "display_name_available": False,
     }
@@ -167,7 +177,7 @@ def test_wrong_credentials_and_bad_tokens_are_refused(client: TestClient) -> Non
 def test_a_password_reset_signs_out_everywhere_and_issues_a_new_code(client: TestClient) -> None:
     body = _register(client)
 
-    first = _reset(client, body["recovery_code"])
+    first = _reset(client, body["recovery_code"], identifier=" AMELIE@Example.com ")
     assert first.status_code == 200
     assert _me(client, body["token"]) == 401
     assert _me(client, first.json()["token"]) == 200
@@ -286,12 +296,12 @@ def test_changing_the_email_changes_the_login_and_keeps_the_sessions(client: Tes
 
     response = client.put(
         "/api/v1/auth/me/email",
-        json={"email": "  amelie.r@example.org ", "current_password": PASSWORD},
+        json={"email": "  Amelie.R@Example.org ", "current_password": PASSWORD},
         headers=_bearer(body["token"]),
     )
 
     assert response.json()["user"]["email"] == "amelie.r@example.org"
-    assert _login(client, "amelie.r@example.org").status_code == 200
+    assert _login(client, "AMELIE.R@example.org").status_code == 200
     assert _login(client, "amelie@example.com").status_code == 401
     assert _me(client, body["token"]) == _me(client, other_token) == 200
 
@@ -300,6 +310,7 @@ def test_changing_the_email_changes_the_login_and_keeps_the_sessions(client: Tes
     ("email", "current", "status", "code"),
     [
         ("bruno@example.com", PASSWORD, 409, "EMAIL_TAKEN"),
+        (" Bruno@EXAMPLE.com ", PASSWORD, 409, "EMAIL_TAKEN"),
         ("amelie@example", PASSWORD, 422, "EMAIL_INVALID"),
         ("ame lie@example.com", PASSWORD, 422, "EMAIL_INVALID"),
         ("a" * 250 + "@example.com", PASSWORD, 422, "EMAIL_INVALID"),

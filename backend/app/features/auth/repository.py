@@ -13,7 +13,8 @@ class AuthRepository:
         self._db = db
 
     def get_user_by_email(self, email: str) -> User | None:
-        return self._db.scalar(select(User).where(User.email == email))
+        # Emails are stored trimmed and lower-cased, so this lookup ignores case and spaces.
+        return self._db.scalar(select(User).where(User.email == email.strip().lower()))
 
     def get_user_by_display_name(self, display_name: str) -> User | None:
         """The user with this display name, whatever its case."""
