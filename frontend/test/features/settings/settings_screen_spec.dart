@@ -1,22 +1,18 @@
 import 'package:bastide/core/api/api_client.dart';
-import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/core/app_info.dart';
-import 'package:bastide/core/l10n/locale_provider.dart';
-import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/widgets/money_field.dart';
 import 'package:bastide/features/auth/application/current_user_provider.dart';
 import 'package:bastide/features/auth/domain/auth_user.dart';
 import 'package:bastide/features/settings/application/about_info.dart';
 import 'package:bastide/features/settings/application/settings_controller.dart';
 import 'package:bastide/features/settings/presentation/settings_screen.dart';
-import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../support/desktop_surface.dart';
+import '../../support/pump_panel.dart';
 
 class _MockApiClient extends Mock implements ApiClient {}
 
@@ -41,31 +37,11 @@ Map<String, dynamic> _settingsJson({int? income, int savingsGoal = 20}) => {
   'savings_rate_goal_percent': savingsGoal,
 };
 
-/// Mounts the screen under the real [localeProvider] so switching the language
-/// re-renders it exactly as it would in the app.
-class _Harness extends ConsumerWidget {
-  const _Harness({this.theme, this.focusIncome = false});
-
-  final ThemeData? theme;
-  final bool focusIncome;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return MaterialApp(
-      locale: ref.watch(localeProvider),
-      theme: theme ?? AppTheme.dark,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: Scaffold(body: SettingsScreen(focusIncome: focusIncome)),
-    );
-  }
-}
-
 late _MockApiClient _api;
 
 Widget _wrap({
   Future<String> Function()? readVersion,
-  ThemeData? theme,
+  ThemeMode? theme,
   int? income,
   int savingsGoal = 20,
   bool dataLocationFails = false,
@@ -84,10 +60,14 @@ Widget _wrap({
         ? throw StateError('backend unreachable')
         : {'db_path': '$_dataDir/bastide.db', 'data_dir': _dataDir},
   );
-  return ProviderScope(
+  // The app's real locale wiring: switching the language re-renders the
+  // screen exactly as it would in the app.
+  return panelApp(
+    Scaffold(body: SettingsScreen(focusIncome: focusIncome)),
+    api: _api,
+    theme: theme,
     overrides: [
       currentUserProvider.overrideWithValue(_user),
-      apiClientProvider.overrideWithValue(_api),
       appVersionProvider.overrideWith(
         (ref) => (readVersion ?? () async => '0.1.0')(),
       ),
@@ -96,7 +76,6 @@ Widget _wrap({
         (dir) async => openedFolders?.add(dir),
       ),
     ],
-    child: _Harness(theme: theme, focusIncome: focusIncome),
   );
 }
 

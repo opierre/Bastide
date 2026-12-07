@@ -1,16 +1,13 @@
 import 'package:bastide/core/api/api_client.dart';
-import 'package:bastide/core/api/api_client_provider.dart';
-import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/theme/tokens.dart';
 import 'package:bastide/features/settings/application/settings_controller.dart';
 import 'package:bastide/features/settings/presentation/ai_settings_group.dart';
-import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../support/desktop_surface.dart';
+import '../../support/pump_panel.dart';
 
 class MockApiClient extends Mock implements ApiClient {}
 
@@ -63,22 +60,18 @@ void main() {
 
   Widget wrap({
     Locale locale = const Locale('fr'),
-    ThemeData? theme,
-  }) => ProviderScope(
-    overrides: [apiClientProvider.overrideWithValue(apiClient)],
-    child: MaterialApp(
-      locale: locale,
-      theme: theme ?? AppTheme.dark,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      // Scrollable like the settings panel the card lives in, so a card taller
-      // than the test viewport lays out as it does in the app.
-      home: const Scaffold(
-        body: SingleChildScrollView(
-          child: SizedBox(width: 900, child: AiSettingsGroup()),
-        ),
+    ThemeMode? theme,
+  }) => panelApp(
+    // Scrollable like the settings panel the card lives in, so a card taller
+    // than the test viewport lays out as it does in the app.
+    const Scaffold(
+      body: SingleChildScrollView(
+        child: SizedBox(width: 900, child: AiSettingsGroup()),
       ),
     ),
+    api: apiClient,
+    locale: locale,
+    theme: theme,
   );
 
   /// The colour of the status text's icon, which doubles its words.

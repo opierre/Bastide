@@ -1,20 +1,17 @@
 import 'dart:typed_data';
 
 import 'package:bastide/core/api/api_client.dart';
-import 'package:bastide/core/api/api_client_provider.dart';
-import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/widgets/app_button.dart';
 import 'package:bastide/features/auth/application/current_user_provider.dart';
 import 'package:bastide/features/auth/domain/auth_user.dart';
 import 'package:bastide/features/settings/application/backup_controller.dart';
 import 'package:bastide/features/settings/presentation/reset_group.dart';
-import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../support/desktop_surface.dart';
+import '../../support/pump_panel.dart';
 
 class MockApiClient extends Mock implements ApiClient {}
 
@@ -87,23 +84,18 @@ void main() {
     }
   }
 
-  Widget wrap({Locale locale = const Locale('fr')}) => ProviderScope(
+  Widget wrap({Locale locale = const Locale('fr')}) => panelApp(
+    const Scaffold(
+      body: SingleChildScrollView(
+        child: SizedBox(width: 900, child: ResetGroup()),
+      ),
+    ),
+    api: apiClient,
+    locale: locale,
     overrides: [
-      apiClientProvider.overrideWithValue(apiClient),
       currentUserProvider.overrideWithValue(_user),
       backupFilesProvider.overrideWithValue(files),
     ],
-    child: MaterialApp(
-      locale: locale,
-      theme: AppTheme.dark,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: const Scaffold(
-        body: SingleChildScrollView(
-          child: SizedBox(width: 900, child: ResetGroup()),
-        ),
-      ),
-    ),
   );
 
   Future<void> openModal(WidgetTester tester) async {

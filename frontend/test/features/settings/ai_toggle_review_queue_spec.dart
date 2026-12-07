@@ -1,21 +1,18 @@
 import 'package:bastide/core/api/api_client.dart';
-import 'package:bastide/core/api/api_client_provider.dart';
-import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/features/accounts/domain/account.dart';
 import 'package:bastide/features/categories/domain/category.dart';
 import 'package:bastide/features/settings/presentation/ai_settings_group.dart';
 import 'package:bastide/features/transactions/application/transactions_controller.dart';
 import 'package:bastide/features/transactions/domain/transaction.dart';
 import 'package:bastide/features/transactions/presentation/review_queue.dart';
-import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../support/desktop_surface.dart';
 import '../../support/accounts_api.dart';
 import '../../support/transactions_api.dart';
+import '../../support/pump_panel.dart';
 
 class MockApiClient extends Mock implements ApiClient {}
 
@@ -131,25 +128,19 @@ void main() {
       });
 
       await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            apiClientProvider.overrideWithValue(apiClient),
-            transactionFiltersProvider.overrideWith(_ReviewFilters.new),
-          ],
-          child: MaterialApp(
-            locale: const Locale('fr'),
-            theme: AppTheme.dark,
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            home: const Scaffold(
-              body: Column(
-                children: [
-                  SizedBox(width: 900, child: AiSettingsGroup()),
-                  Expanded(child: ReviewQueue()),
-                ],
-              ),
+        panelApp(
+          const Scaffold(
+            body: Column(
+              children: [
+                SizedBox(width: 900, child: AiSettingsGroup()),
+                Expanded(child: ReviewQueue()),
+              ],
             ),
           ),
+          api: apiClient,
+          overrides: [
+            transactionFiltersProvider.overrideWith(_ReviewFilters.new),
+          ],
         ),
       );
       await tester.pumpAndSettle();
