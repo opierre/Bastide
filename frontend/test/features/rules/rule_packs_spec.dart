@@ -1,18 +1,14 @@
 import 'dart:convert';
 
 import 'package:bastide/core/api/api_client.dart';
-import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/core/runs/run_progress_client.dart';
 import 'package:bastide/core/runs/run_progress_provider.dart';
-import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/widgets/app_modal.dart';
 import 'package:bastide/core/widgets/inline_banner.dart';
 import 'package:bastide/features/categories/domain/category.dart';
 import 'package:bastide/features/categories/presentation/categories_screen.dart';
 import 'package:bastide/features/rules/application/rule_packs_controller.dart';
-import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:bastide/features/rules/domain/rule.dart';
 import 'package:mocktail/mocktail.dart';
@@ -21,6 +17,7 @@ import '../../support/categories_fixtures.dart';
 import '../../support/rules_api.dart';
 import '../../support/transactions_api.dart' show categoryJson;
 import '../../support/pack_import_runs.dart';
+import '../../support/pump_panel.dart';
 
 class MockApiClient extends Mock implements ApiClient {}
 
@@ -132,21 +129,15 @@ Widget _wrap(
   when(() => apiClient.get('/categories')).thenAnswer(
     (_) async => [for (final category in categories) categoryJson(category)],
   );
-  return ProviderScope(
+  return panelApp(
+    const Scaffold(body: CategoriesScreen()),
+    api: apiClient,
     overrides: [
-      apiClientProvider.overrideWithValue(apiClient),
       runProgressClientProvider.overrideWithValue(
         progress ?? MockRunProgressClient(),
       ),
       rulePackFilesProvider.overrideWithValue(files),
     ],
-    child: MaterialApp(
-      locale: const Locale('fr'),
-      theme: AppTheme.dark,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: const Scaffold(body: CategoriesScreen()),
-    ),
   );
 }
 

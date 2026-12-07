@@ -4,14 +4,12 @@ import 'package:bastide/core/api/api_client.dart';
 import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/core/runs/run_event.dart';
 import 'package:bastide/core/runs/run_progress_provider.dart';
-import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/widgets/app_button.dart';
 import 'package:bastide/features/rules/application/rule_packs_controller.dart';
 import 'package:bastide/features/rules/domain/rule_pack.dart';
 import 'package:bastide/features/rules/presentation/rule_pack_import_sheet.dart';
 import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:bastide/features/categories/domain/category.dart';
@@ -21,6 +19,7 @@ import 'package:mocktail/mocktail.dart';
 import '../../support/rules_api.dart';
 import '../../support/transactions_api.dart' show categoryJson;
 import '../../support/pack_import_runs.dart';
+import '../../support/pump_panel.dart';
 
 class MockApiClient extends Mock implements ApiClient {}
 
@@ -95,25 +94,20 @@ void main() {
     group('${locale.languageCode}: the import sheet', () {
       Future<void> openSheet(WidgetTester tester) async {
         await tester.pumpWidget(
-          ProviderScope(
-            overrides: overrides(),
-            child: MaterialApp(
-              locale: locale,
-              theme: AppTheme.dark,
-              localizationsDelegates: AppLocalizations.localizationsDelegates,
-              supportedLocales: AppLocalizations.supportedLocales,
-              home: Scaffold(
-                body: Builder(
-                  builder: (context) => TextButton(
-                    onPressed: () => showDialog<void>(
-                      context: context,
-                      builder: (_) => RulePackImportSheet(pending: _pending),
-                    ),
-                    child: const Text('open'),
+          panelApp(
+            Scaffold(
+              body: Builder(
+                builder: (context) => TextButton(
+                  onPressed: () => showDialog<void>(
+                    context: context,
+                    builder: (_) => RulePackImportSheet(pending: _pending),
                   ),
+                  child: const Text('open'),
                 ),
               ),
             ),
+            locale: locale,
+            overrides: overrides(),
           ),
         );
         await tester.tap(find.text('open'));
