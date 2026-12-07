@@ -4,8 +4,9 @@ from collections.abc import Sequence
 from datetime import date
 
 from sqlalchemy import Row, Select, exists, func, or_, select
-from sqlalchemy.orm import Session, selectinload, with_expression
+from sqlalchemy.orm import Session, selectinload
 
+from app.core.batching import chunks
 from app.features.accounts.linked_cards import in_account
 from app.features.accounts.models import Account
 from app.features.categories.models import Category
@@ -13,17 +14,6 @@ from app.features.imports.models import ImportBatch
 from app.features.recurring.models import RecurringOccurrence, RecurringSeries
 from app.features.transactions.ledger import NOT_A_CARD_SETTLEMENT
 from app.features.transactions.models import Transaction
-
-# The series each row belongs to, read alongside it: a transaction is an occurrence of at most
-# one series (a unique constraint), so the correlated lookup yields one id or none. The row
-# screens need it to tell an already-recurring charge from one that could still be marked.
-_SERIES_ID = with_expression(
-    Transaction.recurring_series_id,
-    select(RecurringOccurrence.series_id)
-    .where(RecurringOccurrence.transaction_id == Transaction.id)
-    .correlate(Transaction)
-    .scalar_subquery(),
-)
 
 
 class TransactionRepository:
@@ -83,7 +73,7 @@ class TransactionRepository:
 
         rows = list(
             self._db.scalars(
-                query.options(selectinload(Transaction.category), _SERIES_ID)
+                query.options(selectinload(Transaction.category))
                 .order_by(Transaction.booked_date.desc(), Transaction.id.desc())
                 .offset((page - 1) * page_size)
                 .limit(page_size)
@@ -173,6 +163,22 @@ class TransactionRepository:
         return self._db.scalar(
             select(ImportBatch.file_name).where(ImportBatch.id == import_batch_id)
         )
+
+    def series_ids(self, transaction_ids: Sequence[str]) -> dict[str, str]:
+        """The series each of ``transaction_ids`` is an occurrence of; rows in none are absent.
+
+        A transaction is an occurrence of at most one series (a unique constraint), so each id
+        maps to one series. One query per chunk of ids.
+        """
+        found: dict[str, str] = {}
+        for chunk in chunks(transaction_ids):
+            rows = self._db.execute(
+                select(RecurringOccurrence.transaction_id, RecurringOccurrence.series_id).where(
+                    RecurringOccurrence.transaction_id.in_(chunk)
+                )
+            )
+            found.update({transaction_id: series_id for transaction_id, series_id in rows})
+        return found
 
     def get_series(self, series_id: str) -> RecurringSeries | None:
         """The recurring series a row is an occurrence of."""
@@ -291,10 +297,7 @@ class TransactionRepository:
             select(Transaction)
             .join(Account, Account.id == Transaction.account_id)
             .where(Transaction.id == transaction_id, Account.user_id == user_id)
-            .options(selectinload(Transaction.category), _SERIES_ID)
-            # The row may already sit in the session without its series id (a refresh drops
-            # it), and an identity-map hit would otherwise skip the expression.
-            .execution_options(populate_existing=True)
+            .options(selectinload(Transaction.category))
         )
 
     def update(self, transaction: Transaction) -> Transaction:

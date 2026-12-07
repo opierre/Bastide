@@ -39,7 +39,8 @@ class TransactionRead(BaseModel):
     fitid: str | None
     dedup_hash: str
     #: The recurring series this transaction is an occurrence of, ``None`` when it is in none.
-    recurring_series_id: str | None
+    #: Not a column of the row: the read presenter fills it in for every transaction it builds.
+    recurring_series_id: str | None = None
     #: The rule whose logo this row shows (`GET /rules/{id}/logo`); ``None`` shows the
     #: monogram. The first enabled rule, by priority, that has a logo and matches.
     logo_rule_id: str | None = None

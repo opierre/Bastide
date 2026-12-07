@@ -10,7 +10,7 @@ would turn "I could not find a rhythm" into "I found an irregular subscription".
 """
 
 from collections import Counter
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
 from itertools import pairwise
@@ -81,25 +81,27 @@ class AmountBaseline:
 
 def detect(
     transactions: Iterable[Transaction],
-    aliases: Mapping[tuple[str, str], tuple[str, str]] | None = None,
+    side: Callable[[Transaction], tuple[str, str]] | None = None,
 ) -> list[SeriesCandidate]:
     """Find every recurring series in ``transactions``, ordered by account then merchant key.
 
     Only outflows are considered: a salary arriving every month is a rhythm, but it is not a
     subscription, and the feature exists to show what the user is paying for.
 
-    ``aliases`` maps `(account_id, merchant_key)` to the `(account_id, merchant_key)` of the
-    series it was merged into, possibly on another account, since one subscription can move
-    between accounts. A charge under a merged-away label is grouped with the series that absorbed
-    it before the group is judged, so the merged history qualifies as one rhythm.
+    ``side`` gives the `(account_id, merchant_key)` a charge is grouped under, `SeriesIdentity.side`
+    in the app: a charge under a merged-away label is grouped with the series that absorbed it
+    before the group is judged, so the merged history qualifies as one rhythm. Without it, each
+    charge groups under its own account and key.
     """
-    aliases = aliases or {}
     groups: dict[tuple[str, str], list[Transaction]] = {}
     for transaction in transactions:
         if transaction.amount_minor >= 0:
             continue
-        own_key = (transaction.account_id, merchant_key(transaction))
-        group_key = aliases.get(own_key, own_key)
+        group_key = (
+            side(transaction)
+            if side is not None
+            else (transaction.account_id, merchant_key(transaction))
+        )
         groups.setdefault(group_key, []).append(transaction)
 
     candidates = []

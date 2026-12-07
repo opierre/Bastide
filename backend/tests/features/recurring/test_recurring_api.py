@@ -556,3 +556,19 @@ def test_another_users_series_is_out_of_reach(client: TestClient, tmp_path: Path
     # Nothing happened to it.
     kept = client.get(url, headers=other.headers).json()
     assert (kept["status"], kept["archived"]) == ("detected", False)
+
+
+def test_a_series_occurrences_carry_its_id(client: TestClient, tmp_path: Path) -> None:
+    owner = register(client)
+    account_id = create_account(client, owner)
+    transaction_id = insert_transaction(tmp_path, account_id, description_clean="STREAMCO")
+    series_id = insert_series(
+        tmp_path, owner, account_id, label="STREAMCO", next_expected_date=TODAY
+    )
+    link_occurrence(tmp_path, series_id, transaction_id)
+
+    response = client.get(f"/api/v1/recurring/{series_id}", headers=owner.headers)
+
+    assert response.status_code == 200
+    [occurrence] = response.json()["occurrences"]
+    assert occurrence["transaction"]["recurring_series_id"] == series_id

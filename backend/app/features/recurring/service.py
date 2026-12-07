@@ -31,6 +31,7 @@ from app.features.recurring.detector import (
     amount_baseline,
 )
 from app.features.recurring.detector import detect as detect_candidates
+from app.features.recurring.identity import SeriesIdentity, Side
 from app.features.recurring.models import RecurringOccurrence, RecurringSeries
 from app.features.recurring.normalize import label_key, merchant_key
 from app.features.recurring.preview import grade
@@ -111,10 +112,10 @@ class RecurringDetectionService:
 
         # Labels the user merged into another series group with it, so a merge holds across
         # every later import instead of the merged-away series coming straight back.
-        aliases = self._repository.aliases_for_user(user_id)
+        identity = SeriesIdentity.for_user(self._repository, user_id)
         # A merge can join two accounts: a pass over one of them must see the other's charges
         # too, or it would rebuild the merged series from half its history.
-        scope = None if account_id is None else _linked_accounts(account_id, aliases)
+        scope = None if account_id is None else identity.linked_accounts(account_id)
 
         transactions = [
             transaction
@@ -133,7 +134,7 @@ class RecurringDetectionService:
         created_count = 0
         updated_count = 0
         written: list[tuple[RecurringSeries, SeriesCandidate]] = []
-        for candidate in detect_candidates(transactions, aliases):
+        for candidate in detect_candidates(transactions, identity.side):
             series = existing.get((candidate.account_id, candidate.merchant_key))
             if series is None:
                 series = _new_series(user_id, candidate)
@@ -147,7 +148,7 @@ class RecurringDetectionService:
             written.append((series, candidate))
 
         self._link_occurrences(written)
-        updated_count += self._extend_manual_series(list(existing.values()), transactions, aliases)
+        updated_count += self._extend_manual_series(list(existing.values()), transactions, identity)
         self._db.commit()
         return DetectionResult(created_count=created_count, updated_count=updated_count)
 
@@ -155,7 +156,7 @@ class RecurringDetectionService:
         self,
         series_rows: list[RecurringSeries],
         transactions: list[Transaction],
-        aliases: dict[tuple[str, str], tuple[str, str]],
+        identity: SeriesIdentity,
     ) -> int:
         """Link new charges to the hand-created series they belong to, and refresh what they show.
 
@@ -172,7 +173,7 @@ class RecurringDetectionService:
             How many series gained an occurrence.
         """
         tracked = {
-            (series.account_id, series.merchant_key): series
+            series.id: series
             for series in series_rows
             if series.is_manual and series.status not in FROZEN_STATUSES and not series.archived
         }
@@ -183,10 +184,9 @@ class RecurringDetectionService:
         for transaction in transactions:
             if transaction.amount_minor >= 0:
                 continue
-            own = (transaction.account_id, merchant_key(transaction))
-            series = tracked.get(aliases.get(own, own))
-            if series is not None:
-                charges.setdefault(series.id, []).append(transaction)
+            owner = identity.owner(transaction)
+            if owner in tracked:
+                charges.setdefault(owner, []).append(transaction)
         if not charges:
             return 0
 
@@ -238,20 +238,6 @@ class RecurringDetectionService:
                 self._repository.stage_occurrence(
                     RecurringOccurrence(series_id=series.id, transaction_id=transaction_id)
                 )
-
-
-def _linked_accounts(account_id: str, aliases: dict[tuple[str, str], tuple[str, str]]) -> set[str]:
-    """``account_id`` and every account a chain of merges ties it to."""
-    links = [(source[0], target[0]) for source, target in aliases.items()]
-    scope = {account_id}
-    grew = True
-    while grew:
-        grew = False
-        for first, second in links:
-            if (first in scope) != (second in scope):
-                scope.update((first, second))
-                grew = True
-    return scope
 
 
 def _is_card_settlement(transaction: Transaction) -> bool:
@@ -544,7 +530,7 @@ class RecurringService:
         return self._series_reads(self._presenter(user_id), series)
 
     def _presenter(self, user_id: str) -> ReadPresenter:
-        return ReadPresenter.for_user(self._rules, user_id)
+        return ReadPresenter.for_user(self._rules, self._transactions, user_id)
 
     def _series_reads(
         self, presenter: ReadPresenter, series: Sequence[RecurringSeries]
@@ -582,7 +568,9 @@ class RecurringService:
         selected = self._selected_transactions(user_id, account.id, data.transaction_ids)
         # Keyed on the charges themselves rather than on the label, so a later detection pass
         # finds this series under the key it groups them by instead of creating a second one.
-        key, alias_keys = _keys_for(account.id, selected, self._taken_keys(user_id))
+        key, alias_keys = _keys_for(
+            account.id, selected, SeriesIdentity.for_user(self._repository, user_id)
+        )
         existing = self._repository.get_by_merchant_key(user_id, account.id, key)
         if existing is not None:
             raise SeriesAlreadyTrackedError(
@@ -637,9 +625,9 @@ class RecurringService:
         if linked is not None:
             return RecurringPreviewRead(series=self._series_reads(presenter, [linked])[0])
 
-        aliases = self._repository.aliases_for_user(user_id)
+        identity = SeriesIdentity.for_user(self._repository, user_id)
         key = merchant_key(seed)
-        tracked_side = aliases.get((seed.account_id, key), (seed.account_id, key))
+        tracked_side = identity.side(seed)
         tracked = self._repository.get_by_merchant_key(user_id, *tracked_side)
 
         outflows = self._transactions.list_unlinked_outflows_for_user(
@@ -651,11 +639,7 @@ class RecurringService:
             matches = [
                 transaction
                 for transaction in outflows
-                if aliases.get(
-                    (transaction.account_id, k := merchant_key(transaction)),
-                    (transaction.account_id, k),
-                )
-                == tracked_side
+                if identity.side(transaction) == tracked_side
             ]
             return RecurringPreviewRead(
                 series=self._series_reads(presenter, [tracked])[0],
@@ -701,14 +685,14 @@ class RecurringService:
         history = [transaction for _, transaction in self._repository.list_occurrences(series.id)]
         everything = sorted([*history, *selected], key=lambda t: (t.booked_date, t.id))
 
-        taken = self._taken_keys(user_id)
+        identity = SeriesIdentity.for_user(self._repository, user_id)
         own = (series.account_id, series.merchant_key)
         aliases = [
             side
             for side in dict.fromkeys(
                 (transaction.account_id, merchant_key(transaction)) for transaction in selected
             )
-            if side != own and side not in taken
+            if side != own and not identity.answers_for(side)
         ]
         _seed_observations(series, series.cadence, everything)
         attached = self._repository.attach(
@@ -742,13 +726,13 @@ class RecurringService:
         """
         series = self.get(user_id, series_id)
         own = (series.account_id, series.merchant_key)
-        aliases = self._repository.aliases_for_user(user_id)
+        identity = SeriesIdentity.for_user(self._repository, user_id)
 
         def rank(transaction: Transaction) -> tuple[int, int, int, str]:
-            side = (transaction.account_id, merchant_key(transaction))
-            if aliases.get(side, side) == own:
+            key = merchant_key(transaction)
+            if identity.side(transaction) == own:
                 kinship = 0
-            elif side[1] == series.merchant_key or keys_alike(series.merchant_key, side[1]):
+            elif key == series.merchant_key or keys_alike(series.merchant_key, key):
                 kinship = 1
             else:
                 kinship = 2
@@ -819,12 +803,6 @@ class RecurringService:
                 details={"transaction_ids": sorted(linked)},
             )
         return sorted((by_id[i] for i in wanted), key=lambda t: (t.booked_date, t.id))
-
-    def _taken_keys(self, user_id: str) -> set[tuple[str, str]]:
-        """Every `(account_id, merchant_key)` a series or an alias already answers for."""
-        series = self._repository.list_for_user(user_id)
-        taken = {(row.account_id, row.merchant_key) for row in series}
-        return taken | set(self._repository.aliases_for_user(user_id))
 
     def update(self, user_id: str, series_id: str, data: SeriesUpdate) -> SeriesRead:
         """Patch a series' user-owned fields, validating a status change against the lifecycle.
@@ -994,7 +972,9 @@ class RecurringService:
         if not overdue:
             return []
 
-        newest_charge = self._newest_charge_dates(user_id)
+        newest_charge = self._newest_charge_dates(
+            user_id, SeriesIdentity.for_user(self._repository, user_id)
+        )
         return [
             MissedCharge(
                 series_id=row.id,
@@ -1006,13 +986,14 @@ class RecurringService:
             <= row.last_seen_date
         ]
 
-    def _newest_charge_dates(self, user_id: str) -> dict[tuple[str, str], date]:
-        """The most recent outflow per `(account_id, merchant_key)` across the user's ledger.
+    def _newest_charge_dates(self, user_id: str, identity: SeriesIdentity) -> dict[Side, date]:
+        """The most recent outflow per canonical `(account_id, merchant_key)` in the user's ledger.
 
-        Outflows only, and keyed exactly as the detector groups, so "has this subscription been
-        charged since we last looked" is answered by the same notion of "this subscription".
+        Outflows only, and keyed exactly as the detector groups, aliases followed, so "has this
+        subscription been charged since we last looked" is answered by the same notion of "this
+        subscription" — a charge under a label merged into the series clears it too.
         """
-        newest: dict[tuple[str, str], date] = {}
+        newest: dict[Side, date] = {}
         # One row per distinct label, already reduced to its newest date: several labels can
         # share a key, so the max is finished here.
         for (
@@ -1021,7 +1002,7 @@ class RecurringService:
             description,
             booked,
         ) in self._transactions.newest_outflow_dates_by_label(user_id):
-            key = (account_id, label_key(merchant, description))
+            key = identity.canonical((account_id, label_key(merchant, description)))
             previous = newest.get(key)
             if previous is None or booked > previous:
                 newest[key] = booked
@@ -1059,7 +1040,7 @@ def _matches(seed: Transaction, seed_key: str, transaction: Transaction, key: st
 
 
 def _keys_for(
-    account_id: str, selected: list[Transaction], taken: set[tuple[str, str]]
+    account_id: str, selected: list[Transaction], identity: SeriesIdentity
 ) -> tuple[str, list[str]]:
     """The key a series built from ``selected`` is tracked under, and the keys merged into it.
 
@@ -1071,7 +1052,7 @@ def _keys_for(
     counts = Counter(keys)
     newest = {key: index for index, key in enumerate(keys)}
     main = max(counts, key=lambda key: (counts[key], newest[key]))
-    aliases = [key for key in counts if key != main and (account_id, key) not in taken]
+    aliases = [key for key in counts if key != main and not identity.answers_for((account_id, key))]
     return main, aliases
 
 
