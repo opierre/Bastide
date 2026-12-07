@@ -4,19 +4,17 @@ import 'package:bastide/features/goals/domain/goal_allocation.dart';
 
 import 'fake_api.dart';
 
-String? _day(DateTime? date) => date?.toIso8601String().substring(0, 10);
-
 /// A [Goal] as `/goals` sends it.
 Map<String, dynamic> goalJson(Goal goal) => {
   'id': goal.id,
   'name': goal.name,
   'target_minor': goal.targetMinor,
   'currency': goal.currency,
-  'target_date': _day(goal.targetDate),
+  'target_date': wireDay(goal.targetDate),
   'status': goal.status.wireValue,
   'progress_minor': goal.progressMinor,
   'progress_pct': goal.progressPct,
-  'reached_on': _day(goal.reachedOn),
+  'reached_on': wireDay(goal.reachedOn),
   'image_updated_at': goal.imageUpdatedAt?.toIso8601String(),
   'created_at': goal.createdAt.toIso8601String(),
   'updated_at': goal.updatedAt.toIso8601String(),
@@ -27,7 +25,7 @@ Map<String, dynamic> allocationJson(GoalAllocation allocation) => {
   'id': allocation.id,
   'goal_id': allocation.goalId,
   'amount_minor': allocation.amountMinor,
-  'allocated_on': _day(allocation.allocatedOn),
+  'allocated_on': wireDay(allocation.allocatedOn),
   'note': allocation.note,
   'created_at': allocation.createdAt.toIso8601String(),
 };

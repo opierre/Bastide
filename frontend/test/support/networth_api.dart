@@ -4,8 +4,6 @@ import 'package:bastide/features/properties/domain/property.dart';
 
 import 'fake_api.dart';
 
-String _day(DateTime date) => date.toIso8601String().substring(0, 10);
-
 String _monthKey(DateTime month) =>
     '${month.year.toString().padLeft(4, '0')}-'
     '${month.month.toString().padLeft(2, '0')}';
@@ -38,9 +36,7 @@ Map<String, dynamic> networthSummaryJson(NetWorthSummary summary) => {
       },
   ],
   'property_values_held_flat': summary.propertyValuesHeldFlat,
-  'valued_on_oldest': summary.valuedOnOldest == null
-      ? null
-      : _day(summary.valuedOnOldest!),
+  'valued_on_oldest': wireDay(summary.valuedOnOldest),
   'currency': summary.currency,
 };
 
@@ -58,12 +54,10 @@ Map<String, dynamic> propertyJson(Property property) => {
   'address': property.address,
   'kind': property.kind.wireValue,
   'market_value_minor': property.marketValueMinor,
-  'valued_on': _day(property.valuedOn),
+  'valued_on': wireDay(property.valuedOn),
   'ownership_bps': property.ownershipBps,
   'acquisition_price_minor': property.acquisitionPriceMinor,
-  'acquired_on': property.acquiredOn == null
-      ? null
-      : _day(property.acquiredOn!),
+  'acquired_on': wireDay(property.acquiredOn),
   'archived': property.archived,
   'currency': property.currency,
   'user_share_value_minor': property.userShareValueMinor,

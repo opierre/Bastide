@@ -4,14 +4,12 @@ import 'package:bastide/features/transactions/domain/transaction.dart';
 
 import 'fake_api.dart';
 
-String? _day(DateTime? date) => date?.toIso8601String().substring(0, 10);
-
 /// A [Transaction] as `GET /transactions` sends it.
 Map<String, dynamic> transactionJson(Transaction tx) => {
   'id': tx.id,
   'account_id': tx.accountId,
-  'booked_date': _day(tx.bookedDate),
-  'value_date': _day(tx.valueDate),
+  'booked_date': wireDay(tx.bookedDate),
+  'value_date': wireDay(tx.valueDate),
   'amount_minor': tx.amountMinor,
   'currency': tx.currency,
   'description_raw': tx.descriptionRaw,
@@ -91,13 +89,13 @@ Map<String, dynamic> contextJson(TransactionContext context) => {
       : {
           'id': context.series!.id,
           'cadence': context.series!.cadence,
-          'next_expected_date': _day(context.series!.nextExpectedDate),
+          'next_expected_date': wireDay(context.series!.nextExpectedDate),
         },
   'same_merchant': [
     for (final op in context.sameMerchant)
       {
         'id': op.id,
-        'booked_date': _day(op.bookedDate),
+        'booked_date': wireDay(op.bookedDate),
         'amount_minor': op.amountMinor,
         'currency': op.currency,
       },

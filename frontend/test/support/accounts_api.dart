@@ -4,8 +4,6 @@ import 'package:bastide/features/accounts/domain/card_settlement_status.dart';
 
 import 'fake_api.dart';
 
-String? _day(DateTime? date) => date?.toIso8601String().substring(0, 10);
-
 /// An [Account] as `GET /accounts` sends it.
 Map<String, dynamic> accountJson(Account account) => {
   'id': account.id,
@@ -17,7 +15,7 @@ Map<String, dynamic> accountJson(Account account) => {
   'settlement_account_id': account.settlementAccountId,
   'opening_balance_minor': account.openingBalanceMinor,
   'balance_minor': account.balanceMinor,
-  'last_transaction_date': _day(account.lastTransactionDate),
+  'last_transaction_date': wireDay(account.lastTransactionDate),
   'last_import_at': account.lastImportAt?.toIso8601String(),
   'month_change_minor': account.monthChangeMinor,
   'archived': account.archived,
@@ -30,7 +28,7 @@ Map<String, dynamic> settlementIssueJson(CardSettlementIssue issue) => {
   'issue': issue.kind.wire,
   'amount_minor': issue.amountMinor,
   'count': issue.count,
-  'since': _day(issue.since),
+  'since': wireDay(issue.since),
 };
 
 /// An [AccountOverview] as `GET /accounts/{id}/overview` sends it.
@@ -39,20 +37,20 @@ Map<String, dynamic> overviewJson(AccountOverview overview) {
   return {
     'account': accountJson(overview.account),
     'card_last_digits': settlement?.cardLastDigits,
-    'first_transaction_date': _day(overview.firstTransactionDate),
+    'first_transaction_date': wireDay(overview.firstTransactionDate),
     'last_import_at': overview.lastImportAt?.toIso8601String(),
     'balance_history': [
       for (final point in overview.balanceHistory)
-        {'as_of': _day(point.monthEnd), 'balance_minor': point.balanceMinor},
+        {'as_of': wireDay(point.monthEnd), 'balance_minor': point.balanceMinor},
     ],
     'period': {
-      'since': _day(overview.period.since),
+      'since': wireDay(overview.period.since),
       'inflow_minor': overview.period.inflowMinor,
       'outflow_minor': overview.period.outflowMinor,
       'consecutive_rising_months': overview.period.consecutiveRisingMonths,
     },
     'month': {
-      'since': _day(overview.month.since),
+      'since': wireDay(overview.month.since),
       'inflow_minor': overview.month.inflowMinor,
       'outflow_minor': overview.month.outflowMinor,
     },
@@ -64,7 +62,7 @@ Map<String, dynamic> overviewJson(AccountOverview overview) {
           'institution': card.institution,
           'card_last_digits': card.cardLastDigits,
           'cycle_amount_minor': card.cycleMinor,
-          'next_debit_date': _day(card.nextDebitDate),
+          'next_debit_date': wireDay(card.nextDebitDate),
           'issue': card.hasRule ? null : 'no_rule',
         },
     ],
@@ -77,16 +75,16 @@ Map<String, dynamic> overviewJson(AccountOverview overview) {
                 : {
                     'pattern': settlement.rule!.pattern,
                     'enabled': settlement.rule!.enabled,
-                    'applies_from': _day(settlement.rule!.appliesFrom),
+                    'applies_from': wireDay(settlement.rule!.appliesFrom),
                   },
             'cycles': [
               for (final cycle in settlement.cycles)
                 {
-                  'settled_on': _day(cycle.settledOn),
+                  'settled_on': wireDay(cycle.settledOn),
                   'amount_minor': cycle.amountMinor,
                 },
             ],
-            'next_debit_date': _day(settlement.nextDebitDate),
+            'next_debit_date': wireDay(settlement.nextDebitDate),
           },
   };
 }

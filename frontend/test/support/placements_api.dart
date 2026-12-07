@@ -7,27 +7,25 @@ import 'package:flutter_riverpod/misc.dart';
 import 'fake_api.dart';
 import 'placements_fixtures.dart';
 
-String? _day(DateTime? date) => date?.toIso8601String().substring(0, 10);
-
 /// An [Investment] as `/investments` sends it.
 Map<String, dynamic> investmentJson(Investment investment) => {
   'id': investment.id,
   'name': investment.name,
   'institution': investment.institution,
   'envelope': investment.envelope.wireValue,
-  'opened_on': _day(investment.openedOn),
-  'closed_on': _day(investment.closedOn),
+  'opened_on': wireDay(investment.openedOn),
+  'closed_on': wireDay(investment.closedOn),
   'currency': investment.currency,
   'net_payments_minor': investment.netPaymentsMinor,
   'last_value_minor': investment.lastValueMinor,
-  'last_valued_on': _day(investment.lastValuedOn),
+  'last_valued_on': wireDay(investment.lastValuedOn),
   'unrealised_gain_minor': investment.unrealisedGainMinor,
   'gain_bps': investment.gainBps,
   'value_stale': investment.valueStale,
   'age_months': investment.ageMonths,
   'payment_ceiling_minor': investment.paymentCeilingMinor,
   'milestone_years': investment.milestoneYears,
-  'milestone_on': _day(investment.milestoneOn),
+  'milestone_on': wireDay(investment.milestoneOn),
   'milestone_reached': investment.milestoneReached,
   'linked_movement_count': investment.linkedMovementCount,
 };
@@ -40,7 +38,7 @@ Map<String, dynamic> investmentDetailJson(InvestmentDetail detail) => {
       {
         'id': movement.id,
         'investment_id': movement.investmentId,
-        'occurred_on': _day(movement.occurredOn),
+        'occurred_on': wireDay(movement.occurredOn),
         'amount_minor': movement.amountMinor,
         'note': movement.note,
         'transaction_id': movement.transactionId,
@@ -51,7 +49,7 @@ Map<String, dynamic> investmentDetailJson(InvestmentDetail detail) => {
       {
         'id': valuation.id,
         'investment_id': valuation.investmentId,
-        'valued_on': _day(valuation.valuedOn),
+        'valued_on': wireDay(valuation.valuedOn),
         'value_minor': valuation.valueMinor,
         'note': valuation.note,
       },
@@ -65,7 +63,7 @@ Map<String, dynamic> investmentSummaryJson(InvestmentSummary summary) => {
   'unrealised_gain_minor': summary.unrealisedGainMinor,
   'gain_bps': summary.gainBps,
   'valued_count': summary.valuedCount,
-  'last_valued_on': _day(summary.lastValuedOn),
+  'last_valued_on': wireDay(summary.lastValuedOn),
   'currency': summary.currency,
 };
 
