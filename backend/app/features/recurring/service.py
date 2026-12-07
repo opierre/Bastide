@@ -657,7 +657,6 @@ class RecurringService:
                 confidence=graded.confidence,
                 reasons=list(graded.reasons),
                 cadence=graded.cadence,
-                median_interval_days=graded.median_interval_days,
                 label=graded.label,
                 expected_amount_minor=graded.expected_amount_minor,
                 currency=seed.currency,

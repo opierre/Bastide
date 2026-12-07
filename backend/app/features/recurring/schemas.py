@@ -288,7 +288,6 @@ class SeriesPreview(BaseModel):
     reasons: list[PreviewReason]
     #: `irregular` when the confidence is `low`: no rhythm was found.
     cadence: Cadence
-    median_interval_days: int
     label: str
     #: Signed, so negative — a subscription is an outflow.
     expected_amount_minor: int
