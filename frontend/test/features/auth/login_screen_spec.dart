@@ -1,15 +1,12 @@
-import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/features/auth/application/auth_controller.dart';
-import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/theme/tokens.dart';
 import 'package:bastide/features/auth/presentation/login_screen.dart';
-import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/auth_api.dart';
 import '../../support/fake_api.dart';
+import '../../support/pump_panel.dart';
 
 /// The login endpoint answers a session, or [rejected] the pair.
 FakeApi _api({bool rejected = false}) {
@@ -28,20 +25,14 @@ FakeApi _api({bool rejected = false}) {
 Widget _wrap({
   required FakeApi api,
   Locale locale = const Locale('fr'),
-  ThemeData? theme,
+  ThemeMode? theme,
 }) {
-  return ProviderScope(
-    overrides: [
-      apiClientProvider.overrideWithValue(api),
-      tokenStoreProvider.overrideWithValue(MemoryTokenStore()),
-    ],
-    child: MaterialApp(
-      locale: locale,
-      theme: theme ?? AppTheme.dark,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: const LoginScreen(),
-    ),
+  return panelApp(
+    const LoginScreen(),
+    api: api,
+    locale: locale,
+    theme: theme,
+    overrides: [tokenStoreProvider.overrideWithValue(MemoryTokenStore())],
   );
 }
 

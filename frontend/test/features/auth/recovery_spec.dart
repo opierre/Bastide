@@ -3,18 +3,18 @@ import 'dart:io';
 import 'package:bastide/core/api/api_client.dart';
 import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/core/storage/token_store.dart';
-import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/widgets/app_modal.dart';
 import 'package:bastide/features/auth/application/auth_controller.dart';
 import 'package:bastide/features/auth/application/recovery_controllers.dart';
 import 'package:bastide/features/auth/presentation/forgot_password_screen.dart';
 import 'package:bastide/features/auth/presentation/recovery_code_modal.dart';
 import 'package:bastide/features/auth/presentation/recovery_code_screen.dart';
-import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+
+import '../../support/pump_panel.dart';
 
 class _MockApiClient extends Mock implements ApiClient {}
 
@@ -82,16 +82,14 @@ void main() {
   Widget wrap(
     Widget child, {
     Locale locale = const Locale('fr'),
-    ThemeData? theme,
+    ThemeMode? theme,
   }) {
     return UncontrolledProviderScope(
       container: container,
-      child: MaterialApp(
+      child: panelApp(
+        Scaffold(body: child),
         locale: locale,
-        theme: theme ?? AppTheme.dark,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(body: child),
+        theme: theme,
       ),
     );
   }
