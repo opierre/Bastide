@@ -1,8 +1,6 @@
 import 'dart:async';
 
-import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/api/api_client.dart';
-import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/features/accounts/domain/account.dart';
 import 'package:bastide/features/accounts/presentation/account_detail_screen.dart';
 import 'package:bastide/core/l10n/formats.dart';
@@ -12,15 +10,14 @@ import 'package:bastide/core/widgets/chart_frame.dart';
 import 'package:bastide/core/widgets/chart_scale.dart';
 import 'package:bastide/features/accounts/presentation/link_card_dialog.dart';
 import 'package:bastide/features/transactions/domain/transaction.dart';
-import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/route_probe.dart';
 import '../../support/accounts_api.dart' hide accountJson;
 import '../../support/fake_api.dart';
 import '../../support/transactions_api.dart';
+import '../../support/pump_panel.dart';
 import 'account_overview_fixtures.dart';
 
 /// A euro amount as the panel formats it.
@@ -91,7 +88,7 @@ Widget _wrap({
   FutureOr<Map<String, dynamic>> Function()? overview,
   List<Transaction> transactions = const [],
   Locale locale = const Locale('fr'),
-  ThemeData? theme,
+  ThemeMode? theme,
   List<Account> extraAccounts = const [],
   AccountsApi? accounts,
   bool routed = false,
@@ -110,28 +107,23 @@ Widget _wrap({
     'suggested_pattern': null,
     'suggested_applies_from': null,
   });
-  return ProviderScope(
-    // A failed read surfaces at once rather than after Riverpod's retries.
-    retry: (_, _) => null,
-    overrides: [apiClientProvider.overrideWithValue(api)],
-    child: routed
-        ? MaterialApp.router(
-            locale: locale,
-            theme: theme ?? AppTheme.dark,
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            routerConfig: probeRouter(
-              AccountDetailScreen(accountId: accountId),
-            ),
-          )
-        : MaterialApp(
-            locale: locale,
-            theme: theme ?? AppTheme.dark,
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            home: Scaffold(body: AccountDetailScreen(accountId: accountId)),
-          ),
-  );
+  // A failed read surfaces at once rather than after Riverpod's retries.
+  Duration? noRetry(int _, Object _) => null;
+  return routed
+      ? routedPanelApp(
+          probeRouter(AccountDetailScreen(accountId: accountId)),
+          api: api,
+          locale: locale,
+          theme: theme,
+          retry: noRetry,
+        )
+      : panelApp(
+          Scaffold(body: AccountDetailScreen(accountId: accountId)),
+          api: api,
+          locale: locale,
+          theme: theme,
+          retry: noRetry,
+        );
 }
 
 Future<void> _pump(WidgetTester tester, Widget widget) async {

@@ -1,15 +1,13 @@
-import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/features/accounts/domain/account.dart';
 import 'package:bastide/features/accounts/presentation/account_form.dart';
 import 'package:bastide/features/auth/application/current_user_provider.dart';
 import 'package:bastide/features/auth/domain/auth_user.dart';
-import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/accounts_api.dart';
 import '../../support/fake_api.dart';
+import '../../support/pump_panel.dart';
 
 const _user = AuthUser(
   id: 'u1',
@@ -24,21 +22,14 @@ Widget _wrap({
   Account? initial,
   AccountPrefill? prefill,
 }) {
-  return ProviderScope(
-    overrides: [
-      apiClientProvider.overrideWithValue(backend.api),
-      currentUserProvider.overrideWithValue(_user),
-    ],
-    child: MaterialApp(
-      locale: const Locale('fr'),
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: Scaffold(
-        body: Center(
-          child: AccountForm(initial: initial, prefill: prefill),
-        ),
+  return panelApp(
+    Scaffold(
+      body: Center(
+        child: AccountForm(initial: initial, prefill: prefill),
       ),
     ),
+    api: backend.api,
+    overrides: [currentUserProvider.overrideWithValue(_user)],
   );
 }
 
