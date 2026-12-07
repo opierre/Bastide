@@ -1,20 +1,16 @@
-import 'package:bastide/app/theme_mode_provider.dart';
 import 'package:bastide/core/api/api_client.dart';
-import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/core/app_info.dart';
-import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/theme/tokens.dart';
 import 'package:bastide/features/auth/application/auth_controller.dart';
 import 'package:bastide/features/auth/domain/auth_user.dart';
 import 'package:bastide/features/settings/presentation/settings_screen.dart';
-import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../support/auth_api.dart';
 import '../../support/desktop_surface.dart';
+import '../../support/pump_panel.dart';
 
 class _MockApiClient extends Mock implements ApiClient {}
 
@@ -36,22 +32,6 @@ Map<String, dynamic> _userJson(String theme) => {
   'theme': theme,
   'created_at': '2026-10-09T00:00:00Z',
 };
-
-/// The app's own wiring: both themes, the mode from [themeModeProvider].
-class _Harness extends ConsumerWidget {
-  const _Harness();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) => MaterialApp(
-    locale: const Locale('fr'),
-    theme: AppTheme.light,
-    darkTheme: AppTheme.dark,
-    themeMode: ref.watch(themeModeProvider),
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
-    supportedLocales: AppLocalizations.supportedLocales,
-    home: const Scaffold(body: SettingsScreen()),
-  );
-}
 
 void main() {
   late _MockApiClient apiClient;
@@ -76,15 +56,16 @@ void main() {
     when(
       () => apiClient.get('/auth/me'),
     ).thenAnswer((_) async => {'user': userJson(user)});
-    return ProviderScope(
+    // The app's real wiring: the theme and the text size follow the user.
+    return panelApp(
+      const Scaffold(body: SettingsScreen()),
+      api: apiClient,
       overrides: [
         tokenStoreProvider.overrideWithValue(
           MemoryTokenStore()..token = 'tok-1',
         ),
-        apiClientProvider.overrideWithValue(apiClient),
         appVersionProvider.overrideWith((ref) async => '0.1.0'),
       ],
-      child: const _Harness(),
     );
   }
 
