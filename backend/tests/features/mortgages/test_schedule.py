@@ -10,14 +10,14 @@ from datetime import date
 from typing import cast
 
 import pytest
-from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app.features.mortgages.engine import RepaymentType, Schedule, build_schedule
-from app.features.mortgages.router import get_today
 from tests.api import register
 
 TODAY = date(2026, 5, 15)
+
+pytestmark = pytest.mark.today(TODAY)
 
 LOAN_PAYLOAD = {
     "label": "Appartement Lyon 3e",
@@ -33,11 +33,6 @@ LOAN_PAYLOAD = {
 }
 
 AMOUNT_FIELDS = ("instalment_minor", "interest_minor", "principal_minor", "insurance_minor")
-
-
-@pytest.fixture(autouse=True)
-def pinned_today(client: TestClient) -> None:
-    cast(FastAPI, client.app).dependency_overrides[get_today] = lambda: TODAY
 
 
 def create_loan(client: TestClient, headers: dict[str, str], **overrides: object) -> dict:

@@ -7,22 +7,21 @@ reference never refuses a write.
 
 from datetime import date
 from pathlib import Path
-from typing import cast
 
 import pytest
-from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.features.categories.models import Category
-from app.features.mortgages.router import get_today
 from app.features.settings.models import UserSettings
 from tests.api import register
 from tests.db import open_session
 from tests.factories import create_account, insert_transaction
 
 TODAY = date(2026, 5, 15)
+
+pytestmark = pytest.mark.today(TODAY)
 
 LOAN_PAYLOAD = {
     "label": "Appartement Lyon 3e",
@@ -54,11 +53,6 @@ WORKS_PAYLOAD = {
 COMPLETE_MONTHS = [date(2025, month, 5) for month in range(5, 13)] + [
     date(2026, month, 5) for month in range(1, 5)
 ]
-
-
-@pytest.fixture(autouse=True)
-def pinned_today(client: TestClient) -> None:
-    cast(FastAPI, client.app).dependency_overrides[get_today] = lambda: TODAY
 
 
 def db(tmp_path: Path) -> Session:

@@ -5,11 +5,9 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from app.features.dashboard.repository import DashboardRepository
 from app.features.dashboard.schemas import DashboardMonth
-from app.features.dashboard.service import DashboardService
+from tests.api import pin_today
 from tests.api import register as _register
-from tests.db import open_session
 from tests.factories import create_account, create_category, insert_transaction
 
 
@@ -418,23 +416,15 @@ def test_summary_rejects_invalid_month(client: TestClient) -> None:
 def _month_view(
     client: TestClient,
     headers: dict[str, str],
-    tmp_path: Path,
     today: date,
     month: str | None = None,
 ) -> DashboardMonth:
-    """Call the service directly so the view can be anchored on a fixed `today`.
-
-    The endpoint reads the real clock, which would make every assertion below expire the
-    moment the calendar moved on. The session is opened on the client's own SQLite file, the
-    same way `_insert_transaction` does.
-    """
-    user = client.get("/api/v1/auth/me", headers=headers).json()["user"]
-    session = open_session(tmp_path / "test.db")
-    try:
-        service = DashboardService(DashboardRepository(session), today=today)
-        return service.month_view(user["id"], user["currency"], month)
-    finally:
-        session.close()
+    """Read the month view through its endpoint, on a pinned `today`."""
+    pin_today(client, today)
+    params = {} if month is None else {"month": month}
+    response = client.get("/api/v1/dashboard/month", params=params, headers=headers)
+    assert response.status_code == 200, response.text
+    return DashboardMonth.model_validate(response.json())
 
 
 def test_month_view_opens_on_the_latest_month_with_data(client: TestClient, tmp_path: Path) -> None:
@@ -445,7 +435,7 @@ def test_month_view_opens_on_the_latest_month_with_data(client: TestClient, tmp_
     # empty current month.
     insert_transaction(tmp_path, account_id, amount_minor=-1_200, booked_date=date(2026, 3, 18))
 
-    view = _month_view(client, headers, tmp_path, date(2026, 5, 20))
+    view = _month_view(client, headers, date(2026, 5, 20))
 
     assert view.month == "2026-03"
     assert view.has_data is True
@@ -458,7 +448,7 @@ def test_month_view_opens_on_today_without_data(client: TestClient, tmp_path: Pa
     headers = _register(client)
     create_account(client, headers)
 
-    view = _month_view(client, headers, tmp_path, date(2026, 5, 20))
+    view = _month_view(client, headers, date(2026, 5, 20))
 
     assert view.month == "2026-05"
     assert view.has_data is False
@@ -473,8 +463,8 @@ def test_month_view_marks_the_month_in_progress_on_the_server_clock(
     account_id = create_account(client, headers)
     insert_transaction(tmp_path, account_id, amount_minor=-900, booked_date=date(2026, 1, 9))
 
-    current = _month_view(client, headers, tmp_path, date(2026, 5, 1), month="2026-05")
-    past = _month_view(client, headers, tmp_path, date(2026, 5, 1), month="2026-04")
+    current = _month_view(client, headers, date(2026, 5, 1), month="2026-05")
+    past = _month_view(client, headers, date(2026, 5, 1), month="2026-04")
 
     # Only today's month is provisional on the savings chart.
     assert [point.in_progress for point in current.savings.series] == [False] * 11 + [True]
@@ -490,7 +480,7 @@ def test_savings_series_covers_the_twelve_months_ending_with_the_month(
     headers = _register(client)
     create_account(client, headers)
 
-    view = _month_view(client, headers, tmp_path, date(2026, 5, 20), month="2026-02")
+    view = _month_view(client, headers, date(2026, 5, 20), month="2026-02")
 
     assert [point.month for point in view.savings.series] == [
         "2025-03",
@@ -544,7 +534,7 @@ def test_savings_series_carries_each_months_own_net(client: TestClient, tmp_path
         category_id=income_category,
     )
 
-    view = _month_view(client, headers, tmp_path, date(2026, 5, 20), month="2026-05")
+    view = _month_view(client, headers, date(2026, 5, 20), month="2026-05")
     saved = [point.saved_minor for point in view.savings.series]
 
     # Each month stands alone — one that spent more than it earned is negative.
@@ -564,8 +554,8 @@ def test_savings_average_rounds_halves_away_from_zero(client: TestClient, tmp_pa
     insert_transaction(tmp_path, falls_account, amount_minor=-30, booked_date=date(2026, 4, 2))
 
     today = date(2026, 5, 20)
-    assert _month_view(client, rises, tmp_path, today, "2026-05").savings.average_minor == 3
-    assert _month_view(client, falls, tmp_path, today, "2026-05").savings.average_minor == -3
+    assert _month_view(client, rises, today, "2026-05").savings.average_minor == 3
+    assert _month_view(client, falls, today, "2026-05").savings.average_minor == -3
 
 
 def test_month_view_is_user_scoped(client: TestClient, tmp_path: Path) -> None:
@@ -578,7 +568,7 @@ def test_month_view_is_user_scoped(client: TestClient, tmp_path: Path) -> None:
     # Bruno's later month must not decide where Amélie's dashboard opens.
     insert_transaction(tmp_path, account_id_b, amount_minor=500_000, booked_date=date(2026, 4, 5))
 
-    view = _month_view(client, headers_a, tmp_path, date(2026, 5, 20))
+    view = _month_view(client, headers_a, date(2026, 5, 20))
 
     assert view.month == "2026-02"
     assert view.savings.series[-1].saved_minor == 100_000
@@ -806,19 +796,13 @@ def test_habits_is_user_scoped(client: TestClient, tmp_path: Path) -> None:
     assert [row["category_id"] for row in body["rows"]] == [groceries_a]
 
 
-def test_habits_carry_the_days_elapsed_of_the_month_in_progress(
-    client: TestClient, tmp_path: Path
-) -> None:
+def test_habits_carry_the_days_elapsed_of_the_month_in_progress(client: TestClient) -> None:
     headers = _register(client)
-    user = client.get("/api/v1/auth/me", headers=headers).json()["user"]
-    session = open_session(tmp_path / "test.db")
-    try:
-        service = DashboardService(DashboardRepository(session), today=date(2026, 5, 14))
-        current = service.habits(user["id"], user["currency"], "2026-05")
-        past = service.habits(user["id"], user["currency"], "2026-04")
-    finally:
-        session.close()
+    pin_today(client, date(2026, 5, 14))
+
+    current = _habits(client, headers, "2026-05")
+    past = _habits(client, headers, "2026-04")
 
     # The server's clock, not the app's: a past month has no days elapsed.
-    assert current.days_elapsed == 14
-    assert past.days_elapsed is None
+    assert current["days_elapsed"] == 14
+    assert past["days_elapsed"] is None

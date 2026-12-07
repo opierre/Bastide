@@ -3,10 +3,8 @@
 from datetime import date
 
 import pytest
-from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app.features.accounts.router import today
 from tests.api import register
 
 ACCOUNT_PAYLOAD = {
@@ -175,10 +173,10 @@ def test_a_bank_account_id_is_held_by_one_account_only(client: TestClient) -> No
     assert renamed.json()["ofx_account_id"] == ACCTID
 
 
+@pytest.mark.today(date(2026, 2, 10))
 def test_accounts_report_their_latest_transaction_import_and_month_change(
-    app: FastAPI, client: TestClient
+    client: TestClient,
 ) -> None:
-    app.dependency_overrides[today] = lambda: date(2026, 2, 10)
     headers = register(client)
     active_id = _create(client, headers)["id"]
     quiet_id = _create(client, headers, name="Livret")["id"]

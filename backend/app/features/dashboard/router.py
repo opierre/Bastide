@@ -6,6 +6,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
+from app.core.clock import get_today
 from app.core.db import get_db
 from app.features.auth.deps import get_current_user
 from app.features.auth.models import User
@@ -16,8 +17,10 @@ from app.features.dashboard.service import DashboardService
 router = APIRouter(prefix="/api/v1/dashboard", tags=["dashboard"])
 
 
-def _service(db: Annotated[Session, Depends(get_db)]) -> DashboardService:
-    return DashboardService(DashboardRepository(db), today=date.today())
+def _service(
+    db: Annotated[Session, Depends(get_db)], today: Annotated[date, Depends(get_today)]
+) -> DashboardService:
+    return DashboardService(DashboardRepository(db), today=today)
 
 
 @router.get("/month", response_model=DashboardMonth)

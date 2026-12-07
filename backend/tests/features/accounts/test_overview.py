@@ -1,17 +1,16 @@
 """Tests for the account detail page's figures: history, period stats, card settlement."""
 
-from collections.abc import Generator
 from datetime import date
 from uuid import uuid4
 
 import pytest
-from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app.features.accounts.router import today
 from tests.api import register as _register
 
 TODAY = date(2026, 2, 10)
+
+pytestmark = pytest.mark.today(TODAY)
 
 _CHECKING_OFX = b"""<OFX><BANKMSGSRSV1><STMTTRNRS><STMTRS><CURDEF>EUR
 <BANKACCTFROM><BANKID>13306<ACCTID>0009876543<ACCTTYPE>CHECKING</BANKACCTFROM>
@@ -30,13 +29,6 @@ _CARD_OFX = b"""<OFX><CREDITCARDMSGSRSV1><CCSTMTTRNRS><CCSTMTRS><CURDEF>EUR
 <STMTTRN><TRNAMT>-50.00<DTPOSTED>20260108<FITID>C3<NAME>BOULANGERIE</STMTTRN>
 <STMTTRN><TRNAMT>-30.00<DTPOSTED>20260112<FITID>C4<NAME>PRESSE</STMTTRN>
 </BANKTRANLIST></CCSTMTRS></CCSTMTTRNRS></CREDITCARDMSGSRSV1></OFX>"""
-
-
-@pytest.fixture
-def pinned(app: FastAPI, client: TestClient) -> Generator[TestClient]:
-    """The client, with the overview computed as of `TODAY`."""
-    app.dependency_overrides[today] = lambda: TODAY
-    yield client
 
 
 def _import(client: TestClient, headers: dict[str, str], account_id: str, content: bytes) -> None:
@@ -84,10 +76,10 @@ def _overview(client: TestClient, headers: dict[str, str], account_id: str) -> d
     return response.json()
 
 
-def test_a_checking_accounts_history_and_period(pinned: TestClient) -> None:
-    headers, checking, _ = _setup(pinned)
+def test_a_checking_accounts_history_and_period(client: TestClient) -> None:
+    headers, checking, _ = _setup(client)
 
-    body = _overview(pinned, headers, checking)
+    body = _overview(client, headers, checking)
 
     assert body["account"]["id"] == checking
     assert body["card_last_digits"] is None
@@ -121,20 +113,20 @@ _FEBRUARY_OFX = b"""<OFX><BANKMSGSRSV1><STMTTRNRS><STMTRS><CURDEF>EUR
 </BANKTRANLIST></STMTRS></STMTTRNRS></BANKMSGSRSV1></OFX>"""
 
 
-def test_the_month_flows_start_on_the_first(pinned: TestClient) -> None:
-    headers, checking, _ = _setup(pinned)
-    _import(pinned, headers, checking, _FEBRUARY_OFX)
+def test_the_month_flows_start_on_the_first(client: TestClient) -> None:
+    headers, checking, _ = _setup(client)
+    _import(client, headers, checking, _FEBRUARY_OFX)
 
-    body = _overview(pinned, headers, checking)
+    body = _overview(client, headers, checking)
 
     # The row on January 31 stays out; the first of the month counts.
     assert body["month"] == {"since": "2026-02-01", "inflow_minor": 120000, "outflow_minor": -4550}
 
 
-def test_a_card_without_a_rule_is_listed_with_its_issue(pinned: TestClient) -> None:
-    headers, checking, card = _setup(pinned)
+def test_a_card_without_a_rule_is_listed_with_its_issue(client: TestClient) -> None:
+    headers, checking, card = _setup(client)
 
-    (linked,) = _overview(pinned, headers, checking)["linked_cards"]
+    (linked,) = _overview(client, headers, checking)["linked_cards"]
 
     # No settlement is known: the cycle falls back to this month, which has no purchase yet.
     assert linked == {
@@ -147,36 +139,36 @@ def test_a_card_without_a_rule_is_listed_with_its_issue(pinned: TestClient) -> N
         "issue": "no_rule",
     }
     # The card's own page: just its open cycle.
-    settlement = _overview(pinned, headers, card)["card_settlement"]
+    settlement = _overview(client, headers, card)["card_settlement"]
     assert settlement["rule"] is None
     assert settlement["cycles"] == [{"settled_on": None, "amount_minor": 0}]
     assert settlement["next_debit_date"] is None
 
 
-def test_a_settled_card_shows_its_open_cycle_on_the_paying_account(pinned: TestClient) -> None:
-    headers, checking, card = _setup(pinned)
-    pinned.put(
+def test_a_settled_card_shows_its_open_cycle_on_the_paying_account(client: TestClient) -> None:
+    headers, checking, card = _setup(client)
+    client.put(
         f"/api/v1/accounts/{card}/settlement-rule",
         json={"pattern": "DEPENSES CARTE X4821"},
         headers=headers,
     )
 
-    (linked,) = _overview(pinned, headers, checking)["linked_cards"]
+    (linked,) = _overview(client, headers, checking)["linked_cards"]
 
     assert linked["cycle_amount_minor"] == -8000
     assert linked["next_debit_date"] == "2026-02-05"
     assert linked["issue"] is None
 
 
-def test_a_cards_cycles_end_with_the_open_one(pinned: TestClient) -> None:
-    headers, checking, card = _setup(pinned)
-    pinned.put(
+def test_a_cards_cycles_end_with_the_open_one(client: TestClient) -> None:
+    headers, checking, card = _setup(client)
+    client.put(
         f"/api/v1/accounts/{card}/settlement-rule",
         json={"pattern": "DEPENSES CARTE X4821"},
         headers=headers,
     )
 
-    body = _overview(pinned, headers, card)
+    body = _overview(client, headers, card)
 
     assert body["card_last_digits"] == "4821"
     assert body["linked_cards"] == []
@@ -191,13 +183,13 @@ def test_a_cards_cycles_end_with_the_open_one(pinned: TestClient) -> None:
     assert settlement["next_debit_date"] == "2026-02-05"
 
     # Once archived, the card leaves the paying account's page.
-    assert pinned.delete(f"/api/v1/accounts/{card}", headers=headers).status_code == 204
-    assert _overview(pinned, headers, checking)["linked_cards"] == []
+    assert client.delete(f"/api/v1/accounts/{card}", headers=headers).status_code == 204
+    assert _overview(client, headers, checking)["linked_cards"] == []
 
 
-def test_a_fresh_account_has_empty_figures(pinned: TestClient) -> None:
-    headers = _register(pinned, "amelie@example.com")
-    account = pinned.post(
+def test_a_fresh_account_has_empty_figures(client: TestClient) -> None:
+    headers = _register(client, "amelie@example.com")
+    account = client.post(
         "/api/v1/accounts",
         json={
             "name": "Compte joint",
@@ -208,7 +200,7 @@ def test_a_fresh_account_has_empty_figures(pinned: TestClient) -> None:
         headers=headers,
     ).json()["id"]
 
-    body = _overview(pinned, headers, account)
+    body = _overview(client, headers, account)
 
     assert body["first_transaction_date"] is None
     assert body["last_import_at"] is None
@@ -219,15 +211,15 @@ def test_a_fresh_account_has_empty_figures(pinned: TestClient) -> None:
     assert body["linked_cards"] == []
 
 
-def test_a_strangers_account_is_not_found(pinned: TestClient) -> None:
-    _, checking, _ = _setup(pinned)
-    stranger = _register(pinned, "bruno@example.com")
+def test_a_strangers_account_is_not_found(client: TestClient) -> None:
+    _, checking, _ = _setup(client)
+    stranger = _register(client, "bruno@example.com")
 
-    response = pinned.get(f"/api/v1/accounts/{checking}/overview", headers=stranger)
+    response = client.get(f"/api/v1/accounts/{checking}/overview", headers=stranger)
 
     assert response.status_code == 404
     assert response.json()["error"]["code"] == "ACCOUNT_NOT_FOUND"
-    assert _list(pinned, stranger, checking, include_linked_cards=True)["items"] == []
+    assert _list(client, stranger, checking, include_linked_cards=True)["items"] == []
 
 
 # --- the account's transaction list, with its linked cards' rows -----------------------------
@@ -241,10 +233,10 @@ def _list(client: TestClient, headers: dict[str, str], account_id: str, **params
     return response.json()
 
 
-def test_an_accounts_list_takes_in_its_linked_cards_rows(pinned: TestClient) -> None:
-    headers, checking, card = _setup(pinned)
+def test_an_accounts_list_takes_in_its_linked_cards_rows(client: TestClient) -> None:
+    headers, checking, card = _setup(client)
 
-    body = _list(pinned, headers, checking, include_linked_cards=True)
+    body = _list(client, headers, checking, include_linked_cards=True)
 
     assert body["total"] == 8
     rows = [(row["account_id"], row["description_clean"]) for row in body["items"]]
@@ -256,23 +248,23 @@ def test_an_accounts_list_takes_in_its_linked_cards_rows(pinned: TestClient) -> 
     assert dates == sorted(dates, reverse=True)
 
     # Without the flag, or on the card itself, a list keeps to its own rows.
-    own = _list(pinned, headers, checking)
+    own = _list(client, headers, checking)
     assert (own["total"], {row["account_id"] for row in own["items"]}) == (4, {checking})
-    on_card = _list(pinned, headers, card, include_linked_cards=True)
+    on_card = _list(client, headers, card, include_linked_cards=True)
     assert (on_card["total"], {row["account_id"] for row in on_card["items"]}) == (4, {card})
 
 
 def test_the_settlement_and_the_card_purchases_are_not_counted_twice(
-    pinned: TestClient,
+    client: TestClient,
 ) -> None:
-    headers, checking, card = _setup(pinned)
-    pinned.put(
+    headers, checking, card = _setup(client)
+    client.put(
         f"/api/v1/accounts/{card}/settlement-rule",
         json={"pattern": "DEPENSES CARTE X4821"},
         headers=headers,
     )
 
-    items = _list(pinned, headers, checking, include_linked_cards=True)["items"]
+    items = _list(client, headers, checking, include_linked_cards=True)["items"]
 
     # The monthly debits are filed as transfers: neither income nor spending.
     settlements = [row for row in items if row["description_clean"].startswith("DEPENSES")]
@@ -286,31 +278,31 @@ def test_the_settlement_and_the_card_purchases_are_not_counted_twice(
     )
     assert spending == -43000 + -10000
     # And the page's figures stay the account's own ledger: the card's rows add nothing.
-    body = _overview(pinned, headers, checking)
+    body = _overview(client, headers, checking)
     assert body["period"]["outflow_minor"] == -115000
     assert body["account"]["balance_minor"] == 235000
 
 
-def test_an_unlinked_or_archived_cards_rows_are_left_out(pinned: TestClient) -> None:
-    headers, checking, card = _setup(pinned)
-    unlinked = pinned.patch(
+def test_an_unlinked_or_archived_cards_rows_are_left_out(client: TestClient) -> None:
+    headers, checking, card = _setup(client)
+    unlinked = client.patch(
         f"/api/v1/accounts/{card}", json={"settlement_account_id": None}, headers=headers
     )
     assert unlinked.status_code == 200, unlinked.json()
-    assert _list(pinned, headers, checking, include_linked_cards=True)["total"] == 4
+    assert _list(client, headers, checking, include_linked_cards=True)["total"] == 4
 
-    pinned.patch(
+    client.patch(
         f"/api/v1/accounts/{card}", json={"settlement_account_id": checking}, headers=headers
     )
-    assert pinned.delete(f"/api/v1/accounts/{card}", headers=headers).status_code == 204
-    body = _list(pinned, headers, checking, include_linked_cards=True)
+    assert client.delete(f"/api/v1/accounts/{card}", headers=headers).status_code == 204
+    body = _list(client, headers, checking, include_linked_cards=True)
     assert {row["account_id"] for row in body["items"]} == {checking}
 
 
-def test_the_flag_still_narrows_with_the_other_filters(pinned: TestClient) -> None:
-    headers, checking, card = _setup(pinned)
+def test_the_flag_still_narrows_with_the_other_filters(client: TestClient) -> None:
+    headers, checking, card = _setup(client)
 
-    body = _list(pinned, headers, checking, include_linked_cards=True, q="CAFE DU PORT")
+    body = _list(client, headers, checking, include_linked_cards=True, q="CAFE DU PORT")
 
     assert body["total"] >= 1
     assert {row["account_id"] for row in body["items"]} == {card}

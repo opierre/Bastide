@@ -6,6 +6,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
+from app.core.clock import get_today
 from app.core.db import get_db
 from app.features.accounts.deps import get_account_service
 from app.features.accounts.service import AccountService
@@ -155,28 +156,29 @@ async def detect_recurring(
 async def get_summary(
     service: Annotated[RecurringService, Depends(_service)],
     user: Annotated[User, Depends(get_current_user)],
+    today: Annotated[date, Depends(get_today)],
 ) -> RecurringSummary:
     """The monthly burden, the counts, and the price-increase and missed-charge signals.
 
-    Declared above `/{series_id}` so the literal path wins the match, and takes `date.today()`
-    here rather than in the service so the read-time signals stay testable without freezing the
-    clock — the same arrangement as the dashboard's trends.
+    Declared above `/{series_id}` so the literal path wins the match, and takes the clock
+    here rather than in the service so the read-time signals stay testable with a pinned day.
     """
-    return service.summary(user.id, user.currency, date.today())
+    return service.summary(user.id, user.currency, today)
 
 
 @router.get("/upcoming", response_model=UpcomingCharges)
 async def get_upcoming(
     service: Annotated[RecurringService, Depends(_service)],
     user: Annotated[User, Depends(get_current_user)],
+    today: Annotated[date, Depends(get_today)],
 ) -> UpcomingCharges:
     """The charges still due from today to the end of the current month, and the missed ones.
 
     Active series only, by the same rules as `/recurring/summary`. `total_minor` sums the due
     charges and leaves the missed ones out. Declared above `/{series_id}` and takes
-    `date.today()` here, as `/recurring/summary` does.
+    the clock here, as `/recurring/summary` does.
     """
-    return service.upcoming(user.id, user.currency, date.today())
+    return service.upcoming(user.id, user.currency, today)
 
 
 @router.get("/merge-suggestions", response_model=list[MergeSuggestionRead])

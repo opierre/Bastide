@@ -6,17 +6,13 @@ through the detector would make every assertion depend on the algorithm's verdic
 on the code under test.
 """
 
-from collections.abc import Iterator
-from contextlib import contextmanager
 from datetime import date, timedelta
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
-from app.features.recurring import router as recurring_router
 from app.features.recurring.models import RecurringOccurrence, RecurringSeries
 from app.features.recurring.normalize import normalize_label
 from app.features.recurring.service import NOMINAL_INTERVAL_DAYS
@@ -99,16 +95,3 @@ def read_series(client: TestClient, owner: Owner, series_id: str) -> SimpleNames
         return None
     assert response.status_code == 200, response.json()
     return SimpleNamespace(**response.json())
-
-
-@contextmanager
-def pinned_today(today: date) -> Iterator[None]:
-    """Pin the clock the recurring routes read, so a date assertion never expires."""
-
-    class _Pinned(date):
-        @classmethod
-        def today(cls) -> date:
-            return today
-
-    with patch.object(recurring_router, "date", _Pinned):
-        yield

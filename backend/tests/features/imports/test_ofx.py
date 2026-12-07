@@ -4,10 +4,8 @@ from datetime import date
 from pathlib import Path
 
 import pytest
-from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app.features.accounts.router import today
 from tests.api import register
 from tests.factories import create_account
 
@@ -75,13 +73,6 @@ def _statement(rows: list[tuple[str, int]], declared: tuple[int, str] | None = N
 def _history(client: TestClient, headers: dict[str, str], account_id: str) -> list[tuple]:
     overview = client.get(f"/api/v1/accounts/{account_id}/overview", headers=headers).json()
     return [(point["as_of"], point["balance_minor"]) for point in overview["balance_history"]]
-
-
-@pytest.fixture
-def pinned(app: FastAPI, client: TestClient) -> TestClient:
-    """The client, with the account overview computed as of mid-June 2025."""
-    app.dependency_overrides[today] = lambda: date(2025, 6, 15)
-    return client
 
 
 def _one_row(name_and_memo: bytes) -> bytes:
@@ -305,11 +296,12 @@ _SPRING = _statement(
 _SPRING_OPENING = 300_000 - (200_000 - 45_000 - 12_050)
 
 
-def test_a_first_import_over_several_months_reads_back_month_by_month(pinned: TestClient) -> None:
-    headers = register(pinned)
-    account_id = create_account(pinned, headers)
+@pytest.mark.today(date(2025, 6, 15))
+def test_a_first_import_over_several_months_reads_back_month_by_month(client: TestClient) -> None:
+    headers = register(client)
+    account_id = create_account(client, headers)
 
-    first = _upload(pinned, headers, account_id, _SPRING).json()
+    first = _upload(client, headers, account_id, _SPRING).json()
 
     expected = [
         ("2025-01-31", _SPRING_OPENING + 200_000),
@@ -320,30 +312,31 @@ def test_a_first_import_over_several_months_reads_back_month_by_month(pinned: Te
         ("2025-05-31", 300_000),
         ("2025-06-15", 300_000),
     ]
-    assert _account(pinned, headers, account_id)["opening_balance_minor"] == _SPRING_OPENING
-    assert _history(pinned, headers, account_id) == expected
+    assert _account(client, headers, account_id)["opening_balance_minor"] == _SPRING_OPENING
+    assert _history(client, headers, account_id) == expected
 
-    again = _upload(pinned, headers, account_id, _SPRING, "copie.ofx").json()
+    again = _upload(client, headers, account_id, _SPRING, "copie.ofx").json()
 
     assert again["id"] == first["id"]
-    assert _account(pinned, headers, account_id)["balance_minor"] == 300_000
-    assert _history(pinned, headers, account_id) == expected
+    assert _account(client, headers, account_id)["balance_minor"] == 300_000
+    assert _history(client, headers, account_id) == expected
 
 
-def test_an_earlier_statement_moves_every_balance_after_it(pinned: TestClient) -> None:
-    headers = register(pinned)
-    account_id = create_account(pinned, headers)
-    _upload(pinned, headers, account_id, _SPRING, "printemps.ofx")
+@pytest.mark.today(date(2025, 6, 15))
+def test_an_earlier_statement_moves_every_balance_after_it(client: TestClient) -> None:
+    headers = register(client)
+    account_id = create_account(client, headers)
+    _upload(client, headers, account_id, _SPRING, "printemps.ofx")
 
     # One row before the account's first, one inside a month already closed.
     earlier = _upload(
-        pinned, headers, account_id, _statement([("2024-12-20", -5_000), ("2025-02-14", -2_500)])
+        client, headers, account_id, _statement([("2024-12-20", -5_000), ("2025-02-14", -2_500)])
     ).json()
 
     assert earlier["new_count"] == 2
-    assert _account(pinned, headers, account_id)["opening_balance_minor"] == _SPRING_OPENING
-    assert _account(pinned, headers, account_id)["balance_minor"] == 292_500
-    assert _history(pinned, headers, account_id) == [
+    assert _account(client, headers, account_id)["opening_balance_minor"] == _SPRING_OPENING
+    assert _account(client, headers, account_id)["balance_minor"] == 292_500
+    assert _history(client, headers, account_id) == [
         ("2024-12-31", _SPRING_OPENING - 5_000),
         ("2025-01-31", _SPRING_OPENING + 195_000),
         ("2025-02-28", _SPRING_OPENING + 192_500),
@@ -354,28 +347,29 @@ def test_an_earlier_statement_moves_every_balance_after_it(pinned: TestClient) -
     ]
 
 
-def test_a_mismatch_shrinks_as_the_missing_rows_arrive_then_clears(pinned: TestClient) -> None:
-    headers = register(pinned)
-    account_id = create_account(pinned, headers)
+@pytest.mark.today(date(2025, 6, 15))
+def test_a_mismatch_shrinks_as_the_missing_rows_arrive_then_clears(client: TestClient) -> None:
+    headers = register(client)
+    account_id = create_account(client, headers)
     _upload(
-        pinned, headers, account_id, _statement([("2025-01-10", 100_000)], (100_000, "2025-01-31"))
+        client, headers, account_id, _statement([("2025-01-10", 100_000)], (100_000, "2025-01-31"))
     )
     april = _upload(
-        pinned, headers, account_id, _statement([("2025-04-08", -10_000)], (80_000, "2025-04-30"))
+        client, headers, account_id, _statement([("2025-04-08", -10_000)], (80_000, "2025-04-30"))
     ).json()
     assert (april["balance_mismatch_minor"], april["balance_mismatch_as_of"]) == (
         -10_000,
         "2025-04-30",
     )
 
-    _upload(pinned, headers, account_id, _statement([("2025-02-03", -4_000)]))
-    partly = _batch(pinned, headers, april["id"])
+    _upload(client, headers, account_id, _statement([("2025-02-03", -4_000)]))
+    partly = _batch(client, headers, april["id"])
     assert (partly["balance_mismatch_minor"], partly["balance_mismatch_as_of"]) == (
         -6_000,
         "2025-04-30",
     )
 
-    _upload(pinned, headers, account_id, _statement([("2025-03-17", -6_000)]))
-    settled = _batch(pinned, headers, april["id"])
+    _upload(client, headers, account_id, _statement([("2025-03-17", -6_000)]))
+    settled = _batch(client, headers, april["id"])
     assert (settled["balance_mismatch_minor"], settled["balance_mismatch_as_of"]) == (None, None)
-    assert ("2025-04-30", 80_000) in _history(pinned, headers, account_id)
+    assert ("2025-04-30", 80_000) in _history(client, headers, account_id)

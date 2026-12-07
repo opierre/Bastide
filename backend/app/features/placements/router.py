@@ -9,6 +9,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
+from app.core.clock import get_today
 from app.core.db import get_db
 from app.features.auth.deps import get_current_user
 from app.features.auth.models import User
@@ -35,11 +36,6 @@ router = APIRouter(prefix="/api/v1/investments", tags=["investments"])
 
 def _service(db: Annotated[Session, Depends(get_db)]) -> PlacementService:
     return PlacementService(PlacementRepository(db))
-
-
-def get_today() -> date:
-    """The date figures are measured at and dates checked against; pinned by tests."""
-    return date.today()
 
 
 CurrentUser = Annotated[User, Depends(get_current_user)]

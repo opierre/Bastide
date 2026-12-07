@@ -9,6 +9,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Path, status
 from sqlalchemy.orm import Session
 
+from app.core.clock import get_today
 from app.core.db import get_db
 from app.features.auth.deps import get_current_user
 from app.features.auth.models import User
@@ -29,11 +30,6 @@ MonthKey = Annotated[
 
 def _service(db: Annotated[Session, Depends(get_db)]) -> NetWorthService:
     return NetWorthService(NetWorthRepository(db))
-
-
-def get_today() -> date:
-    """The date net worth is measured at; a dependency so tests can pin it."""
-    return date.today()
 
 
 @router.get("/summary", response_model=NetWorthSummary)

@@ -8,19 +8,18 @@ references is a reading returned with a 2xx, never a refusal.
 
 from datetime import date
 from pathlib import Path
-from typing import cast
 
 import pytest
-from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
-from app.features.mortgages.router import get_today
 from app.features.settings.models import UserSettings
 from tests.api import register
 from tests.db import open_session
 
 TODAY = date(2026, 5, 15)
+
+pytestmark = pytest.mark.today(TODAY)
 #: The first instalment of a loan simulated on TODAY.
 FIRST_PAYMENT = "2026-06-01"
 
@@ -48,11 +47,6 @@ EXISTING_LOAN = {
 }
 
 INCOME = 460_000
-
-
-@pytest.fixture(autouse=True)
-def pinned_today(client: TestClient) -> None:
-    cast(FastAPI, client.app).dependency_overrides[get_today] = lambda: TODAY
 
 
 def db(tmp_path: Path) -> Session:

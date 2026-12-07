@@ -6,17 +6,21 @@ outranks an imported figure, never adds to one, and is never accepted for a mont
 
 from datetime import date
 
+import pytest
 from fastapi.testclient import TestClient
 
 from tests.api import register
 from tests.features.networth.test_networth import (
     LOAN_SCHEDULE,
+    TODAY,
     add_snapshot,
     create_account,
     create_loan,
     create_property,
     summary,
 )
+
+pytestmark = pytest.mark.today(TODAY)
 
 DECLARED = "/api/v1/networth/declared"
 
@@ -72,7 +76,7 @@ def test_a_float_amount_is_refused(client: TestClient) -> None:
 
 
 def test_the_current_month_is_refused(client: TestClient) -> None:
-    """Today is pinned to 2026-05-15 by the net-worth tests' autouse fixture."""
+    """Today is pinned to 2026-05-15 by the module's `today` marker."""
     headers = register(client)
 
     for month in ("2026-05", "2026-06"):

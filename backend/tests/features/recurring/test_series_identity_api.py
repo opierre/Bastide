@@ -12,9 +12,10 @@ from fastapi.testclient import TestClient
 
 from app.features.recurring.schemas import RecurringSummary, UpcomingCharges
 from tests.api import RegisteredUser as Owner
+from tests.api import pin_today
 from tests.api import register_user as register
 from tests.factories import insert_transaction
-from tests.features.recurring.factories import create_account, pinned_today
+from tests.features.recurring.factories import create_account
 
 START = date(2025, 11, 4)
 OLD_LABEL = "PRLV SEPA STREAMCO"
@@ -54,9 +55,9 @@ def _merged_under_the_old_label(client: TestClient, tmp_path: Path) -> tuple[Own
 
 def _missed_ids(client: TestClient, owner: Owner) -> tuple[list[str], list[str]]:
     """The series reported missed by the summary and by « À venir », on ``TODAY``."""
-    with pinned_today(TODAY):
-        summary = client.get("/api/v1/recurring/summary", headers=owner.headers)
-        upcoming = client.get("/api/v1/recurring/upcoming", headers=owner.headers)
+    pin_today(client, TODAY)
+    summary = client.get("/api/v1/recurring/summary", headers=owner.headers)
+    upcoming = client.get("/api/v1/recurring/upcoming", headers=owner.headers)
     assert summary.status_code == 200, summary.json()
     assert upcoming.status_code == 200, upcoming.json()
     return (
