@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/changes/data_change.dart';
-import '../../../core/api/api_client.dart';
+import '../../../core/panels/panel_writes.dart';
 import '../data/properties_repository.dart';
 import '../domain/property.dart';
 
@@ -13,7 +13,7 @@ import '../domain/property.dart';
 /// The archived list is loaded up front so the link can state how many there
 /// are before it is opened.
 @immutable
-class PropertiesState {
+class PropertiesState implements PanelState<PropertiesState> {
   const PropertiesState({
     required this.properties,
     required this.archived,
@@ -24,20 +24,32 @@ class PropertiesState {
   final List<Property> properties;
   final List<Property> archived;
   final bool showArchived;
+  @override
   final Object? actionError;
 
   PropertiesState copyWith({
     List<Property>? properties,
     List<Property>? archived,
     bool? showArchived,
-    Object? actionError,
-    bool clearActionError = false,
   }) => PropertiesState(
     properties: properties ?? this.properties,
     archived: archived ?? this.archived,
     showArchived: showArchived ?? this.showArchived,
-    actionError: clearActionError ? null : (actionError ?? this.actionError),
+    actionError: actionError,
   );
+
+  @override
+  PropertiesState withActionError(Object? error) => PropertiesState(
+    properties: properties,
+    archived: archived,
+    showArchived: showArchived,
+    actionError: error,
+  );
+
+  /// The archived link's state is already carried by the load, which folds
+  /// it once the list is empty (see `PropertiesController.load`).
+  @override
+  PropertiesState keepViewFlags(PropertiesState previous) => this;
 }
 
 /// The declared properties: CRUD, « Nouvelle estimation », archive and
@@ -45,7 +57,8 @@ class PropertiesState {
 ///
 /// No share is adjusted locally — the held share and the acquisition delta are
 /// the server's.
-class PropertiesController extends AsyncNotifier<PropertiesState> {
+class PropertiesController extends AsyncNotifier<PropertiesState>
+    with ActionErrors<PropertiesState>, PanelWrites<PropertiesState> {
   PropertiesRepository get _repository =>
       ref.read(propertiesRepositoryProvider);
 
@@ -54,6 +67,14 @@ class PropertiesController extends AsyncNotifier<PropertiesState> {
     ref.reloadOn(const {});
     return _load();
   }
+
+  @override
+  Future<PropertiesState> load() =>
+      _load(showArchived: state.value?.showArchived ?? false);
+
+  /// The holdings changed, so the net worth follows in the same interaction.
+  @override
+  void afterWrite() => ref.reportChange(DataChange.balances);
 
   Future<PropertiesState> _load({bool showArchived = false}) async {
     final properties = await _repository.list();
@@ -74,21 +95,12 @@ class PropertiesController extends AsyncNotifier<PropertiesState> {
 
   /// Declares a property. Failures are rethrown: the form is still open and
   /// shows them beside the field to change.
-  Future<Property> create(PropertyDraft draft) async {
-    final created = await _repository.create(draft);
-    await _afterWrite();
-    return created;
-  }
+  Future<Property> create(PropertyDraft draft) =>
+      formWrite(() => _repository.create(draft));
 
   /// Edits a property's declared inputs. Like [create], failures reach the form.
-  Future<Property> updateProperty(
-    String propertyId,
-    PropertyDraft draft,
-  ) async {
-    final updated = await _repository.update(propertyId, draft);
-    await _afterWrite();
-    return updated;
-  }
+  Future<Property> updateProperty(String propertyId, PropertyDraft draft) =>
+      formWrite(() => _repository.update(propertyId, draft));
 
   /// « Nouvelle estimation »: a new declared value and its date. Rethrown for
   /// the modal that asked for it.
@@ -96,23 +108,21 @@ class PropertiesController extends AsyncNotifier<PropertiesState> {
     String propertyId, {
     required int marketValueMinor,
     required DateTime valuedOn,
-  }) async {
-    final updated = await _repository.revalue(
+  }) => formWrite(
+    () => _repository.revalue(
       propertyId,
       marketValueMinor: marketValueMinor,
       valuedOn: valuedOn,
-    );
-    await _afterWrite();
-    return updated;
-  }
+    ),
+  );
 
   /// Archives a property: it leaves the list and the summary's assets, and
   /// stays reachable through the archived link.
   Future<void> archive(String propertyId) =>
-      _menuAction(() => _repository.archive(propertyId));
+      panelWrite(() => _repository.archive(propertyId));
 
   Future<void> unarchive(String propertyId) =>
-      _menuAction(() => _repository.unarchive(propertyId));
+      panelWrite(() => _repository.unarchive(propertyId));
 
   /// Opens or folds the archived properties below the grid.
   void toggleArchived() {
@@ -123,35 +133,6 @@ class PropertiesController extends AsyncNotifier<PropertiesState> {
         showArchived: !current.showArchived && current.archived.isNotEmpty,
       ),
     );
-  }
-
-  void clearActionError() {
-    final current = state.value;
-    if (current == null) return;
-    state = AsyncValue.data(current.copyWith(clearActionError: true));
-  }
-
-  /// A menu action has no form to report into, so a refusal is kept beside the
-  /// grid rather than turning the whole view into an error.
-  Future<void> _menuAction(Future<Object?> Function() action) async {
-    try {
-      await action();
-      await _afterWrite();
-    } on ApiFailure catch (failure) {
-      final current = state.value;
-      if (current != null) {
-        state = AsyncValue.data(current.copyWith(actionError: failure));
-      }
-    }
-  }
-
-  /// Re-reads both lists without passing through a loading state, so a save
-  /// doesn't blank the grid behind the closing modal — and reports the
-  /// holdings changed, so the net worth follows in the same interaction.
-  Future<void> _afterWrite() async {
-    ref.reportChange(DataChange.balances);
-    final showArchived = state.value?.showArchived ?? false;
-    state = await AsyncValue.guard(() => _load(showArchived: showArchived));
   }
 }
 
