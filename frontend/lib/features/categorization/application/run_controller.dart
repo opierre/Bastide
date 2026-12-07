@@ -1,11 +1,9 @@
-import 'dart:async';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/changes/data_change.dart';
 import '../../../core/runs/run_event.dart';
-import '../../../core/runs/run_progress_provider.dart';
+import '../../../core/runs/run_tracker.dart';
 import '../data/categorization_repository.dart';
 import '../domain/categorization_run.dart';
 
@@ -52,14 +50,9 @@ class RunState {
   );
 }
 
-/// Starts a categorization run and follows it to a terminal status over the
-/// run progress socket.
-///
-/// Progress comes from the socket's events; the run's REST snapshot
-/// (`GET /categorization/runs/{id}`) is read only when the socket cannot say
-/// on its own — on a (re)connection that does not know the run, after the
-/// socket failed or dropped, and once at the end for the authoritative final
-/// row. There is no timer.
+/// Starts a categorization run and follows it to a terminal status with a
+/// [RunTracker] (socket events, and `GET /categorization/runs/{id}` when the
+/// socket cannot say on its own).
 ///
 /// `autoDispose` on purpose: the subscription belongs to the panel that is
 /// watching it, and the shared socket closes once nobody watches any run.
@@ -68,12 +61,7 @@ class RunController extends Notifier<RunState> {
   /// batches.
   static const progressReloadInterval = Duration(seconds: 2);
 
-  StreamSubscription<RunUpdate>? _progress;
-  bool _refreshing = false;
-
-  /// A re-read was asked for while one was in flight; run another after it,
-  /// so the last answer applied is never older than the last reason to ask.
-  bool _refreshAgain = false;
+  late RunTracker<CategorizationRun> _tracker;
 
   /// The current [RunState.error] was set by a failed re-read, so a later
   /// successful one may clear it. An error from start/cancel is left alone.
@@ -82,7 +70,17 @@ class RunController extends Notifier<RunState> {
   @override
   RunState build() {
     ref.reloadOn(const {});
-    ref.onDispose(_unwatch);
+    _tracker = RunTracker(
+      ref,
+      idOf: (run) => run.id,
+      fetchSnapshot: (id) =>
+          ref.read(categorizationRepositoryProvider).getRun(id),
+      applyEvent: _withEvent,
+      isTerminal: (run) => run.status.isTerminal,
+      progressOf: (run) => run.processedCount,
+      onChanged: _onRunChanged,
+      onRefreshError: _onRefreshError,
+    );
     return const RunState();
   }
 
@@ -109,9 +107,8 @@ class RunController extends Notifier<RunState> {
             scope: scope,
             includeLinkedCards: includeLinkedCards,
           );
-      _unwatch();
       state = RunState(run: run);
-      _onRunChanged(previous: null, next: run);
+      _tracker.follow(run);
     } catch (error) {
       state = state.copyWith(isStarting: false, error: error);
     }
@@ -132,7 +129,7 @@ class RunController extends Notifier<RunState> {
       final cancelled = await ref
           .read(categorizationRepositoryProvider)
           .cancelRun(current.id);
-      _apply(cancelled);
+      _tracker.apply(cancelled);
     } catch (error) {
       _errorFromRefresh = false;
       state = state.copyWith(error: error);
@@ -141,36 +138,10 @@ class RunController extends Notifier<RunState> {
 
   void dismissBanner() => state = state.copyWith(isBannerDismissed: true);
 
-  void _apply(CategorizationRun next) {
-    final previous = state.run;
-    if (previous != null &&
-        previous.id == next.id &&
-        _isStale(previous, next)) {
-      return;
-    }
+  /// Keeps the state, and the views showing categories, in step with the rows
+  /// the run has committed.
+  void _onRunChanged(CategorizationRun? previous, CategorizationRun next) {
     state = state.copyWith(run: next, isStarting: false);
-    _onRunChanged(previous: previous, next: next);
-  }
-
-  /// A REST read can land after a socket event that is newer than it; never
-  /// let it move the run backwards.
-  bool _isStale(CategorizationRun current, CategorizationRun next) {
-    if (current.status.isTerminal) return next.status.isInFlight;
-    return next.status.isInFlight &&
-        next.processedCount < current.processedCount;
-  }
-
-  /// Keeps the subscription in step with the status, and the views showing
-  /// categories in step with the rows the run has committed.
-  void _onRunChanged({
-    required CategorizationRun? previous,
-    required CategorizationRun next,
-  }) {
-    if (next.status.isTerminal) {
-      _unwatch();
-    } else {
-      _watch(next.id);
-    }
 
     // Progress is committed per batch, so a moved `processed_count` means rows
     // have actually changed server-side — that is what lets rows leave the
@@ -190,64 +161,26 @@ class RunController extends Notifier<RunState> {
     }
   }
 
-  void _watch(String runId) {
-    if (_progress != null) return;
-    _progress = ref
-        .read(runProgressClientProvider)
-        .watch(runId)
-        // The stream ends when the shared client is replaced (logout, new
-        // session, backend restart): forget it so a later start watches anew.
-        .listen(_onUpdate, onDone: () => _progress = null);
-  }
-
-  void _unwatch() {
-    final progress = _progress;
-    _progress = null;
-    if (progress != null) unawaited(progress.cancel());
-  }
-
-  void _onUpdate(RunUpdate update) {
-    switch (update) {
-      case RunEventUpdate(:final event):
-        _onEvent(event);
-      case RunResync(:final latest):
-        // Not on the bus: either not started yet or it ended while no socket
-        // was open. Only the REST snapshot can tell which.
-        if (latest == null) {
-          unawaited(_refresh());
-        } else {
-          _onEvent(latest);
-        }
-      case RunConnectionLost():
-        // Events may be lost until the socket is back; one read per failed
-        // attempt (spaced by the client's backoff) keeps the banner honest,
-        // and catches a run that ended meanwhile.
-        unawaited(_refresh());
+  void _onRefreshError(Object? error) {
+    if (error != null) {
+      _errorFromRefresh = true;
+      state = state.copyWith(error: error);
+    } else if (_errorFromRefresh) {
+      _errorFromRefresh = false;
+      state = state.copyWith(clearError: true);
     }
   }
 
-  void _onEvent(RunEvent event) {
-    final current = state.run;
-    if (current == null ||
-        current.id != event.runId ||
-        current.status.isTerminal) {
-      return;
-    }
-    _apply(
-      current.withProgress(
-        status: _statusOf(event, current),
+  static CategorizationRun _withEvent(CategorizationRun run, RunEvent event) =>
+      run.withProgress(
+        status: _statusOf(event, run),
         totalCount: event.total,
         processedCount: event.done,
         assignedCount: event.counts['assigned'],
         deferredCount: event.counts['deferred'],
         failedCount: event.counts['failed'],
         errorMessage: event.errorMessage,
-      ),
-    );
-    // The event says the run ended, not which terminal status it ended in
-    // (success vs partial) nor its message: read the final row once.
-    if (event.type.isTerminal) unawaited(_refresh());
-  }
+      );
 
   static RunStatus _statusOf(RunEvent event, CategorizationRun current) =>
       switch (event.type) {
@@ -259,41 +192,6 @@ class RunController extends Notifier<RunState> {
         RunEventType.failed => RunStatus.failed,
         RunEventType.cancelled => RunStatus.cancelled,
       };
-
-  /// Re-reads the run's REST snapshot, one request at a time.
-  Future<void> _refresh() async {
-    final current = state.run;
-    if (current == null) return;
-    if (_refreshing) {
-      _refreshAgain = true;
-      return;
-    }
-    _refreshing = true;
-    try {
-      final run = await ref
-          .read(categorizationRepositoryProvider)
-          .getRun(current.id);
-      if (!ref.mounted) return;
-      if (_errorFromRefresh) {
-        state = state.copyWith(clearError: true);
-        _errorFromRefresh = false;
-      }
-      _apply(run);
-    } catch (error) {
-      // Not reaching the sidecar is not the run failing — the run is
-      // server-side and may well finish. Say so, and let the socket's next
-      // (re)connection try again.
-      if (!ref.mounted) return;
-      _errorFromRefresh = true;
-      state = state.copyWith(error: error);
-    } finally {
-      _refreshing = false;
-      if (_refreshAgain && ref.mounted) {
-        _refreshAgain = false;
-        unawaited(_refresh());
-      }
-    }
-  }
 }
 
 final runControllerProvider = NotifierProvider<RunController, RunState>(
