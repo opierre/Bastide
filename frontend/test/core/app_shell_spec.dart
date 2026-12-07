@@ -1,16 +1,15 @@
 import 'package:bastide/core/navigation/sidebar_controller.dart';
 import 'package:bastide/core/storage/ui_preferences.dart';
-import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/widgets/app_shell.dart';
 import 'package:bastide/core/widgets/avatar_choice.dart';
 import 'package:bastide/core/window/window_providers.dart';
-import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fake_sidebar.dart';
 import '../support/fake_ui_preferences.dart';
+import '../support/pump_panel.dart';
 
 /// The signed-in user the router would inject.
 final _session = ShellSession(
@@ -24,33 +23,29 @@ Widget _shell({
   required String path,
   Locale locale = const Locale('fr'),
   bool collapsed = false,
-  ThemeData? theme,
+  ThemeMode? theme,
   TopBarTitleBuilder? titleBuilder,
   TopBarActionsBuilder? actionsBuilder,
   ValueChanged<String>? onNavigate,
   bool systemWindowButtons = false,
 }) {
-  return ProviderScope(
+  return panelApp(
+    AppShell(
+      currentPath: path,
+      onNavigate: onNavigate ?? (_) {},
+      titleBuilder: titleBuilder,
+      actionsBuilder: actionsBuilder,
+      session: _session,
+      child: const SizedBox.expand(key: Key('content')),
+    ),
+    locale: locale,
+    theme: theme,
     overrides: [
       uiPreferencesStoreProvider.overrideWithValue(FakeUiPreferencesStore()),
       if (collapsed)
         sidebarCollapsedProvider.overrideWith(FakeCollapsedSidebar.new),
       systemWindowButtonsProvider.overrideWithValue(systemWindowButtons),
     ],
-    child: MaterialApp(
-      locale: locale,
-      theme: theme ?? AppTheme.dark,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: AppShell(
-        currentPath: path,
-        onNavigate: onNavigate ?? (_) {},
-        titleBuilder: titleBuilder,
-        actionsBuilder: actionsBuilder,
-        session: _session,
-        child: const SizedBox.expand(key: Key('content')),
-      ),
-    ),
   );
 }
 
