@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/changes/data_change.dart';
 import '../../../core/api/api_client.dart';
+import '../../../core/panels/panel_writes.dart';
 import '../../../core/pictures/pictures.dart';
 import '../../../core/selection/selection.dart' as core;
 import '../data/goals_repository.dart';
@@ -32,13 +33,8 @@ PictureUploadFailure goalImageFailureOf(Object error) => switch (error) {
 /// Everything the Objectifs panel renders in one value: the table's goals,
 /// the archived ones behind the « N objectifs archivés » link, the savings balances the
 /// over-allocation banner is derived from, and the last action that failed.
-///
-/// [actionError] lives *inside* the data rather than turning the whole
-/// `AsyncValue` into an error: a refused write says nothing about the goals the
-/// user is looking at, and blanking the grid to report one failed click would
-/// lose more than it explained.
 @immutable
-class GoalsState {
+class GoalsState implements PanelState<GoalsState> {
   const GoalsState({
     required this.goals,
     required this.archived,
@@ -67,6 +63,7 @@ class GoalsState {
   /// dismissal is panel state rather than a stored preference.
   final bool bannerDismissed;
 
+  @override
   final Object? actionError;
 
   /// What the user has set aside across every goal still in play.
@@ -129,15 +126,32 @@ class GoalsState {
     List<SavingsAccount>? savingsAccounts,
     bool? showArchived,
     bool? bannerDismissed,
-    Object? actionError,
-    bool clearActionError = false,
   }) => GoalsState(
     goals: goals ?? this.goals,
     archived: archived ?? this.archived,
     savingsAccounts: savingsAccounts ?? this.savingsAccounts,
     showArchived: showArchived ?? this.showArchived,
     bannerDismissed: bannerDismissed ?? this.bannerDismissed,
-    actionError: clearActionError ? null : (actionError ?? this.actionError),
+    actionError: actionError,
+  );
+
+  @override
+  GoalsState withActionError(Object? error) => GoalsState(
+    goals: goals,
+    archived: archived,
+    savingsAccounts: savingsAccounts,
+    showArchived: showArchived,
+    bannerDismissed: bannerDismissed,
+    actionError: error,
+  );
+
+  /// The reveal and the dismissal are things the user did to this panel — a
+  /// reload behind an archive or an allocation must not fold the archived
+  /// list back up under them.
+  @override
+  GoalsState keepViewFlags(GoalsState previous) => copyWith(
+    showArchived: previous.showArchived,
+    bannerDismissed: previous.bannerDismissed,
   );
 }
 
@@ -149,7 +163,8 @@ class GoalsState {
 /// so a client that adjusted them locally would be
 /// answering a question the backend owns — and would get the reached moment,
 /// the one this whole panel is built around, wrong at exactly the boundary.
-class GoalsController extends AsyncNotifier<GoalsState> {
+class GoalsController extends AsyncNotifier<GoalsState>
+    with ActionErrors<GoalsState>, PanelWrites<GoalsState> {
   GoalsRepository get _repository => ref.read(goalsRepositoryProvider);
 
   @override
@@ -157,6 +172,9 @@ class GoalsController extends AsyncNotifier<GoalsState> {
     ref.reloadOn(const {});
     return _load();
   }
+
+  @override
+  Future<GoalsState> load() => _load();
 
   Future<GoalsState> _load() async {
     final goals = await _repository.list();
@@ -174,13 +192,7 @@ class GoalsController extends AsyncNotifier<GoalsState> {
     state = const AsyncValue.loading();
     state = await AsyncValue.guard(() async {
       final loaded = await _load();
-      // The reveal and the dismissal are things the user did to this panel, not
-      // facts about the data — a reload behind an archive or an allocation must
-      // not fold the archived list back up under them.
-      return loaded.copyWith(
-        showArchived: current?.showArchived ?? false,
-        bannerDismissed: current?.bannerDismissed ?? false,
-      );
+      return current == null ? loaded : loaded.keepViewFlags(current);
     });
   }
 
@@ -196,16 +208,21 @@ class GoalsController extends AsyncNotifier<GoalsState> {
     DateTime? targetDate,
     Uint8List? image,
   }) async {
-    final created = await _repository.create(
-      name: name,
-      targetMinor: targetMinor,
-      targetDate: targetDate,
-    );
-    ref.read(selectedGoalProvider.notifier).select(created.id);
-    final imageError = image == null
-        ? null
-        : await _imageChange(() => _repository.uploadImage(created.id, image));
-    await _refreshReporting(imageError);
+    final (created, imageError) = await formWrite(() async {
+      final created = await _repository.create(
+        name: name,
+        targetMinor: targetMinor,
+        targetDate: targetDate,
+      );
+      ref.read(selectedGoalProvider.notifier).select(created.id);
+      final imageError = image == null
+          ? null
+          : await _imageChange(
+              () => _repository.uploadImage(created.id, image),
+            );
+      return (created, imageError);
+    });
+    if (imageError != null) reportError(imageError);
     return created;
   }
 
@@ -222,33 +239,38 @@ class GoalsController extends AsyncNotifier<GoalsState> {
     Uint8List? image,
     bool removeImage = false,
   }) async {
-    final updated = await _repository.update(
-      goalId,
-      name: name,
-      targetMinor: targetMinor,
-      targetDate: targetDate,
-    );
-    final imageError = image != null
-        ? await _imageChange(() => _repository.uploadImage(goalId, image))
-        : removeImage
-        ? await _imageChange(() => _repository.removeImage(goalId))
-        : null;
-    await _refreshReporting(imageError);
+    final (updated, imageError) = await formWrite(() async {
+      final updated = await _repository.update(
+        goalId,
+        name: name,
+        targetMinor: targetMinor,
+        targetDate: targetDate,
+      );
+      final imageError = image != null
+          ? await _imageChange(() => _repository.uploadImage(goalId, image))
+          : removeImage
+          ? await _imageChange(() => _repository.removeImage(goalId))
+          : null;
+      return (updated, imageError);
+    });
+    if (imageError != null) reportError(imageError);
     return updated;
   }
 
   /// Makes [png] the goal's banner image. Failures are rethrown: the crop
   /// modal is still open and shows them.
-  Future<void> uploadImage(String goalId, Uint8List png) async {
-    await _repository.uploadImage(goalId, png);
-    await refresh();
-  }
+  Future<void> uploadImage(String goalId, Uint8List png) =>
+      formWrite(() => _repository.uploadImage(goalId, png));
 
-  /// Drops the goal's banner image; a failure lands in the panel's banner.
-  Future<void> removeImage(String goalId) async {
-    final error = await _imageChange(() => _repository.removeImage(goalId));
-    await _refreshReporting(error);
-  }
+  /// Drops the goal's banner image; a failure lands in the panel's banner,
+  /// in the avatar's wording.
+  Future<void> removeImage(String goalId) => panelWrite(() async {
+    try {
+      await _repository.removeImage(goalId);
+    } catch (error) {
+      throw GoalImageError(goalImageFailureOf(error));
+    }
+  });
 
   /// Runs one image write, returning why it failed instead of throwing.
   Future<GoalImageError?> _imageChange(Future<void> Function() write) async {
@@ -260,30 +282,21 @@ class GoalsController extends AsyncNotifier<GoalsState> {
     }
   }
 
-  /// Reloads, then reports [error] (if any) without blanking the panel.
-  Future<void> _refreshReporting(Object? error) async {
-    await refresh();
-    final current = state.value;
-    if (error != null && current != null) {
-      state = AsyncValue.data(current.copyWith(actionError: error));
-    }
-  }
-
   /// Archives a goal: it leaves the table and the dashboard, keeps its
   /// allocation history, and can be restored from the archived list.
   Future<void> archive(String goalId) =>
-      _write(() => _repository.update(goalId, status: GoalStatus.archived));
+      panelWrite(() => _repository.update(goalId, status: GoalStatus.archived));
 
   /// Restores an archived goal. Whether it lands on active or reached is the
   /// backend's arithmetic over the ledger, not something this client claims.
   Future<void> restore(String goalId) =>
-      _write(() => _repository.update(goalId, status: GoalStatus.active));
+      panelWrite(() => _repository.update(goalId, status: GoalStatus.active));
 
   /// Deletes a goal with its allocations and image. A failure lands in the
   /// panel's banner; the confirmation closes either way. The inspector falls
   /// back to the first goal of the table once the reload drops this one.
   Future<void> delete(String goalId) async {
-    await _write(() => _repository.delete(goalId));
+    await panelWrite(() => _repository.delete(goalId));
     ref.invalidate(goalAllocationsProvider(goalId));
   }
 
@@ -294,7 +307,7 @@ class GoalsController extends AsyncNotifier<GoalsState> {
     required int amountMinor,
     required DateTime allocatedOn,
     String? note,
-  }) async {
+  }) => formWrite(() async {
     final allocation = await _repository.createAllocation(
       goalId,
       amountMinor: amountMinor,
@@ -302,14 +315,13 @@ class GoalsController extends AsyncNotifier<GoalsState> {
       note: note,
     );
     ref.invalidate(goalAllocationsProvider(goalId));
-    await refresh();
     return allocation;
-  }
+  });
 
   /// Removes a mistyped line. Progress — and with it the reached status — is
   /// recomputed by the reload that follows.
   Future<void> deleteAllocation(String goalId, String allocationId) async {
-    await _write(() => _repository.deleteAllocation(goalId, allocationId));
+    await panelWrite(() => _repository.deleteAllocation(goalId, allocationId));
     ref.invalidate(goalAllocationsProvider(goalId));
   }
 
@@ -326,33 +338,6 @@ class GoalsController extends AsyncNotifier<GoalsState> {
     final current = state.value;
     if (current == null) return;
     state = AsyncValue.data(current.copyWith(bannerDismissed: true));
-  }
-
-  /// Shows [error] in the panel's banner, for a failure raised outside a
-  /// write (a picture file the picker refused).
-  void reportError(Object error) {
-    final current = state.value;
-    if (current == null) return;
-    state = AsyncValue.data(current.copyWith(actionError: error));
-  }
-
-  void clearActionError() {
-    final current = state.value;
-    if (current == null) return;
-    state = AsyncValue.data(current.copyWith(clearActionError: true));
-  }
-
-  /// Runs a write the panel — rather than a form — issued, keeping the table
-  /// standing when the server refuses it.
-  Future<void> _write(Future<void> Function() write) async {
-    final current = state.value;
-    if (current == null) return;
-    try {
-      await write();
-      await refresh();
-    } on ApiFailure catch (failure) {
-      state = AsyncValue.data(current.copyWith(actionError: failure));
-    }
   }
 }
 

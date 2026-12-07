@@ -238,6 +238,35 @@ void main() {
     expect(find.byKey(const Key('goalDeleteModal')), findsNothing);
   });
 
+  testWidgets('a refused delete lands in the banner; the table stays', (
+    tester,
+  ) async {
+    _useDesktopSurface(tester);
+    final goals = GoalsApi(FakeApi(), goals: specGoals());
+    goals.api.fail('DELETE', '/goals/:id', code: 'GOAL_NOT_FOUND');
+    await tester.pumpWidget(_wrap(goals: goals));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('goalDelete')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('goalDeleteSubmit')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('goalDeleteModal')), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('goalsActionError')),
+        matching: find.text('Cet objectif n’existe plus.'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('goalRow-g1')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('inlineBannerDismiss')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('goalsActionError')), findsNothing);
+  });
+
   testWidgets('English copy and formats', (tester) async {
     _useDesktopSurface(tester);
     await tester.pumpWidget(
