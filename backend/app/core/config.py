@@ -9,11 +9,10 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    """Sidecar configuration: bind address, datastore path, and allowed CORS origins."""
+    """Sidecar configuration: datastore path and allowed CORS origins."""
 
     model_config = SettingsConfigDict(env_prefix="BASTIDE_", env_file=".env", extra="ignore")
 
-    host: str = "127.0.0.1"
     # Each OS account gets its own datastore under its private data dir (%LOCALAPPDATA% on
     # Windows, ~/Library/Application Support on macOS, ~/.local/share on Linux), so the OS file
     # permissions keep one person's finances from another's, not only the app's login.
