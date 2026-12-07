@@ -77,8 +77,10 @@ class PlacementsController extends AsyncNotifier<PlacementsState>
   void afterWrite() => ref.reportChange(DataChange.balances);
 
   Future<PlacementsState> _load() async {
-    final investments = await _repository.list();
-    final summary = await _repository.summary();
+    final (investments, summary) = await (
+      _repository.list(),
+      _repository.summary(),
+    ).wait;
     return PlacementsState(investments: investments, summary: summary);
   }
 

@@ -21,7 +21,7 @@ from app.features.transactions.schemas import (
     TransactionSeriesRef,
     TransactionUpdate,
 )
-from app.features.transactions.service import TransactionService
+from app.features.transactions.service import PAGE_SIZE, TransactionService
 
 router = APIRouter(prefix="/api/v1/transactions", tags=["transactions"])
 
@@ -47,6 +47,7 @@ async def list_transactions(
     import_batch_id: str | None = None,
     page: Annotated[int, Query(ge=1)] = 1,
     include_linked_cards: bool = False,
+    limit: int = PAGE_SIZE,
 ) -> TransactionPage:
     """List the caller's transactions, filtered, searched, and paginated.
 
@@ -54,6 +55,7 @@ async def list_transactions(
     account. Each row keeps its own `account_id`, so a client can tell the card's apart.
     `category_id` matches that category and its sub-categories.
     `import_batch_id` keeps only the rows that import added.
+    `limit` sets the page size, 1 to 200 (default 50).
     `net_minor` sums every matching row across all pages.
     """
     return service.list_for_user(
@@ -67,6 +69,7 @@ async def list_transactions(
         import_batch_id=import_batch_id,
         page=page,
         include_linked_cards=include_linked_cards,
+        limit=limit,
     )
 
 

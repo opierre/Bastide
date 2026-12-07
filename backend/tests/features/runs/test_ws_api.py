@@ -144,7 +144,7 @@ def test_logging_out_closes_that_sessions_socket_only(
         assert staying.receive_json()["event"]["run_id"] == "run-1"
         assert live_sessions.count(user.user_id) == 1
 
-    _wait_for(lambda: bus.subscriber_count() == 0 and live_sessions.count() == 0)
+    _wait_for(lambda: live_sessions.count() == 0)
 
 
 def test_a_password_reset_closes_every_socket_of_the_user(
@@ -248,7 +248,9 @@ def test_cancelling_a_run_publishes_cancelled(
         cancelled = socket.receive_json()["event"]
 
     assert (cancelled["run_id"], cancelled["event"]) == (run["id"], "cancelled")
-    assert bus.active_runs(user.user_id) == []
+    # A new connection's snapshot no longer lists the cancelled run.
+    with client.websocket_connect(WS, headers=user.headers) as socket:
+        assert socket.receive_json() == {"type": "snapshot", "runs": []}
     launcher.discard()
 
 

@@ -62,7 +62,7 @@ class _ImportsScreenState extends ConsumerState<ImportsScreen> {
       // Its rule is offered with the import's result, once the card's history
       // is in: that is what the rule's start date is read from.
       offerSettlementRule: false,
-      prefill: _prefillFrom(
+      prefill: accountPrefillFrom(
         info,
         l10n,
         settlementAccountId: _session.settlingAccountOf(info)?.id,
@@ -158,44 +158,6 @@ class _ImportsScreenState extends ConsumerState<ImportsScreen> {
 /// The space between the drop target and the selected-file lines, and between
 /// two lines (`06-imports.md`: 10 px).
 const _lineGap = AppSpacing.sm + AppSpacing.xxs;
-
-/// The statement's account phrased for the account form: a name built from the
-/// type and the last digits of the account number, plus the bank's own name for
-/// itself. Everything stays editable — the user renames it if they prefer.
-AccountPrefill _prefillFrom(
-  OfxAccountInfo info,
-  AppLocalizations l10n, {
-  String? settlementAccountId,
-}) {
-  final type = accountTypeFromOfx(info.accountType);
-  // A card is named "Carte", not after its proposed type: the form asks how the
-  // card is debited, and a name spelling out the answer would contradict a
-  // user who picks the other one.
-  final label = info.isCardStatement
-      ? l10n.importCardAccountName
-      : type == null
-      ? info.institutionLabel
-      : accountTypeLabel(l10n, type);
-  return AccountPrefill(
-    name: [?label, info.maskedNumber].join(' '),
-    institution: info.institutionLabel,
-    type: type,
-    isCardStatement: info.isCardStatement,
-    // Bound to the account so the next statement from it matches on identity
-    // rather than on how the bank happens to spell its own name.
-    ofxAccountId: info.accountNumber.trim(),
-    // The statement's own closing balance, so the form asks the user to confirm
-    // a figure rather than to remember one — dated, so the form can say which
-    // day it belongs to instead of implying it is today's.
-    balanceMinor: info.ledgerBalanceMinor,
-    balanceAsOf: info.ledgerBalanceAsOf,
-    // `CURDEF` — the currency the statement's own figures are in. Read from the
-    // file rather than inherited from the profile: the balance just above comes
-    // from this statement, and naming it in another currency would misstate it.
-    currency: info.currency,
-    settlementAccountId: settlementAccountId,
-  );
-}
 
 /// How a detected account is named on its line: `Boursorama ••4567`, or just
 /// the masked number when the file names no bank.

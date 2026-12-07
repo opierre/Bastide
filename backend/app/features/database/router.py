@@ -11,12 +11,16 @@ from app.features.auth.models import User
 from app.features.database.repository import DatabaseRepository
 from app.features.database.schemas import DatabaseSummary
 from app.features.database.service import DatabaseService
+from app.features.rules.packs.runs import PackImportRunStore, get_pack_import_run_store
 
 router = APIRouter(prefix="/api/v1/database", tags=["database"])
 
 
-def _service(db: Annotated[Session, Depends(get_db)]) -> DatabaseService:
-    return DatabaseService(DatabaseRepository(db))
+def _service(
+    db: Annotated[Session, Depends(get_db)],
+    pack_imports: Annotated[PackImportRunStore, Depends(get_pack_import_run_store)],
+) -> DatabaseService:
+    return DatabaseService(DatabaseRepository(db), pack_imports)
 
 
 @router.get("/summary", response_model=DatabaseSummary)

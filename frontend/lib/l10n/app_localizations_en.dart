@@ -2738,7 +2738,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsBackupErrorRunActive =>
-      'A categorization run is in progress. Wait for it to finish, then try again.';
+      'A categorization or a rule pack import is in progress. Wait for it to finish, then try again.';
 
   @override
   String get settingsBackupErrorConflict =>

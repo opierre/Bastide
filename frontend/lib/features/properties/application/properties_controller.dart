@@ -77,8 +77,10 @@ class PropertiesController extends AsyncNotifier<PropertiesState>
   void afterWrite() => ref.reportChange(DataChange.balances);
 
   Future<PropertiesState> _load({bool showArchived = false}) async {
-    final properties = await _repository.list();
-    final archived = await _repository.list(archived: true);
+    final (properties, archived) = await (
+      _repository.list(),
+      _repository.list(archived: true),
+    ).wait;
     return PropertiesState(
       properties: properties,
       archived: archived,
