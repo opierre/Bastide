@@ -1,18 +1,15 @@
 import 'package:bastide/core/clock/clock_provider.dart';
-import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/l10n/formats.dart';
 import 'package:bastide/features/mortgages/application/mortgages_controller.dart';
-import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/core/selection/selection.dart';
 import 'package:bastide/features/mortgages/presentation/mortgages_screen.dart';
-import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/mortgages_fixtures.dart';
 import '../../support/fake_api.dart';
 import '../../support/mortgages_api.dart';
+import '../../support/pump_panel.dart';
 
 String _money(int amountMinor) =>
     AppFormats.forLocale('fr').money(amountMinor, currency: 'EUR');
@@ -47,19 +44,13 @@ Widget _wrap({List<int>? requestedYears}) {
       return scheduleJson(testScheduleYear(year: year), query['granularity']!);
     });
   }
-  return ProviderScope(
+  return panelApp(
+    const Scaffold(body: MortgagesScreen()),
+    api: api,
     overrides: [
-      apiClientProvider.overrideWithValue(api),
       clockProvider.overrideWithValue(() => mortgagesToday),
       selectedMortgageProvider.overrideWith(_DetailOpen.new),
     ],
-    child: MaterialApp(
-      locale: const Locale('fr'),
-      theme: AppTheme.dark,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: const Scaffold(body: MortgagesScreen()),
-    ),
   );
 }
 
