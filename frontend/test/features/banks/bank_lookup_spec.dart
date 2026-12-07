@@ -1,21 +1,18 @@
 import 'dart:convert';
 
-import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/features/auth/application/current_user_provider.dart';
-import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/features/accounts/domain/account.dart';
 import 'package:bastide/features/auth/domain/auth_user.dart';
 import 'package:bastide/features/imports/application/imports_controller.dart';
 import 'package:bastide/features/imports/domain/import_batch.dart';
 import 'package:bastide/features/imports/presentation/imports_screen.dart';
-import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/accounts_api.dart';
 import '../../support/fake_api.dart';
 import '../../support/imports_api.dart';
+import '../../support/pump_panel.dart';
 
 // The banks directory, seen from where the user meets it: a statement that
 // names no bank, only its bank code, which `/banks` resolves to a name.
@@ -103,21 +100,15 @@ Future<({ImportsApi imports, AccountsApi accounts})> _stage(
   final accountsApi = AccountsApi(imports.api, accounts: accounts);
   banks(imports.api);
   await tester.pumpWidget(
-    ProviderScope(
+    panelApp(
+      const Scaffold(body: ImportsScreen()),
+      api: imports.api,
       overrides: [
-        apiClientProvider.overrideWithValue(imports.api),
         currentUserProvider.overrideWithValue(_user),
         importFilePickerProvider.overrideWithValue(
           _Picker(PickedImportFile(name: 'releve.ofx', bytes: _ofxBytes)),
         ),
       ],
-      child: MaterialApp(
-        locale: const Locale('fr'),
-        theme: AppTheme.dark,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: const Scaffold(body: ImportsScreen()),
-      ),
     ),
   );
   await tester.pumpAndSettle();
