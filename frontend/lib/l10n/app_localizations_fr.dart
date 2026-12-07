@@ -2754,7 +2754,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get settingsBackupErrorRunActive =>
-      'Une catégorisation est en cours. Attendez qu’elle se termine, puis réessayez.';
+      'Une catégorisation ou un import de pack de règles est en cours. Attendez la fin, puis réessayez.';
 
   @override
   String get settingsBackupErrorConflict =>

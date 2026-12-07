@@ -193,7 +193,7 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.textContaining('catégorisation est en cours'),
+        find.textContaining('import de pack de règles est en cours'),
         findsOneWidget,
       );
     });

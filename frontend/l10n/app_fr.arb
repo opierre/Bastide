@@ -3434,9 +3434,9 @@
   "@settingsBackupErrorCurrency": {
     "description": "Restore refused: the archive's currency differs from the user's (BACKUP_CURRENCY_MISMATCH)."
   },
-  "settingsBackupErrorRunActive": "Une catégorisation est en cours. Attendez qu’elle se termine, puis réessayez.",
+  "settingsBackupErrorRunActive": "Une catégorisation ou un import de pack de règles est en cours. Attendez la fin, puis réessayez.",
   "@settingsBackupErrorRunActive": {
-    "description": "Restore refused while a categorization run is in flight (BACKUP_RUN_ACTIVE)."
+    "description": "Restore or reset refused while a categorization run or a rule pack import is in flight (BACKUP_RUN_ACTIVE, RESET_RUN_ACTIVE)."
   },
   "settingsBackupErrorConflict": "Cette sauvegarde appartient à un autre compte présent sur cet ordinateur.",
   "@settingsBackupErrorConflict": {

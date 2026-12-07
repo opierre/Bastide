@@ -2,7 +2,9 @@
 
 from datetime import date
 from pathlib import Path
+from typing import cast
 
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
@@ -22,10 +24,13 @@ from app.features.placements.models import (
 from app.features.properties.models import Property
 from app.features.recurring.models import RecurringSeries
 from app.features.rules.models import CategorizationRule, RulePackImport
+from app.features.rules.packs.runs import PackImportRunStore, get_pack_import_run_store
 from app.features.settings.models import UserSettings
 from app.features.transactions.models import Transaction
 from tests.api import register as _register
 from tests.db import open_session
+from tests.features.rules.packs.helpers import entry, pack
+from tests.runs import RunLauncherSpy
 
 
 def _session(tmp_path: Path) -> Session:
@@ -290,6 +295,27 @@ def test_reset_is_refused_while_a_run_is_in_flight(client: TestClient, tmp_path:
     assert response.json()["error"]["code"] == "RESET_RUN_ACTIVE"
     with _session(tmp_path) as db:
         assert db.get(Account, ids["account"]) is not None
+
+
+def test_reset_is_refused_while_a_rule_pack_import_is_in_flight(
+    client: TestClient, launcher: RunLauncherSpy
+) -> None:
+    store = PackImportRunStore()
+    cast(FastAPI, client.app).dependency_overrides[get_pack_import_run_store] = lambda: store
+    headers = _register(client, "amelie@example.com")
+    started = client.post(
+        "/api/v1/rules/packs/import-runs",
+        json={"pack": pack(entry("EPICERIE LUNE"))},
+        headers=headers,
+    )
+    assert started.status_code == 202, started.text
+
+    response = client.post("/api/v1/database/reset", headers=headers)
+
+    assert response.status_code == 409
+    assert response.json()["error"]["code"] == "RESET_RUN_ACTIVE"
+    launcher.drain()
+    assert client.post("/api/v1/database/reset", headers=headers).status_code == 200
 
 
 def test_reset_deletes_the_placements_and_their_history(client: TestClient, tmp_path: Path) -> None:

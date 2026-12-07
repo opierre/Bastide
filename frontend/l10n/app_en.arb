@@ -746,7 +746,7 @@
   "settingsBackupErrorTooNew": "This file comes from a newer version of Bastide. Update the app to restore it.",
   "settingsBackupErrorInvalid": "This file isn’t a valid Bastide backup, or it’s damaged.",
   "settingsBackupErrorCurrency": "This backup uses a different currency from your account.",
-  "settingsBackupErrorRunActive": "A categorization run is in progress. Wait for it to finish, then try again.",
+  "settingsBackupErrorRunActive": "A categorization or a rule pack import is in progress. Wait for it to finish, then try again.",
   "settingsBackupErrorConflict": "This backup belongs to another account on this computer.",
   "settingsBackupErrorUnknown": "The restore failed. Your data hasn’t been changed.",
   "settingsBackupExported": "Backup saved · {transactionCount, plural, =1{{transactions} transaction} other{{transactions} transactions}}, {accountCount, plural, =1{{accounts} account} other{{accounts} accounts}}.",

@@ -179,18 +179,6 @@ class ProgressBus:
                 self._subscribers.pop(subscription.user_id, None)
         subscription.close()
 
-    def active_runs(self, user_id: str) -> list[RunEvent]:
-        """The latest event of each of the user's runs that has started and not ended."""
-        with self._lock:
-            return list(self._active.get(user_id, {}).values())
-
-    def subscriber_count(self, user_id: str | None = None) -> int:
-        """How many subscriptions are open, for one user or for everyone."""
-        with self._lock:
-            if user_id is not None:
-                return len(self._subscribers.get(user_id, []))
-            return sum(len(subs) for subs in self._subscribers.values())
-
 
 class RunReporter:
     """Publishes one run's events, so a producer never builds a `RunEvent` by hand."""
