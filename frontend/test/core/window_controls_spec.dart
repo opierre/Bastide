@@ -1,14 +1,10 @@
 import 'package:bastide/core/storage/ui_preferences.dart';
-import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/theme/tokens.dart';
 import 'package:bastide/core/widgets/app_shell.dart';
 import 'package:bastide/core/window/window_chrome.dart';
 import 'package:bastide/core/window/window_providers.dart';
 import 'package:bastide/features/auth/domain/auth_user.dart';
-import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/features/auth/application/auth_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -17,6 +13,7 @@ import '../support/fake_api.dart';
 import '../support/fake_ui_preferences.dart';
 import '../support/fake_window_chrome.dart';
 import '../support/tooltip_finder.dart';
+import '../support/pump_panel.dart';
 
 const _user = AuthUser(
   id: 'u1',
@@ -41,31 +38,27 @@ Widget _app({
   required FakeWindowChrome chrome,
   required Widget home,
   Locale locale = const Locale('fr'),
-  ThemeData? theme,
+  ThemeMode? theme,
   bool systemWindowButtons = false,
 }) {
-  return ProviderScope(
+  return panelApp(
+    home,
+    api: _api(reviewCount: 0),
+    locale: locale,
+    theme: theme,
     overrides: [
       uiPreferencesStoreProvider.overrideWithValue(FakeUiPreferencesStore()),
-      apiClientProvider.overrideWithValue(_api(reviewCount: 0)),
       tokenStoreProvider.overrideWithValue(MemoryTokenStore()..token = 'tok-1'),
       windowChromeProvider.overrideWithValue(chrome),
       systemWindowButtonsProvider.overrideWithValue(systemWindowButtons),
     ],
-    child: MaterialApp(
-      locale: locale,
-      theme: theme ?? AppTheme.dark,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: home,
-    ),
   );
 }
 
 Widget _shell({
   required FakeWindowChrome chrome,
   Locale locale = const Locale('fr'),
-  ThemeData? theme,
+  ThemeMode? theme,
   bool systemWindowButtons = false,
 }) => _app(
   chrome: chrome,

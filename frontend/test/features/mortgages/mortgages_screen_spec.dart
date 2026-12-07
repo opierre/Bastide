@@ -1,20 +1,17 @@
-import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/core/clock/clock_provider.dart';
 import 'package:bastide/core/l10n/formats.dart';
 import 'package:bastide/core/router/routes.dart';
-import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/widgets/app_button.dart';
 import 'package:bastide/features/mortgages/domain/mortgage.dart';
 import 'package:bastide/features/mortgages/presentation/mortgages_screen.dart';
-import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../support/fake_api.dart';
 import '../../support/mortgages_api.dart';
 import '../../support/mortgages_fixtures.dart';
+import '../../support/pump_panel.dart';
 
 /// The panel's own money formatting, so expectations can't drift from the
 /// locale's separators (French uses a narrow no-break space before « € »).
@@ -31,7 +28,7 @@ String _pct(int bps, {int digits = 1}) =>
 Widget _wrap({
   required MortgagesApi controller,
   Locale locale = const Locale('fr'),
-  ThemeData? theme,
+  ThemeMode? theme,
 }) {
   final router = GoRouter(
     initialLocation: AppRoutes.mortgages,
@@ -63,18 +60,12 @@ Widget _wrap({
       ),
     ],
   );
-  return ProviderScope(
-    overrides: [
-      apiClientProvider.overrideWithValue(controller.api),
-      clockProvider.overrideWithValue(() => mortgagesToday),
-    ],
-    child: MaterialApp.router(
-      routerConfig: router,
-      locale: locale,
-      theme: theme ?? AppTheme.dark,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-    ),
+  return routedPanelApp(
+    router,
+    api: controller.api,
+    locale: locale,
+    theme: theme,
+    overrides: [clockProvider.overrideWithValue(() => mortgagesToday)],
   );
 }
 

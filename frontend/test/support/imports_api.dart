@@ -10,17 +10,15 @@ Map<String, dynamic> importBatchJson(ImportBatch batch) => {
   'source_format': batch.sourceFormat.name,
   'file_name': batch.fileName,
   'file_hash': batch.fileHash,
-  'period_start': batch.periodStart.toIso8601String().substring(0, 10),
-  'period_end': batch.periodEnd.toIso8601String().substring(0, 10),
+  'period_start': wireDay(batch.periodStart),
+  'period_end': wireDay(batch.periodEnd),
   'transaction_count': batch.transactionCount,
   'new_count': batch.newCount,
   'duplicate_count': batch.duplicateCount,
   'status': batch.status.name,
   'error_message': batch.errorMessage,
   'balance_mismatch_minor': batch.balanceMismatchMinor,
-  'balance_mismatch_as_of': batch.balanceMismatchAsOf
-      ?.toIso8601String()
-      .substring(0, 10),
+  'balance_mismatch_as_of': wireDay(batch.balanceMismatchAsOf),
   'imported_at': batch.importedAt.toIso8601String(),
 };
 

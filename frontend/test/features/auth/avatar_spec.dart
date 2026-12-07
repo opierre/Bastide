@@ -1,18 +1,15 @@
 import 'package:bastide/core/api/api_client.dart';
-import 'package:bastide/core/api/api_client_provider.dart';
-import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/widgets/avatar_choice.dart';
 import 'package:bastide/core/widgets/monogram_avatar.dart';
 import 'package:bastide/features/auth/application/auth_controller.dart';
 import 'package:bastide/features/auth/domain/auth_user.dart';
 import 'package:bastide/features/auth/presentation/avatar_picker.dart';
-import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../support/auth_api.dart';
+import '../../support/pump_panel.dart';
 
 class _MockApiClient extends Mock implements ApiClient {}
 
@@ -46,20 +43,15 @@ void main() {
       when(
         () => apiClient.get('/auth/me'),
       ).thenAnswer((_) async => {'user': userJson(user)});
-      return ProviderScope(
+      return panelApp(
+        const Scaffold(body: AvatarPicker()),
+        api: apiClient,
+        locale: locale,
         overrides: [
           tokenStoreProvider.overrideWithValue(
             MemoryTokenStore()..token = 'tok-1',
           ),
-          apiClientProvider.overrideWithValue(apiClient),
         ],
-        child: MaterialApp(
-          locale: locale,
-          theme: AppTheme.dark,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: const Scaffold(body: AvatarPicker()),
-        ),
       );
     }
 

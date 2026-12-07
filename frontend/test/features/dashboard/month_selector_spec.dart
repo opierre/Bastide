@@ -1,16 +1,13 @@
-import 'package:bastide/core/api/api_client_provider.dart';
-import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/features/dashboard/application/dashboard_controller.dart';
 import 'package:bastide/features/dashboard/domain/dashboard_summary.dart';
 import 'package:bastide/features/dashboard/presentation/month_selector.dart';
-import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/dashboard_fixtures.dart';
 import '../../support/dashboard_api.dart';
 import '../../support/fake_api.dart';
+import '../../support/pump_panel.dart';
 
 const _summary = DashboardSummary(
   incomeMinor: 285000,
@@ -26,15 +23,9 @@ const _summary = DashboardSummary(
 );
 
 Widget _wrap(FakeApi api) {
-  return ProviderScope(
-    overrides: [apiClientProvider.overrideWithValue(api)],
-    child: MaterialApp(
-      locale: const Locale('fr'),
-      theme: AppTheme.dark,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: const Scaffold(body: Center(child: DashboardTopBarActions())),
-    ),
+  return panelApp(
+    const Scaffold(body: Center(child: DashboardTopBarActions())),
+    api: api,
   );
 }
 

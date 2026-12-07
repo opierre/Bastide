@@ -1,26 +1,25 @@
-import 'package:bastide/core/api/api_client_provider.dart';
-import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/features/auth/application/current_user_provider.dart';
 import 'package:bastide/features/auth/domain/auth_user.dart';
 import 'package:bastide/features/goals/domain/goal.dart';
 import 'package:bastide/features/goals/presentation/goal_form_modal.dart';
-import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fake_api.dart';
 import '../../support/goals_api.dart';
 import '../../support/goals_fixtures.dart';
+import '../../support/pump_panel.dart';
 
 Widget _wrap({
   required GoalsApi goals,
   Locale locale = const Locale('fr'),
   Goal? initial,
 }) {
-  return ProviderScope(
+  return panelApp(
+    Scaffold(body: GoalFormModal(initial: initial)),
+    api: goals.api,
+    locale: locale,
     overrides: [
-      apiClientProvider.overrideWithValue(goals.api),
       currentUserProvider.overrideWithValue(
         const AuthUser(
           id: 'u1',
@@ -31,13 +30,6 @@ Widget _wrap({
         ),
       ),
     ],
-    child: MaterialApp(
-      locale: locale,
-      theme: AppTheme.dark,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: Scaffold(body: GoalFormModal(initial: initial)),
-    ),
   );
 }
 

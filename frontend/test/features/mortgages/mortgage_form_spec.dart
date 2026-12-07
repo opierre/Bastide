@@ -1,31 +1,22 @@
-import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/l10n/formats.dart';
 import 'package:bastide/core/widgets/app_button.dart';
 import 'package:bastide/core/widgets/app_modal.dart';
-import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/features/mortgages/application/mortgages_controller.dart';
 import 'package:bastide/features/mortgages/domain/mortgage.dart';
 import 'package:bastide/features/mortgages/presentation/mortgage_form_modal.dart';
-import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/mortgages_fixtures.dart';
 import '../../support/fake_api.dart';
 import '../../support/mortgages_api.dart';
+import '../../support/pump_panel.dart';
 
 Widget _wrap({required MortgagesApi controller, Mortgage? initial}) {
-  return ProviderScope(
-    overrides: [apiClientProvider.overrideWithValue(controller.api)],
-    child: MaterialApp(
-      locale: const Locale('fr'),
-      theme: AppTheme.dark,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: Scaffold(body: MortgageFormModal(initial: initial)),
-    ),
+  return panelApp(
+    Scaffold(body: MortgageFormModal(initial: initial)),
+    api: controller.api,
   );
 }
 

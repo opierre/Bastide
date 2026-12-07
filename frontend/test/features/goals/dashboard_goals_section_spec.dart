@@ -1,21 +1,20 @@
-import 'package:bastide/core/theme/app_theme.dart';
+import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/core/l10n/formats.dart';
 import 'package:bastide/features/dashboard/application/dashboard_controller.dart';
 import 'package:bastide/features/dashboard/domain/upcoming_charges.dart';
 import 'package:bastide/features/dashboard/presentation/dashboard_screen.dart';
 import 'package:bastide/features/goals/application/goals_controller.dart';
 import 'package:bastide/features/goals/domain/goal.dart';
-import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/features/dashboard/domain/dashboard_habits.dart';
 import '../../support/dashboard_api.dart';
 import '../../support/fake_api.dart';
 
 import '../../support/dashboard_fixtures.dart';
 import '../../support/goals_fixtures.dart';
+import '../../support/pump_panel.dart';
 
 String _money(int amountMinor, {String locale = 'fr'}) =>
     AppFormats.forLocale(locale).money(amountMinor, currency: 'EUR');
@@ -42,29 +41,20 @@ Widget _wrap({
   UpcomingCharges? upcoming,
   Locale locale = const Locale('fr'),
 }) {
-  return ProviderScope(
-    overrides: [
-      apiClientProvider.overrideWithValue(
-        _api(
-          state: DashboardState(
-            month: DateTime(2026, 5),
-            summary: specSummary(),
-            trends: specTrends(),
-            hasTransactions: true,
-          ),
-          habits: specHabits(),
-          upcoming: upcoming,
-          goals: goals,
-        ),
+  return panelApp(
+    const Scaffold(body: DashboardScreen()),
+    api: _api(
+      state: DashboardState(
+        month: DateTime(2026, 5),
+        summary: specSummary(),
+        trends: specTrends(),
+        hasTransactions: true,
       ),
-    ],
-    child: MaterialApp(
-      locale: locale,
-      theme: AppTheme.dark,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: const Scaffold(body: DashboardScreen()),
+      habits: specHabits(),
+      upcoming: upcoming,
+      goals: goals,
     ),
+    locale: locale,
   );
 }
 

@@ -1,13 +1,11 @@
-import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/features/accounts/domain/account.dart';
 import 'package:bastide/features/accounts/presentation/settlement_rule_dialog.dart';
 import 'package:bastide/features/rules/application/rule_preview_controller.dart';
-import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fake_api.dart';
+import '../../support/pump_panel.dart';
 
 final _card = Account(
   id: 'card',
@@ -53,22 +51,17 @@ FakeApi _api({
   return api;
 }
 
-Widget _wrap(FakeApi api, {bool proposed = false}) => ProviderScope(
-  overrides: [apiClientProvider.overrideWithValue(api)],
-  child: MaterialApp(
-    locale: const Locale('fr'),
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
-    supportedLocales: AppLocalizations.supportedLocales,
-    home: Scaffold(
-      body: Builder(
-        builder: (context) => TextButton(
-          onPressed: () =>
-              showSettlementRuleDialog(context, _card, proposed: proposed),
-          child: const Text('open'),
-        ),
+Widget _wrap(FakeApi api, {bool proposed = false}) => panelApp(
+  Scaffold(
+    body: Builder(
+      builder: (context) => TextButton(
+        onPressed: () =>
+            showSettlementRuleDialog(context, _card, proposed: proposed),
+        child: const Text('open'),
       ),
     ),
   ),
+  api: api,
 );
 
 Future<void> _open(WidgetTester tester) async {

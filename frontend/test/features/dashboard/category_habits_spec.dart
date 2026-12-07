@@ -1,20 +1,17 @@
-import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/core/l10n/formats.dart';
-import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/theme/tokens.dart';
 import 'package:bastide/core/widgets/amount_text.dart';
 import 'package:bastide/core/widgets/state_views.dart';
 import 'package:bastide/features/dashboard/application/dashboard_controller.dart';
 import 'package:bastide/features/dashboard/domain/dashboard_habits.dart';
 import 'package:bastide/features/dashboard/presentation/category_habits.dart';
-import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/dashboard_api.dart';
 import '../../support/dashboard_fixtures.dart';
 import '../../support/fake_api.dart';
+import '../../support/pump_panel.dart';
 
 String _money(int minor, {String locale = 'fr'}) =>
     AppFormats.forLocale(locale).money(minor, currency: 'EUR');
@@ -57,7 +54,7 @@ Future<void> _pump(
   WidgetTester tester,
   DashboardHabits habits, {
   Locale locale = const Locale('fr'),
-  ThemeData? theme,
+  ThemeMode? theme,
   double height = 420,
   ValueChanged<String?>? onTap,
   bool fails = false,
@@ -66,29 +63,23 @@ Future<void> _pump(
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
-    ProviderScope(
-      overrides: [
-        apiClientProvider.overrideWithValue(_api(habits, fails: fails)),
-      ],
-      child: MaterialApp(
-        locale: locale,
-        theme: theme ?? AppTheme.dark,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: Align(
-            alignment: Alignment.topLeft,
-            child: SizedBox(
-              // Half the content width of the 1440 px frame.
-              width: 556,
-              height: height,
-              child: DashboardHabitsBlock(
-                onCategoryTap: (categoryId, _) => onTap?.call(categoryId),
-              ),
+    panelApp(
+      Scaffold(
+        body: Align(
+          alignment: Alignment.topLeft,
+          child: SizedBox(
+            // Half the content width of the 1440 px frame.
+            width: 556,
+            height: height,
+            child: DashboardHabitsBlock(
+              onCategoryTap: (categoryId, _) => onTap?.call(categoryId),
             ),
           ),
         ),
       ),
+      api: _api(habits, fails: fails),
+      locale: locale,
+      theme: theme,
     ),
   );
   await tester.pumpAndSettle();

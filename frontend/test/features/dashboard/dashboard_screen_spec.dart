@@ -1,5 +1,4 @@
 import 'package:bastide/core/l10n/formats.dart';
-import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/widgets/amount_text.dart';
 import 'package:bastide/core/widgets/app_card.dart';
 import 'package:bastide/core/widgets/primary_button.dart';
@@ -11,11 +10,9 @@ import 'package:bastide/features/dashboard/domain/dashboard_trends.dart';
 import 'package:bastide/features/dashboard/presentation/category_spending.dart';
 import 'package:bastide/features/dashboard/presentation/dashboard_screen.dart';
 import 'package:bastide/features/dashboard/presentation/reading_line.dart';
-import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/features/dashboard/domain/dashboard_habits.dart';
 import 'package:bastide/features/dashboard/domain/upcoming_charges.dart';
 import 'package:bastide/features/goals/domain/goal.dart';
@@ -24,6 +21,7 @@ import '../../support/fake_api.dart';
 
 import '../../support/route_probe.dart';
 import '../../support/dashboard_fixtures.dart';
+import '../../support/pump_panel.dart';
 
 DashboardState _state({
   DashboardSummary? summary,
@@ -56,33 +54,25 @@ FakeApi _api({
 Widget _wrap({
   required DashboardState state,
   Locale locale = const Locale('fr'),
-  ThemeData? theme,
+  ThemeMode? theme,
   bool routed = false,
 }) {
-  return ProviderScope(
-    overrides: [
-      apiClientProvider.overrideWithValue(
-        _api(state: state, habits: specHabits(), goals: const []),
-      ),
-      // No side block: the band's layouts are covered in
-      // `dashboard_band_test.dart`.
-    ],
-    child: routed
-        ? MaterialApp.router(
-            locale: locale,
-            theme: theme ?? AppTheme.dark,
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            routerConfig: probeRouter(const DashboardScreen()),
-          )
-        : MaterialApp(
-            locale: locale,
-            theme: theme ?? AppTheme.dark,
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            home: const Scaffold(body: DashboardScreen()),
-          ),
-  );
+  // No side block: the band's layouts are covered in
+  // `dashboard_band_test.dart`.
+  final api = _api(state: state, habits: specHabits(), goals: const []);
+  return routed
+      ? routedPanelApp(
+          probeRouter(const DashboardScreen()),
+          api: api,
+          locale: locale,
+          theme: theme,
+        )
+      : panelApp(
+          const Scaffold(body: DashboardScreen()),
+          api: api,
+          locale: locale,
+          theme: theme,
+        );
 }
 
 /// The panel is drawn for the 1440×900 desktop frame the design targets.
@@ -99,7 +89,7 @@ Future<void> _pump(
   WidgetTester tester,
   DashboardState state, {
   Locale locale = const Locale('fr'),
-  ThemeData? theme,
+  ThemeMode? theme,
 }) async {
   _useDesktopSurface(tester);
   await tester.pumpWidget(_wrap(state: state, locale: locale, theme: theme));

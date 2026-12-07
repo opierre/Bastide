@@ -14,7 +14,7 @@ Map<String, dynamic> ruleJson(Rule rule) => {
   'pattern': rule.pattern,
   'category_id': rule.categoryId,
   'enabled': rule.enabled,
-  'applies_from': rule.appliesFrom?.toIso8601String().substring(0, 10),
+  'applies_from': wireDay(rule.appliesFrom),
   'logo_updated_at': rule.logoUpdatedAt?.toIso8601String(),
   'created_at': rule.createdAt.toIso8601String(),
 };

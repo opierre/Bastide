@@ -1,14 +1,11 @@
 import 'package:bastide/core/api/api_client.dart';
-import 'package:bastide/core/api/api_client_provider.dart';
-import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/features/settings/presentation/update_check_row.dart';
-import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../support/desktop_surface.dart';
+import '../../support/pump_panel.dart';
 
 class _MockApiClient extends Mock implements ApiClient {}
 
@@ -49,15 +46,10 @@ void main() {
   }
 
   group('card', () {
-    Widget wrap({Locale locale = const Locale('fr')}) => ProviderScope(
-      overrides: [apiClientProvider.overrideWithValue(apiClient)],
-      child: MaterialApp(
-        locale: locale,
-        theme: AppTheme.dark,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: const Scaffold(body: UpdateCheckRow()),
-      ),
+    Widget wrap({Locale locale = const Locale('fr')}) => panelApp(
+      const Scaffold(body: UpdateCheckRow()),
+      api: apiClient,
+      locale: locale,
     );
 
     testWidgets(

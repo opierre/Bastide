@@ -5,8 +5,6 @@ import 'package:bastide/features/mortgages/domain/schedule_row.dart';
 import 'fake_api.dart';
 import 'mortgages_fixtures.dart';
 
-String? _day(DateTime? date) => date?.toIso8601String().substring(0, 10);
-
 String _month(DateTime month) =>
     '${month.year.toString().padLeft(4, '0')}-'
     '${month.month.toString().padLeft(2, '0')}';
@@ -23,7 +21,7 @@ Map<String, dynamic> mortgageJson(Mortgage mortgage) => {
   'annual_rate_bps': mortgage.annualRateBps,
   'insurance_monthly_minor': mortgage.insuranceMonthlyMinor,
   'term_months': mortgage.termMonths,
-  'first_payment_date': _day(mortgage.firstPaymentDate),
+  'first_payment_date': wireDay(mortgage.firstPaymentDate),
   'upfront_fees_minor': mortgage.upfrontFeesMinor,
   'status': mortgage.status.wireValue,
   'currency': mortgage.currency,
@@ -32,7 +30,7 @@ Map<String, dynamic> mortgageJson(Mortgage mortgage) => {
   'outstanding_principal_minor': mortgage.outstandingPrincipalMinor,
   'paid_principal_pct': mortgage.paidPrincipalBps,
   'remaining_months': mortgage.remainingMonths,
-  'next_payment_on': _day(mortgage.nextPaymentOn),
+  'next_payment_on': wireDay(mortgage.nextPaymentOn),
 };
 
 /// A [MortgageDetail] as `GET /mortgages/{id}` sends it.
@@ -42,7 +40,7 @@ Map<String, dynamic> mortgageDetailJson(MortgageDetail detail) => {
   'total_insurance_minor': detail.totalInsuranceMinor,
   'total_cost_minor': detail.totalCostMinor,
   'taeg_bps': detail.taegBps,
-  'last_payment_on': _day(detail.lastPaymentOn),
+  'last_payment_on': wireDay(detail.lastPaymentOn),
 };
 
 /// A [MortgageSummary] as `GET /mortgages/summary` sends it.
@@ -51,7 +49,7 @@ Map<String, dynamic> mortgageSummaryJson(MortgageSummary summary) => {
   'total_outstanding_minor': summary.totalOutstandingMinor,
   'total_principal_minor': summary.totalPrincipalMinor,
   'repaid_pct_bps': summary.repaidBps,
-  'next_payment_on': _day(summary.nextPaymentOn),
+  'next_payment_on': wireDay(summary.nextPaymentOn),
   'next_payment_count': summary.nextPaymentCount,
   'debt_ratio_bps': summary.debtRatioBps,
   'monthly_income_minor': summary.monthlyIncomeMinor,
@@ -100,7 +98,7 @@ Map<String, dynamic> scheduleJson(ScheduleYear year, String granularity) =>
           for (final row in year.rows)
             {
               'ordinal': row.ordinal,
-              'due_on': _day(row.dueOn),
+              'due_on': wireDay(row.dueOn),
               'instalment_minor': row.instalmentMinor,
               'interest_minor': row.interestMinor,
               'principal_minor': row.principalMinor,

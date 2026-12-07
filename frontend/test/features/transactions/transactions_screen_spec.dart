@@ -1,5 +1,3 @@
-import 'package:bastide/core/api/api_client_provider.dart';
-import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/theme/tokens.dart';
 import 'package:bastide/core/widgets/amount_text.dart';
 import 'package:bastide/core/widgets/app_table.dart';
@@ -10,7 +8,6 @@ import 'package:bastide/features/transactions/application/transactions_controlle
 import 'package:bastide/features/transactions/domain/transaction.dart';
 import 'package:bastide/features/transactions/presentation/review_queue.dart';
 import 'package:bastide/features/transactions/presentation/transactions_screen.dart';
-import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -19,6 +16,7 @@ import '../../support/accounts_api.dart';
 import '../../support/fake_api.dart';
 import '../../support/settings_api.dart';
 import '../../support/transactions_api.dart';
+import '../../support/pump_panel.dart';
 
 // Every name, amount and date below is invented.
 
@@ -119,35 +117,31 @@ final _details = TransactionContext(
 Widget _wrap({
   required TransactionsApi backend,
   Locale locale = const Locale('fr'),
-  ThemeData? theme,
+  ThemeMode? theme,
   String? operationId,
   TransactionFilters? filters,
   bool withSearch = false,
 }) {
   AccountsApi(backend.api, accounts: [_account]);
   serveSettings(backend.api);
-  return ProviderScope(
+  return panelApp(
+    Scaffold(
+      body: withSearch
+          ? Column(
+              children: [
+                const TransactionsTopBarActions(),
+                Expanded(child: TransactionsScreen(operationId: operationId)),
+              ],
+            )
+          : TransactionsScreen(operationId: operationId),
+    ),
+    api: backend.api,
+    locale: locale,
+    theme: theme,
     overrides: [
-      apiClientProvider.overrideWithValue(backend.api),
       if (filters != null)
         transactionFiltersProvider.overrideWith(() => _PresetFilters(filters)),
     ],
-    child: MaterialApp(
-      locale: locale,
-      theme: theme ?? AppTheme.dark,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: Scaffold(
-        body: withSearch
-            ? Column(
-                children: [
-                  const TransactionsTopBarActions(),
-                  Expanded(child: TransactionsScreen(operationId: operationId)),
-                ],
-              )
-            : TransactionsScreen(operationId: operationId),
-      ),
-    ),
   );
 }
 
@@ -168,7 +162,7 @@ Future<void> _pump(
   int reviewCount = 0,
   TransactionContext? details,
   Locale locale = const Locale('fr'),
-  ThemeData? theme,
+  ThemeMode? theme,
   TransactionsApi? backend,
   String? operationId,
   TransactionFilters? filters,

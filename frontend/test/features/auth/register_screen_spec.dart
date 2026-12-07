@@ -1,52 +1,27 @@
-import 'package:bastide/core/api/api_client_provider.dart';
-import 'package:bastide/core/l10n/locale_provider.dart';
-import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/widgets/primary_button.dart';
 import 'package:bastide/features/auth/application/auth_controller.dart';
 import 'package:bastide/features/auth/application/auth_form_controllers.dart';
 import 'package:bastide/features/auth/presentation/register_screen.dart';
-import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/auth_api.dart';
 import '../../support/fake_api.dart';
+import '../../support/pump_panel.dart';
 
-/// The app's own wiring: the locale comes from [localeProvider], so the
-/// language segment switches the screen like it does in the app. The real,
-/// debounced availability check asks [api].
+/// The app's own wiring: the language segment switches the screen like it
+/// does in the app. The real, debounced availability check asks [api].
 Widget _wrap({
   required FakeApi api,
   Locale locale = const Locale('fr'),
-  ThemeData? theme,
-}) {
-  return ProviderScope(
-    overrides: [
-      apiClientProvider.overrideWithValue(api),
-      tokenStoreProvider.overrideWithValue(MemoryTokenStore()),
-      localeProvider.overrideWith(() => _FixedLocale(locale)),
-    ],
-    child: Consumer(
-      builder: (context, ref, _) => MaterialApp(
-        locale: ref.watch(localeProvider),
-        theme: theme ?? AppTheme.dark,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: const RegisterScreen(),
-      ),
-    ),
-  );
-}
-
-class _FixedLocale extends LocaleController {
-  _FixedLocale(this.initial);
-
-  final Locale initial;
-
-  @override
-  Locale build() => initial;
-}
+  ThemeMode? theme,
+}) => panelApp(
+  const RegisterScreen(),
+  api: api,
+  locale: locale,
+  theme: theme,
+  overrides: [tokenStoreProvider.overrideWithValue(MemoryTokenStore())],
+);
 
 const _validPassword = 'correct-horse-7';
 

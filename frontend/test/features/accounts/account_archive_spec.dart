@@ -1,14 +1,13 @@
 import 'package:bastide/core/widgets/app_modal.dart';
-import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/features/accounts/domain/account.dart';
 import 'package:bastide/features/accounts/presentation/account_archive.dart';
-import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/accounts_api.dart';
 import '../../support/fake_api.dart';
+import '../../support/pump_panel.dart';
 
 final _account = Account(
   id: 'acc-1',
@@ -23,22 +22,17 @@ final _account = Account(
   updatedAt: DateTime.utc(2026, 1, 1),
 );
 
-Widget _wrap(AccountsApi backend, List<bool> results) => ProviderScope(
-  overrides: [apiClientProvider.overrideWithValue(backend.api)],
-  child: MaterialApp(
-    locale: const Locale('fr'),
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
-    supportedLocales: AppLocalizations.supportedLocales,
-    home: Scaffold(
-      body: Consumer(
-        builder: (context, ref, _) => TextButton(
-          onPressed: () async =>
-              results.add(await confirmArchiveAccount(context, ref, _account)),
-          child: const Text('open'),
-        ),
+Widget _wrap(AccountsApi backend, List<bool> results) => panelApp(
+  Scaffold(
+    body: Consumer(
+      builder: (context, ref, _) => TextButton(
+        onPressed: () async =>
+            results.add(await confirmArchiveAccount(context, ref, _account)),
+        child: const Text('open'),
       ),
     ),
   ),
+  api: backend.api,
 );
 
 void main() {

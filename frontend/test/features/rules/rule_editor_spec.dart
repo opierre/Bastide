@@ -1,18 +1,15 @@
 import 'package:bastide/core/api/api_client.dart';
-import 'package:bastide/core/api/api_client_provider.dart';
-import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/features/rules/application/rule_preview_controller.dart';
 import 'package:bastide/features/rules/domain/rule.dart';
 import 'package:bastide/features/rules/presentation/rule_editor_modal.dart';
-import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:bastide/features/categories/domain/category.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../support/categories_fixtures.dart';
 import '../../support/rules_api.dart';
+import '../../support/pump_panel.dart';
 import '../../support/transactions_api.dart' show categoryJson;
 
 class MockApiClient extends Mock implements ApiClient {}
@@ -47,22 +44,16 @@ Widget _wrap(MockApiClient apiClient, {Rule? initial}) {
         categoryJson(category),
     ],
   );
-  return ProviderScope(
-    overrides: [apiClientProvider.overrideWithValue(apiClient)],
-    child: MaterialApp(
-      locale: const Locale('fr'),
-      theme: AppTheme.dark,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: Scaffold(
-        body: Builder(
-          builder: (context) => TextButton(
-            onPressed: () => showRuleEditor(context, initial: initial),
-            child: const Text('open'),
-          ),
+  return panelApp(
+    Scaffold(
+      body: Builder(
+        builder: (context) => TextButton(
+          onPressed: () => showRuleEditor(context, initial: initial),
+          child: const Text('open'),
         ),
       ),
     ),
+    api: apiClient,
   );
 }
 

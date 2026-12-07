@@ -1,18 +1,15 @@
-import 'package:bastide/core/api/api_client_provider.dart';
-import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/features/accounts/domain/account.dart';
 import 'package:bastide/features/transactions/application/transactions_controller.dart';
 import 'package:bastide/features/transactions/domain/transaction.dart';
 import 'package:bastide/features/transactions/presentation/transactions_screen.dart';
-import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/accounts_api.dart';
 import '../../support/fake_api.dart';
 import '../../support/settings_api.dart';
 import '../../support/transactions_api.dart';
+import '../../support/pump_panel.dart';
 
 // Every name, amount and date below is invented.
 
@@ -82,18 +79,12 @@ void main() {
       addTearDown(tester.view.reset);
 
       await tester.pumpWidget(
-        ProviderScope(
+        panelApp(
+          const Scaffold(body: TransactionsScreen()),
+          api: _api(),
           overrides: [
-            apiClientProvider.overrideWithValue(_api()),
             transactionFiltersProvider.overrideWith(_ReviewFilters.new),
           ],
-          child: MaterialApp(
-            locale: const Locale('fr'),
-            theme: AppTheme.dark,
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            home: const Scaffold(body: TransactionsScreen()),
-          ),
         ),
       );
       await tester.pumpAndSettle();

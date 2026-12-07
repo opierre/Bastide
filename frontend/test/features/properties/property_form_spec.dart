@@ -1,31 +1,23 @@
-import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/l10n/formats.dart';
 import 'package:bastide/features/properties/presentation/property_form_modal.dart';
-import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:bastide/core/api/api_client_provider.dart';
 
 import '../../support/fake_api.dart';
 import '../../support/networth_api.dart';
 
 import '../../support/properties_fixtures.dart';
+import '../../support/pump_panel.dart';
 
 Widget _wrap({
   required PropertiesApi properties,
   required Widget modal,
   Locale locale = const Locale('fr'),
 }) {
-  return ProviderScope(
-    overrides: [apiClientProvider.overrideWithValue(properties.api)],
-    child: MaterialApp(
-      locale: locale,
-      theme: AppTheme.dark,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: Scaffold(body: modal),
-    ),
+  return panelApp(
+    Scaffold(body: modal),
+    api: properties.api,
+    locale: locale,
   );
 }
 

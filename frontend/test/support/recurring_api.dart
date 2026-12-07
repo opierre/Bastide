@@ -8,8 +8,6 @@ import 'fake_api.dart';
 import 'recurring_fixtures.dart';
 import 'transactions_api.dart' show categoryJson;
 
-String? _day(DateTime? date) => date?.toIso8601String().substring(0, 10);
-
 /// A [RecurringSeries] as `/recurring` sends it.
 Map<String, dynamic> seriesJson(RecurringSeries series) => {
   'id': series.id,
@@ -19,14 +17,14 @@ Map<String, dynamic> seriesJson(RecurringSeries series) => {
   'cadence': series.cadence.wireValue,
   'expected_amount_minor': series.expectedAmountMinor,
   'currency': series.currency,
-  'first_seen_date': _day(series.firstSeenDate),
-  'last_seen_date': _day(series.lastSeenDate),
-  'next_expected_date': _day(series.nextExpectedDate),
+  'first_seen_date': wireDay(series.firstSeenDate),
+  'last_seen_date': wireDay(series.lastSeenDate),
+  'next_expected_date': wireDay(series.nextExpectedDate),
   'status': series.status.wireValue,
   'is_manual': series.isManual,
   'archived': series.isArchived,
   'price_change_minor': series.priceChangeMinor,
-  'price_changed_at': _day(series.priceChangedAt),
+  'price_changed_at': wireDay(series.priceChangedAt),
   'logo_rule_id': series.logo?.ruleId,
   'logo_updated_at': series.logo?.updatedAt.toIso8601String(),
 };
@@ -45,21 +43,21 @@ Map<String, dynamic> recurringSummaryJson(RecurringSummary summary) => {
           'series_id': summary.nextCharge!.seriesId,
           'label': summary.nextCharge!.label,
           'amount_minor': summary.nextCharge!.amountMinor,
-          'due_on': _day(summary.nextCharge!.dueOn),
+          'due_on': wireDay(summary.nextCharge!.dueOn),
         },
   'price_increases': [
     for (final rise in summary.priceIncreases)
       {
         'series_id': rise.seriesId,
         'delta_minor': rise.deltaMinor,
-        'changed_at': _day(rise.changedAt),
+        'changed_at': wireDay(rise.changedAt),
       },
   ],
   'missed': [
     for (final missed in summary.missed)
       {
         'series_id': missed.seriesId,
-        'expected_on': _day(missed.expectedOn),
+        'expected_on': wireDay(missed.expectedOn),
         'days_late': missed.daysLate,
       },
   ],
@@ -75,7 +73,7 @@ Map<String, dynamic> seriesDetailJson(SeriesDetail detail) => {
         'id': occurrence.id,
         'transaction': {
           'id': occurrence.transactionId,
-          'booked_date': _day(occurrence.bookedDate),
+          'booked_date': wireDay(occurrence.bookedDate),
           'amount_minor': occurrence.amountMinor,
           'currency': occurrence.currency,
         },
@@ -86,7 +84,7 @@ Map<String, dynamic> seriesDetailJson(SeriesDetail detail) => {
 /// A [PreviewTransaction] as the preview and candidates send it.
 Map<String, dynamic> previewTransactionJson(PreviewTransaction tx) => {
   'id': tx.id,
-  'booked_date': _day(tx.bookedDate),
+  'booked_date': wireDay(tx.bookedDate),
   'amount_minor': tx.amountMinor,
   'currency': tx.currency,
   'merchant': null,

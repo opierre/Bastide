@@ -1,17 +1,14 @@
-import 'package:bastide/core/theme/app_theme.dart';
-import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/features/recurring/domain/recurring_series.dart';
 import 'package:bastide/features/recurring/domain/series_preview.dart';
 import 'package:bastide/features/recurring/presentation/add_charges_dialog.dart';
 import 'package:bastide/features/recurring/presentation/series_detail.dart';
-import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fake_api.dart';
 import '../../support/recurring_api.dart';
 import '../../support/recurring_fixtures.dart';
+import '../../support/pump_panel.dart';
 
 PreviewTransaction _charge(
   String id,
@@ -79,21 +76,16 @@ Future<void> _pumpDetail(
   Locale locale = const Locale('fr'),
 }) async {
   await tester.pumpWidget(
-    ProviderScope(
-      retry: (_, _) => null,
-      overrides: [apiClientProvider.overrideWithValue(backend.api)],
-      child: MaterialApp(
-        locale: locale,
-        theme: AppTheme.dark,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          appBar: AppBar(
-            actions: const [SeriesDetailTopBarActions(seriesId: 's1')],
-          ),
-          body: const SeriesDetailView(seriesId: 's1'),
+    panelApp(
+      Scaffold(
+        appBar: AppBar(
+          actions: const [SeriesDetailTopBarActions(seriesId: 's1')],
         ),
+        body: const SeriesDetailView(seriesId: 's1'),
       ),
+      api: backend.api,
+      locale: locale,
+      retry: (_, _) => null,
     ),
   );
   await tester.pumpAndSettle();

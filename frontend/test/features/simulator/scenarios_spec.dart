@@ -1,40 +1,33 @@
-import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/widgets/app_button.dart';
 import 'package:bastide/core/widgets/app_checkbox.dart';
 import 'package:bastide/core/widgets/note_line.dart';
 import 'package:bastide/features/simulator/application/simulator_controller.dart';
-import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/features/simulator/presentation/simulator_screen.dart';
-import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fake_api.dart';
 import '../../support/simulator_fixtures.dart';
+import '../../support/pump_panel.dart';
 
 Widget _wrap(
   FakeApi api, {
   Locale locale = const Locale('fr'),
-  ThemeData? theme,
+  ThemeMode? theme,
 }) {
-  return ProviderScope(
-    overrides: [apiClientProvider.overrideWithValue(api)],
-    child: MaterialApp(
-      locale: locale,
-      theme: theme ?? AppTheme.dark,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: const Scaffold(
-        body: Column(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            SimulatorTopBarActions(),
-            Expanded(child: SimulatorScreen()),
-          ],
-        ),
+  return panelApp(
+    const Scaffold(
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          SimulatorTopBarActions(),
+          Expanded(child: SimulatorScreen()),
+        ],
       ),
     ),
+    api: api,
+    locale: locale,
+    theme: theme,
   );
 }
 

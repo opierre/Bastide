@@ -3,6 +3,9 @@ import 'dart:async';
 import 'package:bastide/core/api/api_client.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+/// [date] as the wire writes a day: `2026-03-14`.
+String? wireDay(DateTime? date) => date?.toIso8601String().substring(0, 10);
+
 /// One request the app sent through [FakeApi].
 class ApiCall {
   ApiCall(this.method, this.path, {this.query, this.body, this.fields});

@@ -1,6 +1,4 @@
-import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/core/clock/clock_provider.dart';
-import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/theme/tokens.dart';
 import 'package:bastide/core/widgets/amount_text.dart';
 import 'package:bastide/features/accounts/data/accounts_layout_store.dart';
@@ -9,13 +7,12 @@ import 'package:bastide/features/accounts/presentation/accounts_screen.dart';
 import 'package:bastide/features/accounts/presentation/accounts_top_bar_actions.dart';
 import 'package:bastide/features/auth/application/current_user_provider.dart';
 import 'package:bastide/features/auth/domain/auth_user.dart';
-import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/accounts_api.dart';
 import '../../support/fake_api.dart';
+import '../../support/pump_panel.dart';
 
 // Invented figures only — see the root CLAUDE.md on real data.
 
@@ -80,38 +77,34 @@ AccountsApi _backend([List<Account> accounts = const []]) =>
 Widget _wrap({
   required AccountsApi backend,
   Locale locale = const Locale('fr'),
-  ThemeData? theme,
+  ThemeMode? theme,
   AccountsLayoutStore? store,
 }) {
-  return ProviderScope(
+  return panelApp(
+    // The title-bar controls ride along in a 48 px row, as the shell
+    // places them.
+    const Scaffold(
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            height: AppSizes.titleBar,
+            child: Row(children: [Spacer(), AccountsTopBarActions()]),
+          ),
+          Expanded(child: AccountsScreen()),
+        ],
+      ),
+    ),
+    api: backend.api,
+    locale: locale,
+    theme: theme,
     overrides: [
-      apiClientProvider.overrideWithValue(backend.api),
       currentUserProvider.overrideWithValue(_user),
       accountsLayoutStoreProvider.overrideWithValue(
         store ?? _MemoryLayoutStore(),
       ),
       clockProvider.overrideWithValue(() => _now),
     ],
-    child: MaterialApp(
-      locale: locale,
-      theme: theme ?? AppTheme.dark,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      // The title-bar controls ride along in a 48 px row, as the shell
-      // places them.
-      home: const Scaffold(
-        body: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SizedBox(
-              height: AppSizes.titleBar,
-              child: Row(children: [Spacer(), AccountsTopBarActions()]),
-            ),
-            Expanded(child: AccountsScreen()),
-          ],
-        ),
-      ),
-    ),
   );
 }
 

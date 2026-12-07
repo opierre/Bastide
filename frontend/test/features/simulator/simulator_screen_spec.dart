@@ -1,21 +1,18 @@
 import 'package:bastide/core/api/api_client.dart';
-import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/core/l10n/formats.dart';
 import 'package:bastide/core/router/routes.dart';
-import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/widgets/repere_meter.dart';
 import 'package:bastide/features/simulator/application/simulator_controller.dart';
 import 'package:bastide/features/simulator/presentation/simulator_screen.dart';
-import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../support/fake_api.dart';
 import '../../support/simulator_fixtures.dart';
+import '../../support/pump_panel.dart';
 
 /// What reaches `POST /simulations/compute` for the frame's terms.
 const _frameBody = {
@@ -49,41 +46,37 @@ String _money(int amountMinor, {String locale = 'fr'}) =>
 Widget _wrap(
   FakeApi api, {
   Locale locale = const Locale('fr'),
-  ThemeData? theme,
+  ThemeMode? theme,
 }) {
-  return ProviderScope(
-    overrides: [apiClientProvider.overrideWithValue(api)],
-    child: MaterialApp.router(
-      locale: locale,
-      theme: theme ?? AppTheme.dark,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      routerConfig: GoRouter(
-        initialLocation: AppRoutes.simulations,
-        routes: [
-          GoRoute(
-            path: AppRoutes.simulations,
-            builder: (context, state) => const Scaffold(
-              body: Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  SimulatorTopBarActions(),
-                  Expanded(child: SimulatorScreen()),
-                ],
-              ),
+  return routedPanelApp(
+    GoRouter(
+      initialLocation: AppRoutes.simulations,
+      routes: [
+        GoRoute(
+          path: AppRoutes.simulations,
+          builder: (context, state) => const Scaffold(
+            body: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                SimulatorTopBarActions(),
+                Expanded(child: SimulatorScreen()),
+              ],
             ),
           ),
-          // Prints the location it was opened at, so a test can tell the
-          // Revenu déclaré deep link from a plain visit.
-          GoRoute(
-            path: AppRoutes.settings,
-            builder: (context, state) => Scaffold(
-              body: Text(state.uri.toString(), key: const Key('settingsRoute')),
-            ),
+        ),
+        // Prints the location it was opened at, so a test can tell the
+        // Revenu déclaré deep link from a plain visit.
+        GoRoute(
+          path: AppRoutes.settings,
+          builder: (context, state) => Scaffold(
+            body: Text(state.uri.toString(), key: const Key('settingsRoute')),
           ),
-        ],
-      ),
+        ),
+      ],
     ),
+    api: api,
+    locale: locale,
+    theme: theme,
   );
 }
 

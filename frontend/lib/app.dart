@@ -19,8 +19,6 @@ class BastideApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final locale = ref.watch(localeProvider);
     final backend = ref.watch(backendControllerProvider);
-    final themeMode = ref.watch(themeModeProvider);
-    final textScale = ref.watch(textScaleProvider);
 
     // Everything behind the router calls the API, so none of it is built
     // until the backend answers — and all of it goes away if the backend dies.
@@ -44,28 +42,67 @@ class BastideApp extends ConsumerWidget {
       );
     }
 
+    return BastideMaterialApp(routerConfig: ref.watch(appRouterProvider));
+  }
+}
+
+/// The signed-in app's wiring: both themes and the user's mode, the locale
+/// and localizations, and the user's text size. Specs pump their panel into
+/// it with [home] so they run under the same wiring as the app.
+class BastideMaterialApp extends ConsumerWidget {
+  const BastideMaterialApp({super.key, this.routerConfig, this.home})
+    : assert((routerConfig == null) != (home == null));
+
+  final RouterConfig<Object>? routerConfig;
+  final Widget? home;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final locale = ref.watch(localeProvider);
+    final themeMode = ref.watch(themeModeProvider);
+    final textScale = ref.watch(textScaleProvider);
     final motion = MotionSpec.of(context);
-    return MaterialApp.router(
-      onGenerateTitle: (context) => AppLocalizations.of(context)!.appTitle,
+    // Switching theme cross-fades the colours over `enter` (`00` §13). It
+    // is a fade, so it stays under reduced motion.
+    final themeAnimationStyle = AnimationStyle(
+      duration: motion.duration(MotionKind.appear),
+      curve: motion.curve,
+    );
+    // The user's text size scales every text below the router, chrome
+    // included; the startup screen above keeps the reference scale.
+    Widget builder(BuildContext context, Widget? child) => AppTextScaleScope(
+      factor: textScale,
+      child: child ?? const SizedBox.shrink(),
+    );
+    String title(BuildContext context) =>
+        AppLocalizations.of(context)!.appTitle;
+
+    final router = routerConfig;
+    if (router != null) {
+      return MaterialApp.router(
+        onGenerateTitle: title,
+        theme: AppTheme.light,
+        darkTheme: AppTheme.dark,
+        themeMode: themeMode,
+        themeAnimationStyle: themeAnimationStyle,
+        locale: locale,
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        routerConfig: router,
+        builder: builder,
+      );
+    }
+    return MaterialApp(
+      onGenerateTitle: title,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       themeMode: themeMode,
-      // Switching theme cross-fades the colours over `enter` (`00` §13). It
-      // is a fade, so it stays under reduced motion.
-      themeAnimationStyle: AnimationStyle(
-        duration: motion.duration(MotionKind.appear),
-        curve: motion.curve,
-      ),
+      themeAnimationStyle: themeAnimationStyle,
       locale: locale,
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
-      routerConfig: ref.watch(appRouterProvider),
-      // The user's text size scales every text below the router, chrome
-      // included; the startup screen above keeps the reference scale.
-      builder: (context, child) => AppTextScaleScope(
-        factor: textScale,
-        child: child ?? const SizedBox.shrink(),
-      ),
+      home: home,
+      builder: builder,
     );
   }
 }

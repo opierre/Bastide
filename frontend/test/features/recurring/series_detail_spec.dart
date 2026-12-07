@@ -1,10 +1,7 @@
-import 'package:bastide/core/theme/app_theme.dart';
-import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/core/l10n/formats.dart';
 import 'package:bastide/features/recurring/application/subscriptions_controller.dart';
 import 'package:bastide/features/recurring/domain/recurring_series.dart';
 import 'package:bastide/features/recurring/presentation/series_detail.dart';
-import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,13 +10,14 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../support/fake_api.dart';
 import '../../support/recurring_api.dart';
 import '../../support/recurring_fixtures.dart';
+import '../../support/pump_panel.dart';
 
 /// Pumps the detail of `s1`. With [detail], the server answers exactly it;
 /// without, the detail follows [controller]'s series through every write.
 Widget _wrap(
   SeriesDetail? detail, {
   RecurringApi? controller,
-  ThemeData? theme,
+  ThemeMode? theme,
   Locale locale = const Locale('fr'),
 }) {
   final backend =
@@ -39,20 +37,16 @@ Widget _wrap(
       'currency': 'EUR',
     },
   ]);
-  return ProviderScope(
-    overrides: [apiClientProvider.overrideWithValue(backend.api)],
-    child: MaterialApp(
-      locale: locale,
-      theme: theme ?? AppTheme.dark,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: Scaffold(
-        appBar: AppBar(
-          actions: const [SeriesDetailTopBarActions(seriesId: 's1')],
-        ),
-        body: const SeriesDetailView(seriesId: 's1'),
+  return panelApp(
+    Scaffold(
+      appBar: AppBar(
+        actions: const [SeriesDetailTopBarActions(seriesId: 's1')],
       ),
+      body: const SeriesDetailView(seriesId: 's1'),
     ),
+    api: backend.api,
+    locale: locale,
+    theme: theme,
   );
 }
 
@@ -223,19 +217,9 @@ void main() {
   ) async {
     _useDesktopSurface(tester);
     await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          apiClientProvider.overrideWithValue(
-            FakeApi()..fail('GET', '/recurring/:id'),
-          ),
-        ],
-        child: MaterialApp(
-          locale: const Locale('fr'),
-          theme: AppTheme.dark,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: const Scaffold(body: SeriesDetailView(seriesId: 's1')),
-        ),
+      panelApp(
+        const Scaffold(body: SeriesDetailView(seriesId: 's1')),
+        api: FakeApi()..fail('GET', '/recurring/:id'),
       ),
     );
     await tester.pumpAndSettle();

@@ -9,8 +9,6 @@ import 'goals_api.dart';
 
 final _month = DateFormat('yyyy-MM');
 
-String _day(DateTime date) => date.toIso8601String().substring(0, 10);
-
 /// A [DashboardState] as `GET /dashboard/month` sends it.
 Map<String, dynamic> dashboardStateJson(DashboardState state) {
   final summary = state.summary;
@@ -81,7 +79,7 @@ Map<String, Object?> _logo(UpcomingRow row) => {
 
 /// [UpcomingCharges] as `GET /recurring/upcoming` sends them.
 Map<String, dynamic> upcomingJson(UpcomingCharges upcoming) => {
-  'through': _day(upcoming.through),
+  'through': wireDay(upcoming.through),
   'total_minor': upcoming.totalMinor,
   'charges': [
     for (final due in upcoming.due)
@@ -89,7 +87,7 @@ Map<String, dynamic> upcomingJson(UpcomingCharges upcoming) => {
         'series_id': due.seriesId,
         'label': due.label,
         'amount_minor': due.amountMinor,
-        'due_on': _day(due.dueOn),
+        'due_on': wireDay(due.dueOn),
         'price_increase_minor': due.priceIncreaseMinor,
         ..._logo(due),
       },
@@ -100,7 +98,7 @@ Map<String, dynamic> upcomingJson(UpcomingCharges upcoming) => {
         'series_id': missed.seriesId,
         'label': missed.label,
         'amount_minor': missed.amountMinor,
-        'expected_on': _day(missed.expectedOn),
+        'expected_on': wireDay(missed.expectedOn),
         ..._logo(missed),
       },
   ],

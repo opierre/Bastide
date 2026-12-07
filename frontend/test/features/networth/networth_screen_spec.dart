@@ -1,14 +1,10 @@
 import 'package:bastide/core/l10n/formats.dart';
-import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/theme/tokens.dart';
 import 'package:bastide/core/widgets/amount_text.dart';
 import 'package:bastide/core/widgets/status_text.dart';
 import 'package:bastide/features/networth/presentation/networth_screen.dart';
-import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/features/networth/domain/networth_summary.dart';
 import 'package:bastide/features/properties/domain/property.dart';
 
@@ -17,6 +13,7 @@ import '../../support/networth_api.dart';
 
 import '../../support/networth_fixtures.dart';
 import '../../support/properties_fixtures.dart';
+import '../../support/pump_panel.dart';
 
 String _money(int amountMinor, {String locale = 'fr', bool sign = false}) =>
     AppFormats.forLocale(
@@ -28,7 +25,7 @@ Widget _wrap({
   List<Property>? properties,
   bool fails = false,
   Locale locale = const Locale('fr'),
-  ThemeData? theme,
+  ThemeMode? theme,
 }) {
   final api = FakeApi();
   NetworthApi(
@@ -37,23 +34,19 @@ Widget _wrap({
     failSummary: fails,
   );
   PropertiesApi(api, properties: properties ?? [testProperty(), testStudio()]);
-  return ProviderScope(
-    overrides: [apiClientProvider.overrideWithValue(api)],
-    child: MaterialApp(
-      locale: locale,
-      theme: theme ?? AppTheme.dark,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: const Scaffold(
-        body: Column(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            NetworthTopBarActions(),
-            Expanded(child: NetworthScreen()),
-          ],
-        ),
+  return panelApp(
+    const Scaffold(
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          NetworthTopBarActions(),
+          Expanded(child: NetworthScreen()),
+        ],
       ),
     ),
+    api: api,
+    locale: locale,
+    theme: theme,
   );
 }
 

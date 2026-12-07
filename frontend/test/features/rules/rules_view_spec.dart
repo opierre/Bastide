@@ -1,19 +1,16 @@
-import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/theme/tokens.dart';
-import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/features/categories/presentation/categories_screen.dart';
 import 'package:bastide/features/categories/presentation/categories_top_bar_actions.dart';
 import 'package:bastide/features/rules/domain/rule.dart';
-import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/categories_fixtures.dart';
 import '../../support/fake_api.dart';
 import '../../support/rules_fixtures.dart';
 import '../../support/rules_api.dart';
+import '../../support/pump_panel.dart';
 
 /// The panel with its title-bar controls above it, as the shell lays it out.
 RulesApi _backend(List<Rule> rules, {int applyCount = 0, bool fails = false}) =>
@@ -35,28 +32,24 @@ RulesApi _backend(List<Rule> rules, {int applyCount = 0, bool fails = false}) =>
 Widget _wrap({
   required RulesApi rules,
   Locale locale = const Locale('fr'),
-  ThemeData? theme,
+  ThemeMode? theme,
 }) {
-  return ProviderScope(
-    overrides: [apiClientProvider.overrideWithValue(rules.api)],
-    child: MaterialApp(
-      locale: locale,
-      theme: theme ?? AppTheme.dark,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: const Scaffold(
-        body: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Align(
-              alignment: Alignment.centerRight,
-              child: CategoriesTopBarActions(),
-            ),
-            Expanded(child: CategoriesScreen()),
-          ],
-        ),
+  return panelApp(
+    const Scaffold(
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Align(
+            alignment: Alignment.centerRight,
+            child: CategoriesTopBarActions(),
+          ),
+          Expanded(child: CategoriesScreen()),
+        ],
       ),
     ),
+    api: rules.api,
+    locale: locale,
+    theme: theme,
   );
 }
 
