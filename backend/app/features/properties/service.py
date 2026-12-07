@@ -14,7 +14,6 @@ from app.features.properties.models import Property
 from app.features.properties.repository import PropertyRepository
 from app.features.properties.schemas import (
     PropertyCreate,
-    PropertyDetail,
     PropertyRead,
     PropertyUpdate,
 )
@@ -87,7 +86,7 @@ class PropertyService:
             for prop in self._repository.list_for_user(user.id, archived)
         ]
 
-    def create(self, user: User, data: PropertyCreate, today: date) -> PropertyDetail:
+    def create(self, user: User, data: PropertyCreate, today: date) -> PropertyRead:
         """Declare a property. Currency is the user's; no per-property currency exists.
 
         Raises:
@@ -95,11 +94,11 @@ class PropertyService:
         """
         self._check_valued_on(data.valued_on, today)
         prop = Property(user_id=user.id, archived=False, **data.model_dump())
-        return self._detail(self._repository.add(prop), user.currency)
+        return to_read(self._repository.add(prop), user.currency)
 
     def update(
         self, user: User, property_id: str, data: PropertyUpdate, today: date
-    ) -> PropertyDetail:
+    ) -> PropertyRead:
         """Patch a property, including archiving and unarchiving through `archived`.
 
         The patch is validated before anything is assigned, so a rejected edit leaves the
@@ -119,7 +118,7 @@ class PropertyService:
             setattr(prop, field, value)
         if "address" in data.model_fields_set:
             prop.address = data.address
-        return self._detail(self._repository.save(prop), user.currency)
+        return to_read(self._repository.save(prop), user.currency)
 
     def archive(self, user_id: str, property_id: str) -> None:
         """Archive a property, as accounts, goals and loans are archived, never hard-deleted.
@@ -138,12 +137,6 @@ class PropertyService:
         if prop is None:
             raise PropertyNotFoundError("Property not found.")
         return prop
-
-    def _detail(self, prop: Property, currency: str) -> PropertyDetail:
-        return PropertyDetail(
-            **to_read(prop, currency).model_dump(),
-            linked_mortgages=self._repository.linked_mortgage_ids(prop.id, prop.user_id),
-        )
 
     @staticmethod
     def _check_valued_on(valued_on: date, today: date) -> None:

@@ -12,7 +12,6 @@ from app.features.auth.models import User
 from app.features.properties.repository import PropertyRepository
 from app.features.properties.schemas import (
     PropertyCreate,
-    PropertyDetail,
     PropertyRead,
     PropertyUpdate,
 )
@@ -42,25 +41,25 @@ async def list_properties(
     return service.list_for_user(user, archived)
 
 
-@router.post("", response_model=PropertyDetail, status_code=status.HTTP_201_CREATED)
+@router.post("", response_model=PropertyRead, status_code=status.HTTP_201_CREATED)
 async def create_property(
     payload: PropertyCreate,
     service: Annotated[PropertyService, Depends(_service)],
     user: Annotated[User, Depends(get_current_user)],
     today: Annotated[date, Depends(get_today)],
-) -> PropertyDetail:
+) -> PropertyRead:
     """Declare a property. The share figures are derived on the way out, never stored."""
     return service.create(user, payload, today)
 
 
-@router.patch("/{property_id}", response_model=PropertyDetail)
+@router.patch("/{property_id}", response_model=PropertyRead)
 async def update_property(
     property_id: str,
     payload: PropertyUpdate,
     service: Annotated[PropertyService, Depends(_service)],
     user: Annotated[User, Depends(get_current_user)],
     today: Annotated[date, Depends(get_today)],
-) -> PropertyDetail:
+) -> PropertyRead:
     """Patch a property, including a re-valuation and unarchiving through `archived`."""
     return service.update(user, property_id, payload, today)
 
