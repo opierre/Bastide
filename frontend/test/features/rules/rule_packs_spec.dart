@@ -93,6 +93,8 @@ Map<String, dynamic> _previewJson({
       'booked_date': '2026-05-14',
     },
   ],
+  'logo_count': 0,
+  'logo_download_count': 0,
 };
 
 Map<String, dynamic> _exportJson({
@@ -113,6 +115,9 @@ Map<String, dynamic> _exportJson({
     ],
   },
   'omitted': omitted,
+  'logo_count': 0,
+  'logo_bytes': 0,
+  'logos_too_large': false,
 };
 
 Widget _wrap(
@@ -175,6 +180,8 @@ void main() {
           'skipped_count': 2,
           'unresolved': <String>[],
           'recategorized_count': 342,
+          'logo_count': 0,
+          'logo_failures': <dynamic>[],
         },
       );
 
@@ -332,6 +339,8 @@ void main() {
           'skipped_count': 2,
           'unresolved': <String>[],
           'recategorized_count': 0,
+          'logo_count': 0,
+          'logo_failures': <dynamic>[],
         },
       );
       var imported = false;

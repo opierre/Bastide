@@ -267,7 +267,7 @@ class RecurringRepository {
     nextExpectedDate: DateTime.parse(json['next_expected_date'] as String),
     status: SeriesStatus.fromWire(json['status'] as String),
     isManual: json['is_manual'] as bool,
-    isArchived: json['archived'] as bool? ?? false,
+    isArchived: json['archived'] as bool,
     priceChangeMinor: json['price_change_minor'] as int?,
     priceChangedAt: json['price_changed_at'] == null
         ? null

@@ -47,7 +47,6 @@ FONT_NAME = FONTS / "Geist-SemiBold.ttf"
 FONT_BODY = FONTS / "Geist-Regular.ttf"
 
 MARK = BRAND / "bastide-mark.svg"
-MARK_SMALL = BRAND / "bastide-mark-small.svg"
 GLYPH_MONO = BRAND / "bastide-glyph-mono.svg"
 
 WINDOWS_ICO = FRONTEND / "windows" / "runner" / "resources" / "app_icon.ico"
@@ -170,7 +169,6 @@ def mono_svg() -> str:
 
 def build_masters() -> None:
     write_if_changed(MARK, mark_svg(APP_ICON).encode(), "app-icon colours")
-    write_if_changed(MARK_SMALL, mark_svg(APP_ICON).encode(), "same geometry")
     write_if_changed(GLYPH_MONO, mono_svg().encode(), "monochrome")
 
 
