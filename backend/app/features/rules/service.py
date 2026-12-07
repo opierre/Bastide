@@ -253,7 +253,9 @@ class RuleService:
         self._load_categories(samples)
         return RulePreviewResult(
             match_count=match_count,
-            samples=ReadPresenter.for_user(self._repository, user_id).transactions(samples),
+            samples=ReadPresenter.for_user(
+                self._repository, self._transactions, user_id
+            ).transactions(samples),
         )
 
     def suggest_for_transaction(self, user_id: str, transaction_id: str) -> RuleSuggestion:

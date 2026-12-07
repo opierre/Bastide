@@ -213,7 +213,9 @@ class RulePackService:
             duplicate_count=plan.duplicate_count,
             unresolved=plan.unresolved,
             would_match_count=would_match_count,
-            samples=ReadPresenter.for_user(self._rules, user_id).transactions(samples),
+            samples=ReadPresenter.for_user(self._rules, self._transactions, user_id).transactions(
+                samples
+            ),
             logo_count=len(plan.logos),
             logo_download_count=sum(isinstance(p.logo, LinkedLogo) for p in plan.logos),
         )
