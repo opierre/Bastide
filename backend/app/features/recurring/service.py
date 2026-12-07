@@ -530,7 +530,7 @@ class RecurringService:
         return self._series_reads(self._presenter(user_id), series)
 
     def _presenter(self, user_id: str) -> ReadPresenter:
-        return ReadPresenter.for_user(self._rules, user_id)
+        return ReadPresenter.for_user(self._rules, self._transactions, user_id)
 
     def _series_reads(
         self, presenter: ReadPresenter, series: Sequence[RecurringSeries]

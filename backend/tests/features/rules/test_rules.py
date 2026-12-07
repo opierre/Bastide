@@ -1,5 +1,6 @@
 """Categorization rules: CRUD, apply, the rows each rule classed, and the preview."""
 
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -7,6 +8,7 @@ from fastapi.testclient import TestClient
 
 from tests.api import register_user
 from tests.factories import create_account, create_category, insert_transaction
+from tests.features.recurring.factories import insert_series, link_occurrence
 
 FIXTURES = Path(__file__).resolve().parent.parent.parent / "fixtures" / "imports"
 
@@ -372,3 +374,23 @@ def test_a_preview_sample_shows_the_category_the_row_already_carries(
     [sample] = _preview(client, headers).json()["samples"]
 
     assert sample["category"]["id"] == groceries
+
+
+def test_a_preview_sample_carries_the_series_its_row_belongs_to(
+    client: TestClient, tmp_path: Path
+) -> None:
+    user = register_user(client, "amelie@example.com")
+    account_id = create_account(client, user.headers)
+    linked_id = insert_transaction(tmp_path, account_id, description_clean="CARREFOUR DRIVE")
+    other_id = insert_transaction(tmp_path, account_id, description_clean="CARREFOUR MARKET")
+    series_id = insert_series(
+        tmp_path, user, account_id, label="CARREFOUR DRIVE", next_expected_date=date(2026, 2, 15)
+    )
+    link_occurrence(tmp_path, series_id, linked_id)
+
+    samples = _preview(client, user.headers).json()["samples"]
+
+    assert {sample["id"]: sample["recurring_series_id"] for sample in samples} == {
+        linked_id: series_id,
+        other_id: None,
+    }

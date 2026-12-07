@@ -20,6 +20,12 @@ class ImportRepository:
             )
         )
 
+    def delete(self, batch: ImportBatch) -> None:
+        """Delete a batch, uncommitted: it goes out with the next save's commit."""
+        self._db.delete(batch)
+        # Flushed now, so the batch replacing it doesn't hit the (account, file hash) key.
+        self._db.flush()
+
     def list_by_user(self, user_id: str) -> list[ImportBatch]:
         return list(
             self._db.scalars(

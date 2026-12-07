@@ -87,7 +87,9 @@ class TransactionService:
             import_batch_id=import_batch_id,
         )
         return TransactionPage(
-            items=ReadPresenter.for_user(self._rules, user_id).transactions(items),
+            items=ReadPresenter.for_user(self._rules, self._repository, user_id).transactions(
+                items
+            ),
             page=page,
             page_size=PAGE_SIZE,
             total=total,
@@ -101,7 +103,9 @@ class TransactionService:
             TransactionNotFoundError: no such transaction, or it belongs to another user.
         """
         transaction = self._get(user_id, transaction_id)
-        return ReadPresenter.for_user(self._rules, user_id).transaction(transaction)
+        return ReadPresenter.for_user(self._rules, self._repository, user_id).transaction(
+            transaction
+        )
 
     def _get(self, user_id: str, transaction_id: str) -> Transaction:
         transaction = self._repository.get_by_id_for_user(transaction_id, user_id)
@@ -129,9 +133,9 @@ class TransactionService:
         if data.merchant is not None:
             transaction.merchant = data.merchant
         self._repository.update(transaction)
-        # Read back rather than returning the refreshed row: a refresh reloads the columns but
-        # not the series id, which the response carries.
-        return self.get(user_id, transaction_id)
+        return ReadPresenter.for_user(self._rules, self._repository, user_id).transaction(
+            transaction
+        )
 
     def context(self, user_id: str, transaction_id: str) -> TransactionContext:
         """What the inspector shows around a transaction the user owns.
@@ -144,7 +148,7 @@ class TransactionService:
             TransactionNotFoundError: no such transaction, or it belongs to another user.
         """
         transaction = self._get(user_id, transaction_id)
-        series_id = transaction.recurring_series_id
+        series_id = self._repository.series_ids([transaction.id]).get(transaction.id)
         return TransactionContext(
             import_batch_id=transaction.import_batch_id,
             import_file_name=self._repository.import_file_name(transaction.import_batch_id),
