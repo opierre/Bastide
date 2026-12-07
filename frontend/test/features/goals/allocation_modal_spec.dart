@@ -1,31 +1,24 @@
-import 'package:bastide/core/theme/app_theme.dart';
-import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/features/goals/presentation/allocation_modal.dart';
-import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fake_api.dart';
 import '../../support/goals_api.dart';
 import '../../support/goals_fixtures.dart';
+import '../../support/pump_panel.dart';
 
 Widget _wrap({
   required GoalsApi goals,
   Locale locale = const Locale('fr'),
-  ThemeData? theme,
+  ThemeMode? theme,
 }) {
-  return ProviderScope(
-    overrides: [apiClientProvider.overrideWithValue(goals.api)],
-    child: MaterialApp(
-      locale: locale,
-      theme: theme ?? AppTheme.dark,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: Scaffold(
-        body: AllocationModal(goal: testGoal(name: 'Voyage Japon')),
-      ),
+  return panelApp(
+    Scaffold(
+      body: AllocationModal(goal: testGoal(name: 'Voyage Japon')),
     ),
+    api: goals.api,
+    locale: locale,
+    theme: theme,
   );
 }
 

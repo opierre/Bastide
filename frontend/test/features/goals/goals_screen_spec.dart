@@ -2,22 +2,19 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:bastide/core/api/api_client.dart';
-import 'package:bastide/core/api/api_client_provider.dart';
-import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/l10n/formats.dart';
 import 'package:bastide/core/widgets/app_table.dart';
 import 'package:bastide/core/widgets/repere_meter.dart';
 import 'package:bastide/features/goals/domain/goal.dart';
 import 'package:bastide/features/goals/domain/goal_allocation.dart';
 import 'package:bastide/features/goals/presentation/goals_screen.dart';
-import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fake_api.dart';
 import '../../support/goals_api.dart';
 import '../../support/goals_fixtures.dart';
+import '../../support/pump_panel.dart';
 
 /// A 1 × 1 PNG: a picture the banner can show.
 final _pngPixel = base64Decode(
@@ -32,7 +29,7 @@ String _money(int amountMinor, {String locale = 'fr'}) =>
 Widget _wrap({
   required GoalsApi goals,
   Locale locale = const Locale('fr'),
-  ThemeData? theme,
+  ThemeMode? theme,
   List<GoalAllocation> allocations = const [],
   Uint8List? imageBytes,
 }) {
@@ -47,15 +44,11 @@ Widget _wrap({
       '/goals/:id/image',
       (_) => ApiBytesResponse(bytes: imageBytes ?? _pngPixel, headers: {}),
     );
-  return ProviderScope(
-    overrides: [apiClientProvider.overrideWithValue(goals.api)],
-    child: MaterialApp(
-      locale: locale,
-      theme: theme ?? AppTheme.dark,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: const Scaffold(body: GoalsScreen()),
-    ),
+  return panelApp(
+    const Scaffold(body: GoalsScreen()),
+    api: goals.api,
+    locale: locale,
+    theme: theme,
   );
 }
 
