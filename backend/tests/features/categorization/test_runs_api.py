@@ -21,6 +21,7 @@ from tests.features.categorization.conftest import (
 from tests.runs import RunLauncherSpy
 
 RUNS = "/api/v1/categorization/runs"
+WS = "/api/v1/runs/ws"
 UNCATEGORIZED = ("uncategorized", True)
 
 RUN_FIELDS = {
@@ -376,6 +377,38 @@ def test_a_run_in_flight_can_be_cancelled_but_not_a_finished_one(
     assert refused.status_code == 409
     assert refused.json()["error"]["code"] == "CATEGORIZATION_RUN_NOT_CANCELLABLE"
     assert client.get(f"{RUNS}/{finished['id']}", headers=headers).json()["status"] == "success"
+
+
+def test_a_run_cancelled_during_its_last_batch_stays_cancelled(
+    client: TestClient,
+    api_session_factory: SessionFactory,
+    launcher: RunLauncherSpy,
+    runtime: StubRuntime,
+) -> None:
+    headers = _register(client)
+    _seed(api_session_factory, client, headers)
+    runtime.default = assign_all(3)
+
+    with client.websocket_connect(WS, headers=headers) as socket:
+        socket.receive_json()
+        run = client.post(RUNS, json={"scope": "pending"}, headers=headers).json()
+        # The user cancels while the model is still answering the run's only batch.
+        runtime.on_call.append(lambda _: client.post(f"{RUNS}/{run['id']}/cancel", headers=headers))
+        launcher.drain()
+        runtime.on_call.clear()
+        # A second run marks the end of the first one's events.
+        _seed(api_session_factory, client, headers)
+        second = client.post(RUNS, json={"scope": "pending"}, headers=headers).json()
+        launcher.drain()
+
+        events = [socket.receive_json()["event"] for _ in range(3)]
+
+    assert [(event["run_id"], event["event"]) for event in events] == [
+        (run["id"], "started"),
+        (run["id"], "cancelled"),
+        (second["id"], "started"),
+    ]
+    assert client.get(f"{RUNS}/{run['id']}", headers=headers).json()["status"] == "cancelled"
 
 
 def test_runs_are_user_scoped(
