@@ -255,7 +255,7 @@ class AuthService:
             InvalidCredentialsError: the current password is wrong.
             EmailTakenError: another user already has this email.
         """
-        email = data.email.strip()
+        email = data.email.strip().lower()
         # Checked first: it says nothing about the password or the other users.
         if len(email) > EMAIL_MAX_LENGTH or EMAIL_PATTERN.fullmatch(email) is None:
             raise EmailInvalidError("Enter a valid email address.")

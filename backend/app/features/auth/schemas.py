@@ -224,7 +224,7 @@ class UserRegister(BaseModel):
         # Login tells an email from a display name by its "@".
         if "@" not in value:
             raise ValueError("Email must contain '@'.")
-        return value
+        return value.strip().lower()
 
     @field_validator("currency")
     @classmethod
