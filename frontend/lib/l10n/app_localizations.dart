@@ -4381,10 +4381,10 @@ abstract class AppLocalizations {
   /// **'Cette sauvegarde utilise une autre devise que votre compte.'**
   String get settingsBackupErrorCurrency;
 
-  /// Restore refused while a categorization run is in flight (BACKUP_RUN_ACTIVE).
+  /// Restore or reset refused while a categorization run or a rule pack import is in flight (BACKUP_RUN_ACTIVE, RESET_RUN_ACTIVE).
   ///
   /// In fr, this message translates to:
-  /// **'Une catégorisation est en cours. Attendez qu’elle se termine, puis réessayez.'**
+  /// **'Une catégorisation ou un import de pack de règles est en cours. Attendez la fin, puis réessayez.'**
   String get settingsBackupErrorRunActive;
 
   /// Restore refused: its rows belong to another account still in this database (BACKUP_CONFLICT).

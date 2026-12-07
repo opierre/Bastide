@@ -15,6 +15,7 @@ from app.features.auth.models import User
 from app.features.database.errors import ResetRunActiveError
 from app.features.database.repository import DatabaseRepository
 from app.features.database.schemas import DatabaseCounts, DatabaseSummary
+from app.features.rules.packs.runs import PackImportRunStore
 
 
 class DatabaseService:
@@ -23,9 +24,11 @@ class DatabaseService:
     def __init__(
         self,
         repository: DatabaseRepository,
+        pack_imports: PackImportRunStore,
         reseed: Callable[[Session], object] = ensure_system_categories,
     ) -> None:
         self._repository = repository
+        self._pack_imports = pack_imports
         self._reseed = reseed
 
     def summary(self, user: User) -> DatabaseSummary:
@@ -39,10 +42,11 @@ class DatabaseService:
         confirmation they already read actually removed, not an empty profile's zeroes.
 
         Raises:
-            ResetRunActiveError: a categorisation run is still writing to this data.
+            ResetRunActiveError: a categorisation run or a rule pack import is still writing to
+                this data.
         """
-        if self._repository.has_active_run(user.id):
-            raise ResetRunActiveError("A categorisation run is in progress.")
+        if self._repository.has_active_run(user.id) or self._pack_imports.has_running(user.id):
+            raise ResetRunActiveError("A background run is in progress.")
         before = self.summary(user)
 
         try:

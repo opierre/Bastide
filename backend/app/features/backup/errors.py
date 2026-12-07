@@ -22,7 +22,9 @@ class BackupCurrencyMismatchError(ValidationError):
 
 
 class BackupRunActiveError(ConflictError):
-    """A categorisation run is still writing to the data a restore would replace."""
+    """A categorisation run or a rule pack import is still writing to the data a restore
+    would replace.
+    """
 
     code = "BACKUP_RUN_ACTIVE"
 
