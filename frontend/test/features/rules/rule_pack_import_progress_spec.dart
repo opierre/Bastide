@@ -209,6 +209,60 @@ void main() {
         expect(find.byType(RulePackLogoFailuresModal), findsNothing);
       });
 
+      testWidgets('an import whose progress stream ends is read again, and '
+          'a second import still shows live progress', (tester) async {
+        // The first stream ends with the run still going, as when the backend
+        // restarts; the second import listens on a fresh one.
+        final first = StreamController<RunUpdate>();
+        final streams = [first.stream, updates.stream];
+        when(
+          () => progress.watch(any()),
+        ).thenAnswer((_) => streams.removeAt(0));
+        snapshotIs(
+          packImportRunJson(
+            status: 'failed',
+            logoDone: 1,
+            logoTotal: 3,
+            errorMessage: 'The rule pack import could not finish.',
+          ),
+        );
+        await importWithLogos(tester);
+        first.add(
+          RunEventUpdate(packImportEvent(RunEventType.started, total: 3)),
+        );
+        await tester.pump();
+        await tester.pump();
+        expect(find.text(l10n.rulePackLogoProgress(0, 3)), findsOneWidget);
+
+        await first.close();
+        await tester.pumpAndSettle();
+        expect(find.text(l10n.rulePackImportRunFailed), findsOneWidget);
+
+        const secondRunId = 'pack-run-2';
+        when(
+          () => apiClient.post(
+            '/rules/packs/import-runs',
+            body: any(named: 'body'),
+          ),
+        ).thenAnswer((_) async => packImportRunJson(id: secondRunId));
+        await tester.tap(find.byKey(const Key('rulePackImportConfirm')));
+        await tester.pump();
+        await tester.pump();
+        await push(
+          tester,
+          RunEventUpdate(
+            packImportEvent(
+              RunEventType.progress,
+              runId: secondRunId,
+              done: 2,
+              total: 3,
+            ),
+          ),
+        );
+        expect(find.text(l10n.rulePackLogoProgress(2, 3)), findsOneWidget);
+        verify(() => progress.watch(secondRunId)).called(1);
+      });
+
       testWidgets('a failed run says so in the sheet and allows a retry', (
         tester,
       ) async {
