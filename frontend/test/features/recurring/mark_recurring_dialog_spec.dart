@@ -1,13 +1,11 @@
 import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/core/router/routes.dart';
-import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/widgets/inline_banner.dart';
 import 'package:bastide/core/widgets/primary_button.dart';
 import 'package:bastide/features/recurring/application/subscriptions_controller.dart';
 import 'package:bastide/features/recurring/domain/recurring_series.dart';
 import 'package:bastide/features/recurring/domain/series_preview.dart';
 import 'package:bastide/features/recurring/presentation/mark_recurring_dialog.dart';
-import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -16,6 +14,7 @@ import 'package:go_router/go_router.dart';
 import '../../support/fake_api.dart';
 import '../../support/recurring_api.dart';
 import '../../support/recurring_fixtures.dart';
+import '../../support/pump_panel.dart';
 
 PreviewTransaction _transaction(String id, int day, {int amount = -999}) =>
     PreviewTransaction(
@@ -83,13 +82,7 @@ Future<ProviderContainer> _open(
   await tester.pumpWidget(
     UncontrolledProviderScope(
       container: container,
-      child: MaterialApp.router(
-        routerConfig: router,
-        locale: locale,
-        theme: AppTheme.dark,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-      ),
+      child: routedPanelApp(router, locale: locale),
     ),
   );
   await tester.tap(find.byKey(const Key('open')));

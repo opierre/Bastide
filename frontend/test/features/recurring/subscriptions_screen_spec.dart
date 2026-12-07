@@ -1,22 +1,19 @@
 import 'package:bastide/core/l10n/formats.dart';
-import 'package:bastide/core/theme/app_theme.dart';
 import 'package:bastide/core/widgets/amount_text.dart';
 import 'package:bastide/core/widgets/app_button.dart';
 import 'package:bastide/core/widgets/inline_banner.dart';
 import 'package:bastide/core/widgets/status_text.dart';
-import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/features/recurring/domain/recurring_series.dart';
 import 'package:bastide/features/recurring/domain/recurring_summary.dart';
 import 'package:bastide/features/recurring/presentation/subscriptions_screen.dart';
-import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
 import '../../support/fake_api.dart';
 import '../../support/recurring_api.dart';
 import '../../support/recurring_fixtures.dart';
+import '../../support/pump_panel.dart';
 
 /// The panel's own money formatting, so the expectations can't drift from the
 /// locale's separators (French uses a narrow no-break space before « € »).
@@ -27,22 +24,18 @@ Widget _wrap({
   required RecurringApi controller,
   Locale locale = const Locale('fr'),
   bool withTopBar = false,
-  ThemeData? theme,
+  ThemeMode? theme,
 }) {
-  return ProviderScope(
-    overrides: [apiClientProvider.overrideWithValue(controller.api)],
-    child: MaterialApp(
-      locale: locale,
-      theme: theme ?? AppTheme.dark,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: Scaffold(
-        appBar: withTopBar
-            ? AppBar(actions: const [SubscriptionsTopBarActions()])
-            : null,
-        body: const SubscriptionsScreen(),
-      ),
+  return panelApp(
+    Scaffold(
+      appBar: withTopBar
+          ? AppBar(actions: const [SubscriptionsTopBarActions()])
+          : null,
+      body: const SubscriptionsScreen(),
     ),
+    api: controller.api,
+    locale: locale,
+    theme: theme,
   );
 }
 
@@ -287,29 +280,19 @@ void main() {
     _useDesktopSurface(tester);
     final series = testSeries();
     await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          apiClientProvider.overrideWithValue(
-            RecurringApi(
-              FakeApi(),
-              series: [series],
-              summary: testSummary(),
-            ).api,
+      panelApp(
+        Scaffold(
+          appBar: AppBar(
+            title: const SubscriptionsTitle(),
+            actions: const [SubscriptionsTopBarActions()],
           ),
-        ],
-        child: MaterialApp(
-          locale: const Locale('fr'),
-          theme: AppTheme.dark,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            appBar: AppBar(
-              title: const SubscriptionsTitle(),
-              actions: const [SubscriptionsTopBarActions()],
-            ),
-            body: const SubscriptionsScreen(),
-          ),
+          body: const SubscriptionsScreen(),
         ),
+        api: RecurringApi(
+          FakeApi(),
+          series: [series],
+          summary: testSummary(),
+        ).api,
       ),
     );
     await tester.pumpAndSettle();

@@ -1,15 +1,12 @@
-import 'package:bastide/core/theme/app_theme.dart';
-import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/features/recurring/domain/recurring_series.dart';
 import 'package:bastide/features/recurring/presentation/series_form_modal.dart';
-import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fake_api.dart';
 import '../../support/recurring_api.dart';
 import '../../support/recurring_fixtures.dart';
+import '../../support/pump_panel.dart';
 
 const _account = SeriesAccount(
   id: 'a1',
@@ -26,19 +23,13 @@ RecurringApi _backend() => RecurringApi(
 );
 
 Widget _wrap({required RecurringApi controller, RecurringSeries? initial}) {
-  return ProviderScope(
-    overrides: [apiClientProvider.overrideWithValue(controller.api)],
-    child: MaterialApp(
-      locale: const Locale('fr'),
-      theme: AppTheme.dark,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: Scaffold(
-        body: SeriesFormModal(
-          initial: initial ?? testSeries(id: 's1', label: 'Netflix'),
-        ),
+  return panelApp(
+    Scaffold(
+      body: SeriesFormModal(
+        initial: initial ?? testSeries(id: 's1', label: 'Netflix'),
       ),
     ),
+    api: controller.api,
   );
 }
 

@@ -1,15 +1,12 @@
-import 'package:bastide/core/theme/app_theme.dart';
-import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/features/recurring/domain/recurring_series.dart';
 import 'package:bastide/features/recurring/presentation/subscriptions_screen.dart';
-import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fake_api.dart';
 import '../../support/recurring_api.dart';
 import '../../support/recurring_fixtures.dart';
+import '../../support/pump_panel.dart';
 
 /// « Fusionner » end to end through the real controller and repository, with
 /// only the API faked: the click, the write, the reload and the feedback the
@@ -32,16 +29,7 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
-      ProviderScope(
-        overrides: [apiClientProvider.overrideWithValue(backend.api)],
-        child: MaterialApp(
-          locale: const Locale('fr'),
-          theme: AppTheme.dark,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: const Scaffold(body: SubscriptionsScreen()),
-        ),
-      ),
+      panelApp(const Scaffold(body: SubscriptionsScreen()), api: backend.api),
     );
     await tester.pumpAndSettle();
   }
