@@ -196,21 +196,21 @@ class RecurringDetectionService:
         claimed = self._repository.linked_transaction_ids(
             [transaction.id for group in charges.values() for transaction in group]
         )
-        extended = 0
-        for series in tracked.values():
-            new = [t for t in charges.get(series.id, []) if t.id not in claimed]
-            if not new:
-                continue
-            history = [
-                transaction for _, transaction in self._repository.list_occurrences(series.id)
-            ]
+        fresh = {
+            series_id: new
+            for series_id, group in charges.items()
+            if (new := [t for t in group if t.id not in claimed])
+        }
+        histories = self._repository.occurrence_transactions(list(fresh))
+        for series_id, new in fresh.items():
+            series = tracked[series_id]
+            history = histories.get(series_id, [])
             for transaction in new:
                 self._repository.stage_occurrence(
                     RecurringOccurrence(series_id=series.id, transaction_id=transaction.id)
                 )
             _observe(series, sorted([*history, *new], key=lambda t: (t.booked_date, t.id)))
-            extended += 1
-        return extended
+        return len(fresh)
 
     def _link_occurrences(self, written: list[tuple[RecurringSeries, SeriesCandidate]]) -> None:
         """Replace the occurrence links of every series this pass wrote.
