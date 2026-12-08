@@ -2,8 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../theme/tokens.dart';
-import 'app_button.dart';
-import 'app_modal.dart';
+import 'destructive_confirm.dart';
 
 /// The session every modal form runs (`00` §7 « Modal »): what it opened
 /// with, whether it now holds unsaved input, one save at a time, and where a
@@ -200,9 +199,8 @@ mixin FormSession<W extends StatefulWidget, F extends Object> on State<W> {
     };
   });
 
-  /// The destructive confirmation of `00` §7: [title], the [lead] saying what
-  /// goes and what stays, « Annuler » with focus, and a red [confirmLabel].
-  /// Resolves to `true` when the user confirmed.
+  /// [showDestructiveConfirm] from the form: resolves to `true` when the
+  /// user confirmed, and the form then runs the action through [perform].
   Future<bool> confirmDestructive({
     required String title,
     required String confirmLabel,
@@ -211,25 +209,15 @@ mixin FormSession<W extends StatefulWidget, F extends Object> on State<W> {
     Key? modalKey,
     double width = AppModalSizes.w440,
   }) async {
-    final confirmed = await showAppModal<bool>(
-      context: context,
-      builder: (dialogContext) => AppModal(
-        key: modalKey,
-        title: title,
-        width: width,
-        kind: AppModalKind.destructive,
-        subtitle: lead,
-        actions: [
-          const AppModalCancel(),
-          AppButton(
-            key: confirmKey,
-            label: confirmLabel,
-            variant: AppButtonVariant.destructive,
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-          ),
-        ],
-      ),
+    final confirmed = await showDestructiveConfirm(
+      context,
+      title: title,
+      confirmLabel: confirmLabel,
+      lead: lead,
+      width: width,
+      modalKey: modalKey,
+      confirmKey: confirmKey,
     );
-    return confirmed == true && mounted;
+    return confirmed && mounted;
   }
 }
