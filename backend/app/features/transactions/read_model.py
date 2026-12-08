@@ -19,10 +19,10 @@ from app.features.imports.repository import ImportRepository
 from app.features.recurring.models import RecurringSeries
 from app.features.recurring.repository import RecurringRepository
 from app.features.recurring.schemas import SeriesRead
-from app.features.rules.engine import RuleSubject, matches, prepare
 from app.features.rules.logos import LogoCarrier, RuleLogoResolver
 from app.features.rules.models import CategorizationRule
 from app.features.rules.repository import RuleRepository
+from app.features.rules.ruleset import RuleSet, RuleSubject
 from app.features.transactions.models import Transaction
 from app.features.transactions.repository import TransactionRepository
 from app.features.transactions.schemas import TransactionRead
@@ -106,20 +106,9 @@ def transaction_context(db: Session, user_id: str, transaction: Transaction) -> 
     return TransactionContext(
         import_batch_id=transaction.import_batch_id,
         import_file_name=ImportRepository(db).file_name(transaction.import_batch_id),
-        rule=_filing_rule(RuleRepository(db), user_id, transaction),
+        rule=RuleSet.for_user(db, user_id).filing_rule(transaction),
         series=recurring.get_series(series_id) if series_id is not None else None,
         same_merchant=TransactionRepository(db).list_same_merchant_for_user(
             user_id, transaction, limit=SAME_MERCHANT_LIMIT
         ),
     )
-
-
-def _filing_rule(
-    rules: RuleRepository, user_id: str, transaction: Transaction
-) -> CategorizationRule | None:
-    if transaction.categorization_source != "rule" or transaction.category_id is None:
-        return None
-    for rule in prepare(rules.list_enabled_by_user(user_id)):
-        if rule.category_id == transaction.category_id and matches(transaction, rule):
-            return rule
-    return None

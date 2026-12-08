@@ -12,9 +12,8 @@ from typing import Protocol
 
 from app.core import images
 from app.core.errors import ValidationError
-from app.features.rules.engine import RuleSubject, matches, prepare
-from app.features.rules.models import CategorizationRule
 from app.features.rules.repository import RuleRepository
+from app.features.rules.ruleset import RuleSet, RuleSubject
 
 LOGO_SIZE = 256
 LOGO_CONTENT_TYPE = images.PNG_CONTENT_TYPE
@@ -83,22 +82,17 @@ class RuleLogoResolver:
     def __init__(self, repository: RuleRepository, user_id: str) -> None:
         self._repository = repository
         self._user_id = user_id
-        self._rules: list[CategorizationRule] | None = None
+        self._rules: RuleSet | None = None
 
     def resolve(self, subject: RuleSubject) -> LogoRef | None:
         """The logo of the first enabled rule with one that matches `subject`, if any."""
         if self._rules is None:
-            # Enabled, in priority order; `logo` comes with them, without its bytes.
-            self._rules = [
-                rule
-                for rule in prepare(self._repository.list_enabled_by_user(self._user_id))
-                if rule.logo is not None
-            ]
-        for rule in self._rules:
-            if matches(subject, rule):
-                assert rule.logo is not None
-                return LogoRef(rule_id=rule.id, updated_at=rule.logo.updated_at)
-        return None
+            # `logo` comes with the rules, without its bytes.
+            self._rules = RuleSet(self._repository.list_enabled_by_user(self._user_id))
+        rule = self._rules.logo_rule(subject)
+        if rule is None or rule.logo is None:
+            return None
+        return LogoRef(rule_id=rule.id, updated_at=rule.logo.updated_at)
 
     def fill(self, carrier: LogoCarrier, subject: RuleSubject | None) -> None:
         """Set `carrier`'s logo reference from `subject`; none when there is no subject."""

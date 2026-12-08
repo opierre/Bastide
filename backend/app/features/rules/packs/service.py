@@ -20,7 +20,6 @@ from sqlalchemy.orm import Session
 from app.core.errors import NotFoundError, ValidationError
 from app.features.categories.models import Category
 from app.features.categories.repository import CategoryRepository
-from app.features.rules.engine import match_category, prepare
 from app.features.rules.logos import (
     LOGO_CONTENT_TYPE,
     RuleLogoInvalidImageError,
@@ -48,8 +47,8 @@ from app.features.rules.packs.schema import (
     embedded_logo_size,
 )
 from app.features.rules.repository import RuleRepository
+from app.features.rules.ruleset import RuleSet
 from app.features.rules.service import PREVIEW_SAMPLE_LIMIT, RuleService
-from app.features.transactions.models import Transaction
 from app.features.transactions.read_model import ReadPresenter
 from app.features.transactions.repository import TransactionRepository
 
@@ -195,16 +194,10 @@ class RulePackService:
         plan = self._plan(user_id, pack)
         existing_enabled = self._rules.list_enabled_by_user(user_id)
         candidates = _candidate_rules(user_id, plan.creatable, self._rules.next_priority(user_id))
-        rules = prepare([*existing_enabled, *candidates])
-
-        would_match_count = 0
-        samples: list[Transaction] = []
-        for transaction in self._transactions.list_uncategorized_for_user(user_id):
-            if match_category(transaction, rules) is None:
-                continue
-            would_match_count += 1
-            if len(samples) < PREVIEW_SAMPLE_LIMIT:
-                samples.append(transaction)
+        matched = RuleSet([*existing_enabled, *candidates]).matching(
+            self._transactions.list_uncategorized_for_user(user_id)
+        )
+        samples = matched[:PREVIEW_SAMPLE_LIMIT]
 
         return RulePackPreviewResult(
             name=pack.name,
@@ -212,7 +205,7 @@ class RulePackService:
             new_count=len(plan.creatable),
             duplicate_count=plan.duplicate_count,
             unresolved=plan.unresolved,
-            would_match_count=would_match_count,
+            would_match_count=len(matched),
             samples=ReadPresenter.for_user(self._db, user_id).transactions(samples),
             logo_count=len(plan.logos),
             logo_download_count=sum(isinstance(p.logo, LinkedLogo) for p in plan.logos),

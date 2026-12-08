@@ -1,4 +1,7 @@
-"""Deterministic, priority-ordered categorization rule matching. Pure — no DB access."""
+"""Deterministic, priority-ordered categorization rule matching. Pure — no DB access.
+
+Internal to the rules feature: everything else goes through `ruleset.RuleSet`.
+"""
 
 import re
 from collections.abc import Iterable
