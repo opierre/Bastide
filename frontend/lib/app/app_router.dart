@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 import 'package:go_router/go_router.dart';
 
 import '../core/router/routes.dart';
-import '../core/widgets/app_shell.dart';
+import '../core/widgets/shell/app_shell.dart';
 import '../features/accounts/presentation/account_detail_screen.dart';
 import '../features/accounts/presentation/account_detail_top_bar.dart';
 import '../features/accounts/presentation/accounts_screen.dart';

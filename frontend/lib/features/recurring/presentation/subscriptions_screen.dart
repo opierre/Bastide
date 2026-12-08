@@ -7,7 +7,7 @@ import '../../../core/l10n/formats.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/amount_text.dart';
-import '../../../core/widgets/app_shell.dart';
+import '../../../core/widgets/shell/app_shell.dart';
 import '../../../core/widgets/app_table.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../core/widgets/inline_banner.dart';

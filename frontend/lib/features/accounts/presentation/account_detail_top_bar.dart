@@ -7,7 +7,7 @@ import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_menu.dart';
 import '../../../core/widgets/app_popover.dart';
-import '../../../core/widgets/app_shell.dart';
+import '../../../core/widgets/shell/app_shell.dart';
 import '../../../l10n/app_localizations.dart';
 import '../application/account_detail_controller.dart';
 import '../domain/account.dart';
