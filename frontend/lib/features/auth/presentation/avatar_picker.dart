@@ -29,19 +29,45 @@ const _ringWidth = 2.0;
 /// The controls of the « Avatar » row in Settings › Profil: the current
 /// avatar ringed in `accent`, the monogram and the preset plates to pick from,
 /// then « Choisir une photo », and « Retirer la photo » once one is set.
-class AvatarPicker extends ConsumerWidget {
+class AvatarPicker extends ConsumerStatefulWidget {
   const AvatarPicker({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<AvatarPicker> createState() => _AvatarPickerState();
+}
+
+class _AvatarPickerState extends ConsumerState<AvatarPicker> {
+  // The pick's own save: local, so a stale refusal leaves with the row.
+  bool _choosing = false;
+  bool _failed = false;
+
+  Future<void> _choose(AvatarChoice choice) async {
+    setState(() {
+      _choosing = true;
+      _failed = false;
+    });
+    var failed = false;
+    try {
+      await ref.read(profileControllerProvider).setAvatar(choice);
+    } catch (_) {
+      failed = true;
+    }
+    if (mounted) {
+      setState(() {
+        _choosing = false;
+        _failed = failed;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final user = ref.watch(currentUserProvider);
     if (user == null) return const SizedBox.shrink();
-    final state = ref.watch(avatarChoiceControllerProvider);
-    final controller = ref.read(avatarChoiceControllerProvider.notifier);
     final picture = ref.watch(profilePictureControllerProvider);
     final pictureBytes = ref.watch(avatarPictureProvider).value?.bytes;
-    final saving = state.isLoading || picture.busy;
+    final saving = _choosing || picture.busy;
     final hasPicture = user.avatar is PictureChoice;
 
     Future<void> pickPicture() async {
@@ -57,7 +83,7 @@ class AvatarPicker extends ConsumerWidget {
 
     void choose(AvatarChoice choice) {
       if (saving || choice == user.avatar) return;
-      controller.choose(choice);
+      _choose(choice);
     }
 
     final options = <AvatarChoice>[
@@ -118,7 +144,7 @@ class AvatarPicker extends ConsumerWidget {
               ),
           ],
         ),
-        if (state.hasError) ...[
+        if (_failed) ...[
           const SizedBox(height: AppSpacing.sm),
           InlineBanner(message: l10n.settingsAvatarError),
         ],

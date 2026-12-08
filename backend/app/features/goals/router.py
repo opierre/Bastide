@@ -7,9 +7,9 @@ from fastapi import APIRouter, Depends, File, Header, Query, Response, UploadFil
 from sqlalchemy.orm import Session
 
 from app.core.db import get_db
+from app.core.images import image_response, read_capped
 from app.features.auth.deps import get_current_user
 from app.features.auth.models import User
-from app.features.goals.images import MAX_UPLOAD_BYTES
 from app.features.goals.models import Goal
 from app.features.goals.repository import GoalRepository
 from app.features.goals.schemas import (
@@ -106,12 +106,7 @@ async def get_goal_image(
 ) -> Response:
     """Return a goal's banner picture, or 304 when the caller's cached copy is still current."""
     image = service.get_image(user.id, goal_id)
-    etag = f'"{int(image.updated_at.timestamp() * 1_000_000)}"'
-    # The app revalidates every time, so a replaced picture shows at once.
-    headers = {"ETag": etag, "Cache-Control": "no-cache"}
-    if if_none_match == etag:
-        return Response(status_code=status.HTTP_304_NOT_MODIFIED, headers=headers)
-    return Response(content=image.image, media_type=image.content_type, headers=headers)
+    return image_response(image.image, image.content_type, image.updated_at, if_none_match)
 
 
 @router.put("/{goal_id}/image", response_model=GoalRead)
@@ -125,8 +120,7 @@ async def upload_goal_image(
 
     Stored cover-cropped to 44:19, without the picture's metadata.
     """
-    # One byte over the cap is enough to know the file is too large, without reading it all.
-    data = await file.read(MAX_UPLOAD_BYTES + 1)
+    data = await read_capped(file)
     return _to_read(*service.upload_image(user.id, goal_id, data))
 
 
