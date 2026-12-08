@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
 import '../../../core/l10n/formats.dart';
@@ -8,6 +9,7 @@ import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/amount_text.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_table.dart';
+import '../../../core/widgets/destructive_confirm.dart';
 import '../../../core/widgets/inspector_pane.dart';
 import '../../../core/widgets/repere_meter.dart';
 import '../../../core/widgets/section_heading.dart';
@@ -17,8 +19,6 @@ import '../domain/goal.dart';
 import '../domain/goal_allocation.dart';
 import '../../../core/widgets/app_tooltip.dart';
 import 'allocation_modal.dart';
-import 'delete_allocation_modal.dart';
-import 'delete_goal_modal.dart';
 import 'goal_banner.dart';
 import 'goal_form_modal.dart';
 import 'goal_labels.dart';
@@ -190,7 +190,20 @@ class _GoalTools extends ConsumerWidget {
           key: const Key('goalDelete'),
           label: l10n.goalDelete,
           icon: LucideIcons300.trash2,
-          onPressed: () => showDeleteGoalModal(context, goal: goal),
+          // `11-goals.md` §Modals: the lead says the allocations and the
+          // image go, that archiving keeps them, and that the accounts stay.
+          // A refusal lands in the panel's banner, so the modal closes
+          // either way.
+          onPressed: () => showDestructiveConfirm(
+            context,
+            title: l10n.goalDeleteTitle(goal.name),
+            lead: Text(l10n.goalDeleteLead, key: const Key('goalDeleteLead')),
+            confirmLabel: l10n.goalDeleteSubmit,
+            onConfirm: () => controller.delete(goal.id),
+            modalKey: const Key('goalDeleteModal'),
+            cancelKey: const Key('goalDeleteCancel'),
+            confirmKey: const Key('goalDeleteSubmit'),
+          ),
         ),
       ],
     );
@@ -286,10 +299,11 @@ class _Allocations extends ConsumerWidget {
                   columns: goal.isArchived ? _columns : _columnsWithAction,
                   onDelete: goal.isArchived
                       ? null
-                      : () => showDeleteAllocationModal(
+                      : () => _confirmDeleteAllocation(
                           context,
-                          goal: goal,
-                          allocation: allocation,
+                          ref,
+                          goal,
+                          allocation,
                         ),
                 ),
             ],
@@ -311,6 +325,48 @@ class _Allocations extends ConsumerWidget {
 
 /// One ledger line. The delete action shows on hover or keyboard focus only,
 /// so the history reads as a plain list until the user reaches for a row.
+/// « Supprimer l’allocation du 1er mai 2026 ? » (`11-goals.md` §Modals):
+/// the title names the line by its date, the lead names the goal and by how
+/// much its saved total moves. A withdrawal is a negative line, so deleting
+/// one makes the total go back up: the lead says which way. A refusal lands
+/// in the panel's banner, so the modal closes either way.
+Future<void> _confirmDeleteAllocation(
+  BuildContext context,
+  WidgetRef ref,
+  Goal goal,
+  GoalAllocation allocation,
+) {
+  final l10n = AppLocalizations.of(context)!;
+  final locale = Localizations.localeOf(context).toString();
+  final amountMinor = allocation.amountMinor;
+  final amount = AppFormats.forLocale(
+    locale,
+  ).money(amountMinor.abs(), currency: goal.currency);
+  final on = allocation.allocatedOn;
+  final date = l10n.goalAllocationDeleteDate(
+    on.day,
+    DateFormat.MMMM(locale).format(on),
+    DateFormat.y(locale).format(on),
+  );
+  return showDestructiveConfirm(
+    context,
+    title: l10n.goalAllocationDeleteTitle(date),
+    lead: Text(
+      amountMinor >= 0
+          ? l10n.goalAllocationDeleteLeadDown(goal.name, amount)
+          : l10n.goalAllocationDeleteLeadUp(goal.name, amount),
+      key: const Key('goalAllocationDeleteLead'),
+    ),
+    confirmLabel: l10n.goalAllocationDeleteSubmit,
+    onConfirm: () => ref
+        .read(goalsControllerProvider.notifier)
+        .deleteAllocation(goal.id, allocation.id),
+    modalKey: const Key('goalAllocationDeleteModal'),
+    cancelKey: const Key('goalAllocationDeleteCancel'),
+    confirmKey: const Key('goalAllocationDeleteSubmit'),
+  );
+}
+
 class _AllocationRow extends StatefulWidget {
   const _AllocationRow({
     required this.allocation,

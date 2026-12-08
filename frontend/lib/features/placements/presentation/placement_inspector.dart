@@ -609,7 +609,7 @@ class _PlacementMenuState extends ConsumerState<_PlacementMenu> {
         item(
           'delete',
           l10n.placementMenuDelete,
-          () => showDeletePlacementModal(context, investment: investment),
+          () => showDeletePlacementModal(context, ref, investment: investment),
           destructive: true,
         ),
       ],

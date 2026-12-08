@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_modal.dart';
+import '../../../core/widgets/form_session.dart';
 import '../../../core/widgets/labeled_field.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../l10n/app_localizations.dart';
@@ -26,20 +27,18 @@ class DisplayNameModal extends ConsumerStatefulWidget {
   ConsumerState<DisplayNameModal> createState() => _DisplayNameModalState();
 }
 
-class _DisplayNameModalState extends ConsumerState<DisplayNameModal> {
-  late final _nameController = TextEditingController(text: widget.initialName);
+/// The one field a refused name points at.
+enum _NameField { name }
+
+class _DisplayNameModalState extends ConsumerState<DisplayNameModal>
+    with FormSession<DisplayNameModal, _NameField> {
+  late final _nameController = textInput(widget.initialName);
 
   @override
   void initState() {
     super.initState();
-    // The save button, the format error and the dirty state follow the field.
+    // The save button and the format error follow the field.
     _nameController.addListener(() => setState(() {}));
-  }
-
-  @override
-  void dispose() {
-    _nameController.dispose();
-    super.dispose();
   }
 
   bool get _canSave =>
@@ -47,67 +46,63 @@ class _DisplayNameModalState extends ConsumerState<DisplayNameModal> {
       normalizeDisplayName(_nameController.text) != widget.initialName;
 
   Future<void> _save() async {
-    if (!_canSave || ref.read(displayNameControllerProvider).isLoading) {
-      return;
-    }
-    await ref
-        .read(displayNameControllerProvider.notifier)
-        .save(displayName: normalizeDisplayName(_nameController.text));
-    if (!mounted) return;
-    if (!ref.read(displayNameControllerProvider).hasError) {
-      Navigator.of(context).pop();
-    }
+    if (!_canSave) return;
+    final l10n = AppLocalizations.of(context)!;
+    await perform<void>(
+      () => ref
+          .read(profileControllerProvider)
+          .setDisplayName(normalizeDisplayName(_nameController.text)),
+      describe: (error) =>
+          _isTaken(error) ? l10n.authDisplayNameTaken : l10n.authErrorGeneric,
+      fieldOf: (error) => _isTaken(error) ? _NameField.name : null,
+    );
   }
 
   static bool _isTaken(Object? error) =>
       error is ApiFailure && error.code == 'DISPLAY_NAME_TAKEN';
 
-  String? _fieldError(AppLocalizations l10n, AsyncValue<void> state) {
+  /// A malformed name is refused as it is typed; a taken one under the field
+  /// once the server has said so.
+  String? _fieldError(AppLocalizations l10n) {
     final text = _nameController.text;
     if (text.isNotEmpty && !isValidDisplayName(text)) {
       return l10n.authDisplayNameInvalid;
     }
-    return state.hasError && _isTaken(state.error)
-        ? l10n.authDisplayNameTaken
-        : null;
+    return fieldError(_NameField.name);
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final state = ref.watch(displayNameControllerProvider);
-    final isSaving = state.isLoading;
-    final fieldError = _fieldError(l10n, state);
+    final nameError = _fieldError(l10n);
 
     return AppModal(
       key: const Key('displayNameModal'),
       title: l10n.settingsProfileNameModalTitle,
       subtitle: Text(l10n.settingsProfileNameModalLead),
       width: AppModalSizes.w420,
-      dirty: _nameController.text != widget.initialName,
-      busy: isSaving,
-      saveError: state.hasError && !_isTaken(state.error)
-          ? l10n.authErrorGeneric
-          : null,
+      dirty: dirty,
+      busy: busy,
+      saveError: bannerError,
       onSubmit: _save,
       actions: [
         const AppModalCancel(key: Key('displayNameModalCancel')),
         PrimaryButton(
           key: const Key('displayNameModalSave'),
           label: l10n.settingsProfileNameModalSave,
-          isLoading: isSaving,
+          isLoading: busy,
           onPressed: _canSave ? _save : null,
         ),
       ],
       child: LabeledField(
         label: l10n.authDisplayNameLabel,
         helper: l10n.authDisplayNameHelper,
-        errorText: fieldError,
+        errorText: nameError,
         child: TextFormField(
           key: const Key('displayNameModalField'),
           controller: _nameController,
           autofillHints: const [AutofillHints.newUsername],
-          decoration: fieldError != null ? errorFieldDecoration(context) : null,
+          decoration: nameError != null ? errorFieldDecoration(context) : null,
         ),
       ),
     );

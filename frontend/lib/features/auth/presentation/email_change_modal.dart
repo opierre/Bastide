@@ -50,8 +50,11 @@ class _EmailChangeModalState extends ConsumerState<EmailChangeModal>
     final l10n = AppLocalizations.of(context)!;
     await perform<void>(
       () => ref
-          .read(emailChangeControllerProvider)
-          .save(email: _email, currentPassword: _passwordController.text),
+          .read(profileControllerProvider)
+          .changeEmail(
+            email: _email,
+            currentPassword: _passwordController.text,
+          ),
       describe: (error) => switch (_codeOf(error)) {
         'EMAIL_TAKEN' => l10n.settingsEmailTaken,
         'EMAIL_INVALID' => l10n.authEmailInvalid,

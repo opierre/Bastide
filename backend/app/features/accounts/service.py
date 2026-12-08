@@ -1,14 +1,14 @@
 """Business logic for account creation, updates, and archive-on-delete."""
 
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 
 from sqlalchemy.orm import Session
 
 from app.core.errors import ConflictError, NotFoundError, ValidationError
-from app.features.accounts.balance import net_flows, shift_opening_balance
+from app.features.accounts.balance import current_balance, net_flows, shift_opening_balance
 from app.features.accounts.models import Account
 from app.features.accounts.repository import AccountRepository
-from app.features.accounts.schemas import AccountCreate, AccountUpdate
+from app.features.accounts.schemas import AccountCreate, AccountRead, AccountUpdate
 from app.features.auth.models import User
 
 
@@ -57,21 +57,52 @@ class AccountService:
         # and the month's net flows. Everything else goes through the repository.
         self._db = db
 
-    def list_for_user(self, user_id: str) -> list[Account]:
-        """List a user's non-archived accounts."""
-        return self._repository.list_by_user(user_id)
+    def reads(
+        self, user_id: str, as_of: date, ofx_account_id: str | None = None
+    ) -> list[AccountRead]:
+        """The user's non-archived accounts as the API reads them.
 
-    def last_transaction_dates(self, accounts: list[Account]) -> dict[str, date]:
-        """When each account last moved — what tells a dormant account from a live one."""
-        return self._repository.last_booked_dates([account.id for account in accounts])
+        Filtered by ``ofx_account_id``, this answers "which account is this statement for"
+        exactly: zero or one result. An archived match is still returned, since it still owns
+        that id and reporting it as free would only lead to a conflict on create.
+        """
+        if ofx_account_id is None:
+            return self._reads(self._repository.list_by_user(user_id), as_of)
+        match = self.find_by_ofx_account_id(user_id, ofx_account_id)
+        return self._reads([match], as_of) if match is not None else []
 
-    def last_import_times(self, accounts: list[Account]) -> dict[str, datetime]:
-        """When a statement last landed in each account; absent for one never imported into."""
-        return self._repository.last_import_times([account.id for account in accounts])
+    def read(self, account: Account, as_of: date) -> AccountRead:
+        """One account as the API reads it, with its balance and activity figures."""
+        return self._reads([account], as_of)[0]
 
-    def month_changes(self, accounts: list[Account], today: date) -> dict[str, int]:
-        """Each account's net movement since the first of ``today``'s month; absent when none."""
-        return net_flows(self._db, accounts, after=today.replace(day=1) - timedelta(days=1))
+    def _reads(self, accounts: list[Account], as_of: date) -> list[AccountRead]:
+        ids = [account.id for account in accounts]
+        last_dates = self._repository.last_booked_dates(ids)
+        last_imports = self._repository.last_import_times(ids)
+        # Net movement since the first of ``as_of``'s month; absent when none.
+        month_changes = net_flows(
+            self._db, accounts, after=as_of.replace(day=1) - timedelta(days=1)
+        )
+        return [
+            AccountRead(
+                id=account.id,
+                name=account.name,
+                type=account.type,
+                institution=account.institution,
+                currency=account.currency,
+                ofx_account_id=account.ofx_account_id,
+                settlement_account_id=account.settlement_account_id,
+                opening_balance_minor=account.opening_balance_minor,
+                balance_minor=current_balance(account),
+                last_transaction_date=last_dates.get(account.id),
+                last_import_at=last_imports.get(account.id),
+                month_change_minor=month_changes.get(account.id, 0),
+                archived=account.archived,
+                created_at=account.created_at,
+                updated_at=account.updated_at,
+            )
+            for account in accounts
+        ]
 
     def get(self, user_id: str, account_id: str) -> Account:
         """Fetch a single account the user owns.

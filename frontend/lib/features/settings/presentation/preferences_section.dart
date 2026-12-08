@@ -47,26 +47,18 @@ class PreferencesSection extends ConsumerWidget {
     final locale = activeLocale.toString();
     final user = ref.watch(currentUserProvider);
     final currency = user?.currency ?? '';
+    final profile = ref.read(profileControllerProvider);
     // The switch is applied before the save answers; a refusal has already
-    // put the previous theme back, so all that is left is to say so.
-    ref.listen(themePreferenceControllerProvider, (_, next) {
-      if (next.hasError) {
-        showAppToast(
-          context,
-          title: l10n.settingsThemeSaveFailed,
-          tone: BannerTone.error,
-        );
+    // put the previous value back, so all that is left is to say so.
+    Future<void> apply(Future<void> save, String failed) async {
+      try {
+        await save;
+      } catch (_) {
+        if (context.mounted) {
+          showAppToast(context, title: failed, tone: BannerTone.error);
+        }
       }
-    });
-    ref.listen(textSizePreferenceControllerProvider, (_, next) {
-      if (next.hasError) {
-        showAppToast(
-          context,
-          title: l10n.settingsTextSizeSaveFailed,
-          tone: BannerTone.error,
-        );
-      }
-    });
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -80,9 +72,8 @@ class PreferencesSection extends ConsumerWidget {
             AppSegmented<ThemePreference>(
               value: user?.theme ?? ThemePreference.dark,
               // Applies at once, like the language below.
-              onChanged: (value) => ref
-                  .read(themePreferenceControllerProvider.notifier)
-                  .choose(value),
+              onChanged: (value) =>
+                  apply(profile.setTheme(value), l10n.settingsThemeSaveFailed),
               segments: [
                 AppSegment(
                   key: const Key('settingsThemeSystemOption'),
@@ -111,9 +102,10 @@ class PreferencesSection extends ConsumerWidget {
             AppSegmented<TextSizePreference>(
               value: user?.textSize ?? TextSizePreference.normal,
               // Applies at once, like the theme above.
-              onChanged: (value) => ref
-                  .read(textSizePreferenceControllerProvider.notifier)
-                  .choose(value),
+              onChanged: (value) => apply(
+                profile.setTextSize(value),
+                l10n.settingsTextSizeSaveFailed,
+              ),
               segments: [
                 AppSegment(
                   key: const Key('settingsTextSizeNormalOption'),
