@@ -223,12 +223,17 @@ def _parse_month(month: str) -> int:
     """Parse `YYYY-MM` into a month index.
 
     Raises:
-        DashboardMonthInvalidError: `month` doesn't parse as `YYYY-MM`.
+        DashboardMonthInvalidError: `month` doesn't parse as `YYYY-MM`, or the widest window
+            an endpoint reads around it falls outside the years `date` supports.
     """
     try:
-        return parse_month(month)
+        index = parse_month(month)
+        # The habits history reaches furthest back, the next month's start furthest forward.
+        first_of_month(index - HABITS_MONTHS)
+        first_of_month(index + 1)
     except ValueError as exc:
         raise DashboardMonthInvalidError(f"Invalid month '{month}', expected YYYY-MM.") from exc
+    return index
 
 
 def _delta_pct(current: int, previous: int) -> float | None:
