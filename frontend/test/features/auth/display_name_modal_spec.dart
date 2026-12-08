@@ -4,13 +4,11 @@ import 'package:bastide/features/auth/domain/auth_user.dart';
 import 'package:bastide/features/settings/presentation/profile_section.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mocktail/mocktail.dart';
 
+import '../../support/fake_api.dart';
 import '../../support/desktop_surface.dart';
 import '../../support/auth_api.dart';
 import '../../support/pump_panel.dart';
-
-class _MockApiClient extends Mock implements ApiClient {}
 
 const _user = AuthUser(
   id: 'u1',
@@ -30,18 +28,16 @@ Map<String, dynamic> _userJson(String displayName) => {
 };
 
 void main() {
-  late _MockApiClient apiClient;
+  late FakeApi api;
 
-  setUp(() => apiClient = _MockApiClient());
+  setUp(() => api = FakeApi());
 
   Widget wrap({Locale locale = const Locale('fr')}) {
-    when(
-      () => apiClient.get('/auth/me'),
-    ).thenAnswer((_) async => {'user': userJson(_user)});
+    api.reply('GET', '/auth/me', {'user': userJson(_user)});
     return panelApp(
       // The username row of Settings › Profil, which opens the modal.
       const Scaffold(body: SingleChildScrollView(child: ProfileSection())),
-      api: apiClient,
+      api: api,
       locale: locale,
       overrides: [
         tokenStoreProvider.overrideWithValue(
@@ -65,9 +61,7 @@ void main() {
     tester,
   ) async {
     useDesktopSurface(tester);
-    when(
-      () => apiClient.patch('/auth/me', body: any(named: 'body')),
-    ).thenAnswer((_) async => {'user': _userJson('ada.lovelace')});
+    api.reply('PATCH', '/auth/me', {'user': _userJson('ada.lovelace')});
     await tester.pumpWidget(wrap());
     await tester.pumpAndSettle();
 
@@ -75,9 +69,9 @@ void main() {
     await tester.tap(find.byKey(const Key('displayNameModalSave')));
     await tester.pumpAndSettle();
 
-    verify(
-      () => apiClient.patch('/auth/me', body: {'display_name': 'Ada.Lovelace'}),
-    ).called(1);
+    expect(api.callsTo('PATCH', '/auth/me').single.json, {
+      'display_name': 'Ada.Lovelace',
+    });
     expect(find.byKey(const Key('displayNameModalField')), findsNothing);
     expect(
       tester.widget<Text>(find.byKey(const Key('settingsDisplayName'))).data,
@@ -89,9 +83,12 @@ void main() {
     tester,
   ) async {
     useDesktopSurface(tester);
-    when(
-      () => apiClient.patch('/auth/me', body: any(named: 'body')),
-    ).thenThrow(const ApiFailure(code: 'DISPLAY_NAME_TAKEN', message: 'taken'));
+    api.on(
+      'PATCH',
+      '/auth/me',
+      (_) =>
+          throw const ApiFailure(code: 'DISPLAY_NAME_TAKEN', message: 'taken'),
+    );
     await tester.pumpWidget(wrap());
     await tester.pumpAndSettle();
 

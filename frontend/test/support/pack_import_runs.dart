@@ -1,7 +1,8 @@
-import 'package:bastide/core/api/api_client.dart';
 import 'package:bastide/core/runs/run_event.dart';
 import 'package:bastide/core/runs/run_progress_client.dart';
 import 'package:mocktail/mocktail.dart';
+
+import 'fake_api.dart';
 
 class MockRunProgressClient extends Mock implements RunProgressClient {}
 
@@ -47,17 +48,16 @@ RunEvent packImportEvent(
 ///
 /// Returns the progress client to override `runProgressClientProvider` with.
 MockRunProgressClient stubQuickPackImport(
-  ApiClient apiClient, {
+  FakeApi api, {
   required Map<String, dynamic> result,
 }) {
-  when(
-    () => apiClient.post('/rules/packs/import-runs', body: any(named: 'body')),
-  ).thenAnswer((_) async => packImportRunJson());
-  when(
-    () => apiClient.get('/rules/packs/import-runs/$packImportRunId'),
-  ).thenAnswer(
-    (_) async => packImportRunJson(status: 'finished', result: result),
-  );
+  api
+    ..reply('POST', '/rules/packs/import-runs', packImportRunJson())
+    ..reply(
+      'GET',
+      '/rules/packs/import-runs/$packImportRunId',
+      packImportRunJson(status: 'finished', result: result),
+    );
   final progress = MockRunProgressClient();
   when(
     () => progress.watch(any()),

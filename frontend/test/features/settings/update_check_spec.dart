@@ -1,13 +1,10 @@
-import 'package:bastide/core/api/api_client.dart';
 import 'package:bastide/features/settings/presentation/update_check_row.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mocktail/mocktail.dart';
 
+import '../../support/fake_api.dart';
 import '../../support/desktop_surface.dart';
 import '../../support/pump_panel.dart';
-
-class _MockApiClient extends Mock implements ApiClient {}
 
 Map<String, dynamic> _status({
   bool enabled = true,
@@ -27,28 +24,22 @@ Map<String, dynamic> _status({
 };
 
 void main() {
-  late _MockApiClient apiClient;
+  late FakeApi api;
 
-  setUpAll(() => registerFallbackValue(<String, dynamic>{}));
-
-  setUp(() => apiClient = _MockApiClient());
+  setUp(() => api = FakeApi());
 
   void stubStatus(Map<String, dynamic> json) {
-    when(
-      () => apiClient.get('/settings/updates'),
-    ).thenAnswer((_) async => json);
+    api.reply('GET', '/settings/updates', json);
   }
 
   void stubCheck(Map<String, dynamic> json) {
-    when(
-      () => apiClient.post('/settings/updates/check'),
-    ).thenAnswer((_) async => json);
+    api.reply('POST', '/settings/updates/check', json);
   }
 
   group('card', () {
     Widget wrap({Locale locale = const Locale('fr')}) => panelApp(
       const Scaffold(body: UpdateCheckRow()),
-      api: apiClient,
+      api: api,
       locale: locale,
     );
 
@@ -110,8 +101,8 @@ void main() {
       await tester.tap(find.byKey(const Key('settingsUpdateCheckNow')));
       await tester.pumpAndSettle();
 
-      verify(() => apiClient.post('/settings/updates/check')).called(1);
-      verify(() => apiClient.get('/settings/updates')).called(1);
+      expect(api.callsTo('POST', '/settings/updates/check'), hasLength(1));
+      expect(api.callsTo('GET', '/settings/updates'), hasLength(1));
       expect(find.text('Bastide 0.2.0 est disponible'), findsOneWidget);
       expect(find.byKey(const Key('appToast')), findsOneWidget);
       expect(

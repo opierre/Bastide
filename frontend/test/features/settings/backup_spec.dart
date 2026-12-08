@@ -8,12 +8,10 @@ import 'package:bastide/features/settings/application/backup_controller.dart';
 import 'package:bastide/features/settings/presentation/backup_group.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mocktail/mocktail.dart';
 
+import '../../support/fake_api.dart';
 import '../../support/desktop_surface.dart';
 import '../../support/pump_panel.dart';
-
-class MockApiClient extends Mock implements ApiClient {}
 
 /// Stands in for the platform file dialogs.
 class FakeBackupFiles implements BackupFiles {
@@ -83,41 +81,21 @@ Map<String, dynamic> _settingsJson({String? lastBackupAt}) => {
 final _archive = Uint8List.fromList([80, 75, 3, 4]);
 
 void main() {
-  late MockApiClient apiClient;
+  late FakeApi api;
   late FakeBackupFiles files;
 
-  setUpAll(() {
-    registerFallbackValue(<int>[]);
-    registerFallbackValue(<String, String>{});
-  });
-
   setUp(() {
-    apiClient = MockApiClient();
+    api = FakeApi();
     files = FakeBackupFiles();
-    when(
-      () => apiClient.get('/settings'),
-    ).thenAnswer((_) async => _settingsJson());
-    when(
-      () => apiClient.get('/database/summary'),
-    ).thenAnswer((_) async => _currentJson());
+    api.reply('GET', '/settings', _settingsJson());
+    api.reply('GET', '/database/summary', _currentJson());
   });
 
-  void stubUpload(String path, {Object? throws}) {
-    final call = when(
-      () => apiClient.postMultipart(
-        path,
-        fileField: any(named: 'fileField'),
-        fileName: any(named: 'fileName'),
-        fileBytes: any(named: 'fileBytes'),
-        fields: any(named: 'fields'),
-      ),
-    );
-    if (throws != null) {
-      call.thenThrow(throws);
-    } else {
-      call.thenAnswer((_) async => _summaryJson());
-    }
-  }
+  void stubUpload(String path, {Object? throws}) => api.on(
+    'POST',
+    path,
+    (_) => throws == null ? _summaryJson() : throw throws,
+  );
 
   ApiFailure failure(String code) => ApiFailure(code: code, message: code);
 
@@ -128,7 +106,7 @@ void main() {
           child: SizedBox(width: 900, child: BackupGroup()),
         ),
       ),
-      api: apiClient,
+      api: api,
       locale: locale,
       overrides: [backupFilesProvider.overrideWithValue(files)],
     );
@@ -138,9 +116,7 @@ void main() {
     ) async {
       useDesktopSurface(tester);
       final pending = Completer<ApiBytesResponse>();
-      when(
-        () => apiClient.postForBytes('/backup/export'),
-      ).thenAnswer((_) => pending.future);
+      api.on('POST', '/backup/export', (_) => pending.future);
 
       await tester.pumpWidget(wrap());
       await tester.pumpAndSettle();
@@ -209,15 +185,7 @@ void main() {
       expect(find.text('bastide-2026-09-11.bastide'), findsOneWidget);
       // No banner any more: the stake is the lead, the comparison the body.
       expect(find.byType(InlineBanner), findsNothing);
-      verifyNever(
-        () => apiClient.postMultipart(
-          '/backup/restore',
-          fileField: any(named: 'fileField'),
-          fileName: any(named: 'fileName'),
-          fileBytes: any(named: 'fileBytes'),
-          fields: any(named: 'fields'),
-        ),
-      );
+      expect(api.callsTo('POST', '/backup/restore'), isEmpty);
 
       await tester.tap(find.byKey(const Key('backupConfirmReplace')));
       await tester.pumpAndSettle();

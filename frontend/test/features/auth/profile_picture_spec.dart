@@ -13,10 +13,9 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import '../../support/fake_api.dart';
 import '../../support/auth_api.dart';
 import '../../support/pump_panel.dart';
-
-class _MockApiClient extends Mock implements ApiClient {}
 
 class _MockPictureFiles extends Mock implements PictureFiles {}
 
@@ -62,7 +61,7 @@ PickedPictureFile _file(int length) =>
     (length: length, read: () async => Uint8List.fromList([1, 2, 3]));
 
 void main() {
-  late _MockApiClient api;
+  late FakeApi api;
   late _MockPictureFiles files;
   late _MockPictureImaging imaging;
 
@@ -73,15 +72,13 @@ void main() {
   });
 
   setUp(() {
-    api = _MockApiClient();
+    api = FakeApi();
     files = _MockPictureFiles();
     imaging = _MockPictureImaging();
   });
 
   List<Override> overrides(AuthUser user) {
-    when(
-      () => api.get('/auth/me'),
-    ).thenAnswer((_) async => {'user': userJson(user)});
+    api.reply('GET', '/auth/me', {'user': userJson(user)});
     return [
       tokenStoreProvider.overrideWithValue(MemoryTokenStore()..token = 'tok-1'),
       apiClientProvider.overrideWithValue(api),
@@ -112,17 +109,8 @@ void main() {
       when(
         () => imaging.cropToPng(any(), any()),
       ).thenAnswer((_) async => _cropped);
-      when(
-        () => api.putMultipart(
-          '/auth/me/avatar',
-          fileField: 'file',
-          fileName: any(named: 'fileName'),
-          fileBytes: _cropped,
-        ),
-      ).thenAnswer((_) async => {'user': _userJson('image')});
-      when(
-        () => api.getBytes(any(), ifNoneMatch: any(named: 'ifNoneMatch')),
-      ).thenAnswer((_) async => _served());
+      api.reply('PUT', '/auth/me/avatar', {'user': _userJson('image')});
+      api.reply('GET', '/auth/me/avatar', _served());
       await tester.pumpWidget(wrap(_user(const MonogramChoice())));
       await tester.pumpAndSettle();
 
@@ -165,12 +153,10 @@ void main() {
     testWidgets('« Retirer la photo » brings back the previous default', (
       tester,
     ) async {
-      when(
-        () => api.getBytes(any(), ifNoneMatch: any(named: 'ifNoneMatch')),
-      ).thenAnswer((_) async => _served());
-      when(
-        () => api.delete('/auth/me/avatar'),
-      ).thenAnswer((_) async => {'user': _userJson('preset:cat5')});
+      api.reply('GET', '/auth/me/avatar', _served());
+      api.reply('DELETE', '/auth/me/avatar', {
+        'user': _userJson('preset:cat5'),
+      });
       await tester.pumpWidget(wrap(_user(const PictureChoice())));
       await tester.pumpAndSettle();
       expect(previewPicture(), findsOneWidget);

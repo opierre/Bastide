@@ -4,12 +4,10 @@ import 'package:bastide/features/settings/application/settings_controller.dart';
 import 'package:bastide/features/settings/presentation/ai_settings_group.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mocktail/mocktail.dart';
 
+import '../../support/fake_api.dart';
 import '../../support/desktop_surface.dart';
 import '../../support/pump_panel.dart';
-
-class MockApiClient extends Mock implements ApiClient {}
 
 Map<String, dynamic> _settingsJson({
   bool aiEnabled = true,
@@ -30,31 +28,21 @@ Map<String, dynamic> _healthJson({
 }) => {'reachable': reachable, 'models': models, 'detail': null};
 
 void main() {
-  late MockApiClient apiClient;
+  late FakeApi api;
 
-  setUpAll(() => registerFallbackValue(<String, dynamic>{}));
-
-  setUp(() => apiClient = MockApiClient());
+  setUp(() => api = FakeApi());
 
   void stub({
     Map<String, dynamic>? settings,
     Map<String, dynamic>? health,
     Object? patchThrows,
   }) {
-    when(
-      () => apiClient.get('/settings'),
-    ).thenAnswer((_) async => settings ?? _settingsJson());
-    when(
-      () => apiClient.get('/settings/inference/health'),
-    ).thenAnswer((_) async => health ?? _healthJson());
+    api.reply('GET', '/settings', settings ?? _settingsJson());
+    api.reply('GET', '/settings/inference/health', health ?? _healthJson());
     if (patchThrows != null) {
-      when(
-        () => apiClient.patch('/settings', body: any(named: 'body')),
-      ).thenThrow(patchThrows);
+      api.on('PATCH', '/settings', (_) => throw patchThrows);
     } else {
-      when(
-        () => apiClient.patch('/settings', body: any(named: 'body')),
-      ).thenAnswer((_) async => settings ?? _settingsJson());
+      api.reply('PATCH', '/settings', settings ?? _settingsJson());
     }
   }
 
@@ -69,7 +57,7 @@ void main() {
         child: SizedBox(width: 900, child: AiSettingsGroup()),
       ),
     ),
-    api: apiClient,
+    api: api,
     locale: locale,
     theme: theme,
   );
@@ -141,13 +129,11 @@ void main() {
 
   group('ollama', () {
     void stubOllama({required bool found}) {
-      when(() => apiClient.get('/settings/inference/ollama')).thenAnswer(
-        (_) async => {
-          'found': found,
-          'base_url': 'http://127.0.0.1:11434/v1',
-          'models': found ? ['gemma4:e4b', 'qwen3:4b'] : <String>[],
-        },
-      );
+      api.reply('GET', '/settings/inference/ollama', {
+        'found': found,
+        'base_url': 'http://127.0.0.1:11434/v1',
+        'models': found ? ['gemma4:e4b', 'qwen3:4b'] : <String>[],
+      });
     }
 
     testWidgets('using it rewrites the address field', (tester) async {
@@ -161,12 +147,8 @@ void main() {
       await tester.pumpWidget(wrap());
       await tester.pumpAndSettle();
 
-      when(
-        () => apiClient.patch('/settings', body: any(named: 'body')),
-      ).thenAnswer((_) async => _settingsJson());
-      when(
-        () => apiClient.get('/settings/inference/health'),
-      ).thenAnswer((_) async => _healthJson());
+      api.reply('PATCH', '/settings', _settingsJson());
+      api.reply('GET', '/settings/inference/health', _healthJson());
       await tester.tap(find.byKey(const Key('settingsAiOllamaUse')));
       await tester.pumpAndSettle();
 

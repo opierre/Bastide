@@ -6,12 +6,10 @@ import 'package:bastide/features/auth/domain/auth_user.dart';
 import 'package:bastide/features/auth/presentation/avatar_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mocktail/mocktail.dart';
 
+import '../../support/fake_api.dart';
 import '../../support/auth_api.dart';
 import '../../support/pump_panel.dart';
-
-class _MockApiClient extends Mock implements ApiClient {}
 
 const _user = AuthUser(
   id: 'u1',
@@ -35,17 +33,15 @@ Map<String, dynamic> _userJson(String avatar) => {
 
 void main() {
   group('AvatarPicker', () {
-    late _MockApiClient apiClient;
+    late FakeApi api;
 
-    setUp(() => apiClient = _MockApiClient());
+    setUp(() => api = FakeApi());
 
     Widget wrap({AuthUser user = _user, Locale locale = const Locale('fr')}) {
-      when(
-        () => apiClient.get('/auth/me'),
-      ).thenAnswer((_) async => {'user': userJson(user)});
+      api.reply('GET', '/auth/me', {'user': userJson(user)});
       return panelApp(
         const Scaffold(body: AvatarPicker()),
-        api: apiClient,
+        api: api,
         locale: locale,
         overrides: [
           tokenStoreProvider.overrideWithValue(
@@ -63,12 +59,9 @@ void main() {
     testWidgets('picking a preset saves it and updates the preview', (
       tester,
     ) async {
-      when(
-        () => apiClient.put(
-          '/auth/me/avatar-choice',
-          body: {'avatar': 'preset:cat4'},
-        ),
-      ).thenAnswer((_) async => {'user': _userJson('preset:cat4')});
+      api.reply('PUT', '/auth/me/avatar-choice', {
+        'user': _userJson('preset:cat4'),
+      });
       await tester.pumpWidget(wrap());
       await tester.pumpAndSettle();
       expect(preview(), findsNothing);
@@ -78,24 +71,18 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      verify(
-        () => apiClient.put(
-          '/auth/me/avatar-choice',
-          body: {'avatar': 'preset:cat4'},
-        ),
-      ).called(1);
+      expect(api.callsTo('PUT', '/auth/me/avatar-choice').single.json, {
+        'avatar': 'preset:cat4',
+      });
       expect(preview(), findsOneWidget);
     });
 
     testWidgets('the monogram option goes back to the monogram', (
       tester,
     ) async {
-      when(
-        () => apiClient.put(
-          '/auth/me/avatar-choice',
-          body: {'avatar': 'monogram'},
-        ),
-      ).thenAnswer((_) async => {'user': _userJson('monogram')});
+      api.reply('PUT', '/auth/me/avatar-choice', {
+        'user': _userJson('monogram'),
+      });
       await tester.pumpWidget(
         wrap(
           user: const AuthUser(
@@ -127,9 +114,11 @@ void main() {
     testWidgets('a failed save shows the banner and keeps the avatar', (
       tester,
     ) async {
-      when(
-        () => apiClient.put('/auth/me/avatar-choice', body: any(named: 'body')),
-      ).thenThrow(ApiFailure.unknown());
+      api.on(
+        'PUT',
+        '/auth/me/avatar-choice',
+        (_) => throw ApiFailure.unknown(),
+      );
       await tester.pumpWidget(wrap());
       await tester.pumpAndSettle();
 

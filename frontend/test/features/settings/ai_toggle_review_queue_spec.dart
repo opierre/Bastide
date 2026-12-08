@@ -1,4 +1,3 @@
-import 'package:bastide/core/api/api_client.dart';
 import 'package:bastide/features/accounts/domain/account.dart';
 import 'package:bastide/features/categories/domain/category.dart';
 import 'package:bastide/features/settings/presentation/ai_settings_group.dart';
@@ -7,14 +6,12 @@ import 'package:bastide/features/transactions/domain/transaction.dart';
 import 'package:bastide/features/transactions/presentation/review_queue.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mocktail/mocktail.dart';
 
+import '../../support/fake_api.dart';
 import '../../support/desktop_surface.dart';
 import '../../support/accounts_api.dart';
 import '../../support/transactions_api.dart';
 import '../../support/pump_panel.dart';
-
-class MockApiClient extends Mock implements ApiClient {}
 
 final _account = Account(
   id: 'a1',
@@ -85,8 +82,6 @@ Map<String, dynamic> _settingsJson({required bool aiEnabled}) => {
 /// provider, because that is the only way the wiring between them is actually
 /// exercised.
 void main() {
-  setUpAll(() => registerFallbackValue(<String, dynamic>{}));
-
   testWidgets(
     'turning AI off returns the review queue to its rules-only rendering',
     (tester) async {
@@ -99,31 +94,20 @@ void main() {
       // is exactly what the availability lookup behind the queue re-reads.
       var aiEnabled = true;
 
-      final apiClient = MockApiClient();
-      when(
-        () => apiClient.get('/settings'),
-      ).thenAnswer((_) async => _settingsJson(aiEnabled: aiEnabled));
-      when(() => apiClient.get('/settings/inference/health')).thenAnswer(
-        (_) async => {
-          'reachable': true,
-          'models': ['gemma3n:e4b'],
-          'detail': null,
-        },
-      );
-      when(
-        () => apiClient.get('/transactions', query: any(named: 'query')),
-      ).thenAnswer((_) async => transactionsPageJson([_row]));
-      when(
-        () => apiClient.get('/categories'),
-      ).thenAnswer((_) async => [for (final c in _catalog) categoryJson(c)]);
-      when(
-        () => apiClient.get('/accounts'),
-      ).thenAnswer((_) async => [accountJson(_account)]);
-      when(
-        () => apiClient.patch('/settings', body: any(named: 'body')),
-      ).thenAnswer((invocation) async {
-        final body = invocation.namedArguments[#body] as Map<String, Object?>;
-        aiEnabled = body['ai_enabled'] as bool? ?? aiEnabled;
+      final api = FakeApi();
+      api.on('GET', '/settings', (_) => _settingsJson(aiEnabled: aiEnabled));
+      api.reply('GET', '/settings/inference/health', {
+        'reachable': true,
+        'models': ['gemma3n:e4b'],
+        'detail': null,
+      });
+      api.reply('GET', '/transactions', transactionsPageJson([_row]));
+      api.reply('GET', '/categories', [
+        for (final c in _catalog) categoryJson(c),
+      ]);
+      api.reply('GET', '/accounts', [accountJson(_account)]);
+      api.on('PATCH', '/settings', (call) {
+        aiEnabled = call.json['ai_enabled'] as bool? ?? aiEnabled;
         return _settingsJson(aiEnabled: aiEnabled);
       });
 
@@ -137,7 +121,7 @@ void main() {
               ],
             ),
           ),
-          api: apiClient,
+          api: api,
           overrides: [
             transactionFiltersProvider.overrideWith(_ReviewFilters.new),
           ],

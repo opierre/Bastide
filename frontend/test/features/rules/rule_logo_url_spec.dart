@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:typed_data';
 
-import 'package:bastide/core/api/api_client.dart';
 import 'package:bastide/core/pictures/picture_download.dart';
 import 'package:bastide/core/pictures/pictures.dart';
 import 'package:bastide/core/widgets/inline_banner.dart';
@@ -9,20 +8,17 @@ import 'package:bastide/features/rules/domain/rule.dart';
 import 'package:bastide/features/rules/presentation/rule_editor_modal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:bastide/features/categories/domain/category.dart';
 import 'package:http/http.dart' as http;
 import 'package:mocktail/mocktail.dart';
 
+import '../../support/fake_api.dart';
 import '../../support/categories_fixtures.dart';
 import '../../support/rules_api.dart';
 import '../../support/pump_panel.dart';
-import '../../support/transactions_api.dart' show categoryJson;
 
 class _MockHttpClient extends Mock implements http.Client {}
 
 class _MockImaging extends Mock implements PictureImaging {}
-
-class _MockApiClient extends Mock implements ApiClient {}
 
 class _FakeRequest extends Fake implements http.BaseRequest {}
 
@@ -55,7 +51,6 @@ void main() {
   setUpAll(() {
     registerFallbackValue(_FakeRequest());
     registerFallbackValue(Uint8List(0));
-    registerFallbackValue(<String, dynamic>{});
   });
 
   setUp(() {
@@ -64,13 +59,14 @@ void main() {
   });
 
   group('rule editor', () {
-    late _MockApiClient api;
+    late FakeApi api;
 
     setUp(() {
-      api = _MockApiClient();
-      when(
-        () => api.post('/rules/preview', body: any(named: 'body')),
-      ).thenAnswer((_) async => {'match_count': 0, 'samples': <dynamic>[]});
+      api = FakeApi();
+      api.reply('POST', '/rules/preview', {
+        'match_count': 0,
+        'samples': <dynamic>[],
+      });
     });
 
     Widget wrap(Locale locale) {
@@ -85,18 +81,10 @@ void main() {
         'logo_updated_at': null,
         'created_at': '2026-01-01T00:00:00Z',
       });
-      when(() => api.get('/rules')).thenAnswer(
-        (_) async => [
-          for (final rule in <Rule>[rule]) ruleJson(rule),
-        ],
-      );
-      when(() => api.get('/categories')).thenAnswer(
-        (_) async => [
-          for (final category in <AppCategory>[
-            testCategory(id: 'leisure', name: 'category.leisure'),
-          ])
-            categoryJson(category),
-        ],
+      RulesApi(
+        api,
+        rules: [rule],
+        categories: [testCategory(id: 'leisure', name: 'category.leisure')],
       );
       return panelApp(
         Scaffold(

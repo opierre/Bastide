@@ -5,15 +5,11 @@ import 'package:bastide/features/rules/presentation/rule_editor_modal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:bastide/features/categories/domain/category.dart';
-import 'package:mocktail/mocktail.dart';
 
+import '../../support/fake_api.dart';
 import '../../support/categories_fixtures.dart';
 import '../../support/rules_api.dart';
 import '../../support/pump_panel.dart';
-import '../../support/transactions_api.dart' show categoryJson;
-
-class _MockApiClient extends Mock implements ApiClient {}
 
 // A 1×1 transparent PNG.
 final _png = Uint8List.fromList([
@@ -37,23 +33,11 @@ Map<String, dynamic> _ruleJson({bool logo = false}) => {
   'created_at': '2026-01-01T00:00:00Z',
 };
 
-Widget _wrap(
-  _MockApiClient api, {
-  Rule? rule,
-  Locale locale = const Locale('fr'),
-}) {
-  when(() => api.get('/rules')).thenAnswer(
-    (_) async => [
-      for (final rule in <Rule>[?rule]) ruleJson(rule),
-    ],
-  );
-  when(() => api.get('/categories')).thenAnswer(
-    (_) async => [
-      for (final category in <AppCategory>[
-        testCategory(id: 'leisure', name: 'category.leisure'),
-      ])
-        categoryJson(category),
-    ],
+Widget _wrap(FakeApi api, {Rule? rule, Locale locale = const Locale('fr')}) {
+  RulesApi(
+    api,
+    rules: [?rule],
+    categories: [testCategory(id: 'leisure', name: 'category.leisure')],
   );
   return panelApp(
     Scaffold(
@@ -79,18 +63,19 @@ Future<void> _open(WidgetTester tester) async {
 }
 
 void main() {
-  late _MockApiClient api;
-
-  setUpAll(() => registerFallbackValue(<String, dynamic>{}));
+  late FakeApi api;
 
   setUp(() {
-    api = _MockApiClient();
-    when(
-      () => api.post('/rules/preview', body: any(named: 'body')),
-    ).thenAnswer((_) async => {'match_count': 0, 'samples': <dynamic>[]});
-    when(
-      () => api.getBytes('/rules/r1/logo'),
-    ).thenAnswer((_) async => ApiBytesResponse(bytes: _png, headers: {}));
+    api = FakeApi();
+    api.reply('POST', '/rules/preview', {
+      'match_count': 0,
+      'samples': <dynamic>[],
+    });
+    api.reply(
+      'GET',
+      '/rules/r1/logo',
+      ApiBytesResponse(bytes: _png, headers: {}),
+    );
   });
 
   for (final (locale, choose) in [
@@ -121,9 +106,7 @@ void main() {
   testWidgets(
     'a rule with a logo previews it, and removing it brings the monogram back',
     (tester) async {
-      when(
-        () => api.delete('/rules/r1/logo'),
-      ).thenAnswer((_) async => _ruleJson());
+      api.reply('DELETE', '/rules/r1/logo', _ruleJson());
       await tester.pumpWidget(
         _wrap(api, rule: Rule.fromJson(_ruleJson(logo: true))),
       );
@@ -143,7 +126,7 @@ void main() {
       await tester.tap(find.byKey(const Key('ruleFormLogoRemove')));
       await tester.pumpAndSettle();
 
-      verify(() => api.delete('/rules/r1/logo')).called(1);
+      expect(api.callsTo('DELETE', '/rules/r1/logo'), hasLength(1));
       expect(find.byKey(const Key('institutionAvatarLogo')), findsNothing);
       expect(find.byKey(const Key('ruleFormLogoRemove')), findsNothing);
     },
