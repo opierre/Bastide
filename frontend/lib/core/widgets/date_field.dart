@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
+import '../../l10n/app_localizations.dart';
+import '../clock/clock_provider.dart';
 import '../l10n/formats.dart';
 import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
@@ -41,80 +44,159 @@ Future<DateTime?> _showCalendar(
   );
 }
 
-/// A date input with a calendar beside it.
+/// A date input with a calendar beside it, in [DateTime]s: the form hands it
+/// [initial] and hears back through [onChanged], and never sees the text.
 ///
 /// Typed *and* picked, not one or the other: someone entering a series of
 /// allocations knows the date and types it faster than any calendar opens,
 /// while « the last Friday of June » is a question only a calendar answers.
-/// The field is the single source of truth either way — the picker writes into
-/// it, so submit reads one value however it got there.
-class DateField extends StatelessWidget {
+/// The field's text is the single source of truth either way — the picker
+/// writes into it, so the form gets one value however it got there.
+///
+/// The field validates itself: an unreadable date (or an empty one, unless
+/// [optional]) and, when [pastOnly], a day after today read from
+/// `clockProvider`. [validator] adds a form's own rule on top.
+class DateField extends ConsumerStatefulWidget {
   const DateField({
     super.key,
-    required this.controller,
-    required this.firstDate,
-    required this.lastDate,
+    this.initial,
+    required this.onChanged,
+    this.firstDate,
+    this.lastDate,
+    this.pastOnly = false,
+    this.optional = false,
     this.calendarTooltip,
     this.validator,
-    this.onChanged,
   });
 
-  final TextEditingController controller;
+  /// What the field opens with. A later, different value the field doesn't
+  /// already read rewrites it: a form filled once its data has loaded.
+  final DateTime? initial;
 
-  /// The range the calendar offers. Bounds the picker only — a typed date
-  /// outside it is the [validator]'s business, not this widget's.
-  final DateTime firstDate;
-  final DateTime lastDate;
+  /// Called on every edit with the date the field now reads, or `null` while
+  /// it reads none its own rules accept.
+  final ValueChanged<DateTime?> onChanged;
 
-  /// Names the calendar button for assistive tech. Localized text can't be
-  /// defaulted here, so callers pass it.
+  /// The range the calendar offers (1900 to 2100 when left out). Bounds the
+  /// picker only; a [pastOnly] field also ends its calendar on today.
+  final DateTime? firstDate;
+  final DateTime? lastDate;
+
+  /// Refuses a day after today: the date of something that already happened.
+  final bool pastOnly;
+
+  /// An empty field is no date rather than an error.
+  final bool optional;
+
+  /// Names the calendar button for assistive tech.
   final String? calendarTooltip;
 
-  final String? Function(String?)? validator;
-  final ValueChanged<DateTime>? onChanged;
+  /// A form's own rule, run once the field's rules pass: with the date, or
+  /// `null` when an [optional] field is empty.
+  final String? Function(DateTime?)? validator;
 
-  Future<void> _pick(BuildContext context) async {
-    final locale = Localizations.localeOf(context);
-    final current = parseDateInput(controller.text, locale.toString());
+  @override
+  ConsumerState<DateField> createState() => _DateFieldState();
+}
 
+class _DateFieldState extends ConsumerState<DateField> {
+  final _controller = TextEditingController();
+  bool _filled = false;
+
+  String get _locale => Localizations.localeOf(context).toString();
+
+  DateTime get _today => DateUtils.dateOnly(ref.read(clockProvider)());
+
+  DateTime get _firstDate => widget.firstDate ?? DateTime(1900);
+
+  DateTime get _lastDate {
+    final last = widget.lastDate ?? DateTime(2100);
+    return widget.pastOnly && _today.isBefore(last) ? _today : last;
+  }
+
+  /// The date the text reads, or `null` when it reads none the field accepts.
+  DateTime? _read(String text) {
+    final date = parseDateInput(text, _locale);
+    if (date == null || (widget.pastOnly && date.isAfter(_today))) return null;
+    return date;
+  }
+
+  void _write(DateTime? date) => _controller.text = date == null
+      ? ''
+      : AppFormats.forLocale(_locale).numericDate(date);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_filled) return;
+    _filled = true;
+    _write(widget.initial);
+  }
+
+  @override
+  void didUpdateWidget(DateField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final initial = widget.initial;
+    if (initial != oldWidget.initial && initial != _read(_controller.text)) {
+      _write(initial);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  String? _validate(String? raw) {
+    final l10n = AppLocalizations.of(context)!;
+    final text = (raw ?? '').trim();
+    if (text.isEmpty) {
+      return widget.optional
+          ? widget.validator?.call(null)
+          : l10n.dateFieldInvalid;
+    }
+    final date = parseDateInput(text, _locale);
+    if (date == null) return l10n.dateFieldInvalid;
+    if (widget.pastOnly && date.isAfter(_today)) return l10n.dateFieldFuture;
+    return widget.validator?.call(date);
+  }
+
+  Future<void> _pick() async {
     final picked = await _showCalendar(
       context,
       // Opens on the date already in the field when there is one, so a calendar
       // reached for after typing lands where the user was rather than back on
       // today.
-      initialDate: _clamp(current ?? DateTime.now()),
-      firstDate: firstDate,
-      lastDate: lastDate,
+      initialDate: _clamp(parseDateInput(_controller.text, _locale) ?? _today),
+      firstDate: _firstDate,
+      lastDate: _lastDate,
     );
-    if (picked == null) return;
-
-    controller.text = AppFormats.forLocale(
-      locale.toString(),
-    ).numericDate(picked);
-    onChanged?.call(picked);
+    if (picked == null || !mounted) return;
+    _write(picked);
+    widget.onChanged(picked);
   }
 
   DateTime _clamp(DateTime date) {
-    if (date.isBefore(firstDate)) return firstDate;
-    if (date.isAfter(lastDate)) return lastDate;
+    if (date.isBefore(_firstDate)) return _firstDate;
+    if (date.isAfter(_lastDate)) return _lastDate;
     return date;
   }
 
   @override
   Widget build(BuildContext context) {
-    final locale = Localizations.localeOf(context).toString();
-
     return TextFormField(
-      controller: controller,
+      controller: _controller,
       keyboardType: TextInputType.datetime,
-      inputFormatters: [_DateInputFormatter.forLocale(locale)],
+      inputFormatters: [_DateInputFormatter.forLocale(_locale)],
       style: tabularNumberStyle(Theme.of(context).textTheme.bodyMedium!),
       decoration: _calendarDecoration(
         context,
-        onPressed: () => _pick(context),
-        tooltip: calendarTooltip,
+        onPressed: _pick,
+        tooltip: widget.calendarTooltip,
       ),
-      validator: validator,
+      onChanged: (text) => widget.onChanged(_read(text)),
+      validator: _validate,
     );
   }
 }
@@ -156,7 +238,7 @@ InputDecoration _calendarDecoration(
 /// calendar opens on its year view and, whatever day is then picked, only its
 /// month is kept. The same spelling in every locale — a month has no day to
 /// put first or last.
-class MonthField extends StatelessWidget {
+class MonthField extends ConsumerWidget {
   const MonthField({
     super.key,
     required this.controller,
@@ -184,8 +266,8 @@ class MonthField extends StatelessWidget {
   /// programmatic change the form's own `onChanged` doesn't see.
   final ValueChanged<DateTime>? onChanged;
 
-  Future<void> _pick(BuildContext context) async {
-    var initial = parseMonthInput(controller.text) ?? DateTime.now();
+  Future<void> _pick(BuildContext context, WidgetRef ref) async {
+    var initial = parseMonthInput(controller.text) ?? ref.read(clockProvider)();
     if (initial.isBefore(firstDate)) initial = firstDate;
     if (initial.isAfter(lastDate)) initial = lastDate;
 
@@ -203,7 +285,7 @@ class MonthField extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return TextFormField(
       controller: controller,
       focusNode: focusNode,
@@ -212,7 +294,7 @@ class MonthField extends StatelessWidget {
       style: tabularNumberStyle(Theme.of(context).textTheme.bodyMedium!),
       decoration: _calendarDecoration(
         context,
-        onPressed: () => _pick(context),
+        onPressed: () => _pick(context, ref),
         tooltip: calendarTooltip,
         hintText: hintText,
       ),

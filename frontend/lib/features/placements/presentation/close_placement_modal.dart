@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/clock/clock_provider.dart';
-import '../../../core/l10n/formats.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_modal.dart';
 import '../../../core/widgets/date_field.dart';
@@ -42,20 +41,11 @@ class ClosePlacementModal extends ConsumerStatefulWidget {
 
 class _ClosePlacementModalState extends ConsumerState<ClosePlacementModal>
     with FormSession<ClosePlacementModal, Never> {
-  late final _date = textInput();
+  late DateTime? _date = DateUtils.dateOnly(ref.read(clockProvider)());
   late final _amount = textInput();
-  bool _filled = false;
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (_filled) return;
-    _filled = true;
-    final locale = Localizations.localeOf(context).toString();
-    _date.text = AppFormats.forLocale(
-      locale,
-    ).numericDate(ref.read(clockProvider)());
-  }
+  List<Object?> get editedValues => [_date];
 
   Future<void> _submit() {
     final l10n = AppLocalizations.of(context)!;
@@ -63,9 +53,8 @@ class _ClosePlacementModalState extends ConsumerState<ClosePlacementModal>
     return submit<DatedAmountDraft, void>(
       draft: () => valuationDraftFromInputs(
         value: _amount.text,
-        date: _date.text,
+        date: _date,
         locale: locale,
-        today: ref.read(clockProvider)(),
       ),
       save: (draft) => ref
           .read(placementsControllerProvider.notifier)
@@ -107,19 +96,11 @@ class _ClosePlacementModalState extends ConsumerState<ClosePlacementModal>
             label: l10n.placementCloseDate,
             input: DateField(
               key: const Key('closePlacementDate'),
-              controller: _date,
+              initial: _date,
               firstDate: DateTime(1950),
-              lastDate: ref.watch(clockProvider)(),
+              pastOnly: true,
               calendarTooltip: l10n.placementFormDatePick,
-              validator: (value) =>
-                  parsePastDate(
-                        value ?? '',
-                        locale,
-                        ref.read(clockProvider)(),
-                      ) ==
-                      null
-                  ? l10n.placementFormDateInvalid
-                  : null,
+              onChanged: (date) => edit(() => _date = date),
             ),
           ),
           end: ModalFieldCell(

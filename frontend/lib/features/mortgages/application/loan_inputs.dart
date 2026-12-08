@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart';
 
 import '../../../core/l10n/loan_display.dart';
-import '../../../core/widgets/date_field.dart';
 import '../../../core/widgets/money_field.dart';
 import '../domain/mortgage.dart';
 
@@ -23,7 +22,7 @@ class LoanInputs {
     required this.rate,
     required this.insurance,
     required this.fees,
-    required this.firstPayment,
+    required this.firstPaymentDate,
     required this.termMonths,
     this.propertyId,
   });
@@ -37,7 +36,7 @@ class LoanInputs {
   final String rate;
   final String insurance;
   final String fees;
-  final String firstPayment;
+  final DateTime? firstPaymentDate;
   final int termMonths;
   final String? propertyId;
 
@@ -45,7 +44,6 @@ class LoanInputs {
   int? get annualRateBps => parseRateBps(rate);
   int? get insuranceMonthlyMinor => parseOptionalMoney(insurance, locale);
   int? get upfrontFeesMinor => parseOptionalMoney(fees, locale);
-  DateTime? get firstPaymentDate => parseDateInput(firstPayment, locale);
 
   /// The terms the simulator can run, or `null` while they are incomplete.
   /// An in-fine loan is never one of them: `/simulations/compute` only knows

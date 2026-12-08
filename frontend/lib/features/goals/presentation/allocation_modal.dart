@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/clock/clock_provider.dart';
-import '../../../core/l10n/formats.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_modal.dart';
 import '../../../core/widgets/date_field.dart';
@@ -50,28 +49,15 @@ class AllocationModal extends ConsumerStatefulWidget {
 class _AllocationModalState extends ConsumerState<AllocationModal>
     with FormSession<AllocationModal, Never> {
   late final _amountController = textInput();
-  late final _dateController = textInput();
   late final _noteController = textInput();
 
-  /// Guards the one-time locale-aware fill of the date field. Done in
-  /// [didChangeDependencies] because the value must round-trip through the same
-  /// formatter that re-parses it on submit, and that needs the active locale —
-  /// unavailable before the widget is mounted.
-  bool _filled = false;
+  // Today, because that is when nearly every allocation is entered — and a
+  // pre-filled date the user can overwrite beats an empty field they must
+  // fill to move on.
+  late DateTime? _date = DateUtils.dateOnly(ref.read(clockProvider)());
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (_filled) return;
-    _filled = true;
-    // Today, because that is when nearly every allocation is entered — and a
-    // pre-filled date the user can overwrite beats an empty field they must
-    // fill to move on.
-    final locale = Localizations.localeOf(context).toString();
-    _dateController.text = AppFormats.forLocale(
-      locale,
-    ).numericDate(ref.read(clockProvider)());
-  }
+  List<Object?> get editedValues => [_date];
 
   Future<void> _submit() {
     final l10n = AppLocalizations.of(context)!;
@@ -79,7 +65,7 @@ class _AllocationModalState extends ConsumerState<AllocationModal>
     return submit<AllocationDraft, GoalAllocation>(
       draft: () => allocationDraftFromInputs(
         amount: _amountController.text,
-        date: _dateController.text,
+        allocatedOn: _date,
         note: _noteController.text,
         locale: locale,
       ),
@@ -149,14 +135,11 @@ class _AllocationModalState extends ConsumerState<AllocationModal>
               label: l10n.allocationDateLabel,
               child: DateField(
                 key: const Key('allocationDate'),
-                controller: _dateController,
+                initial: _date,
                 firstDate: DateTime(2000),
                 lastDate: DateTime(2100),
                 calendarTooltip: l10n.allocationDatePick,
-                validator: (value) =>
-                    parseDateInput(value ?? '', locale) == null
-                    ? l10n.allocationDateInvalid
-                    : null,
+                onChanged: (date) => edit(() => _date = date),
               ),
             ),
             gap,

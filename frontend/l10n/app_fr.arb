@@ -916,10 +916,6 @@
   "@settlementRuleFromHelper": {
     "description": "Helper under the start-date field of the settlement-rule dialog."
   },
-  "settlementRuleFromInvalid": "Date invalide.",
-  "@settlementRuleFromInvalid": {
-    "description": "Validation error when the settlement-rule start date can't be read."
-  },
   "ruleAppliesFrom": "à partir du {date}",
   "@ruleAppliesFrom": {
     "description": "Rules list: the date a rule starts applying from (deferred-card settlement rules).",
@@ -1430,10 +1426,6 @@
   "transactionsDateRangePickTo": "Choisir la date de fin",
   "@transactionsDateRangePickTo": {
     "description": "Tooltip on the calendar button of the range's end date field."
-  },
-  "transactionsDateRangeInvalid": "Date invalide.",
-  "@transactionsDateRangeInvalid": {
-    "description": "Validation message when a range date cannot be read in the current locale."
   },
   "transactionsDateRangeIncomplete": "Renseignez les deux dates, ou aucune.",
   "@transactionsDateRangeIncomplete": {
@@ -4453,10 +4445,6 @@
   "@allocationDateLabel": {
     "description": "Label of the allocation date field."
   },
-  "allocationDateInvalid": "Date invalide.",
-  "@allocationDateInvalid": {
-    "description": "Validation message when the allocation date cannot be read in the current locale."
-  },
   "allocationNoteLabel": "Note (facultative)",
   "@allocationNoteLabel": {
     "description": "Label of the optional allocation note field."
@@ -4929,9 +4917,13 @@
   "@mortgageFormFirstPayment": {
     "description": "Loan form: first instalment date field."
   },
-  "mortgageFormDateInvalid": "Saisissez une date valide.",
-  "@mortgageFormDateInvalid": {
-    "description": "Loan form: unreadable date."
+  "dateFieldInvalid": "Saisissez une date valide.",
+  "@dateFieldInvalid": {
+    "description": "Error under a date field whose text is empty or does not read as a date in the current locale."
+  },
+  "dateFieldFuture": "Saisissez une date passée ou celle du jour.",
+  "@dateFieldFuture": {
+    "description": "Error under a date field that only accepts today or an earlier day, when a later day is typed."
   },
   "mortgageFormCalendar": "Choisir une date",
   "@mortgageFormCalendar": {
@@ -5808,10 +5800,6 @@
   "propertyFormAmountOptionalInvalid": "Montant illisible. Laissez vide s’il est inconnu.",
   "@propertyFormAmountOptionalInvalid": {
     "description": "Validation message when an optional amount cannot be read."
-  },
-  "propertyFormDateInvalid": "Date invalide (JJ/MM/AAAA).",
-  "@propertyFormDateInvalid": {
-    "description": "Validation message when a date cannot be read."
   },
   "propertyFormCalendar": "Choisir une date",
   "@propertyFormCalendar": {
@@ -7622,10 +7610,6 @@
   "placementFormInitialPaymentsHelp": "Comptés comme un versement à l’ouverture.",
   "@placementFormInitialPaymentsHelp": {
     "description": "Helper of the initial payments field."
-  },
-  "placementFormDateInvalid": "Saisissez une date passée ou celle du jour.",
-  "@placementFormDateInvalid": {
-    "description": "Form error: unreadable or future date."
   },
   "placementFormAmountInvalid": "Saisissez un montant positif.",
   "@placementFormAmountInvalid": {

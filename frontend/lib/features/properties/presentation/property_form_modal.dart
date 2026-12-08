@@ -105,10 +105,10 @@ class _PropertyFormModalState extends ConsumerState<PropertyFormModal>
   late final _labelController = textInput(widget.initial?.label);
   late final _addressController = textInput(widget.initial?.address);
   late final _valueController = textInput();
-  late final _valuedOnController = textInput();
+  late DateTime? _valuedOn = widget.initial?.valuedOn;
   late final _ownershipController = textInput();
   late final _priceController = textInput();
-  late final _acquiredOnController = textInput();
+  late DateTime? _acquiredOn = widget.initial?.acquiredOn;
 
   late PropertyKind _kind =
       widget.initial?.kind ?? PropertyKind.primaryResidence;
@@ -122,7 +122,7 @@ class _PropertyFormModalState extends ConsumerState<PropertyFormModal>
   String get _locale => Localizations.localeOf(context).toString();
 
   @override
-  List<Object?> get editedValues => [_kind];
+  List<Object?> get editedValues => [_kind, _valuedOn, _acquiredOn];
 
   @override
   void initState() {
@@ -151,20 +151,12 @@ class _PropertyFormModalState extends ConsumerState<PropertyFormModal>
       return;
     }
     _valueController.text = formatMoneyInput(initial.marketValueMinor, locale);
-    _valuedOnController.text = AppFormats.forLocale(
-      locale,
-    ).numericDate(initial.valuedOn);
     _ownershipController.text = formatOwnershipInput(
       initial.ownershipBps,
       locale,
     );
     if (initial.acquisitionPriceMinor case final price?) {
       _priceController.text = formatMoneyInput(price, locale);
-    }
-    if (initial.acquiredOn case final acquiredOn?) {
-      _acquiredOnController.text = AppFormats.forLocale(
-        locale,
-      ).numericDate(acquiredOn);
     }
   }
 
@@ -190,10 +182,10 @@ class _PropertyFormModalState extends ConsumerState<PropertyFormModal>
         address: _addressController.text,
         kind: _kind,
         value: _valueController.text,
-        valuedOn: _valuedOnController.text,
+        valuedOn: _valuedOn,
         ownership: _ownershipController.text,
         price: _priceController.text,
-        acquiredOn: _acquiredOnController.text,
+        acquiredOn: _acquiredOn,
         locale: _locale,
       ),
       save: (draft) => _isEditing
@@ -210,14 +202,6 @@ class _PropertyFormModalState extends ConsumerState<PropertyFormModal>
     final locale = _locale;
     final liveShare = _liveShareMinor;
     const rowGap = SizedBox(height: AppSpacing.fieldGap);
-
-    String? optionalDate(String? value) {
-      final text = value?.trim() ?? '';
-      if (text.isEmpty) return null;
-      return parseDateInput(text, locale) == null
-          ? l10n.propertyFormDateInvalid
-          : null;
-    }
 
     return AppModal(
       title: _isEditing
@@ -349,15 +333,12 @@ class _PropertyFormModalState extends ConsumerState<PropertyFormModal>
                 errorText: fieldError(PropertyErrorField.valuedOn),
                 input: DateField(
                   key: const Key('propertyFormValuedOn'),
-                  controller: _valuedOnController,
+                  initial: _valuedOn,
                   firstDate: DateTime(1900),
                   // A valuation is a fact already given, never a forecast.
                   lastDate: ref.watch(clockProvider)(),
                   calendarTooltip: l10n.propertyFormCalendar,
-                  validator: (value) =>
-                      parseDateInput(value ?? '', locale) == null
-                      ? l10n.propertyFormDateInvalid
-                      : null,
+                  onChanged: (date) => edit(() => _valuedOn = date),
                 ),
               ),
             ),
@@ -382,11 +363,12 @@ class _PropertyFormModalState extends ConsumerState<PropertyFormModal>
                 label: l10n.propertyFormAcquiredOn,
                 input: DateField(
                   key: const Key('propertyFormAcquiredOn'),
-                  controller: _acquiredOnController,
+                  initial: _acquiredOn,
                   firstDate: DateTime(1900),
                   lastDate: ref.watch(clockProvider)(),
+                  optional: true,
                   calendarTooltip: l10n.propertyFormCalendar,
-                  validator: optionalDate,
+                  onChanged: (date) => edit(() => _acquiredOn = date),
                 ),
               ),
             ),
@@ -414,7 +396,10 @@ class PropertyRevalueModal extends ConsumerStatefulWidget {
 class _PropertyRevalueModalState extends ConsumerState<PropertyRevalueModal>
     with FormSession<PropertyRevalueModal, PropertyErrorField> {
   late final _valueController = textInput();
-  late final _valuedOnController = textInput();
+  DateTime? _valuedOn;
+
+  @override
+  List<Object?> get editedValues => [_valuedOn];
 
   String get _locale => Localizations.localeOf(context).toString();
 
@@ -423,7 +408,7 @@ class _PropertyRevalueModalState extends ConsumerState<PropertyRevalueModal>
     return submit<RevalueDraft, Property>(
       draft: () => revalueDraftFromInputs(
         value: _valueController.text,
-        valuedOn: _valuedOnController.text,
+        valuedOn: _valuedOn,
         locale: _locale,
       ),
       save: (draft) => ref
@@ -494,13 +479,11 @@ class _PropertyRevalueModalState extends ConsumerState<PropertyRevalueModal>
             errorText: fieldError(PropertyErrorField.valuedOn),
             input: DateField(
               key: const Key('propertyRevalueValuedOn'),
-              controller: _valuedOnController,
+              initial: _valuedOn,
               firstDate: DateTime(1900),
               lastDate: ref.watch(clockProvider)(),
               calendarTooltip: l10n.propertyFormCalendar,
-              validator: (value) => parseDateInput(value ?? '', locale) == null
-                  ? l10n.propertyFormDateInvalid
-                  : null,
+              onChanged: (date) => edit(() => _valuedOn = date),
             ),
           ),
         ),

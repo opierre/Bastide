@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/l10n/formats.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_modal.dart';
 import '../../../core/widgets/app_toast.dart';
@@ -69,16 +68,21 @@ class SettlementRuleDialog extends ConsumerStatefulWidget {
 class _SettlementRuleDialogState extends ConsumerState<SettlementRuleDialog>
     with FormSession<SettlementRuleDialog, Never> {
   late final _patternController = textInput();
-  late final _fromController = textInput();
+
+  /// The start date, `null` when there is none. An unreadable one is refused
+  /// by the field on save, never sent as "no limit".
+  DateTime? _from;
 
   /// Guards the one-time fill of the field from the loaded state.
   bool _filled = false;
   String? _patternError;
-  String? _fromError;
 
   /// The fields are filled from the loaded proposal, not on the first frame.
   @override
   bool get pristineAfterFirstFrame => false;
+
+  @override
+  List<Object?> get editedValues => [_from];
 
   @override
   void initState() {
@@ -89,13 +93,6 @@ class _SettlementRuleDialogState extends ConsumerState<SettlementRuleDialog>
     );
   }
 
-  /// The start date as typed, or `null` when the field is empty or unreadable
-  /// — an unreadable one is refused on save, never sent as "no limit".
-  DateTime? _appliesFrom() => parseDateInput(
-    _fromController.text,
-    Localizations.localeOf(context).toString(),
-  );
-
   void _preview() {
     ref
         .read(rulePreviewControllerProvider.notifier)
@@ -103,24 +100,20 @@ class _SettlementRuleDialogState extends ConsumerState<SettlementRuleDialog>
           matchField: RuleMatchField.descriptionClean,
           matchType: RuleMatchType.contains,
           pattern: _patternController.text,
-          appliesFrom: _appliesFrom(),
+          appliesFrom: _from,
         );
   }
 
   /// The rule to save, or `null` with the refused fields explained.
   ({String pattern, DateTime? appliesFrom})? _draft(AppLocalizations l10n) {
     final pattern = _patternController.text.trim();
-    final appliesFrom = _appliesFrom();
-    final fromUnreadable =
-        _fromController.text.trim().isNotEmpty && appliesFrom == null;
     setState(() {
       _patternError = pattern.isEmpty
           ? l10n.settlementRulePatternRequired
           : null;
-      _fromError = fromUnreadable ? l10n.settlementRuleFromInvalid : null;
     });
-    if (_patternError != null || _fromError != null) return null;
-    return (pattern: pattern, appliesFrom: appliesFrom);
+    if (_patternError != null) return null;
+    return (pattern: pattern, appliesFrom: _from);
   }
 
   Future<void> _save() {
@@ -143,13 +136,7 @@ class _SettlementRuleDialogState extends ConsumerState<SettlementRuleDialog>
       _filled = true;
       _patternController.text = loaded.pattern ?? loaded.suggestedPattern ?? '';
       // A saved rule keeps its date, even none: the user chose it.
-      final from = loaded.hasRule
-          ? loaded.appliesFrom
-          : loaded.suggestedAppliesFrom;
-      final locale = Localizations.localeOf(context).toString();
-      _fromController.text = from == null
-          ? ''
-          : AppFormats.forLocale(locale).numericDate(from);
+      _from = loaded.hasRule ? loaded.appliesFrom : loaded.suggestedAppliesFrom;
       markPristine();
       Future.microtask(_preview);
     }
@@ -170,43 +157,49 @@ class _SettlementRuleDialogState extends ConsumerState<SettlementRuleDialog>
         ],
       );
     } else {
-      body = Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          LabeledField(
-            label: l10n.settlementRulePatternLabel,
-            helper: l10n.settlementRulePatternHelper,
-            errorText: _patternError,
-            child: TextField(
-              key: const Key('settlementRulePatternField'),
-              controller: _patternController,
-              autofocus: true,
-              // A bank label, in Geist Mono (`05-accounts.md`).
-              style: context.textStyles.mono.copyWith(
-                color: context.colors.text,
+      body = Form(
+        key: formKey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            LabeledField(
+              label: l10n.settlementRulePatternLabel,
+              helper: l10n.settlementRulePatternHelper,
+              errorText: _patternError,
+              child: TextField(
+                key: const Key('settlementRulePatternField'),
+                controller: _patternController,
+                autofocus: true,
+                // A bank label, in Geist Mono (`05-accounts.md`).
+                style: context.textStyles.mono.copyWith(
+                  color: context.colors.text,
+                ),
+                onChanged: (_) => _preview(),
               ),
-              onChanged: (_) => _preview(),
             ),
-          ),
-          const SizedBox(height: AppSpacing.fieldGap),
-          LabeledField(
-            label: l10n.settlementRuleFromLabel,
-            helper: l10n.settlementRuleFromHelper,
-            errorText: _fromError,
-            child: DateField(
-              key: const Key('settlementRuleFromField'),
-              controller: _fromController,
-              firstDate: DateTime(2000),
-              lastDate: DateTime(2100),
-              onChanged: (_) => _preview(),
+            const SizedBox(height: AppSpacing.fieldGap),
+            LabeledField(
+              label: l10n.settlementRuleFromLabel,
+              helper: l10n.settlementRuleFromHelper,
+              child: DateField(
+                key: const Key('settlementRuleFromField'),
+                initial: _from,
+                firstDate: DateTime(2000),
+                lastDate: DateTime(2100),
+                optional: true,
+                onChanged: (date) {
+                  edit(() => _from = date);
+                  _preview();
+                },
+              ),
             ),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          RuleMatchPreviewBanner(
-            state: ref.watch(rulePreviewControllerProvider),
-          ),
-        ],
+            const SizedBox(height: AppSpacing.sm),
+            RuleMatchPreviewBanner(
+              state: ref.watch(rulePreviewControllerProvider),
+            ),
+          ],
+        ),
       );
     }
 

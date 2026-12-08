@@ -46,13 +46,15 @@ class MovementModal extends ConsumerStatefulWidget {
 class _MovementModalState extends ConsumerState<MovementModal>
     with FormSession<MovementModal, Never> {
   late final _amount = textInput();
-  late final _date = textInput();
+  late DateTime? _date = DateUtils.dateOnly(
+    widget.initial?.occurredOn ?? ref.read(clockProvider)(),
+  );
   late final _note = textInput(widget.initial?.note);
   late String? _transactionId = widget.initial?.transactionId;
   bool _filled = false;
 
   @override
-  List<Object?> get editedValues => [_transactionId];
+  List<Object?> get editedValues => [_transactionId, _date];
 
   @override
   void didChangeDependencies() {
@@ -61,9 +63,6 @@ class _MovementModalState extends ConsumerState<MovementModal>
     _filled = true;
     final locale = Localizations.localeOf(context).toString();
     final initial = widget.initial;
-    _date.text = AppFormats.forLocale(
-      locale,
-    ).numericDate(initial?.occurredOn ?? ref.read(clockProvider)());
     if (initial != null) {
       _amount.text = formatMoneyInput(initial.amountMinor, locale);
     }
@@ -73,7 +72,7 @@ class _MovementModalState extends ConsumerState<MovementModal>
   /// the date both read.
   LinkQuery? _query(String locale) {
     final amount = parseMovementAmount(_amount.text, locale);
-    final date = parsePastDate(_date.text, locale, ref.read(clockProvider)());
+    final date = _date;
     if (amount == null || date == null) return null;
     return (
       investmentId: widget.investment.id,
@@ -100,10 +99,9 @@ class _MovementModalState extends ConsumerState<MovementModal>
     return submit<DatedAmountDraft, void>(
       draft: () => movementDraftFromInputs(
         amount: _amount.text,
-        date: _date.text,
+        date: _date,
         note: _note.text,
         locale: locale,
-        today: ref.read(clockProvider)(),
       ),
       save: (draft) => initial == null
           ? controller.addMovement(
@@ -198,20 +196,11 @@ class _MovementModalState extends ConsumerState<MovementModal>
               label: l10n.placementFieldDate,
               child: DateField(
                 key: const Key('movementDate'),
-                controller: _date,
+                initial: _date,
                 firstDate: DateTime(1950),
-                lastDate: ref.watch(clockProvider)(),
+                pastOnly: true,
                 calendarTooltip: l10n.placementFormDatePick,
-                onChanged: (_) => setState(() {}),
-                validator: (value) =>
-                    parsePastDate(
-                          value ?? '',
-                          locale,
-                          ref.read(clockProvider)(),
-                        ) ==
-                        null
-                    ? l10n.placementFormDateInvalid
-                    : null,
+                onChanged: (date) => edit(() => _date = date),
               ),
             ),
             gap,

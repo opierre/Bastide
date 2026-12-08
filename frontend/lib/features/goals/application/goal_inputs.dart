@@ -52,12 +52,11 @@ typedef AllocationDraft = ({
 /// doesn't read.
 AllocationDraft? allocationDraftFromInputs({
   required String amount,
-  required String date,
+  required DateTime? allocatedOn,
   required String note,
   required String locale,
 }) {
   final amountMinor = parseAllocationAmount(amount, locale);
-  final allocatedOn = parseDateInput(date, locale);
   if (amountMinor == null || allocatedOn == null) return null;
   final trimmed = note.trim();
   return (

@@ -1207,12 +1207,6 @@ abstract class AppLocalizations {
   /// **'Les prélèvements plus anciens restent des dépenses : les achats qu’ils ont payés ne sont pas dans l’application. Proposé à partir de l’historique importé de la carte.'**
   String get settlementRuleFromHelper;
 
-  /// Validation error when the settlement-rule start date can't be read.
-  ///
-  /// In fr, this message translates to:
-  /// **'Date invalide.'**
-  String get settlementRuleFromInvalid;
-
   /// Rules list: the date a rule starts applying from (deferred-card settlement rules).
   ///
   /// In fr, this message translates to:
@@ -1866,12 +1860,6 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Choisir la date de fin'**
   String get transactionsDateRangePickTo;
-
-  /// Validation message when a range date cannot be read in the current locale.
-  ///
-  /// In fr, this message translates to:
-  /// **'Date invalide.'**
-  String get transactionsDateRangeInvalid;
 
   /// Validation message when only one of the two range dates is filled in.
   ///
@@ -5513,12 +5501,6 @@ abstract class AppLocalizations {
   /// **'Date'**
   String get allocationDateLabel;
 
-  /// Validation message when the allocation date cannot be read in the current locale.
-  ///
-  /// In fr, this message translates to:
-  /// **'Date invalide.'**
-  String get allocationDateInvalid;
-
   /// Label of the optional allocation note field.
   ///
   /// In fr, this message translates to:
@@ -6059,11 +6041,17 @@ abstract class AppLocalizations {
   /// **'1re échéance'**
   String get mortgageFormFirstPayment;
 
-  /// Loan form: unreadable date.
+  /// Error under a date field whose text is empty or does not read as a date in the current locale.
   ///
   /// In fr, this message translates to:
   /// **'Saisissez une date valide.'**
-  String get mortgageFormDateInvalid;
+  String get dateFieldInvalid;
+
+  /// Error under a date field that only accepts today or an earlier day, when a later day is typed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Saisissez une date passée ou celle du jour.'**
+  String get dateFieldFuture;
 
   /// Tooltip of the date field's calendar button.
   ///
@@ -7009,12 +6997,6 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Montant illisible. Laissez vide s’il est inconnu.'**
   String get propertyFormAmountOptionalInvalid;
-
-  /// Validation message when a date cannot be read.
-  ///
-  /// In fr, this message translates to:
-  /// **'Date invalide (JJ/MM/AAAA).'**
-  String get propertyFormDateInvalid;
 
   /// Tooltip of the calendar button beside a date field.
   ///
@@ -9101,12 +9083,6 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Comptés comme un versement à l’ouverture.'**
   String get placementFormInitialPaymentsHelp;
-
-  /// Form error: unreadable or future date.
-  ///
-  /// In fr, this message translates to:
-  /// **'Saisissez une date passée ou celle du jour.'**
-  String get placementFormDateInvalid;
 
   /// Form error: amount not positive.
   ///

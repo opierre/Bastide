@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/l10n/formats.dart';
 import '../../../core/l10n/loan_display.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_modal.dart';
@@ -57,7 +56,6 @@ class _MortgageFormModalState extends ConsumerState<MortgageFormModal>
   late final _lenderController = textInput(widget.initial?.lender);
   late final _principalController = textInput();
   late final _rateController = textInput();
-  late final _dateController = textInput();
   late final _insuranceController = textInput();
   late final _feesController = textInput();
 
@@ -67,6 +65,7 @@ class _MortgageFormModalState extends ConsumerState<MortgageFormModal>
   late String? _propertyId = widget.initial?.propertyId;
   late int _termMonths =
       widget.initial?.termMonths ?? LoanTermScale.defaultMonths;
+  late DateTime? _firstPayment = widget.initial?.firstPaymentDate;
 
   /// Guards the one-time locale-aware fill of the amount, rate and date fields,
   /// which needs the active locale and so cannot run in `initState`.
@@ -80,6 +79,7 @@ class _MortgageFormModalState extends ConsumerState<MortgageFormModal>
     _repayment,
     _propertyId,
     _termMonths,
+    _firstPayment,
   ];
 
   List<TextEditingController> get _computeInputs => [
@@ -116,9 +116,6 @@ class _MortgageFormModalState extends ConsumerState<MortgageFormModal>
       locale,
     );
     _rateController.text = formatRateInput(initial.annualRateBps, locale);
-    _dateController.text = AppFormats.forLocale(
-      locale,
-    ).numericDate(initial.firstPaymentDate);
     if (initial.insuranceMonthlyMinor > 0) {
       _insuranceController.text = formatMoneyInput(
         initial.insuranceMonthlyMinor,
@@ -142,7 +139,7 @@ class _MortgageFormModalState extends ConsumerState<MortgageFormModal>
     rate: _rateController.text,
     insurance: _insuranceController.text,
     fees: _feesController.text,
-    firstPayment: _dateController.text,
+    firstPaymentDate: _firstPayment,
     termMonths: _termMonths,
     propertyId: _propertyId,
   );
@@ -265,13 +262,11 @@ class _MortgageFormModalState extends ConsumerState<MortgageFormModal>
             label: l10n.mortgageFormFirstPayment,
             input: DateField(
               key: const Key('mortgageFormFirstPayment'),
-              controller: _dateController,
+              initial: _firstPayment,
               firstDate: DateTime(1970),
               lastDate: DateTime(2100),
               calendarTooltip: l10n.mortgageFormCalendar,
-              validator: (value) => parseDateInput(value ?? '', _locale) == null
-                  ? l10n.mortgageFormDateInvalid
-                  : null,
+              onChanged: (date) => edit(() => _firstPayment = date),
             ),
           ),
         ),
