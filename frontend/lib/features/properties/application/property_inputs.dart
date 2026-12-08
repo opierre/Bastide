@@ -1,4 +1,3 @@
-import '../../../core/widgets/date_field.dart';
 import '../../../core/widgets/money_field.dart';
 import '../domain/property.dart';
 
@@ -25,28 +24,22 @@ PropertyDraft? propertyDraftFromInputs({
   required String address,
   required PropertyKind kind,
   required String value,
-  required String valuedOn,
+  required DateTime? valuedOn,
   required String ownership,
   required String price,
-  required String acquiredOn,
+  required DateTime? acquiredOn,
   required String locale,
 }) {
   final marketValue = parseMoneyMinor(value, locale);
-  final valued = parseDateInput(valuedOn, locale);
   final ownershipBps = parseOwnershipBps(ownership);
   final priceText = price.trim();
-  final acquiredText = acquiredOn.trim();
   final acquisitionPrice = priceText.isEmpty
       ? null
       : parseMoneyMinor(priceText, locale);
-  final acquired = acquiredText.isEmpty
-      ? null
-      : parseDateInput(acquiredText, locale);
   if (marketValue == null ||
-      valued == null ||
+      valuedOn == null ||
       ownershipBps == null ||
-      (priceText.isNotEmpty && acquisitionPrice == null) ||
-      (acquiredText.isNotEmpty && acquired == null)) {
+      (priceText.isNotEmpty && acquisitionPrice == null)) {
     return null;
   }
   final addressText = address.trim();
@@ -55,10 +48,10 @@ PropertyDraft? propertyDraftFromInputs({
     address: addressText.isEmpty ? null : addressText,
     kind: kind,
     marketValueMinor: marketValue,
-    valuedOn: valued,
+    valuedOn: valuedOn,
     ownershipBps: ownershipBps,
     acquisitionPriceMinor: acquisitionPrice,
-    acquiredOn: acquired,
+    acquiredOn: acquiredOn,
   );
 }
 
@@ -69,11 +62,10 @@ typedef RevalueDraft = ({int marketValueMinor, DateTime valuedOn});
 /// not read.
 RevalueDraft? revalueDraftFromInputs({
   required String value,
-  required String valuedOn,
+  required DateTime? valuedOn,
   required String locale,
 }) {
   final marketValue = parseMoneyMinor(value, locale);
-  final valued = parseDateInput(valuedOn, locale);
-  if (marketValue == null || valued == null) return null;
-  return (marketValueMinor: marketValue, valuedOn: valued);
+  if (marketValue == null || valuedOn == null) return null;
+  return (marketValueMinor: marketValue, valuedOn: valuedOn);
 }

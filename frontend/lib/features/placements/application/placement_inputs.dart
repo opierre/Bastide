@@ -1,15 +1,4 @@
-import '../../../core/widgets/date_field.dart';
 import '../../../core/widgets/money_field.dart';
-
-/// A date the user typed, or `null` when it is unreadable or after [today]:
-/// every date of this panel is something that already happened.
-DateTime? parsePastDate(String text, String locale, DateTime today) {
-  final date = parseDateInput(text, locale);
-  if (date == null) return null;
-  return date.isAfter(DateTime(today.year, today.month, today.day))
-      ? null
-      : date;
-}
 
 /// An optional amount: `null` when empty, `-1` when unreadable (or zero
 /// where [allowZero] is off).
@@ -45,26 +34,24 @@ typedef PlacementDraft = ({
 PlacementDraft? placementDraftFromInputs({
   required String name,
   required String institution,
-  required String openedOn,
+  required DateTime? openedOn,
   required String value,
   required String payments,
   required String locale,
-  required DateTime today,
 }) {
-  final opened = parsePastDate(openedOn, locale, today);
   final initialValue = parseOptionalAmount(value, locale);
   final initialPayments = parseOptionalAmount(
     payments,
     locale,
     allowZero: false,
   );
-  if (opened == null || initialValue == -1 || initialPayments == -1) {
+  if (openedOn == null || initialValue == -1 || initialPayments == -1) {
     return null;
   }
   return (
     name: name.trim(),
     institution: institution.trim(),
-    openedOn: opened,
+    openedOn: openedOn,
     initialValueMinor: initialValue,
     initialPaymentsMinor: initialPayments,
   );
@@ -76,28 +63,24 @@ typedef DatedAmountDraft = ({DateTime on, int amountMinor, String? note});
 /// A movement's input as a draft, or `null` when it doesn't read.
 DatedAmountDraft? movementDraftFromInputs({
   required String amount,
-  required String date,
+  required DateTime? date,
   required String note,
   required String locale,
-  required DateTime today,
 }) {
   final minor = parseMovementAmount(amount, locale);
-  final on = parsePastDate(date, locale, today);
-  if (minor == null || on == null) return null;
-  return (on: on, amountMinor: minor, note: optionalNote(note));
+  if (minor == null || date == null) return null;
+  return (on: date, amountMinor: minor, note: optionalNote(note));
 }
 
 /// A valuation's (or a closing's) input as a draft, or `null` when it
 /// doesn't read.
 DatedAmountDraft? valuationDraftFromInputs({
   required String value,
-  required String date,
+  required DateTime? date,
   String note = '',
   required String locale,
-  required DateTime today,
 }) {
   final minor = parseMoneyMinor(value, locale);
-  final on = parsePastDate(date, locale, today);
-  if (minor == null || on == null) return null;
-  return (on: on, amountMinor: minor, note: optionalNote(note));
+  if (minor == null || date == null) return null;
+  return (on: date, amountMinor: minor, note: optionalNote(note));
 }

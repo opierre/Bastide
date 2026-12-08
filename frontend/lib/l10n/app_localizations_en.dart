@@ -756,9 +756,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Earlier debits stay spending: the purchases they paid aren’t in the app. Proposed from the card’s imported history.';
 
   @override
-  String get settlementRuleFromInvalid => 'Invalid date.';
-
-  @override
   String ruleAppliesFrom(DateTime date) {
     final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(localeName);
     final String dateString = dateDateFormat.format(date);
@@ -1170,9 +1167,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get transactionsDateRangePickTo => 'Pick the end date';
-
-  @override
-  String get transactionsDateRangeInvalid => 'Invalid date.';
 
   @override
   String get transactionsDateRangeIncomplete =>
@@ -3515,9 +3509,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get allocationDateLabel => 'Date';
 
   @override
-  String get allocationDateInvalid => 'Invalid date.';
-
-  @override
   String get allocationNoteLabel => 'Note (optional)';
 
   @override
@@ -3842,7 +3833,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mortgageFormFirstPayment => 'First instalment';
 
   @override
-  String get mortgageFormDateInvalid => 'Enter a valid date.';
+  String get dateFieldInvalid => 'Enter a valid date.';
+
+  @override
+  String get dateFieldFuture => 'Enter today’s date or an earlier one.';
 
   @override
   String get mortgageFormCalendar => 'Pick a date';
@@ -4477,9 +4471,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get propertyFormAmountOptionalInvalid =>
       'Unreadable amount. Leave it empty if unknown.';
-
-  @override
-  String get propertyFormDateInvalid => 'Invalid date (M/D/YYYY).';
 
   @override
   String get propertyFormCalendar => 'Pick a date';
@@ -5799,10 +5790,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get placementFormInitialPaymentsHelp =>
       'Counted as one payment at opening.';
-
-  @override
-  String get placementFormDateInvalid =>
-      'Enter today’s date or an earlier one.';
 
   @override
   String get placementFormAmountInvalid => 'Enter a positive amount.';

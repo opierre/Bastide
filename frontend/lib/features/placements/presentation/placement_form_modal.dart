@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/clock/clock_provider.dart';
-import '../../../core/l10n/formats.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_modal.dart';
 import '../../../core/widgets/app_select.dart';
@@ -47,27 +46,17 @@ class _PlacementFormModalState extends ConsumerState<PlacementFormModal>
     with FormSession<PlacementFormModal, Never> {
   late final _name = textInput(widget.initial?.name);
   late final _institution = textInput(widget.initial?.institution);
-  late final _openedOn = textInput();
+  late DateTime? _openedOn = DateUtils.dateOnly(
+    widget.initial?.openedOn ?? ref.read(clockProvider)(),
+  );
   late final _value = textInput();
   late final _payments = textInput();
   late Envelope _envelope = widget.initial?.envelope ?? Envelope.pea;
-  bool _filled = false;
 
   @override
-  List<Object?> get editedValues => [_envelope];
+  List<Object?> get editedValues => [_envelope, _openedOn];
 
   bool get _isEditing => widget.initial != null;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (_filled) return;
-    _filled = true;
-    final locale = Localizations.localeOf(context).toString();
-    _openedOn.text = AppFormats.forLocale(
-      locale,
-    ).numericDate(widget.initial?.openedOn ?? ref.read(clockProvider)());
-  }
 
   /// The destructive confirmation, over the form; the form closes once the
   /// placement is gone.
@@ -88,11 +77,10 @@ class _PlacementFormModalState extends ConsumerState<PlacementFormModal>
       draft: () => placementDraftFromInputs(
         name: _name.text,
         institution: _institution.text,
-        openedOn: _openedOn.text,
+        openedOn: _openedOn,
         value: _value.text,
         payments: _payments.text,
         locale: locale,
-        today: ref.read(clockProvider)(),
       ),
       save: (draft) => _isEditing
           ? controller.updatePlacement(
@@ -223,19 +211,11 @@ class _PlacementFormModalState extends ConsumerState<PlacementFormModal>
                 label: l10n.placementFormOpenedOn,
                 input: DateField(
                   key: const Key('placementFormOpenedOn'),
-                  controller: _openedOn,
+                  initial: _openedOn,
                   firstDate: DateTime(1950),
-                  lastDate: ref.watch(clockProvider)(),
+                  pastOnly: true,
                   calendarTooltip: l10n.placementFormDatePick,
-                  validator: (value) =>
-                      parsePastDate(
-                            value ?? '',
-                            locale,
-                            ref.read(clockProvider)(),
-                          ) ==
-                          null
-                      ? l10n.placementFormDateInvalid
-                      : null,
+                  onChanged: (date) => edit(() => _openedOn = date),
                 ),
               ),
             ),

@@ -70,7 +70,7 @@ void main() {
 
     expect(find.text('Donnez un nom à ce bien.'), findsOneWidget);
     expect(find.text('Saisissez un montant supérieur à zéro.'), findsOneWidget);
-    expect(find.text('Date invalide (JJ/MM/AAAA).'), findsOneWidget);
+    expect(find.text('Saisissez une date valide.'), findsOneWidget);
     expect(
       find.text('Indiquez une quote-part entre 0,01 et 100\u00A0%.'),
       findsOneWidget,

@@ -757,9 +757,6 @@ class AppLocalizationsFr extends AppLocalizations {
       'Les prélèvements plus anciens restent des dépenses : les achats qu’ils ont payés ne sont pas dans l’application. Proposé à partir de l’historique importé de la carte.';
 
   @override
-  String get settlementRuleFromInvalid => 'Date invalide.';
-
-  @override
   String ruleAppliesFrom(DateTime date) {
     final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(localeName);
     final String dateString = dateDateFormat.format(date);
@@ -1178,9 +1175,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get transactionsDateRangePickTo => 'Choisir la date de fin';
-
-  @override
-  String get transactionsDateRangeInvalid => 'Date invalide.';
 
   @override
   String get transactionsDateRangeIncomplete =>
@@ -3540,9 +3534,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get allocationDateLabel => 'Date';
 
   @override
-  String get allocationDateInvalid => 'Date invalide.';
-
-  @override
   String get allocationNoteLabel => 'Note (facultative)';
 
   @override
@@ -3869,7 +3860,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get mortgageFormFirstPayment => '1re échéance';
 
   @override
-  String get mortgageFormDateInvalid => 'Saisissez une date valide.';
+  String get dateFieldInvalid => 'Saisissez une date valide.';
+
+  @override
+  String get dateFieldFuture => 'Saisissez une date passée ou celle du jour.';
 
   @override
   String get mortgageFormCalendar => 'Choisir une date';
@@ -4506,9 +4500,6 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get propertyFormAmountOptionalInvalid =>
       'Montant illisible. Laissez vide s’il est inconnu.';
-
-  @override
-  String get propertyFormDateInvalid => 'Date invalide (JJ/MM/AAAA).';
 
   @override
   String get propertyFormCalendar => 'Choisir une date';
@@ -5839,10 +5830,6 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get placementFormInitialPaymentsHelp =>
       'Comptés comme un versement à l’ouverture.';
-
-  @override
-  String get placementFormDateInvalid =>
-      'Saisissez une date passée ou celle du jour.';
 
   @override
   String get placementFormAmountInvalid => 'Saisissez un montant positif.';

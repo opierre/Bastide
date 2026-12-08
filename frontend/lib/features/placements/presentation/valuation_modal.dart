@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/clock/clock_provider.dart';
-import '../../../core/l10n/formats.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_modal.dart';
 import '../../../core/widgets/date_field.dart';
@@ -44,9 +43,14 @@ class ValuationModal extends ConsumerStatefulWidget {
 class _ValuationModalState extends ConsumerState<ValuationModal>
     with FormSession<ValuationModal, Never> {
   late final _value = textInput();
-  late final _date = textInput();
+  late DateTime? _date = DateUtils.dateOnly(
+    widget.initial?.valuedOn ?? ref.read(clockProvider)(),
+  );
   late final _note = textInput(widget.initial?.note);
   bool _filled = false;
+
+  @override
+  List<Object?> get editedValues => [_date];
 
   @override
   void didChangeDependencies() {
@@ -55,9 +59,6 @@ class _ValuationModalState extends ConsumerState<ValuationModal>
     _filled = true;
     final locale = Localizations.localeOf(context).toString();
     final initial = widget.initial;
-    _date.text = AppFormats.forLocale(
-      locale,
-    ).numericDate(initial?.valuedOn ?? ref.read(clockProvider)());
     if (initial != null) {
       _value.text = formatMoneyInput(initial.valueMinor, locale);
     }
@@ -74,10 +75,9 @@ class _ValuationModalState extends ConsumerState<ValuationModal>
     return submit<DatedAmountDraft, void>(
       draft: () => valuationDraftFromInputs(
         value: _value.text,
-        date: _date.text,
+        date: _date,
         note: _note.text,
         locale: locale,
-        today: ref.read(clockProvider)(),
       ),
       save: (draft) => initial == null
           ? controller.addValuation(
@@ -163,19 +163,11 @@ class _ValuationModalState extends ConsumerState<ValuationModal>
               label: l10n.placementFieldDate,
               child: DateField(
                 key: const Key('valuationDate'),
-                controller: _date,
+                initial: _date,
                 firstDate: DateTime(1950),
-                lastDate: ref.watch(clockProvider)(),
+                pastOnly: true,
                 calendarTooltip: l10n.placementFormDatePick,
-                validator: (value) =>
-                    parsePastDate(
-                          value ?? '',
-                          locale,
-                          ref.read(clockProvider)(),
-                        ) ==
-                        null
-                    ? l10n.placementFormDateInvalid
-                    : null,
+                onChanged: (date) => edit(() => _date = date),
               ),
             ),
             gap,
