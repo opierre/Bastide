@@ -223,7 +223,8 @@ class GoalsController extends AsyncNotifier<GoalsState>
   ///
   /// Editing a target can move the goal across the reached boundary either way,
   /// which is settled server-side and arrives with the reload. [image]
-  /// replaces the banner and [removeImage] drops it, as in [create].
+  /// replaces the banner and [removeImage] drops it, as in [create]. A null
+  /// [targetDate] removes the deadline: the form always sends the whole goal.
   Future<Goal> updateGoal(
     String goalId, {
     String? name,
@@ -238,6 +239,7 @@ class GoalsController extends AsyncNotifier<GoalsState>
         name: name,
         targetMinor: targetMinor,
         targetDate: targetDate,
+        clearTargetDate: targetDate == null,
       );
       final imageError = image != null
           ? await _imageChange(() => _repository.uploadImage(goalId, image))

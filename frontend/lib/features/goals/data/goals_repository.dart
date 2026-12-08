@@ -56,14 +56,14 @@ class GoalsRepository {
 
   /// Patches a goal, including archiving and restoring it through [status].
   ///
-  /// Omitted fields are left alone — `null` is indistinguishable from absent on
-  /// this API, so clearing a target date is not expressible and the form does
-  /// not offer it.
+  /// Omitted fields are left alone. [clearTargetDate] sends an explicit `null`
+  /// target date, which removes the deadline.
   Future<Goal> update(
     String goalId, {
     String? name,
     int? targetMinor,
     DateTime? targetDate,
+    bool clearTargetDate = false,
     GoalStatus? status,
   }) async {
     final json =
@@ -72,7 +72,8 @@ class GoalsRepository {
               body: {
                 'name': ?name,
                 'target_minor': ?targetMinor,
-                'target_date': ?_isoOrNull(targetDate),
+                if (targetDate != null || clearTargetDate)
+                  'target_date': _isoOrNull(targetDate),
                 if (status != null) 'status': status.wireValue,
               },
             )

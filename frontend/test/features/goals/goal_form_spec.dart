@@ -126,4 +126,20 @@ void main() {
     expect(find.text('Modifier l’objectif'), findsOneWidget);
     expect(find.text('06/2028'), findsOneWidget);
   });
+
+  testWidgets('emptying the deadline removes it', (tester) async {
+    final goal = testGoal(targetDate: DateTime(2028, 6, 30));
+    final goals = GoalsApi(FakeApi(), goals: [goal]);
+    await tester.pumpWidget(_wrap(goals: goals, initial: goal));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(const Key('goalFormDate')), '');
+    await tester.tap(find.byKey(const Key('goalFormSubmit')));
+    await tester.pumpAndSettle();
+
+    final body = goals.api.lastBody('PATCH', '/goals/:id');
+    expect(body.containsKey('target_date'), isTrue);
+    expect(body['target_date'], isNull);
+    expect(goals.goals.single['target_date'], isNull);
+  });
 }

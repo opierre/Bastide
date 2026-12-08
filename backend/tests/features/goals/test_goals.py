@@ -119,6 +119,20 @@ def test_patching_edits_the_goal(client: TestClient) -> None:
     assert patched["target_minor"] == 800_000
 
 
+def test_patching_a_null_deadline_removes_it_and_omitting_it_keeps_it(
+    client: TestClient,
+) -> None:
+    headers = register(client)
+    goal_id = create_goal(client, headers, target_date="2028-06-01")["id"]
+
+    client.patch(f"/api/v1/goals/{goal_id}", json={"name": "Voyage"}, headers=headers)
+    assert read_goal(client, headers, goal_id)["target_date"] == "2028-06-01"
+
+    response = client.patch(f"/api/v1/goals/{goal_id}", json={"target_date": None}, headers=headers)
+    assert response.status_code == 200, response.json()
+    assert read_goal(client, headers, goal_id)["target_date"] is None
+
+
 def test_patching_refuses_an_account_and_a_non_positive_target(client: TestClient) -> None:
     headers = register(client)
     goal_id = create_goal(client, headers)["id"]
