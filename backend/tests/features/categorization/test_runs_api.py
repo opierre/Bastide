@@ -3,10 +3,14 @@
 A run is accepted (202), executed in the background by a hand-driven launcher, then polled.
 """
 
+from datetime import UTC, datetime
+
 import pytest
 from fastapi.testclient import TestClient
 
 from app.core.db import SessionFactory
+from app.features.categorization.repository import new_run
+from app.features.categorization.runner import ORPHANED_RUN_MESSAGE
 from app.features.categorization.service import BATCH_SIZE
 from app.features.inference.client import InferenceUnavailable
 from tests.api import register as _register
@@ -409,6 +413,68 @@ def test_a_run_cancelled_during_its_last_batch_stays_cancelled(
         (second["id"], "started"),
     ]
     assert client.get(f"{RUNS}/{run['id']}", headers=headers).json()["status"] == "cancelled"
+
+
+def _seed_run(api_session_factory: SessionFactory, user_id: str, status: str) -> str:
+    """Write a run row in ``status``, as a previous process would have left it."""
+    run = new_run(
+        user_id,
+        trigger="manual",
+        account_id=None,
+        import_batch_id=None,
+        model_tag="stub-model",
+        total_count=3,
+    )
+    run.status = status
+    if status != "pending":
+        run.started_at = datetime(2026, 7, 2, 9, 0, tzinfo=UTC)
+    if status not in ("pending", "running"):
+        run.finished_at = datetime(2026, 7, 2, 9, 5, tzinfo=UTC)
+    run_id = run.id
+    db = api_session_factory()
+    try:
+        db.add(run)
+        db.commit()
+    finally:
+        db.close()
+    return run_id
+
+
+def _restart(client: TestClient) -> None:
+    """Run the app's startup again on the same database, as a relaunch after a crash would."""
+    with TestClient(client.app):
+        pass
+
+
+@pytest.mark.parametrize("status", ["pending", "running"])
+def test_a_run_orphaned_by_a_crash_is_failed_at_startup(
+    client: TestClient, api_session_factory: SessionFactory, status: str
+) -> None:
+    headers = _register(client)
+    run_id = _seed_run(api_session_factory, _me(client, headers), status)
+
+    _restart(client)
+
+    run = client.get(f"{RUNS}/{run_id}", headers=headers).json()
+    assert run["status"] == "failed"
+    assert run["error_message"] == ORPHANED_RUN_MESSAGE
+    assert run["finished_at"] is not None
+
+
+@pytest.mark.parametrize("status", ["success", "partial", "failed", "cancelled"])
+def test_a_finished_run_is_left_untouched_at_startup(
+    client: TestClient, api_session_factory: SessionFactory, status: str
+) -> None:
+    headers = _register(client)
+    run_id = _seed_run(api_session_factory, _me(client, headers), status)
+    # An orphan beside it shows the reconciliation did run.
+    orphan_id = _seed_run(api_session_factory, _me(client, headers), "running")
+    before = client.get(f"{RUNS}/{run_id}", headers=headers).json()
+
+    _restart(client)
+
+    assert client.get(f"{RUNS}/{run_id}", headers=headers).json() == before
+    assert client.get(f"{RUNS}/{orphan_id}", headers=headers).json()["status"] == "failed"
 
 
 def test_runs_are_user_scoped(
