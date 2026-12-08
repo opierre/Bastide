@@ -306,6 +306,14 @@ def test_an_import_records_the_rule_that_classed_each_new_row(client: TestClient
             {"match_field": "amount", "match_type": "range", "pattern": ":0"},
             1,
         ),
+        # Text the engine folds beyond SQL's ASCII-only lower().
+        (
+            [("Café du Port", -350), ("CAFÉ DU PORT", -400), ("CAFE DU PORT", -500)],
+            {"pattern": "café"},
+            2,
+        ),
+        # U+212A KELVIN SIGN, which str.lower() turns into "k".
+        ([("CB \u212aIOSQUE GARE", -200), ("CB LIBRAIRIE", -300)], {"pattern": "kiosque"}, 1),
     ],
 )
 def test_the_preview_counts_what_the_rule_would_file(
@@ -325,6 +333,19 @@ def test_the_preview_counts_what_the_rule_would_file(
     # And applying the same rule for real changes as many rows.
     _create_rule(client, headers, create_category(client, headers), **rule)
     assert _apply(client, headers) == expected
+
+
+def test_the_preview_counts_only_rows_booked_from_its_start_date(
+    client: TestClient, tmp_path: Path
+) -> None:
+    headers, _ = _register(client)
+    account_id = create_account(client, headers)
+    for day in (date(2026, 1, 31), date(2026, 2, 1), date(2026, 3, 9)):
+        insert_transaction(tmp_path, account_id, booked_date=day)
+
+    preview = _preview(client, headers, applies_from="2026-02-01").json()
+
+    assert preview["match_count"] == 2
 
 
 def test_the_preview_shows_three_samples_of_the_users_rows(
