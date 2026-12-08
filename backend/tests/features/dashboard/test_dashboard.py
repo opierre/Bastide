@@ -3,6 +3,7 @@
 from datetime import date
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app.features.dashboard.schemas import DashboardMonth
@@ -406,6 +407,17 @@ def test_summary_is_user_scoped(client: TestClient, tmp_path: Path) -> None:
 def test_summary_rejects_invalid_month(client: TestClient) -> None:
     headers = _register(client)
     response = client.get("/api/v1/dashboard/month", params={"month": "2026-13"}, headers=headers)
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "DASHBOARD_MONTH_INVALID"
+
+
+@pytest.mark.parametrize("path", ["/api/v1/dashboard/month", "/api/v1/dashboard/habits"])
+@pytest.mark.parametrize("month", ["9999-12", "0001-01"])
+def test_rejects_month_whose_window_leaves_the_calendar(
+    client: TestClient, path: str, month: str
+) -> None:
+    headers = _register(client)
+    response = client.get(path, params={"month": month}, headers=headers)
     assert response.status_code == 422
     assert response.json()["error"]["code"] == "DASHBOARD_MONTH_INVALID"
 
