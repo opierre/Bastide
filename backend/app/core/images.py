@@ -8,8 +8,10 @@ only the pixels are written back.
 import io
 import warnings
 from collections.abc import Callable
+from datetime import datetime
 from typing import Literal
 
+from fastapi import Response, UploadFile, status
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 from app.core.errors import DomainError
@@ -23,6 +25,26 @@ ACCEPTED_FORMATS = frozenset({"PNG", "JPEG", "WEBP"})
 
 #: How a picture that is not square becomes one: cropped to its centre, or padded.
 type Fit = Literal["crop", "pad"]
+
+
+def image_response(
+    image: bytes, media_type: str, updated_at: datetime, if_none_match: str | None
+) -> Response:
+    """Serve a stored picture with an ETag, or 304 when the caller's cached copy is current."""
+    etag = f'"{int(updated_at.timestamp() * 1_000_000)}"'
+    # The app revalidates every time, so a replaced picture shows at once.
+    headers = {"ETag": etag, "Cache-Control": "no-cache"}
+    if if_none_match == etag:
+        return Response(status_code=status.HTTP_304_NOT_MODIFIED, headers=headers)
+    return Response(content=image, media_type=media_type, headers=headers)
+
+
+async def read_capped(upload: UploadFile, max_bytes: int = MAX_UPLOAD_BYTES) -> bytes:
+    """Read an upload up to one byte over `max_bytes`, without reading a huge file whole.
+
+    The extra byte is enough for `fitted_png` to raise the feature's too-large error.
+    """
+    return await upload.read(max_bytes + 1)
 
 
 def square_png(

@@ -6,12 +6,12 @@ from fastapi import APIRouter, Depends, File, Header, Query, Response, UploadFil
 from sqlalchemy.orm import Session
 
 from app.core.db import SessionFactory, get_db, get_session_factory
+from app.core.images import image_response, read_capped
 from app.core.progress import ProgressBus, get_progress_bus
 from app.core.runs import RunLauncher, get_run_launcher
 from app.features.auth.deps import get_current_user
 from app.features.auth.models import User
 from app.features.categories.repository import CategoryRepository
-from app.features.rules.logos import MAX_UPLOAD_BYTES
 from app.features.rules.models import CategorizationRule
 from app.features.rules.packs.download import LogoFetcher, get_logo_fetcher
 from app.features.rules.packs.runs import (
@@ -294,12 +294,7 @@ async def get_rule_logo(
 ) -> Response:
     """Return a rule's logo, or 304 when the caller's cached copy is still current."""
     logo = service.get_logo(user.id, rule_id)
-    etag = f'"{int(logo.updated_at.timestamp() * 1_000_000)}"'
-    # The app revalidates every time, so a replaced logo shows at once.
-    headers = {"ETag": etag, "Cache-Control": "no-cache"}
-    if if_none_match == etag:
-        return Response(status_code=status.HTTP_304_NOT_MODIFIED, headers=headers)
-    return Response(content=logo.image, media_type=logo.content_type, headers=headers)
+    return image_response(logo.image, logo.content_type, logo.updated_at, if_none_match)
 
 
 @router.put("/{rule_id}/logo", response_model=RuleRead)
@@ -313,8 +308,7 @@ async def upload_rule_logo(
 
     The transactions and series the rule matches show it in place of their monogram.
     """
-    # One byte over the cap is enough to know the file is too large, without reading it all.
-    data = await file.read(MAX_UPLOAD_BYTES + 1)
+    data = await read_capped(file)
     return _to_read(service.upload_logo(user.id, rule_id, data))
 
 
