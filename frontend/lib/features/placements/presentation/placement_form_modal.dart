@@ -74,9 +74,10 @@ class _PlacementFormModalState extends ConsumerState<PlacementFormModal>
   Future<void> _delete() async {
     final deleted = await showDeletePlacementModal(
       context,
+      ref,
       investment: widget.initial!,
     );
-    if (deleted == true && mounted) Navigator.of(context).pop();
+    if (deleted && mounted) Navigator.of(context).pop();
   }
 
   Future<void> _submit() {

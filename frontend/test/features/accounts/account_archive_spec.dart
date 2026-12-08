@@ -52,4 +52,22 @@ void main() {
     expect(results, [true]);
     expect(find.byType(AppModal), findsNothing);
   });
+
+  testWidgets('a refused archive keeps the modal open with the error', (
+    tester,
+  ) async {
+    final backend = AccountsApi(FakeApi(), accounts: [_account]);
+    backend.api.fail('DELETE', '/accounts/:id', code: 'ACCOUNT_NOT_FOUND');
+    final results = <bool>[];
+    await tester.pumpWidget(_wrap(backend, results));
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('accountArchiveConfirmButton')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('accountArchiveModal')), findsOneWidget);
+    expect(find.text('Compte introuvable.'), findsOneWidget);
+    expect(results, isEmpty);
+  });
 }
