@@ -8,16 +8,19 @@ its previous shape. The service owns the transaction boundary.
 
 from collections.abc import Sequence
 
-from sqlalchemy import delete, func, select, update
-from sqlalchemy.orm import Session
+from sqlalchemy import delete, exists, func, select, update
+from sqlalchemy.orm import Session, selectinload
 
 from app.core.batching import chunks
+from app.features.accounts.models import Account
+from app.features.categories.models import Category
 from app.features.recurring.models import (
     RecurringMerchantAlias,
     RecurringMergeDismissal,
     RecurringOccurrence,
     RecurringSeries,
 )
+from app.features.transactions.ledger import NOT_A_CARD_SETTLEMENT
 from app.features.transactions.models import Transaction
 
 
@@ -226,6 +229,52 @@ class RecurringRepository:
                 )
             )
         return linked
+
+    def series_ids(self, transaction_ids: Sequence[str]) -> dict[str, str]:
+        """The series each of ``transaction_ids`` is an occurrence of; rows in none are absent.
+
+        A transaction is an occurrence of at most one series (a unique constraint), so each id
+        maps to one series. One query per chunk of ids.
+        """
+        found: dict[str, str] = {}
+        for chunk in chunks(transaction_ids):
+            rows = self._db.execute(
+                select(RecurringOccurrence.transaction_id, RecurringOccurrence.series_id).where(
+                    RecurringOccurrence.transaction_id.in_(chunk)
+                )
+            )
+            found.update({transaction_id: series_id for transaction_id, series_id in rows})
+        return found
+
+    def get_series(self, series_id: str) -> RecurringSeries | None:
+        """A series by id, unscoped: for a caller that got the id from a row it already owns."""
+        return self._db.get(RecurringSeries, series_id)
+
+    def list_unlinked_outflows_for_user(
+        self, user_id: str, *, account_id: str | None = None
+    ) -> list[Transaction]:
+        """The user's outflows no recurring series holds yet, card settlements left out.
+
+        Oldest first, optionally narrowed to one account. What a series could still take: a
+        transaction is an occurrence of at most one series, and a card's monthly settlement is
+        no subscription. Eager-loads `category`.
+        """
+        linked = exists().where(RecurringOccurrence.transaction_id == Transaction.id)
+        query = (
+            select(Transaction)
+            .join(Account, Account.id == Transaction.account_id)
+            .outerjoin(Category, Category.id == Transaction.category_id)
+            .where(
+                Account.user_id == user_id,
+                Transaction.amount_minor < 0,
+                ~linked,
+                NOT_A_CARD_SETTLEMENT,
+            )
+            .options(selectinload(Transaction.category))
+        )
+        if account_id is not None:
+            query = query.where(Transaction.account_id == account_id)
+        return list(self._db.scalars(query.order_by(Transaction.booked_date, Transaction.id)))
 
     def aliases_for_user(
         self, user_id: str, *, account_id: str | None = None

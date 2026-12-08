@@ -10,7 +10,6 @@ from app.core.db import get_db
 from app.features.auth.deps import get_current_user
 from app.features.auth.models import User
 from app.features.categories.repository import CategoryRepository
-from app.features.rules.repository import RuleRepository
 from app.features.transactions.repository import TransactionRepository
 from app.features.transactions.schemas import (
     SameMerchantRead,
@@ -30,7 +29,7 @@ def _service(db: Annotated[Session, Depends(get_db)]) -> TransactionService:
     return TransactionService(
         TransactionRepository(db),
         CategoryRepository(db),
-        RuleRepository(db),
+        db,
     )
 
 

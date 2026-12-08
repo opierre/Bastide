@@ -14,7 +14,6 @@ from app.features.categories.service import require_assignable
 from app.features.rules.engine import match_rule, matches, prepare
 from app.features.rules.logos import LOGO_CONTENT_TYPE, normalize_logo
 from app.features.rules.models import CategorizationRule, RuleLogo
-from app.features.rules.presenter import ReadPresenter
 from app.features.rules.repository import RuleRepository
 from app.features.rules.schemas import (
     MatchField,
@@ -28,6 +27,7 @@ from app.features.rules.schemas import (
 from app.features.rules.suggest import RuleSuggestion, suggest_rule
 from app.features.transactions.filing import file_by_rule, file_by_user
 from app.features.transactions.models import Transaction
+from app.features.transactions.read_model import ReadPresenter
 from app.features.transactions.repository import TransactionRepository
 from app.features.transactions.service import TransactionNotFoundError
 
@@ -253,9 +253,7 @@ class RuleService:
         self._load_categories(samples)
         return RulePreviewResult(
             match_count=match_count,
-            samples=ReadPresenter.for_user(
-                self._repository, self._transactions, user_id
-            ).transactions(samples),
+            samples=ReadPresenter.for_user(self._db, user_id).transactions(samples),
         )
 
     def suggest_for_transaction(self, user_id: str, transaction_id: str) -> RuleSuggestion:

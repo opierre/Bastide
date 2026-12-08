@@ -26,6 +26,12 @@ class ImportRepository:
         # Flushed now, so the batch replacing it doesn't hit the (account, file hash) key.
         self._db.flush()
 
+    def file_name(self, import_batch_id: str) -> str | None:
+        """The file name of an import batch, `None` if it is gone."""
+        return self._db.scalar(
+            select(ImportBatch.file_name).where(ImportBatch.id == import_batch_id)
+        )
+
     def list_by_user(self, user_id: str) -> list[ImportBatch]:
         return list(
             self._db.scalars(
