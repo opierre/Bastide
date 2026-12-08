@@ -4465,6 +4465,10 @@
   "@goalErrorAllocationNotFound": {
     "description": "Message for the backend's GOAL_ALLOCATION_NOT_FOUND code."
   },
+  "goalErrorAllocationOverdrawn": "Ce retrait dépasse le montant mis de côté pour cet objectif.",
+  "@goalErrorAllocationOverdrawn": {
+    "description": "Message for the backend's GOAL_ALLOCATION_OVERDRAWN code: a withdrawal larger than the goal's progress."
+  },
   "goalErrorValidation": "Vérifiez les informations saisies.",
   "@goalErrorValidation": {
     "description": "Message for a rejected goal or allocation payload."

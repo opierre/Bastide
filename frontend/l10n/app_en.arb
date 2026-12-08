@@ -936,6 +936,7 @@
   "allocationSubmit": "Add",
   "goalErrorNotFound": "This goal no longer exists.",
   "goalErrorAllocationNotFound": "This allocation no longer exists.",
+  "goalErrorAllocationOverdrawn": "This withdrawal is more than the amount set aside for this goal.",
   "goalErrorValidation": "Check the details you entered.",
   "goalErrorGeneric": "Something went wrong. Try again.",
   "dashboardGoalsTitle": "Goals",

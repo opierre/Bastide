@@ -62,4 +62,30 @@ void main() {
     expect(find.text('Saisissez un montant différent de zéro.'), findsOne);
     expect(goals.allocated, isEmpty);
   });
+
+  testWidgets('a withdrawal larger than the envelope is refused', (
+    tester,
+  ) async {
+    final goals = GoalsApi(FakeApi());
+    goals.api.fail(
+      'POST',
+      '/goals/:id/allocations',
+      code: 'GOAL_ALLOCATION_OVERDRAWN',
+    );
+    await tester.pumpWidget(_wrap(goals: goals));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(const Key('allocationAmount')), '-900');
+    await tester.enterText(
+      find.byKey(const Key('allocationDate')),
+      '01/05/2026',
+    );
+    await tester.tap(find.byKey(const Key('allocationSubmit')));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Ce retrait dépasse le montant mis de côté pour cet objectif.'),
+      findsOne,
+    );
+  });
 }
