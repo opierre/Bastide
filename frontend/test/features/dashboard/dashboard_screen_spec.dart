@@ -145,6 +145,28 @@ void main() {
       expect(_figure(tester, 'dashboardSavingsRateValue').data, '—');
       expect(_byKey('dashboardSavingsGoalBar'), findsNothing);
     });
+
+    testWidgets('no previous month to compare: no trend, no « depuis » delta', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        _state(
+          summary: specSummary(
+            incomeDeltaPct: null,
+            expenseDeltaPct: null,
+            netDeltaPct: null,
+            savingsRateDeltaPct: null,
+          ),
+        ),
+      );
+
+      for (final id in ['income', 'expense', 'net']) {
+        expect(_byKey('dashboardReadingTrend-$id'), findsNothing);
+      }
+      expect(_byKey('dashboardSavingsGoalReached'), findsOneWidget);
+      expect(find.textContaining('depuis'), findsNothing);
+    });
   });
 
   group('dépenses par catégorie', () {

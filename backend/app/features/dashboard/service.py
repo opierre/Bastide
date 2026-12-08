@@ -103,7 +103,7 @@ class DashboardService:
             expense_delta_pct=_delta_pct(expense, prev_expense),
             net_delta_pct=_delta_pct(income - expense, prev_income - prev_expense),
             savings_rate_delta_pct=_savings_rate_delta_pct(
-                savings_rate, prev_savings_rate, prev_income
+                savings_rate, prev_savings_rate, income, prev_income
             ),
             savings_rate_goal_percent=self._savings_rate_goal_percent(user_id),
             by_category=by_category,
@@ -223,16 +223,21 @@ def _parse_month(month: str) -> int:
     """Parse `YYYY-MM` into a month index.
 
     Raises:
-        DashboardMonthInvalidError: `month` doesn't parse as `YYYY-MM`.
+        DashboardMonthInvalidError: `month` doesn't parse as `YYYY-MM`, or the widest window
+            an endpoint reads around it falls outside the years `date` supports.
     """
     try:
-        return parse_month(month)
+        index = parse_month(month)
+        # The habits history reaches furthest back, the next month's start furthest forward.
+        first_of_month(index - HABITS_MONTHS)
+        first_of_month(index + 1)
     except ValueError as exc:
         raise DashboardMonthInvalidError(f"Invalid month '{month}', expected YYYY-MM.") from exc
+    return index
 
 
-def _delta_pct(current: int, previous: int) -> float:
-    """MoM percentage change; `0.0` when there's no previous baseline to compare against.
+def _delta_pct(current: int, previous: int) -> float | None:
+    """MoM percentage change; `None` when there's no previous baseline to compare against.
 
     Divided by the *magnitude* of the baseline, so the sign of the result is always the
     direction of the move. Net can be negative, and a signed divisor inverts it: a month going
@@ -241,17 +246,20 @@ def _delta_pct(current: int, previous: int) -> float:
     are non-negative totals, so `abs` leaves their deltas unchanged.
     """
     if previous == 0:
-        return 0.0
+        return None
     return (current - previous) / abs(previous) * 100
 
 
-def _savings_rate_delta_pct(rate: float, prev_rate: float, prev_income: int) -> float:
+def _savings_rate_delta_pct(
+    rate: float, prev_rate: float, income: int, prev_income: int
+) -> float | None:
     """MoM change in savings rate, in points.
 
-    `0.0` when the previous month has no income to rate against.
+    `None` when either month has no income: that month has no rate, and `_safe_ratio`'s `0.0`
+    stand-in would otherwise be measured as a real rate.
     """
-    if prev_income == 0:
-        return 0.0
+    if income <= 0 or prev_income <= 0:
+        return None
     return (rate - prev_rate) * 100
 
 
