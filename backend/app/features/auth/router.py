@@ -4,7 +4,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, Header, Response, UploadFile, status
 
-from app.features.auth.avatar import MAX_UPLOAD_BYTES
+from app.core.images import image_response, read_capped
 from app.features.auth.deps import bearer_token, get_auth_service, get_current_user
 from app.features.auth.models import User
 from app.features.auth.schemas import (
@@ -141,12 +141,7 @@ async def get_avatar(
 ) -> Response:
     """Return the caller's avatar picture, or 304 when their cached copy is still current."""
     avatar = service.get_avatar(user)
-    etag = f'"{int(avatar.updated_at.timestamp() * 1_000_000)}"'
-    # The app revalidates every time, so a new picture shows at once.
-    headers = {"ETag": etag, "Cache-Control": "no-cache"}
-    if if_none_match == etag:
-        return Response(status_code=status.HTTP_304_NOT_MODIFIED, headers=headers)
-    return Response(content=avatar.image, media_type=avatar.content_type, headers=headers)
+    return image_response(avatar.image, avatar.content_type, avatar.updated_at, if_none_match)
 
 
 @router.put("/me/avatar", response_model=MeResponse)
@@ -156,8 +151,7 @@ async def upload_avatar(
     user: Annotated[User, Depends(get_current_user)],
 ) -> MeResponse:
     """Make an uploaded PNG, JPEG or WebP picture the caller's avatar."""
-    # One byte over the cap is enough to know the file is too large, without reading it all.
-    data = await file.read(MAX_UPLOAD_BYTES + 1)
+    data = await read_capped(file)
     return MeResponse(user=UserRead.model_validate(service.upload_avatar(user, data)))
 
 
