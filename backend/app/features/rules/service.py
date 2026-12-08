@@ -205,7 +205,9 @@ class RuleService:
         """
         rules = RuleSet(self._repository.list_enabled_by_user(user_id))
         recategorized_count = rules.file(
-            self._db.scalars(self._transactions_query(user_id, account_id))
+            self._db.scalars(
+                self._transactions_query(user_id, account_id).where(rules.sql_filter())
+            )
         )
         self._db.commit()
         return recategorized_count
@@ -233,11 +235,14 @@ class RuleService:
         """
         candidate = self._candidate_rule(user_id, data.match_field, data.match_type, data.pattern)
         candidate.applies_from = data.applies_from
-        query = self._transactions_query(user_id, data.account_id).order_by(
-            Transaction.booked_date.desc(), Transaction.id.desc()
+        rules = RuleSet([candidate])
+        query = (
+            self._transactions_query(user_id, data.account_id)
+            .where(rules.sql_filter())
+            .order_by(Transaction.booked_date.desc(), Transaction.id.desc())
         )
 
-        matched = RuleSet([candidate]).matching(self._db.scalars(query))
+        matched = rules.matching(self._db.scalars(query))
         samples = matched[:PREVIEW_SAMPLE_LIMIT]
         self._load_categories(samples)
         return RulePreviewResult(

@@ -8,6 +8,7 @@ and never order, match or file rule by rule themselves.
 from collections.abc import Iterable
 from functools import cached_property
 
+from sqlalchemy import ColumnElement, and_, false, func, or_, true
 from sqlalchemy.orm import Session
 
 from app.features.rules.engine import PreparedRules, RuleSubject, match_rule, matches, prepare
@@ -45,6 +46,12 @@ class RuleSet:
                 changed += 1
         return changed
 
+    def sql_filter(self) -> ColumnElement[bool]:
+        """A SQL condition every `Transaction` some rule matches meets, to narrow the rows
+        loaded before `file` or `matching`. Never exact on its own: Python stays the final word.
+        """
+        return or_(false(), *(_prefilter(rule) for rule in self._rules))
+
     def matching[T: RuleSubject](self, rows: Iterable[T]) -> list[T]:
         """The rows any rule matches, in their order. Writes nothing: what a preview counts."""
         return [row for row in rows if match_rule(row, self._rules) is not None]
@@ -67,3 +74,29 @@ class RuleSet:
     def _with_logo(self) -> PreparedRules:
         # Lazily, so a set that only files rows never reads its rules' logos.
         return prepare(rule for rule in self._rules if rule.logo is not None)
+
+
+_TEXT_COLUMNS = {
+    "description_clean": Transaction.description_clean,
+    "merchant": Transaction.merchant,
+}
+
+
+def _prefilter(rule: CategorizationRule) -> ColumnElement[bool]:
+    """A superset of the rows ``rule`` matches: its text test for `contains` / `equals`, its
+    `applies_from` as a date bound; anything else (regex, range, amount) lets every row by."""
+    column = _TEXT_COLUMNS.get(rule.match_field)
+    condition: ColumnElement[bool] = true()
+    if column is not None and rule.match_type in ("contains", "equals"):
+        lowered, pattern = func.lower(column), rule.pattern.lower()
+        text = (
+            lowered.contains(pattern, autoescape=True)
+            if rule.match_type == "contains"
+            else lowered == pattern
+        )
+        # SQL lower() folds ASCII only (SQLite): a row with any non-ASCII character goes on
+        # to the engine, whose str.lower() folds the rest.
+        condition = or_(text, func.length(column) != func.octet_length(column))
+    if rule.applies_from is not None:
+        condition = and_(condition, Transaction.booked_date >= rule.applies_from)
+    return condition
