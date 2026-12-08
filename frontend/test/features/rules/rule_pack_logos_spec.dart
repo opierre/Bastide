@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:bastide/core/api/api_client.dart';
 import 'package:bastide/core/runs/run_progress_client.dart';
 import 'package:bastide/core/runs/run_progress_provider.dart';
 import 'package:bastide/features/categories/presentation/categories_screen.dart';
@@ -8,16 +7,11 @@ import 'package:bastide/features/rules/application/rule_packs_controller.dart';
 import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:bastide/features/categories/domain/category.dart';
-import 'package:bastide/features/rules/domain/rule.dart';
-import 'package:mocktail/mocktail.dart';
 
+import '../../support/fake_api.dart';
 import '../../support/rules_api.dart';
-import '../../support/transactions_api.dart' show categoryJson;
 import '../../support/pack_import_runs.dart';
 import '../../support/pump_panel.dart';
-
-class MockApiClient extends Mock implements ApiClient {}
 
 class FakeRulePackFiles implements RulePackFiles {
   FakeRulePackFiles({this.pickedSource});
@@ -124,22 +118,15 @@ Map<String, dynamic> _exportJson({
 };
 
 Widget _wrap(
-  MockApiClient apiClient, {
+  FakeApi api, {
   required FakeRulePackFiles files,
   required Locale locale,
   RunProgressClient? progress,
 }) {
-  when(
-    () => apiClient.get('/rules'),
-  ).thenAnswer((_) async => [for (final rule in <Rule>[]) ruleJson(rule)]);
-  when(() => apiClient.get('/categories')).thenAnswer(
-    (_) async => [
-      for (final category in <AppCategory>[]) categoryJson(category),
-    ],
-  );
+  RulesApi(api);
   return panelApp(
     const Scaffold(body: CategoriesScreen()),
-    api: apiClient,
+    api: api,
     locale: locale,
     overrides: [
       runProgressClientProvider.overrideWithValue(
@@ -156,15 +143,11 @@ Future<void> _tapPackAction(WidgetTester tester, String key) async {
 }
 
 void main() {
-  late MockApiClient apiClient;
-
-  setUpAll(() => registerFallbackValue(<String, dynamic>{}));
+  late FakeApi api;
 
   setUp(() {
-    apiClient = MockApiClient();
-    when(
-      () => apiClient.get('/rules/packs/builtin'),
-    ).thenAnswer((_) async => <Map<String, dynamic>>[]);
+    api = FakeApi();
+    api.reply('GET', '/rules/packs/builtin', <Map<String, dynamic>>[]);
   });
 
   for (final locale in const [Locale('fr'), Locale('en')]) {
@@ -176,12 +159,13 @@ void main() {
         required bool tickDownload,
         List<Map<String, dynamic>> failures = const [],
       }) async {
-        when(
-          () =>
-              apiClient.post('/rules/packs/preview', body: any(named: 'body')),
-        ).thenAnswer((_) async => _previewJson(withLogos: true));
+        api.reply(
+          'POST',
+          '/rules/packs/preview',
+          _previewJson(withLogos: true),
+        );
         final progress = stubQuickPackImport(
-          apiClient,
+          api,
           result: _importJson(failures: failures),
         );
 
@@ -189,7 +173,7 @@ void main() {
           pickedSource: _packSource(withLogos: true),
         );
         await tester.pumpWidget(
-          _wrap(apiClient, files: files, locale: locale, progress: progress),
+          _wrap(api, files: files, locale: locale, progress: progress),
         );
         await tester.pumpAndSettle();
         await _tapPackAction(tester, 'rulePackImportButton');
@@ -203,13 +187,7 @@ void main() {
         await tester.tap(find.byKey(const Key('rulePackImportConfirm')));
         await tester.pumpAndSettle();
 
-        return verify(
-              () => apiClient.post(
-                '/rules/packs/import-runs',
-                body: captureAny(named: 'body'),
-              ),
-            ).captured.single
-            as Map<String, dynamic>;
+        return api.callsTo('POST', '/rules/packs/import-runs').single.json;
       }
 
       testWidgets('ticking the box asks the import to download the logos', (
@@ -263,13 +241,8 @@ void main() {
         required bool tooLarge,
         FakeRulePackFiles? files,
       }) async {
-        when(
-          () =>
-              apiClient.get('/rules/packs/export', query: any(named: 'query')),
-        ).thenAnswer((invocation) async {
-          final query =
-              invocation.namedArguments[#query] as Map<String, String>;
-          final withLogos = query['include_logos'] == 'true';
+        api.on('GET', '/rules/packs/export', (call) {
+          final withLogos = call.query?['include_logos'] == 'true';
           return _exportJson(
             withLogo: withLogos && !tooLarge,
             tooLarge: withLogos && tooLarge,
@@ -277,7 +250,7 @@ void main() {
         });
 
         await tester.pumpWidget(
-          _wrap(apiClient, files: files ?? FakeRulePackFiles(), locale: locale),
+          _wrap(api, files: files ?? FakeRulePackFiles(), locale: locale),
         );
         await tester.pumpAndSettle();
         await _tapPackAction(tester, 'rulePackExportButton');
@@ -286,12 +259,10 @@ void main() {
         await tester.tap(find.byKey(const Key('rulePackExportIncludeLogos')));
         await tester.pumpAndSettle();
 
-        return verify(
-          () => apiClient.get(
-            '/rules/packs/export',
-            query: captureAny(named: 'query'),
-          ),
-        ).captured.cast<Map<String, String>>();
+        return [
+          for (final call in api.callsTo('GET', '/rules/packs/export'))
+            call.query!,
+        ];
       }
 
       testWidgets('the export option re-asks for the pack with its logos', (

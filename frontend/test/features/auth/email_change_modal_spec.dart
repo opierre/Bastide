@@ -5,13 +5,11 @@ import 'package:bastide/features/auth/presentation/email_change_modal.dart';
 import 'package:bastide/features/settings/presentation/profile_section.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mocktail/mocktail.dart';
 
+import '../../support/fake_api.dart';
 import '../../support/desktop_surface.dart';
 import '../../support/auth_api.dart';
 import '../../support/pump_panel.dart';
-
-class _MockApiClient extends Mock implements ApiClient {}
 
 const _user = AuthUser(
   id: 'u1',
@@ -34,18 +32,16 @@ Map<String, dynamic> _userJson(String email) => {
 };
 
 void main() {
-  late _MockApiClient apiClient;
+  late FakeApi api;
 
-  setUp(() => apiClient = _MockApiClient());
+  setUp(() => api = FakeApi());
 
   Widget wrap({Locale locale = const Locale('fr')}) {
-    when(
-      () => apiClient.get('/auth/me'),
-    ).thenAnswer((_) async => {'user': userJson(_user)});
+    api.reply('GET', '/auth/me', {'user': userJson(_user)});
     return panelApp(
       // The email row of Settings › Profil, which opens the modal.
       const Scaffold(body: SingleChildScrollView(child: ProfileSection())),
-      api: apiClient,
+      api: api,
       locale: locale,
       overrides: [
         tokenStoreProvider.overrideWithValue(
@@ -76,13 +72,14 @@ void main() {
     await tester.pump();
   }
 
-  void answerPut(Object Function() answer) => when(
-    () => apiClient.put('/auth/me/email', body: any(named: 'body')),
-  ).thenAnswer((_) async => answer());
+  void answerPut(Object Function() answer) =>
+      api.reply('PUT', '/auth/me/email', answer());
 
-  void failPut(String code) => when(
-    () => apiClient.put('/auth/me/email', body: any(named: 'body')),
-  ).thenThrow(ApiFailure(code: code, message: code));
+  void failPut(String code) => api.on(
+    'PUT',
+    '/auth/me/email',
+    (_) => throw ApiFailure(code: code, message: code),
+  );
 
   testWidgets('saving trims the address, updates the session and closes', (
     tester,
@@ -94,12 +91,10 @@ void main() {
     await tester.tap(find.byKey(const Key('emailModalSave')));
     await tester.pumpAndSettle();
 
-    verify(
-      () => apiClient.put(
-        '/auth/me/email',
-        body: {'email': _newEmail, 'current_password': _password},
-      ),
-    ).called(1);
+    expect(api.callsTo('PUT', '/auth/me/email').single.json, {
+      'email': _newEmail,
+      'current_password': _password,
+    });
     expect(find.byType(EmailChangeModal), findsNothing);
     expect(
       tester.widget<Text>(find.byKey(const Key('settingsEmail'))).data,

@@ -1,4 +1,3 @@
-import 'package:bastide/core/api/api_client.dart';
 import 'package:bastide/core/app_info.dart';
 import 'package:bastide/core/theme/tokens.dart';
 import 'package:bastide/features/auth/application/auth_controller.dart';
@@ -6,13 +5,12 @@ import 'package:bastide/features/auth/domain/auth_user.dart';
 import 'package:bastide/features/settings/presentation/settings_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mocktail/mocktail.dart';
 
 import '../support/auth_api.dart';
 import '../support/desktop_surface.dart';
+import '../support/fake_api.dart';
 import '../support/pump_panel.dart';
-
-class _MockApiClient extends Mock implements ApiClient {}
+import '../support/settings_api.dart';
 
 const _user = AuthUser(
   id: 'u1',
@@ -34,32 +32,23 @@ Map<String, dynamic> _userJson(String theme) => {
 };
 
 void main() {
-  late _MockApiClient apiClient;
+  late FakeApi api;
 
   setUp(() {
-    apiClient = _MockApiClient();
-    when(() => apiClient.get('/settings')).thenAnswer(
-      (_) async => {
-        'ai_enabled': false,
-        'inference_base_url': 'http://127.0.0.1:11434/v1',
-        'model_tag': null,
-        'confidence_threshold': 0.8,
-        'savings_rate_goal_percent': 20,
-      },
-    );
-    when(
-      () => apiClient.get('/settings/updates'),
-    ).thenAnswer((_) async => {'enabled': false, 'current_version': '0.1.0'});
+    api = FakeApi()
+      ..reply('GET', '/settings', settingsJson())
+      ..reply('GET', '/settings/updates', {
+        'enabled': false,
+        'current_version': '0.1.0',
+      });
   });
 
   Widget wrap({AuthUser user = _user}) {
-    when(
-      () => apiClient.get('/auth/me'),
-    ).thenAnswer((_) async => {'user': userJson(user)});
+    api.reply('GET', '/auth/me', {'user': userJson(user)});
     // The app's real wiring: the theme and the text size follow the user.
     return panelApp(
       const Scaffold(body: SettingsScreen()),
-      api: apiClient,
+      api: api,
       overrides: [
         tokenStoreProvider.overrideWithValue(
           MemoryTokenStore()..token = 'tok-1',
@@ -78,18 +67,16 @@ void main() {
       tester,
     ) async {
       useDesktopSurface(tester);
-      when(
-        () => apiClient.put('/auth/me/theme', body: {'theme': 'light'}),
-      ).thenAnswer((_) async => {'user': _userJson('light')});
+      api.reply('PUT', '/auth/me/theme', {'user': _userJson('light')});
       await tester.pumpWidget(wrap());
       await tester.pumpAndSettle();
 
       await tester.tap(find.byKey(const Key('settingsThemeLightOption')));
       await tester.pumpAndSettle();
 
-      verify(
-        () => apiClient.put('/auth/me/theme', body: {'theme': 'light'}),
-      ).called(1);
+      expect(api.callsTo('PUT', '/auth/me/theme').single.json, {
+        'theme': 'light',
+      });
       expect(ground(tester), AppColors.light.bg);
     });
 
@@ -97,9 +84,7 @@ void main() {
       tester,
     ) async {
       useDesktopSurface(tester);
-      when(
-        () => apiClient.put('/auth/me/theme', body: {'theme': 'light'}),
-      ).thenThrow(Exception('offline'));
+      api.on('PUT', '/auth/me/theme', (_) => throw Exception('offline'));
       await tester.pumpWidget(wrap());
       await tester.pumpAndSettle();
 

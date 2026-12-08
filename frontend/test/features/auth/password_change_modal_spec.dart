@@ -5,13 +5,11 @@ import 'package:bastide/features/auth/presentation/password_change_modal.dart';
 import 'package:bastide/features/settings/presentation/profile_section.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mocktail/mocktail.dart';
 
+import '../../support/fake_api.dart';
 import '../../support/desktop_surface.dart';
 import '../../support/auth_api.dart';
 import '../../support/pump_panel.dart';
-
-class _MockApiClient extends Mock implements ApiClient {}
 
 const _user = AuthUser(
   id: 'u1',
@@ -25,18 +23,16 @@ const _current = 'ancien-mot-de-passe';
 const _new = 'nouvelle-phrase-secrete';
 
 void main() {
-  late _MockApiClient apiClient;
+  late FakeApi api;
 
-  setUp(() => apiClient = _MockApiClient());
+  setUp(() => api = FakeApi());
 
   Widget wrap({Locale locale = const Locale('fr')}) {
-    when(
-      () => apiClient.get('/auth/me'),
-    ).thenAnswer((_) async => {'user': userJson(_user)});
+    api.reply('GET', '/auth/me', {'user': userJson(_user)});
     return panelApp(
       // The password row of Settings › Profil, which opens the modal.
       const Scaffold(body: SingleChildScrollView(child: ProfileSection())),
-      api: apiClient,
+      api: api,
       locale: locale,
       overrides: [
         tokenStoreProvider.overrideWithValue(
@@ -76,21 +72,17 @@ void main() {
   }
 
   testWidgets('saving sends both passwords, closes and toasts', (tester) async {
-    when(
-      () => apiClient.put('/auth/me/password', body: any(named: 'body')),
-    ).thenAnswer((_) async => null);
+    api.reply('PUT', '/auth/me/password');
     await open(tester);
 
     await fill(tester);
     await tester.tap(find.byKey(const Key('passwordModalSave')));
     await tester.pumpAndSettle();
 
-    verify(
-      () => apiClient.put(
-        '/auth/me/password',
-        body: {'current_password': _current, 'new_password': _new},
-      ),
-    ).called(1);
+    expect(api.callsTo('PUT', '/auth/me/password').single.json, {
+      'current_password': _current,
+      'new_password': _new,
+    });
     expect(find.byType(PasswordChangeModal), findsNothing);
     expect(find.text('Mot de passe modifié.'), findsOneWidget);
     // Let the toast leave so no timer outlives the test.
@@ -101,9 +93,12 @@ void main() {
   testWidgets('a wrong current password is said under its field', (
     tester,
   ) async {
-    when(
-      () => apiClient.put('/auth/me/password', body: any(named: 'body')),
-    ).thenThrow(const ApiFailure(code: 'INVALID_CREDENTIALS', message: 'nope'));
+    api.on(
+      'PUT',
+      '/auth/me/password',
+      (_) =>
+          throw const ApiFailure(code: 'INVALID_CREDENTIALS', message: 'nope'),
+    );
     await open(tester);
 
     await fill(tester);

@@ -4,15 +4,11 @@ import 'package:bastide/features/rules/domain/rule.dart';
 import 'package:bastide/features/rules/presentation/rule_editor_modal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:bastide/features/categories/domain/category.dart';
-import 'package:mocktail/mocktail.dart';
 
+import '../../support/fake_api.dart';
 import '../../support/categories_fixtures.dart';
 import '../../support/rules_api.dart';
 import '../../support/pump_panel.dart';
-import '../../support/transactions_api.dart' show categoryJson;
-
-class MockApiClient extends Mock implements ApiClient {}
 
 Map<String, dynamic> _previewJson({int count = 7, bool withSample = true}) => {
   'match_count': count,
@@ -27,21 +23,16 @@ Map<String, dynamic> _previewJson({int count = 7, bool withSample = true}) => {
       : <dynamic>[],
 };
 
-Widget _wrap(MockApiClient apiClient, {Rule? initial}) {
-  when(
-    () => apiClient.get('/rules'),
-  ).thenAnswer((_) async => [for (final rule in <Rule>[]) ruleJson(rule)]);
-  when(() => apiClient.get('/categories')).thenAnswer(
-    (_) async => [
-      for (final category in <AppCategory>[
-        testCategory(id: 'food', name: 'category.food'),
-        testCategory(
-          id: 'groceries',
-          parentId: 'food',
-          name: 'category.food.groceries',
-        ),
-      ])
-        categoryJson(category),
+Widget _wrap(FakeApi api, {Rule? initial}) {
+  RulesApi(
+    api,
+    categories: [
+      testCategory(id: 'food', name: 'category.food'),
+      testCategory(
+        id: 'groceries',
+        parentId: 'food',
+        name: 'category.food.groceries',
+      ),
     ],
   );
   return panelApp(
@@ -53,7 +44,7 @@ Widget _wrap(MockApiClient apiClient, {Rule? initial}) {
         ),
       ),
     ),
-    api: apiClient,
+    api: api,
   );
 }
 
@@ -74,39 +65,26 @@ Future<void> _settlePreview(WidgetTester tester) async {
 }
 
 void main() {
-  late MockApiClient apiClient;
+  late FakeApi api;
 
-  setUpAll(() => registerFallbackValue(<String, dynamic>{}));
-
-  setUp(() => apiClient = MockApiClient());
+  setUp(() => api = FakeApi());
 
   testWidgets(
     'the preview is debounced: one request for a burst of keystrokes',
     (tester) async {
-      when(
-        () => apiClient.post('/rules/preview', body: any(named: 'body')),
-      ).thenAnswer((_) async => _previewJson());
+      api.reply('POST', '/rules/preview', _previewJson());
 
-      await tester.pumpWidget(_wrap(apiClient));
+      await tester.pumpWidget(_wrap(api));
       await _openEditor(tester);
 
       for (final text in ['C', 'CA', 'CAR', 'CARR', 'CARREFOUR']) {
         await tester.enterText(find.byKey(const Key('ruleFormPattern')), text);
         await tester.pump(const Duration(milliseconds: 60));
       }
-      verifyNever(
-        () => apiClient.post('/rules/preview', body: any(named: 'body')),
-      );
+      expect(api.callsTo('POST', '/rules/preview'), isEmpty);
 
       await _settlePreview(tester);
-      final body =
-          verify(
-                () => apiClient.post(
-                  '/rules/preview',
-                  body: captureAny(named: 'body'),
-                ),
-              ).captured.single
-              as Map<String, dynamic>;
+      final body = api.callsTo('POST', '/rules/preview').single.json;
       expect(body['pattern'], 'CARREFOUR');
     },
   );
@@ -114,16 +92,16 @@ void main() {
   testWidgets(
     'an uncompilable regex renders on the pattern field, not as zero matches',
     (tester) async {
-      when(
-        () => apiClient.post('/rules/preview', body: any(named: 'body')),
-      ).thenThrow(
-        const ApiFailure(
+      api.on(
+        'POST',
+        '/rules/preview',
+        (_) => throw const ApiFailure(
           code: 'RULE_PATTERN_INVALID',
           message: 'unbalanced parenthesis',
         ),
       );
 
-      await tester.pumpWidget(_wrap(apiClient));
+      await tester.pumpWidget(_wrap(api));
       await _openEditor(tester);
       await tester.enterText(
         find.byKey(const Key('ruleFormPattern')),
@@ -143,23 +121,9 @@ void main() {
   testWidgets('saving creates the rule with the typed condition', (
     tester,
   ) async {
-    when(
-      () => apiClient.post('/rules/preview', body: any(named: 'body')),
-    ).thenAnswer((_) async => _previewJson());
-    when(() => apiClient.post('/rules', body: any(named: 'body'))).thenAnswer(
-      (_) async => {
-        'id': 'r9',
-        'priority': 1,
-        'match_field': 'merchant',
-        'match_type': 'contains',
-        'pattern': 'CARREFOUR',
-        'category_id': 'groceries',
-        'enabled': true,
-        'created_at': '2026-01-01T00:00:00Z',
-      },
-    );
+    api.reply('POST', '/rules/preview', _previewJson());
 
-    await tester.pumpWidget(_wrap(apiClient));
+    await tester.pumpWidget(_wrap(api));
     await _openEditor(tester);
 
     await tester.enterText(
@@ -176,11 +140,7 @@ void main() {
     await tester.tap(find.byKey(const Key('ruleFormSubmit')));
     await tester.pumpAndSettle();
 
-    final body =
-        verify(
-              () => apiClient.post('/rules', body: captureAny(named: 'body')),
-            ).captured.single
-            as Map<String, dynamic>;
+    final body = api.callsTo('POST', '/rules').single.json;
     expect(body['pattern'], 'CARREFOUR');
     expect(body['category_id'], 'groceries');
     expect(body['match_type'], 'contains');

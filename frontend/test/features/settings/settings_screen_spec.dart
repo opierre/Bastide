@@ -1,4 +1,3 @@
-import 'package:bastide/core/api/api_client.dart';
 import 'package:bastide/core/app_info.dart';
 import 'package:bastide/core/widgets/money_field.dart';
 import 'package:bastide/features/auth/application/current_user_provider.dart';
@@ -9,12 +8,10 @@ import 'package:bastide/features/settings/presentation/settings_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
-import 'package:mocktail/mocktail.dart';
 
+import '../../support/fake_api.dart';
 import '../../support/desktop_surface.dart';
 import '../../support/pump_panel.dart';
-
-class _MockApiClient extends Mock implements ApiClient {}
 
 const _user = AuthUser(
   id: 'u1',
@@ -37,7 +34,7 @@ Map<String, dynamic> _settingsJson({int? income, int savingsGoal = 20}) => {
   'savings_rate_goal_percent': savingsGoal,
 };
 
-late _MockApiClient _api;
+late FakeApi _api;
 
 Widget _wrap({
   Future<String> Function()? readVersion,
@@ -48,15 +45,20 @@ Widget _wrap({
   List<String>? openedFolders,
   bool focusIncome = false,
 }) {
-  _api = _MockApiClient();
-  when(() => _api.get('/settings')).thenAnswer(
-    (_) async => _settingsJson(income: income, savingsGoal: savingsGoal),
+  _api = FakeApi();
+  _api.reply(
+    'GET',
+    '/settings',
+    _settingsJson(income: income, savingsGoal: savingsGoal),
   );
-  when(
-    () => _api.get('/settings/updates'),
-  ).thenAnswer((_) async => {'enabled': false, 'current_version': '0.1.0'});
-  when(() => _api.get('/settings/data-location')).thenAnswer(
-    (_) async => dataLocationFails
+  _api.reply('GET', '/settings/updates', {
+    'enabled': false,
+    'current_version': '0.1.0',
+  });
+  _api.on(
+    'GET',
+    '/settings/data-location',
+    (_) => dataLocationFails
         ? throw StateError('backend unreachable')
         : {'db_path': '$_dataDir/bastide.db', 'data_dir': _dataDir},
   );
@@ -102,8 +104,6 @@ void _expectSharedAmountField(WidgetTester tester, String key) {
 }
 
 void main() {
-  setUpAll(() => registerFallbackValue(<String, dynamic>{}));
-
   testWidgets('switching the language applies immediately, including formats', (
     tester,
   ) async {
@@ -129,9 +129,7 @@ void main() {
     useDesktopSurface(tester);
     await tester.pumpWidget(_wrap());
     await tester.pumpAndSettle();
-    when(
-      () => _api.patch('/settings', body: any(named: 'body')),
-    ).thenAnswer((_) async => _settingsJson(savingsGoal: 50));
+    _api.reply('PATCH', '/settings', _settingsJson(savingsGoal: 50));
 
     // Far past the end: the slider stops at its 50 % maximum.
     await tester.drag(
@@ -141,9 +139,9 @@ void main() {
     await tester.pump(settingsPatchDebounce * 2);
     await tester.pumpAndSettle();
 
-    verify(
-      () => _api.patch('/settings', body: {'savings_rate_goal_percent': 50}),
-    ).called(1);
+    expect(_api.callsTo('PATCH', '/settings').single.json, {
+      'savings_rate_goal_percent': 50,
+    });
     expect(
       tester
           .widget<Text>(find.byKey(const Key('settingsSavingsGoalValue')))
@@ -158,9 +156,7 @@ void main() {
     useDesktopSurface(tester);
     await tester.pumpWidget(_wrap(income: 320000));
     await tester.pumpAndSettle();
-    when(
-      () => _api.patch('/settings', body: any(named: 'body')),
-    ).thenAnswer((_) async => _settingsJson(income: 410050));
+    _api.reply('PATCH', '/settings', _settingsJson(income: 410050));
 
     final field = find.descendant(
       of: find.byKey(const Key('settingsIncomeField')),
@@ -175,12 +171,9 @@ void main() {
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
 
-    verify(
-      () => _api.patch(
-        '/settings',
-        body: {'declared_monthly_income_minor': 410050},
-      ),
-    ).called(1);
+    expect(_api.callsTo('PATCH', '/settings').single.json, {
+      'declared_monthly_income_minor': 410050,
+    });
   });
 
   testWidgets('À propos opens the data folder the backend reports', (

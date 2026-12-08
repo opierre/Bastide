@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:bastide/core/api/api_client.dart';
 import 'package:bastide/core/api/api_client_provider.dart';
-import 'package:bastide/core/storage/token_store.dart';
 import 'package:bastide/core/widgets/app_modal.dart';
 import 'package:bastide/features/auth/application/auth_controller.dart';
 import 'package:bastide/features/auth/application/recovery_controllers.dart';
@@ -12,13 +11,10 @@ import 'package:bastide/features/auth/presentation/recovery_code_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mocktail/mocktail.dart';
 
+import '../../support/auth_api.dart';
+import '../../support/fake_api.dart';
 import '../../support/pump_panel.dart';
-
-class _MockApiClient extends Mock implements ApiClient {}
-
-class _MockTokenStore extends Mock implements TokenStore {}
 
 /// Records what « Enregistrer dans un fichier » writes, with no save dialog.
 class _FakeRecoveryCodeFiles implements RecoveryCodeFiles {
@@ -55,23 +51,18 @@ Map<String, dynamic> _sessionJson({String code = _code}) => {
 };
 
 void main() {
-  late _MockApiClient apiClient;
-  late _MockTokenStore tokenStore;
+  late FakeApi api;
+  late MemoryTokenStore tokenStore;
   late ProviderContainer container;
   late _FakeRecoveryCodeFiles files;
 
-  setUpAll(() => registerFallbackValue(<String, dynamic>{}));
-
   setUp(() {
-    apiClient = _MockApiClient();
-    tokenStore = _MockTokenStore();
+    api = FakeApi();
+    tokenStore = MemoryTokenStore();
     files = _FakeRecoveryCodeFiles();
-    when(() => tokenStore.read()).thenAnswer((_) async => null);
-    when(() => tokenStore.write(any())).thenAnswer((_) async {});
-    when(() => tokenStore.delete()).thenAnswer((_) async {});
     container = ProviderContainer(
       overrides: [
-        apiClientProvider.overrideWithValue(apiClient),
+        apiClientProvider.overrideWithValue(api),
         tokenStoreProvider.overrideWithValue(tokenStore),
         recoveryCodeFilesProvider.overrideWithValue(files),
       ],
@@ -118,36 +109,32 @@ void main() {
     testWidgets('a matching code signs in with the replacement code pending', (
       tester,
     ) async {
-      when(
-        () => apiClient.post('/auth/password-reset', body: any(named: 'body')),
-      ).thenAnswer((_) async => _sessionJson(code: _newCode));
+      api.reply('POST', '/auth/password-reset', _sessionJson(code: _newCode));
       await tester.pumpWidget(wrap(const ForgotPasswordScreen()));
       await tester.pumpAndSettle();
 
       await fillAndSubmit(tester);
 
-      verify(
-        () => apiClient.post(
-          '/auth/password-reset',
-          body: {
-            'identifier': 'ada@example.com',
-            'recovery_code': _code,
-            'new_password': _strongPassword,
-          },
-        ),
-      ).called(1);
+      expect(api.callsTo('POST', '/auth/password-reset').single.json, {
+        'identifier': 'ada@example.com',
+        'recovery_code': _code,
+        'new_password': _strongPassword,
+      });
       expect(container.read(authControllerProvider).value?.id, 'u1');
       expect(container.read(pendingRecoveryCodeProvider), _newCode);
-      verify(() => tokenStore.write('tok-1')).called(1);
+      expect(tokenStore.token, 'tok-1');
     });
 
     testWidgets('a wrong code is said under the code field, not on the session', (
       tester,
     ) async {
-      when(
-        () => apiClient.post('/auth/password-reset', body: any(named: 'body')),
-      ).thenThrow(
-        const ApiFailure(code: 'INVALID_RECOVERY_CODE', message: 'nope'),
+      api.on(
+        'POST',
+        '/auth/password-reset',
+        (_) => throw const ApiFailure(
+          code: 'INVALID_RECOVERY_CODE',
+          message: 'nope',
+        ),
       );
       await tester.pumpWidget(wrap(const ForgotPasswordScreen()));
       await tester.pumpAndSettle();
@@ -230,9 +217,8 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    void answerCode() => when(
-      () => apiClient.post('/auth/recovery-code', body: any(named: 'body')),
-    ).thenAnswer((_) async => {'recovery_code': _newCode});
+    void answerCode() =>
+        api.reply('POST', '/auth/recovery-code', {'recovery_code': _newCode});
 
     double frameWidth(WidgetTester tester) =>
         tester.getSize(find.byKey(const Key('appModalFrame'))).width;
@@ -242,10 +228,9 @@ void main() {
 
       await openAndSubmit(tester, 'secret');
 
-      verify(
-        () =>
-            apiClient.post('/auth/recovery-code', body: {'password': 'secret'}),
-      ).called(1);
+      expect(api.callsTo('POST', '/auth/recovery-code').single.json, {
+        'password': 'secret',
+      });
       expect(find.text(_newCode), findsOneWidget);
       expect(frameWidth(tester), 480);
       expect(

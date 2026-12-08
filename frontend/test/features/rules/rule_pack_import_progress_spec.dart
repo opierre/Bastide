@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:bastide/core/api/api_client.dart';
 import 'package:bastide/core/api/api_client_provider.dart';
 import 'package:bastide/core/runs/run_event.dart';
 import 'package:bastide/core/runs/run_progress_provider.dart';
@@ -12,16 +11,12 @@ import 'package:bastide/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:bastide/features/categories/domain/category.dart';
-import 'package:bastide/features/rules/domain/rule.dart';
 import 'package:mocktail/mocktail.dart';
 
+import '../../support/fake_api.dart';
 import '../../support/rules_api.dart';
-import '../../support/transactions_api.dart' show categoryJson;
 import '../../support/pack_import_runs.dart';
 import '../../support/pump_panel.dart';
-
-class MockApiClient extends Mock implements ApiClient {}
 
 final _preview = RulePackPreview.fromJson(const {
   'name': 'Commerces du quartier',
@@ -51,39 +46,26 @@ Map<String, dynamic> _result({
 };
 
 void main() {
-  late MockApiClient apiClient;
+  late FakeApi api;
   late MockRunProgressClient progress;
   late StreamController<RunUpdate> updates;
 
-  setUpAll(() => registerFallbackValue(<String, dynamic>{}));
-
   setUp(() {
-    apiClient = MockApiClient();
+    api = FakeApi();
     progress = MockRunProgressClient();
     updates = StreamController<RunUpdate>.broadcast();
     when(() => progress.watch(any())).thenAnswer((_) => updates.stream);
-    when(
-      () =>
-          apiClient.post('/rules/packs/import-runs', body: any(named: 'body')),
-    ).thenAnswer((_) async => packImportRunJson());
+    api.reply('POST', '/rules/packs/import-runs', packImportRunJson());
     addTearDown(updates.close);
   });
 
-  void snapshotIs(Map<String, dynamic> json) => when(
-    () => apiClient.get('/rules/packs/import-runs/$packImportRunId'),
-  ).thenAnswer((_) async => json);
+  void snapshotIs(Map<String, dynamic> json) =>
+      api.reply('GET', '/rules/packs/import-runs/$packImportRunId', json);
 
   List<Override> overrides() {
-    when(
-      () => apiClient.get('/rules'),
-    ).thenAnswer((_) async => [for (final rule in <Rule>[]) ruleJson(rule)]);
-    when(() => apiClient.get('/categories')).thenAnswer(
-      (_) async => [
-        for (final category in <AppCategory>[]) categoryJson(category),
-      ],
-    );
+    RulesApi(api);
     return [
-      apiClientProvider.overrideWithValue(apiClient),
+      apiClientProvider.overrideWithValue(api),
       runProgressClientProvider.overrideWithValue(progress),
     ];
   }
@@ -233,12 +215,11 @@ void main() {
         expect(find.text(l10n.rulePackImportRunFailed), findsOneWidget);
 
         const secondRunId = 'pack-run-2';
-        when(
-          () => apiClient.post(
-            '/rules/packs/import-runs',
-            body: any(named: 'body'),
-          ),
-        ).thenAnswer((_) async => packImportRunJson(id: secondRunId));
+        api.reply(
+          'POST',
+          '/rules/packs/import-runs',
+          packImportRunJson(id: secondRunId),
+        );
         await tester.tap(find.byKey(const Key('rulePackImportConfirm')));
         await tester.pump();
         await tester.pump();

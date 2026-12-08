@@ -4,12 +4,10 @@ import 'package:bastide/features/rules/presentation/always_categorize_modal.dart
 import 'package:bastide/features/transactions/domain/transaction.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mocktail/mocktail.dart';
 
+import '../../support/fake_api.dart';
 import '../../support/transactions_api.dart';
 import '../../support/pump_panel.dart';
-
-class MockApiClient extends Mock implements ApiClient {}
 
 final _transaction = Transaction(
   id: 't1',
@@ -69,40 +67,32 @@ Map<String, dynamic> _ruleJson() => {
 };
 
 void main() {
-  late MockApiClient apiClient;
-
-  setUpAll(() => registerFallbackValue(<String, dynamic>{}));
+  late FakeApi api;
 
   setUp(() {
-    apiClient = MockApiClient();
-    when(
-      () => apiClient.get('/transactions', query: any(named: 'query')),
-    ).thenAnswer((_) async => transactionsPageJson([_transaction]));
+    api = FakeApi();
+    api.reply('GET', '/transactions', transactionsPageJson([_transaction]));
 
-    when(() => apiClient.get('/rules')).thenAnswer((_) async => <dynamic>[]);
-    when(
-      () => apiClient.get('/categories'),
-    ).thenAnswer((_) async => _categoryCatalog());
-    when(
-      () => apiClient.get('/rules/suggestion', query: any(named: 'query')),
-    ).thenAnswer(
-      (_) async => {
-        'match_field': 'description_clean',
-        'match_type': 'contains',
-        'pattern': 'ASSUR MAIF',
-      },
-    );
-    when(
-      () => apiClient.post('/rules/preview', body: any(named: 'body')),
-    ).thenAnswer((_) async => {'match_count': 7, 'samples': <dynamic>[]});
-    when(
-      () => apiClient.post('/rules/from-transaction', body: any(named: 'body')),
-    ).thenAnswer((_) async => {'rule': _ruleJson(), 'recategorized_count': 7});
+    api.reply('GET', '/rules', <dynamic>[]);
+    api.reply('GET', '/categories', _categoryCatalog());
+    api.reply('GET', '/rules/suggestion', {
+      'match_field': 'description_clean',
+      'match_type': 'contains',
+      'pattern': 'ASSUR MAIF',
+    });
+    api.reply('POST', '/rules/preview', {
+      'match_count': 7,
+      'samples': <dynamic>[],
+    });
+    api.reply('POST', '/rules/from-transaction', {
+      'rule': _ruleJson(),
+      'recategorized_count': 7,
+    });
   });
 
   Widget wrap({Locale locale = const Locale('fr')}) => panelApp(
     Scaffold(body: AlwaysCategorizeModal(transactionId: _transaction.id)),
-    api: apiClient,
+    api: api,
     locale: locale,
   );
 
@@ -139,11 +129,9 @@ void main() {
           ?.text,
       'ASSUR MAIF',
     );
-    final captured = verify(
-      () =>
-          apiClient.get('/rules/suggestion', query: captureAny(named: 'query')),
-    ).captured.single;
-    expect(captured, {'transaction_id': 't1'});
+    expect(api.callsTo('GET', '/rules/suggestion').single.query, {
+      'transaction_id': 't1',
+    });
   });
 
   testWidgets('creating posts the expected payload and reports the count', (
@@ -161,15 +149,7 @@ void main() {
     await tester.tap(find.byKey(const Key('alwaysRuleSubmit')));
     await tester.pumpAndSettle();
 
-    final payload =
-        verify(
-              () => apiClient.post(
-                '/rules/from-transaction',
-                body: captureAny(named: 'body'),
-              ),
-            ).captured.single
-            as Map<String, dynamic>;
-    expect(payload, {
+    expect(api.lastBody('POST', '/rules/from-transaction'), {
       'transaction_id': 't1',
       'match_field': 'description_clean',
       'match_type': 'contains',
@@ -196,17 +176,17 @@ void main() {
       findsOneWidget,
     );
     expect(find.byKey(const Key('appModalSaveError')), findsNothing);
-    verifyNever(
-      () => apiClient.post('/rules/from-transaction', body: any(named: 'body')),
-    );
+    expect(api.callsTo('POST', '/rules/from-transaction'), isEmpty);
   });
 
   testWidgets('a failed save shows the frame banner and keeps the input', (
     tester,
   ) async {
-    when(
-      () => apiClient.post('/rules/from-transaction', body: any(named: 'body')),
-    ).thenThrow(const ApiFailure(code: 'NETWORK_ERROR', message: 'down'));
+    api.on(
+      'POST',
+      '/rules/from-transaction',
+      (_) => throw const ApiFailure(code: 'NETWORK_ERROR', message: 'down'),
+    );
 
     useDesktopSurface(tester);
     await tester.pumpWidget(wrap());

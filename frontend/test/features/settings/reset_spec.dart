@@ -8,12 +8,10 @@ import 'package:bastide/features/settings/application/backup_controller.dart';
 import 'package:bastide/features/settings/presentation/reset_group.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mocktail/mocktail.dart';
 
+import '../../support/fake_api.dart';
 import '../../support/desktop_surface.dart';
 import '../../support/pump_panel.dart';
-
-class MockApiClient extends Mock implements ApiClient {}
 
 /// Stands in for the save dialog of « Exporter d’abord ».
 class FakeBackupFiles implements BackupFiles {
@@ -54,35 +52,28 @@ const _user = AuthUser(
 );
 
 void main() {
-  late MockApiClient apiClient;
+  late FakeApi api;
   late FakeBackupFiles files;
 
   setUp(() {
-    apiClient = MockApiClient();
+    api = FakeApi();
     files = FakeBackupFiles();
-    when(() => apiClient.get('/settings')).thenAnswer(
-      (_) async => {
-        'ai_enabled': false,
-        'inference_base_url': 'http://127.0.0.1:11434/v1',
-        'model_tag': null,
-        'confidence_threshold': 0.8,
-        'savings_rate_goal_percent': 20,
-        'last_backup_at': null,
-      },
-    );
-    when(
-      () => apiClient.get('/database/summary'),
-    ).thenAnswer((_) async => _summaryJson());
+    api.reply('GET', '/settings', {
+      'ai_enabled': false,
+      'inference_base_url': 'http://127.0.0.1:11434/v1',
+      'model_tag': null,
+      'confidence_threshold': 0.8,
+      'savings_rate_goal_percent': 20,
+      'last_backup_at': null,
+    });
+    api.reply('GET', '/database/summary', _summaryJson());
   });
 
-  void stubReset({Object? throws}) {
-    final call = when(() => apiClient.post('/database/reset'));
-    if (throws != null) {
-      call.thenThrow(throws);
-    } else {
-      call.thenAnswer((_) async => _summaryJson());
-    }
-  }
+  void stubReset({Object? throws}) => api.on(
+    'POST',
+    '/database/reset',
+    (_) => throws == null ? _summaryJson() : throw throws,
+  );
 
   Widget wrap({Locale locale = const Locale('fr')}) => panelApp(
     const Scaffold(
@@ -90,7 +81,7 @@ void main() {
         child: SizedBox(width: 900, child: ResetGroup()),
       ),
     ),
-    api: apiClient,
+    api: api,
     locale: locale,
     overrides: [
       currentUserProvider.overrideWithValue(_user),
@@ -131,7 +122,7 @@ void main() {
 
       await type('suppr');
       expect(tester.widget<AppButton>(_submit).onPressed, isNull);
-      verifyNever(() => apiClient.post('/database/reset'));
+      expect(api.callsTo('POST', '/database/reset'), isEmpty);
 
       for (final word in ['supprimer', 'SUPPRIMER', 'Supprimer']) {
         await type(word);
@@ -154,7 +145,7 @@ void main() {
       await tester.tap(_submit);
       await tester.pumpAndSettle();
 
-      verify(() => apiClient.post('/database/reset')).called(1);
+      expect(api.callsTo('POST', '/database/reset'), hasLength(1));
       expect(find.byKey(const Key('resetConfirmCounts')), findsNothing);
       expect(find.text('Base de données réinitialisée.'), findsOneWidget);
       // Let the toast's timer run out so no timer outlives the test.

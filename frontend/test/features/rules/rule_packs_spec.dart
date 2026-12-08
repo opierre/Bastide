@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:bastide/core/api/api_client.dart';
 import 'package:bastide/core/runs/run_progress_client.dart';
 import 'package:bastide/core/runs/run_progress_provider.dart';
 import 'package:bastide/core/widgets/app_modal.dart';
@@ -10,16 +9,12 @@ import 'package:bastide/features/categories/presentation/categories_screen.dart'
 import 'package:bastide/features/rules/application/rule_packs_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:bastide/features/rules/domain/rule.dart';
-import 'package:mocktail/mocktail.dart';
 
+import '../../support/fake_api.dart';
 import '../../support/categories_fixtures.dart';
 import '../../support/rules_api.dart';
-import '../../support/transactions_api.dart' show categoryJson;
 import '../../support/pack_import_runs.dart';
 import '../../support/pump_panel.dart';
-
-class MockApiClient extends Mock implements ApiClient {}
 
 /// A `RulePackFiles` double: hands back a canned document, and records what an
 /// export would have written instead of touching the filesystem.
@@ -118,20 +113,15 @@ Map<String, dynamic> _exportJson({
 };
 
 Widget _wrap(
-  MockApiClient apiClient, {
+  FakeApi api, {
   required FakeRulePackFiles files,
   RunProgressClient? progress,
   List<AppCategory> categories = const [],
 }) {
-  when(
-    () => apiClient.get('/rules'),
-  ).thenAnswer((_) async => [for (final rule in <Rule>[]) ruleJson(rule)]);
-  when(() => apiClient.get('/categories')).thenAnswer(
-    (_) async => [for (final category in categories) categoryJson(category)],
-  );
+  RulesApi(api, categories: categories);
   return panelApp(
     const Scaffold(body: CategoriesScreen()),
-    api: apiClient,
+    api: api,
     overrides: [
       runProgressClientProvider.overrideWithValue(
         progress ?? MockRunProgressClient(),
@@ -147,25 +137,19 @@ Future<void> _openRules(WidgetTester tester) async {
 }
 
 void main() {
-  late MockApiClient apiClient;
-
-  setUpAll(() => registerFallbackValue(<String, dynamic>{}));
+  late FakeApi api;
 
   setUp(() {
-    apiClient = MockApiClient();
-    when(
-      () => apiClient.get('/rules/packs/builtin'),
-    ).thenAnswer((_) async => [_builtinJson()]);
+    api = FakeApi();
+    api.reply('GET', '/rules/packs/builtin', [_builtinJson()]);
   });
 
   testWidgets(
     'importing a file always shows the report before writing anything',
     (tester) async {
-      when(
-        () => apiClient.post('/rules/packs/preview', body: any(named: 'body')),
-      ).thenAnswer((_) async => _previewJson());
+      api.reply('POST', '/rules/packs/preview', _previewJson());
       final progress = stubQuickPackImport(
-        apiClient,
+        api,
         result: {
           'created_count': 10,
           'skipped_count': 2,
@@ -179,7 +163,7 @@ void main() {
       final files = FakeRulePackFiles(pickedSource: _packSource());
       await tester.pumpWidget(
         _wrap(
-          apiClient,
+          api,
           files: files,
           progress: progress,
           categories: [
@@ -199,12 +183,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Nothing written yet — the report comes first, always.
-      verifyNever(
-        () => apiClient.post(
-          '/rules/packs/import-runs',
-          body: any(named: 'body'),
-        ),
-      );
+      expect(api.callsTo('POST', '/rules/packs/import-runs'), isEmpty);
       expect(
         find.text(
           'Ce pack catégoriserait 342 de vos transactions non catégorisées.',
@@ -228,12 +207,7 @@ void main() {
       await tester.tap(find.byKey(const Key('rulePackImportConfirm')));
       await tester.pumpAndSettle();
 
-      verify(
-        () => apiClient.post(
-          '/rules/packs/import-runs',
-          body: any(named: 'body'),
-        ),
-      ).called(1);
+      expect(api.callsTo('POST', '/rules/packs/import-runs'), hasLength(1));
       expect(find.text('10 règles importées'), findsOneWidget);
     },
   );
@@ -242,7 +216,7 @@ void main() {
     tester,
   ) async {
     final files = FakeRulePackFiles(pickedSource: _packSource(type: 'regex'));
-    await tester.pumpWidget(_wrap(apiClient, files: files));
+    await tester.pumpWidget(_wrap(api, files: files));
     await tester.pumpAndSettle();
     await _openRules(tester);
 
@@ -258,9 +232,7 @@ void main() {
     expect(find.text('Ce fichier n’a pas été accepté'), findsOneWidget);
     expect(find.byKey(const Key('rulePackRefusal')), findsOneWidget);
     expect(find.textContaining('Rien n’a été importé.'), findsOneWidget);
-    verifyNever(
-      () => apiClient.post('/rules/packs/preview', body: any(named: 'body')),
-    );
+    expect(api.callsTo('POST', '/rules/packs/preview'), isEmpty);
 
     await tester.tap(find.byKey(const Key('rulePackRefusedClose')));
     await tester.pumpAndSettle();
@@ -270,10 +242,10 @@ void main() {
   testWidgets(
     'export shows the pack contents and the omission report before saving',
     (tester) async {
-      when(
-        () => apiClient.get('/rules/packs/export', query: any(named: 'query')),
-      ).thenAnswer(
-        (_) async => _exportJson(
+      api.reply(
+        'GET',
+        '/rules/packs/export',
+        _exportJson(
           omitted: [
             {'rule_id': 'r9', 'pattern': '^CB .*AMAZON', 'reason': 'regex'},
           ],
@@ -281,7 +253,7 @@ void main() {
       );
 
       final files = FakeRulePackFiles();
-      await tester.pumpWidget(_wrap(apiClient, files: files));
+      await tester.pumpWidget(_wrap(api, files: files));
       await tester.pumpAndSettle();
       await _openRules(tester);
 
@@ -320,11 +292,9 @@ void main() {
 
   group('pack action buttons', () {
     testWidgets('importing the built-in pack hides its button', (tester) async {
-      when(
-        () => apiClient.post('/rules/packs/preview', body: any(named: 'body')),
-      ).thenAnswer((_) async => _previewJson());
+      api.reply('POST', '/rules/packs/preview', _previewJson());
       final progress = stubQuickPackImport(
-        apiClient,
+        api,
         result: {
           'created_count': 10,
           'skipped_count': 2,
@@ -335,12 +305,14 @@ void main() {
         },
       );
       var imported = false;
-      when(
-        () => apiClient.get('/rules/packs/builtin'),
-      ).thenAnswer((_) async => [_builtinJson(imported: imported)]);
+      api.on(
+        'GET',
+        '/rules/packs/builtin',
+        (_) => [_builtinJson(imported: imported)],
+      );
 
       await tester.pumpWidget(
-        _wrap(apiClient, files: FakeRulePackFiles(), progress: progress),
+        _wrap(api, files: FakeRulePackFiles(), progress: progress),
       );
       await tester.pumpAndSettle();
       await _openRules(tester);
