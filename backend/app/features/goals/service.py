@@ -277,8 +277,9 @@ class GoalService:
         ]
 
     def _settle(self, goal: Goal) -> None:
-        """Re-derive `reached` / `active` from the ledger after it changed."""
-        status = _settled_status(goal, self._repository.progress_for(goal.id))
-        if status != goal.status:
-            goal.status = status
-            self._repository.save(goal)
+        """Re-derive `reached` / `active` from the ledger after it changed, and commit both.
+
+        One commit for the ledger line and the status, so a sum that fails leaves neither.
+        """
+        goal.status = _settled_status(goal, self._repository.progress_for(goal.id))
+        self._repository.save(goal)
