@@ -197,7 +197,7 @@ def test_net_delta_keeps_its_sign_when_the_previous_month_was_negative(
     assert body["net_delta_pct"] == 300.0
 
 
-def test_mom_delta_is_safe_when_previous_month_is_absent(
+def test_mom_delta_is_null_when_previous_month_is_absent(
     client: TestClient, tmp_path: Path
 ) -> None:
     headers = _register(client)
@@ -214,10 +214,48 @@ def test_mom_delta_is_safe_when_previous_month_is_absent(
 
     body = _summary(client, headers, "2026-03")
 
-    assert body["income_delta_pct"] == 0.0
-    assert body["expense_delta_pct"] == 0.0
-    assert body["net_delta_pct"] == 0.0
-    assert body["savings_rate_delta_pct"] == 0.0
+    # No baseline is "no comparison", not "no change".
+    assert body["income_delta_pct"] is None
+    assert body["expense_delta_pct"] is None
+    assert body["net_delta_pct"] is None
+    assert body["savings_rate_delta_pct"] is None
+
+
+def test_savings_rate_delta_is_null_when_current_month_has_no_income(
+    client: TestClient, tmp_path: Path
+) -> None:
+    headers = _register(client)
+    account_id = create_account(client, headers)
+    income_category = create_category(client, headers, kind="income")
+    expense_category = create_category(client, headers, kind="expense")
+
+    insert_transaction(
+        tmp_path,
+        account_id,
+        amount_minor=100_000,
+        booked_date=date(2026, 2, 5),
+        category_id=income_category,
+    )
+    insert_transaction(
+        tmp_path,
+        account_id,
+        amount_minor=-150_000,
+        booked_date=date(2026, 2, 6),
+        category_id=expense_category,
+    )
+    insert_transaction(
+        tmp_path,
+        account_id,
+        amount_minor=-10_000,
+        booked_date=date(2026, 3, 5),
+        category_id=expense_category,
+    )
+
+    body = _summary(client, headers, "2026-03")
+
+    # A month without income has no rate, so it can't have "improved" from −50 %.
+    assert body["savings_rate_delta_pct"] is None
+    assert body["expense_delta_pct"] == (10_000 - 150_000) / 150_000 * 100
 
 
 # --- by-category breakdown ----------------------------------------------------------------------

@@ -121,10 +121,10 @@ class DashboardRepository {
     expenseMinor: json['expense_minor'] as int,
     netMinor: json['net_minor'] as int,
     savingsRate: (json['savings_rate'] as num).toDouble(),
-    incomeDeltaPct: (json['income_delta_pct'] as num).toDouble(),
-    expenseDeltaPct: (json['expense_delta_pct'] as num).toDouble(),
-    netDeltaPct: (json['net_delta_pct'] as num).toDouble(),
-    savingsRateDeltaPct: (json['savings_rate_delta_pct'] as num).toDouble(),
+    incomeDeltaPct: (json['income_delta_pct'] as num?)?.toDouble(),
+    expenseDeltaPct: (json['expense_delta_pct'] as num?)?.toDouble(),
+    netDeltaPct: (json['net_delta_pct'] as num?)?.toDouble(),
+    savingsRateDeltaPct: (json['savings_rate_delta_pct'] as num?)?.toDouble(),
     // A whole percent on the wire, a ratio like `savings_rate` in the domain.
     savingsRateGoal: (json['savings_rate_goal_percent'] as int) / 100,
     byCategory: (json['by_category'] as List<dynamic>)
