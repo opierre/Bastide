@@ -81,6 +81,18 @@ class DetectionResult:
     updated_count: int
 
 
+@dataclass(frozen=True, slots=True)
+class ActiveView:
+    """The user's active, unarchived series and which of them missed a charge.
+
+    The one read `summary` and `upcoming` both derive from, built once per request so each
+    loads the series and scans the ledger for missed charges once. Never cached across requests.
+    """
+
+    series: list[RecurringSeries]
+    missed: list[MissedCharge]
+
+
 class RecurringDetectionService:
     """Runs detection over a user's transactions and upserts the series it finds."""
 
@@ -871,8 +883,8 @@ class RecurringService:
         being true the moment the charge lands, so persisting it would mean carrying a flag that
         is wrong between an import and the next detection pass.
         """
-        series = self._repository.list_for_user(user_id, archived=False)
-        active = [row for row in series if row.status in ACTIVE_STATUSES]
+        view = self._active_view(user_id, today)
+        active = view.series
 
         monthly_total = 0
         cadence_counts = dict.fromkeys(NOMINAL_INTERVAL_DAYS, 0)
@@ -888,7 +900,7 @@ class RecurringService:
             cadence_counts=cadence_counts,
             next_charge=_next_charge(active, today),
             price_increases=_price_increases(active, today),
-            missed=self._missed(user_id, active, today),
+            missed=view.missed,
             currency=currency,
         )
 
@@ -901,11 +913,8 @@ class RecurringService:
         ``today``'s month, both included. An irregular series has no expected date to fall there.
         Each charge shows the logo its series does.
         """
-        active = [
-            row
-            for row in self._repository.list_for_user(user_id, archived=False)
-            if row.status in ACTIVE_STATUSES
-        ]
+        view = self._active_view(user_id, today)
+        active = view.series
         through = last_of_month(month_index(today))
         rises = {rise.series_id: rise.delta_minor for rise in _price_increases(active, today)}
         due = [
@@ -914,9 +923,7 @@ class RecurringService:
             if row.cadence != "irregular" and today <= row.next_expected_date <= through
         ]
         by_id = {row.id: row for row in active}
-        overdue = [
-            (by_id[charge.series_id], charge) for charge in self._missed(user_id, active, today)
-        ]
+        overdue = [(by_id[charge.series_id], charge) for charge in view.missed]
 
         charges = [
             UpcomingCharge(
@@ -949,6 +956,15 @@ class RecurringService:
             missed=missed,
             currency=currency,
         )
+
+    def _active_view(self, user_id: str, today: date) -> ActiveView:
+        """The active series and their missed charges, read once for one request."""
+        active = [
+            row
+            for row in self._repository.list_for_user(user_id, archived=False)
+            if row.status in ACTIVE_STATUSES
+        ]
+        return ActiveView(series=active, missed=self._missed(user_id, active, today))
 
     def _missed(
         self, user_id: str, active: list[RecurringSeries], today: date
