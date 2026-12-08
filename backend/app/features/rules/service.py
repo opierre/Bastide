@@ -11,10 +11,10 @@ from app.core.errors import NotFoundError, ValidationError
 from app.features.accounts.models import Account
 from app.features.categories.repository import CategoryRepository
 from app.features.categories.service import require_assignable
-from app.features.rules.engine import match_rule, matches, prepare
 from app.features.rules.logos import LOGO_CONTENT_TYPE, normalize_logo
 from app.features.rules.models import CategorizationRule, RuleLogo
 from app.features.rules.repository import RuleRepository
+from app.features.rules.ruleset import RuleSet
 from app.features.rules.schemas import (
     MatchField,
     MatchType,
@@ -25,7 +25,7 @@ from app.features.rules.schemas import (
     RuleUpdate,
 )
 from app.features.rules.suggest import RuleSuggestion, suggest_rule
-from app.features.transactions.filing import file_by_rule, file_by_user
+from app.features.transactions.filing import file_by_user
 from app.features.transactions.models import Transaction
 from app.features.transactions.read_model import ReadPresenter
 from app.features.transactions.repository import TransactionRepository
@@ -198,20 +198,15 @@ class RuleService:
     def apply(self, user_id: str, account_id: str | None = None) -> int:
         """Re-run the enabled rules over the user's transactions (optionally one account).
 
-        Files each row an enabled rule matches under that rule (`filing.file_by_rule`, which never
+        Files each row an enabled rule matches under that rule (`RuleSet.file`, which never
         touches a row the user filed), and leaves non-matching rows as-is.
         Returns the number of transactions whose category or review state changed; a row only
         re-attributed to another rule with the same category is updated but not counted.
         """
-        rules = prepare(self._repository.list_enabled_by_user(user_id))
-        transactions = list(self._db.scalars(self._transactions_query(user_id, account_id)))
-
-        recategorized_count = 0
-        for transaction in transactions:
-            rule = match_rule(transaction, rules)
-            if rule is not None and file_by_rule(transaction, rule):
-                recategorized_count += 1
-
+        rules = RuleSet(self._repository.list_enabled_by_user(user_id))
+        recategorized_count = rules.file(
+            self._db.scalars(self._transactions_query(user_id, account_id))
+        )
         self._db.commit()
         return recategorized_count
 
@@ -242,17 +237,11 @@ class RuleService:
             Transaction.booked_date.desc(), Transaction.id.desc()
         )
 
-        match_count = 0
-        samples: list[Transaction] = []
-        for transaction in self._db.scalars(query):
-            if not matches(transaction, candidate):
-                continue
-            match_count += 1
-            if len(samples) < PREVIEW_SAMPLE_LIMIT:
-                samples.append(transaction)
+        matched = RuleSet([candidate]).matching(self._db.scalars(query))
+        samples = matched[:PREVIEW_SAMPLE_LIMIT]
         self._load_categories(samples)
         return RulePreviewResult(
-            match_count=match_count,
+            match_count=len(matched),
             samples=ReadPresenter.for_user(self._db, user_id).transactions(samples),
         )
 

@@ -21,10 +21,10 @@ from app.features.accounts.card_settlements import CardSettlements
 from app.features.accounts.models import Account
 from app.features.accounts.schemas import CardSettlementStatus
 from app.features.categories.repository import CategoryRepository
-from app.features.rules.engine import matches, matches_condition
 from app.features.rules.models import CategorizationRule
+from app.features.rules.ruleset import RuleSet
 from app.features.rules.service import validate_pattern
-from app.features.transactions.filing import file_by_rule, unfile
+from app.features.transactions.filing import unfile
 from app.features.transactions.ledger import CARD_SETTLEMENT_CATEGORY_KEY
 from app.features.transactions.models import Transaction
 
@@ -139,15 +139,13 @@ class SettlementRuleService:
         )
         if first_card_day is None or card.settlement_account_id is None:
             return first_card_day
-        probe = CategorizationRule(
-            match_field=SETTLEMENT_MATCH_FIELD, match_type=match_type, pattern=pattern
-        )
         debits = [
             row.booked_date
-            for row in self._db.scalars(
-                select(Transaction).where(Transaction.account_id == card.settlement_account_id)
+            for row in _condition(match_type, pattern).matching(
+                self._db.scalars(
+                    select(Transaction).where(Transaction.account_id == card.settlement_account_id)
+                )
             )
-            if matches_condition(row, probe)
         ]
         return suggest_applies_from(first_card_day, debits)
 
@@ -196,26 +194,27 @@ class SettlementRuleService:
         # A new rule gets its id on flush, and the rows it files below record that id.
         self._db.flush()
 
-        moved = 0
-        for transaction in self._db.scalars(
-            select(Transaction)
-            .join(Account, Account.id == Transaction.account_id)
-            .where(
-                Account.user_id == card.user_id,
-                Transaction.categorization_source != "user",
+        rows = list(
+            self._db.scalars(
+                select(Transaction)
+                .join(Account, Account.id == Transaction.account_id)
+                .where(
+                    Account.user_id == card.user_id,
+                    Transaction.categorization_source != "user",
+                )
             )
-        ):
-            if matches(transaction, rule):
-                if file_by_rule(transaction, rule):
+        )
+        moved = RuleSet([rule]).file(rows)
+        if applies_from is not None:
+            for transaction in _condition(match_type, pattern).matching(rows):
+                if (
+                    transaction.booked_date < applies_from
+                    and transaction.category_id == category.id
+                    and transaction.categorization_source == "rule"
+                ):
+                    # Before the rule's start: a debit paying purchases the ledger doesn't hold.
+                    unfile(transaction)
                     moved += 1
-            elif (
-                transaction.category_id == category.id
-                and transaction.categorization_source == "rule"
-                and matches_condition(transaction, rule)
-            ):
-                # Before the rule's start: a debit paying purchases the ledger doesn't hold.
-                unfile(transaction)
-                moved += 1
 
         self._db.commit()
         self._db.refresh(rule)
@@ -227,6 +226,20 @@ class SettlementRuleService:
         See `CardSettlements.issue` for the order the reasons come in.
         """
         return CardSettlementStatus(cards=CardSettlements.for_user(self._db, user_id).issues())
+
+
+def _condition(match_type: str, pattern: str) -> RuleSet:
+    """A card rule's condition alone, whatever its start date."""
+    return RuleSet(
+        [
+            CategorizationRule(
+                match_field=SETTLEMENT_MATCH_FIELD,
+                match_type=match_type,
+                pattern=pattern,
+                enabled=True,
+            )
+        ]
+    )
 
 
 def _require_card(account: Account) -> None:

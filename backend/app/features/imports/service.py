@@ -21,9 +21,8 @@ from app.features.imports.parsers.ofx import (
     parse_statements,
 )
 from app.features.imports.repository import ImportRepository
-from app.features.rules.engine import match_rule, prepare
-from app.features.rules.repository import RuleRepository
-from app.features.transactions.filing import file_by_rule, unfile
+from app.features.rules.ruleset import RuleSet
+from app.features.transactions.filing import unfile
 from app.features.transactions.models import Transaction
 
 _QFX_EXTENSION = ".qfx"
@@ -158,7 +157,6 @@ class ImportService:
         period_end = max((t.booked_date for t in canonical_transactions), default=today)
 
         new_rows, duplicate_count = self._dedup(account.id, canonical_transactions)
-        rules = prepare(RuleRepository(self._db).list_enabled_by_user(user.id))
 
         batch = ImportBatch(
             id=str(uuid4()),
@@ -192,10 +190,8 @@ class ImportService:
                 dedup_hash=row.dedup_hash,
             )
             unfile(transaction)
-            matched_rule = match_rule(transaction, rules)
-            if matched_rule is not None:
-                file_by_rule(transaction, matched_rule)
             new_transactions.append(transaction)
+        RuleSet.for_user(self._db, user.id).file(new_transactions)
 
         # The batch goes in first: the rows `book` adds reference it.
         self._db.add(batch)
