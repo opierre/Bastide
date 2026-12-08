@@ -4,10 +4,7 @@ library;
 
 export 'application/auth_controller.dart' show authControllerProvider;
 export 'application/current_user_provider.dart' show currentUserProvider;
-export 'application/profile_controllers.dart'
-    show
-        textSizePreferenceControllerProvider,
-        themePreferenceControllerProvider;
+export 'application/profile_controllers.dart' show profileControllerProvider;
 export 'domain/password_rule.dart' show minPasswordLength;
 export 'presentation/avatar_picker.dart' show AvatarPicker;
 export 'presentation/display_name_modal.dart' show DisplayNameModal;

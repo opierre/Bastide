@@ -80,8 +80,8 @@ class _PasswordChangeModalState extends ConsumerState<PasswordChangeModal>
     final l10n = AppLocalizations.of(context)!;
     await perform<void>(
       () => ref
-          .read(passwordChangeControllerProvider)
-          .change(
+          .read(profileControllerProvider)
+          .changePassword(
             currentPassword: _currentController.text,
             newPassword: _newController.text,
           ),
