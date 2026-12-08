@@ -5,6 +5,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.core.money import MAX_AMOUNT_MINOR
+
 #: Every value `goals.status` may carry. `reached` is *derived* — it is settled from the
 #: allocation sum, never asserted by a client (see `GoalStatusPatch`).
 GoalStatus = Literal["active", "reached", "archived"]
@@ -29,7 +31,7 @@ class GoalCreate(BaseModel):
     name: str = Field(min_length=1, max_length=255)
     #: A target is an amount to reach, so positive — the money sign convention
     #: applies to movements, and a goal is not one.
-    target_minor: int = Field(gt=0)
+    target_minor: int = Field(gt=0, le=MAX_AMOUNT_MINOR)
     target_date: date | None = None
 
 
@@ -43,7 +45,7 @@ class GoalUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     name: str | None = Field(default=None, min_length=1, max_length=255)
-    target_minor: int | None = Field(default=None, gt=0)
+    target_minor: int | None = Field(default=None, gt=0, le=MAX_AMOUNT_MINOR)
     target_date: date | None = None
     status: GoalStatusPatch | None = None
 
@@ -82,7 +84,7 @@ class AllocationCreate(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    amount_minor: int
+    amount_minor: int = Field(ge=-MAX_AMOUNT_MINOR, le=MAX_AMOUNT_MINOR)
     allocated_on: date
     note: str | None = None
 
@@ -94,7 +96,7 @@ class AllocationRead(BaseModel):
 
     id: str
     goal_id: str
-    amount_minor: int
+    amount_minor: int = Field(ge=-MAX_AMOUNT_MINOR, le=MAX_AMOUNT_MINOR)
     allocated_on: date
     note: str | None
     created_at: datetime

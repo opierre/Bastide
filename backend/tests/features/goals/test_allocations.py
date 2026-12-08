@@ -106,6 +106,26 @@ def test_over_allocating_is_accepted_and_reported_unclamped(client: TestClient) 
     assert goal["status"] == "reached"
 
 
+def test_an_allocation_past_the_money_cap_is_refused(client: TestClient) -> None:
+    """Capping each line keeps the ledger's sum inside SQLite's 64-bit integers, so the goals
+    list can always be read back."""
+    headers = register(client)
+    goal_id = create_goal(client, headers)["id"]
+    allocate(client, headers, goal_id, 10**15)
+    allocate(client, headers, goal_id, -(10**15))
+
+    for amount in (10**15 + 1, -(10**15) - 1, 2**62 + 2**61):
+        response = client.post(
+            f"/api/v1/goals/{goal_id}/allocations",
+            json={"amount_minor": amount, "allocated_on": "2026-05-01"},
+            headers=headers,
+        )
+        assert response.status_code == 422, amount
+
+    assert read_goal(client, headers, goal_id)["progress_minor"] == 0
+    assert len(list_goals(client, headers)) == 1
+
+
 def test_allocations_across_goals_may_exceed_the_savings_balance(client: TestClient) -> None:
     headers = register(client)
     client.post("/api/v1/accounts", json=ACCOUNT_PAYLOAD, headers=headers)
