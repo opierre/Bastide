@@ -47,10 +47,10 @@ from app.features.rules.packs.schema import (
     RulePackSource,
     embedded_logo_size,
 )
-from app.features.rules.presenter import ReadPresenter
 from app.features.rules.repository import RuleRepository
 from app.features.rules.service import PREVIEW_SAMPLE_LIMIT, RuleService
 from app.features.transactions.models import Transaction
+from app.features.transactions.read_model import ReadPresenter
 from app.features.transactions.repository import TransactionRepository
 
 #: Where the bundled packs live. Shipped as data files rather than Python literals so a pack is
@@ -213,9 +213,7 @@ class RulePackService:
             duplicate_count=plan.duplicate_count,
             unresolved=plan.unresolved,
             would_match_count=would_match_count,
-            samples=ReadPresenter.for_user(self._rules, self._transactions, user_id).transactions(
-                samples
-            ),
+            samples=ReadPresenter.for_user(self._db, user_id).transactions(samples),
             logo_count=len(plan.logos),
             logo_download_count=sum(isinstance(p.logo, LinkedLogo) for p in plan.logos),
         )

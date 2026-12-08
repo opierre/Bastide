@@ -1,17 +1,18 @@
 """Business logic for listing, fetching, and patching transactions."""
 
-from dataclasses import dataclass
 from datetime import date
+
+from sqlalchemy.orm import Session
 
 from app.core.errors import NotFoundError, ValidationError
 from app.features.categories.repository import CategoryRepository
-from app.features.recurring.models import RecurringSeries
-from app.features.rules.engine import matches, prepare
-from app.features.rules.models import CategorizationRule
-from app.features.rules.presenter import ReadPresenter
-from app.features.rules.repository import RuleRepository
 from app.features.transactions.filing import file_by_user
 from app.features.transactions.models import Transaction
+from app.features.transactions.read_model import (
+    ReadPresenter,
+    TransactionContext,
+    transaction_context,
+)
 from app.features.transactions.repository import TransactionRepository
 from app.features.transactions.schemas import TransactionPage, TransactionRead, TransactionUpdate
 
@@ -19,21 +20,6 @@ PAGE_SIZE = 50
 
 #: The largest page a client may ask for with `limit`.
 MAX_PAGE_SIZE = 200
-
-#: How many earlier operations of the same merchant the inspector lists.
-SAME_MERCHANT_LIMIT = 5
-
-
-@dataclass(frozen=True)
-class TransactionContext:
-    """What surrounds a transaction: its import, the rule that filed it, its series, and the
-    merchant's earlier operations."""
-
-    import_batch_id: str
-    import_file_name: str | None
-    rule: CategorizationRule | None
-    series: RecurringSeries | None
-    same_merchant: list[Transaction]
 
 
 class TransactionNotFoundError(NotFoundError):
@@ -55,11 +41,11 @@ class TransactionService:
         self,
         repository: TransactionRepository,
         categories: CategoryRepository,
-        rules: RuleRepository,
+        db: Session,
     ) -> None:
         self._repository = repository
         self._categories = categories
-        self._rules = rules
+        self._db = db
 
     def list_for_user(
         self,
@@ -102,9 +88,7 @@ class TransactionService:
             import_batch_id=import_batch_id,
         )
         return TransactionPage(
-            items=ReadPresenter.for_user(self._rules, self._repository, user_id).transactions(
-                items
-            ),
+            items=ReadPresenter.for_user(self._db, user_id).transactions(items),
             page=page,
             page_size=limit,
             total=total,
@@ -118,9 +102,7 @@ class TransactionService:
             TransactionNotFoundError: no such transaction, or it belongs to another user.
         """
         transaction = self._get(user_id, transaction_id)
-        return ReadPresenter.for_user(self._rules, self._repository, user_id).transaction(
-            transaction
-        )
+        return ReadPresenter.for_user(self._db, user_id).transaction(transaction)
 
     def _get(self, user_id: str, transaction_id: str) -> Transaction:
         transaction = self._repository.get_by_id_for_user(transaction_id, user_id)
@@ -148,36 +130,12 @@ class TransactionService:
         if data.merchant is not None:
             transaction.merchant = data.merchant
         self._repository.update(transaction)
-        return ReadPresenter.for_user(self._rules, self._repository, user_id).transaction(
-            transaction
-        )
+        return ReadPresenter.for_user(self._db, user_id).transaction(transaction)
 
     def context(self, user_id: str, transaction_id: str) -> TransactionContext:
         """What the inspector shows around a transaction the user owns.
 
-        The rule is resolved when read, as the logo is: a transaction does not record which rule
-        filed it. It is the first enabled rule, by priority, that matches the row and targets its
-        category, and only for a row a rule filed.
-
         Raises:
             TransactionNotFoundError: no such transaction, or it belongs to another user.
         """
-        transaction = self._get(user_id, transaction_id)
-        series_id = self._repository.series_ids([transaction.id]).get(transaction.id)
-        return TransactionContext(
-            import_batch_id=transaction.import_batch_id,
-            import_file_name=self._repository.import_file_name(transaction.import_batch_id),
-            rule=self._filing_rule(user_id, transaction),
-            series=self._repository.get_series(series_id) if series_id is not None else None,
-            same_merchant=self._repository.list_same_merchant_for_user(
-                user_id, transaction, limit=SAME_MERCHANT_LIMIT
-            ),
-        )
-
-    def _filing_rule(self, user_id: str, transaction: Transaction) -> CategorizationRule | None:
-        if transaction.categorization_source != "rule" or transaction.category_id is None:
-            return None
-        for rule in prepare(self._rules.list_enabled_by_user(user_id)):
-            if rule.category_id == transaction.category_id and matches(transaction, rule):
-                return rule
-        return None
+        return transaction_context(self._db, user_id, self._get(user_id, transaction_id))

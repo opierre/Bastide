@@ -54,10 +54,11 @@ from app.features.recurring.schemas import (
     UpcomingMissedCharge,
 )
 from app.features.recurring.similarity import amounts_close, keys_alike
-from app.features.rules.presenter import ReadPresenter
+from app.features.rules.logos import RuleLogoResolver
 from app.features.rules.repository import RuleRepository
 from app.features.transactions.ledger import is_card_settlement
 from app.features.transactions.models import Transaction
+from app.features.transactions.read_model import ReadPresenter
 from app.features.transactions.repository import TransactionRepository
 from app.features.transactions.schemas import TransactionPage
 from app.features.transactions.service import TransactionNotFoundError
@@ -530,7 +531,7 @@ class RecurringService:
         return self._series_reads(self._presenter(user_id), series)
 
     def _presenter(self, user_id: str) -> ReadPresenter:
-        return ReadPresenter.for_user(self._rules, self._transactions, user_id)
+        return ReadPresenter(RuleLogoResolver(self._rules, user_id).fill, self._repository)
 
     def _series_reads(
         self, presenter: ReadPresenter, series: Sequence[RecurringSeries]
@@ -630,7 +631,7 @@ class RecurringService:
         tracked_side = identity.side(seed)
         tracked = self._repository.get_by_merchant_key(user_id, *tracked_side)
 
-        outflows = self._transactions.list_unlinked_outflows_for_user(
+        outflows = self._repository.list_unlinked_outflows_for_user(
             user_id, account_id=seed.account_id
         )
         if tracked is not None:
@@ -750,7 +751,7 @@ class RecurringService:
         matches = sorted(
             (
                 transaction
-                for transaction in self._transactions.list_unlinked_outflows_for_user(user_id)
+                for transaction in self._repository.list_unlinked_outflows_for_user(user_id)
                 if not needle or needle in _searchable(transaction)
             ),
             key=rank,
