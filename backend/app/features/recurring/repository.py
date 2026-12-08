@@ -84,6 +84,23 @@ class RecurringRepository:
         )
         return [(occurrence, transaction) for occurrence, transaction in rows]
 
+    def occurrence_transactions(self, series_ids: Sequence[str]) -> dict[str, list[Transaction]]:
+        """The transactions each series links, keyed by series id; a series with none is absent.
+
+        One query per chunk of ids rather than `list_occurrences` per series, so detection
+        does not pay a query for every hand-created series it extends.
+        """
+        linked: dict[str, list[Transaction]] = {}
+        for chunk in chunks(series_ids):
+            rows = self._db.execute(
+                select(RecurringOccurrence.series_id, Transaction)
+                .join(Transaction, Transaction.id == RecurringOccurrence.transaction_id)
+                .where(RecurringOccurrence.series_id.in_(chunk))
+            )
+            for series_id, transaction in rows:
+                linked.setdefault(series_id, []).append(transaction)
+        return linked
+
     def latest_charges(self, series_ids: Sequence[str]) -> dict[str, Transaction]:
         """Each series' most recent charge, keyed by series id; a series with none is absent."""
         latest: dict[str, Transaction] = {}

@@ -9,6 +9,8 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import event
+from sqlalchemy.engine import Engine
 
 from tests.api import register as _register
 from tests.factories import create_account, insert_transaction
@@ -320,6 +322,39 @@ def test_a_price_change_on_a_manual_series_is_recorded_not_applied(
     series = _only(client, headers)
     assert (series["price_change_minor"], series["expected_amount_minor"]) == (-400, -1799)
     assert series["price_changed_at"] == (START + timedelta(days=60)).isoformat()
+
+
+def test_detection_queries_do_not_grow_with_the_number_of_manual_series(
+    client: TestClient, tmp_path: Path
+) -> None:
+    def statements_to_extend(email: str, merchants: list[str]) -> int:
+        headers = _register(client, email)
+        account_id = create_account(client, headers)
+        for merchant in merchants:
+            ticked = _insert_subscription(tmp_path, account_id, label=merchant, offsets=(0, 30))
+            _create_manual(client, headers, account_id, ticked, label=merchant)
+            _insert_subscription(tmp_path, account_id, label=merchant, offsets=(60,))
+
+        statements: list[str] = []
+
+        def count(*args: object) -> None:
+            statements.append(str(args[2]))
+
+        event.listen(Engine, "before_cursor_execute", count)
+        try:
+            result = _detect(client, headers)
+        finally:
+            event.remove(Engine, "before_cursor_execute", count)
+        assert result == {"created_count": 0, "updated_count": len(merchants)}
+        return len(statements)
+
+    one = statements_to_extend("amelie@example.com", ["PRLV SEPA SALLE ORION"])
+    four = statements_to_extend(
+        "bruno@example.com",
+        ["PRLV SEPA SALLE ORION", "PRLV MEDIATHEQUE LUMEN", "CB KIOSQUE ZEPHYR", "PRLV VELO CYAN"],
+    )
+
+    assert four == one
 
 
 # --- scoping ---------------------------------------------------------------------------------
