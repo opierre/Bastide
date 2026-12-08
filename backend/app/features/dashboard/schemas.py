@@ -29,13 +29,16 @@ class DashboardSummary(BaseModel):
     expense_minor: int
     net_minor: int
     savings_rate: float
-    income_delta_pct: float
-    expense_delta_pct: float
-    net_delta_pct: float
+    #: MoM changes in percent; `None` when the previous month's figure is 0 (no baseline),
+    #: so "no comparison" never reads as "no change".
+    income_delta_pct: float | None
+    expense_delta_pct: float | None
+    net_delta_pct: float | None
 
     #: MoM change in savings rate, in percentage *points* (e.g. `0.223` → `0.204` is `-1.9`, not
-    #: `-8.5`), so the frontend can show it directly beside the ratio without rescaling.
-    savings_rate_delta_pct: float
+    #: `-8.5`), so the frontend can show it directly beside the ratio without rescaling. `None`
+    #: when either month has no income, since a month without income has no rate.
+    savings_rate_delta_pct: float | None
 
     #: The user's savings-rate goal in whole percent (`PATCH /settings`), what the rate's
     #: repère measures against.
