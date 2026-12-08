@@ -1,9 +1,9 @@
 """Pydantic I/O for savings goals and their allocation ledger."""
 
 from datetime import date, datetime
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
 #: Every value `goals.status` may carry. `reached` is *derived* — it is settled from the
 #: allocation sum, never asserted by a client (see `GoalStatusPatch`).
@@ -13,6 +13,10 @@ GoalStatus = Literal["active", "reached", "archived"]
 #: about a goal; whether a restored goal lands on `active` or `reached` is
 #: the backend's arithmetic, so `reached` is not something a payload may claim.
 GoalStatusPatch = Literal["active", "archived"]
+
+#: A goal's name, stripped before its length is checked, so a blank one is refused
+#: rather than stored as an empty title.
+GoalName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=255)]
 
 
 class GoalCreate(BaseModel):
@@ -26,7 +30,7 @@ class GoalCreate(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    name: str = Field(min_length=1, max_length=255)
+    name: GoalName
     #: A target is an amount to reach, so positive — the money sign convention
     #: applies to movements, and a goal is not one.
     target_minor: int = Field(gt=0)
@@ -42,7 +46,7 @@ class GoalUpdate(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    name: str | None = Field(default=None, min_length=1, max_length=255)
+    name: GoalName | None = None
     target_minor: int | None = Field(default=None, gt=0)
     target_date: date | None = None
     status: GoalStatusPatch | None = None
@@ -84,7 +88,15 @@ class AllocationCreate(BaseModel):
 
     amount_minor: int
     allocated_on: date
-    note: str | None = None
+    note: str | None = Field(default=None, max_length=255)
+
+    @field_validator("amount_minor")
+    @classmethod
+    def _not_zero(cls, value: int) -> int:
+        # An allocation of nothing is a line that says nothing.
+        if value == 0:
+            raise ValueError("An allocation cannot be zero.")
+        return value
 
 
 class AllocationRead(BaseModel):

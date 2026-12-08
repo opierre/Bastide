@@ -88,6 +88,42 @@ def test_deleting_an_allocation_recomputes_the_status(client: TestClient) -> Non
     assert len(list_allocations(client, headers, goal_id)) == 1
 
 
+# --- what a line may say -------------------------------------------------------------------
+
+
+def test_a_line_of_nothing_or_an_oversized_note_is_refused(client: TestClient) -> None:
+    headers = register(client)
+    goal_id = create_goal(client, headers)["id"]
+
+    for line in (
+        {"amount_minor": 0, "allocated_on": "2026-05-01"},
+        {"amount_minor": 10_000, "allocated_on": "2026-05-01", "note": "x" * 256},
+    ):
+        response = client.post(f"/api/v1/goals/{goal_id}/allocations", json=line, headers=headers)
+        assert response.status_code == 422, line
+
+    assert list_allocations(client, headers, goal_id) == []
+
+
+def test_a_withdrawal_may_empty_the_envelope_but_not_overdraw_it(client: TestClient) -> None:
+    headers = register(client)
+    goal_id = create_goal(client, headers, target_minor=1_000_000)["id"]
+    allocate(client, headers, goal_id, 50_000)
+
+    response = client.post(
+        f"/api/v1/goals/{goal_id}/allocations",
+        json={"amount_minor": -50_001, "allocated_on": "2026-05-02"},
+        headers=headers,
+    )
+
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "GOAL_ALLOCATION_OVERDRAWN"
+    assert read_goal(client, headers, goal_id)["progress_minor"] == 50_000
+
+    allocate(client, headers, goal_id, -50_000, "2026-05-02")
+    assert read_goal(client, headers, goal_id)["progress_minor"] == 0
+
+
 # --- over-allocation ------------------------------------------------------------------------
 
 

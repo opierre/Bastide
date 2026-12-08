@@ -10,7 +10,7 @@ from collections.abc import Callable, Iterable
 from datetime import UTC, date, datetime
 from typing import NamedTuple
 
-from app.core.errors import NotFoundError
+from app.core.errors import NotFoundError, ValidationError
 from app.features.auth.models import User
 from app.features.goals.images import (
     BANNER_CONTENT_TYPE,
@@ -45,6 +45,12 @@ class AllocationNotFoundError(NotFoundError):
     """Raised when an allocation doesn't exist or belongs to another goal."""
 
     code = "GOAL_ALLOCATION_NOT_FOUND"
+
+
+class AllocationOverdrawnError(ValidationError):
+    """Raised when a withdrawal would take a goal's progress below zero."""
+
+    code = "GOAL_ALLOCATION_OVERDRAWN"
 
 
 def _settled_status(goal: Goal, progress_minor: int) -> GoalStatus:
@@ -226,10 +232,19 @@ class GoalService:
         Over-allocation is accepted silently, here and across goals: total allocations may
         exceed whatever the user actually holds, and the UI is what says so.
 
+        A withdrawal is refused if it takes more than the envelope holds: an envelope cannot
+        hold less than nothing.
+
         Raises:
             GoalNotFoundError: no such goal, or it belongs to another user.
+            AllocationOverdrawnError: a withdrawal larger than the goal's progress.
         """
-        goal, _ = self.get(user_id, goal_id)
+        goal, progress_minor = self.get(user_id, goal_id)
+        if data.amount_minor < 0 and progress_minor + data.amount_minor < 0:
+            raise AllocationOverdrawnError(
+                "A withdrawal cannot exceed what the goal holds.",
+                details={"progress_minor": progress_minor},
+            )
         allocation = self._repository.add_allocation(
             GoalAllocation(
                 goal_id=goal.id,
