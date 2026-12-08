@@ -1,6 +1,6 @@
 import 'package:bastide/core/storage/ui_preferences.dart';
 import 'package:bastide/core/theme/tokens.dart';
-import 'package:bastide/core/widgets/app_shell.dart';
+import 'package:bastide/core/widgets/shell/app_shell.dart';
 import 'package:bastide/core/window/window_chrome.dart';
 import 'package:bastide/core/window/window_providers.dart';
 import 'package:bastide/features/auth/domain/auth_user.dart';

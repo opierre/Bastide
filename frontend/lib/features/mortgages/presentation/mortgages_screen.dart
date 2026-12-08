@@ -5,7 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import '../../../core/clock/clock_provider.dart';
 import '../../../core/l10n/formats.dart';
 import '../../../core/theme/tokens.dart';
-import '../../../core/widgets/app_shell.dart';
+import '../../../core/widgets/shell/app_shell.dart';
 import '../../../core/widgets/inline_banner.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/state_views.dart';

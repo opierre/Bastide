@@ -1,6 +1,6 @@
 import 'package:bastide/core/navigation/sidebar_controller.dart';
 import 'package:bastide/core/storage/ui_preferences.dart';
-import 'package:bastide/core/widgets/app_shell.dart';
+import 'package:bastide/core/widgets/shell/app_shell.dart';
 import 'package:bastide/core/widgets/avatar_choice.dart';
 import 'package:bastide/core/window/window_providers.dart';
 import 'package:flutter/material.dart';
