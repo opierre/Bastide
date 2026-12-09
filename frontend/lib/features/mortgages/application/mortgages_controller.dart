@@ -65,7 +65,12 @@ class MortgagesController extends AsyncNotifier<MortgagesState>
 
   @override
   Future<MortgagesState> build() {
-    ref.reloadOn(const {DataChange.income});
+    // With no declared income, the debt ratio runs on the ledger's income.
+    // In place, so the status filter stays.
+    ref.reloadOn(const {
+      DataChange.income,
+      DataChange.ledger,
+    }, refresh: (_) => unawaited(silentReload()));
     return _load(null);
   }
 
