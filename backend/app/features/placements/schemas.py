@@ -9,10 +9,14 @@ from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints
 
+from app.core.money import MAX_AMOUNT_MINOR
+
 #: The envelope catalogue keys (`engine.ENVELOPES`); labelled by the frontend from ARB.
 Envelope = Literal["pea", "pea_pme", "life_insurance", "per", "pee", "securities_account", "other"]
 
 NOTE_MAX_LENGTH = 255
+#: The earliest opening date; every other date is held between the opening and today.
+EARLIEST_DATE = date(1900, 1, 1)
 
 
 def _blank_to_none(value: str | None) -> str | None:
@@ -32,7 +36,9 @@ Note = Annotated[
 ]
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=255)]
 #: Signed, never zero: positive = paid in, negative = withdrawn.
-MovementAmount = Annotated[int, AfterValidator(_not_zero)]
+MovementAmount = Annotated[
+    int, Field(ge=-MAX_AMOUNT_MINOR, le=MAX_AMOUNT_MINOR), AfterValidator(_not_zero)
+]
 
 
 class InvestmentCreate(BaseModel):
@@ -47,9 +53,9 @@ class InvestmentCreate(BaseModel):
     name: Name
     institution: Name
     envelope: Envelope
-    opened_on: date
-    initial_payments_minor: int | None = Field(default=None, gt=0)
-    initial_value_minor: int | None = Field(default=None, ge=0)
+    opened_on: date = Field(ge=EARLIEST_DATE)
+    initial_payments_minor: int | None = Field(default=None, gt=0, le=MAX_AMOUNT_MINOR)
+    initial_value_minor: int | None = Field(default=None, ge=0, le=MAX_AMOUNT_MINOR)
     initial_value_on: date | None = None
 
 
@@ -61,7 +67,7 @@ class InvestmentUpdate(BaseModel):
     name: Name | None = None
     institution: Name | None = None
     envelope: Envelope | None = None
-    opened_on: date | None = None
+    opened_on: date | None = Field(default=None, ge=EARLIEST_DATE)
 
 
 class InvestmentClose(BaseModel):
@@ -73,7 +79,7 @@ class InvestmentClose(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     closed_on: date
-    final_amount_minor: int = Field(ge=0)
+    final_amount_minor: int = Field(ge=0, le=MAX_AMOUNT_MINOR)
 
 
 class MovementCreate(BaseModel):
@@ -105,7 +111,7 @@ class ValuationCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     valued_on: date
-    value_minor: int = Field(ge=0)
+    value_minor: int = Field(ge=0, le=MAX_AMOUNT_MINOR)
     note: Note = None
 
 
@@ -115,7 +121,7 @@ class ValuationUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     valued_on: date | None = None
-    value_minor: int | None = Field(default=None, ge=0)
+    value_minor: int | None = Field(default=None, ge=0, le=MAX_AMOUNT_MINOR)
     note: Note = Field(default=None, description="Null or blank clears the note.")
 
 

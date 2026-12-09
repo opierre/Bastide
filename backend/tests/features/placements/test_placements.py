@@ -215,6 +215,48 @@ def test_a_movement_amount_must_be_a_non_zero_integer(client: TestClient, amount
     assert response.status_code == 422
 
 
+# One past the shared cap: 10^15 + 1 cents, far below SQLite's limit yet refused.
+TOO_LARGE = 10**15 + 1
+
+
+@pytest.mark.parametrize(
+    ("method", "path", "body"),
+    [
+        ("post", "", {**PEA, "initial_payments_minor": TOO_LARGE}),
+        ("post", "", {**PEA, "initial_value_minor": TOO_LARGE}),
+        ("post", "", {**PEA, "opened_on": "1899-12-31"}),
+        ("patch", "{inv}", {"opened_on": "1899-12-31"}),
+        ("post", "{inv}/close", {"closed_on": "2026-05-01", "final_amount_minor": TOO_LARGE}),
+        ("post", "{inv}/movements", {"occurred_on": "2024-01-01", "amount_minor": TOO_LARGE}),
+        ("post", "{inv}/movements", {"occurred_on": "2024-01-01", "amount_minor": -TOO_LARGE}),
+        ("patch", "{inv}/movements/{mov}", {"amount_minor": TOO_LARGE}),
+        ("post", "{inv}/valuations", {"valued_on": "2024-01-01", "value_minor": TOO_LARGE}),
+        ("patch", "{inv}/valuations/{val}", {"value_minor": TOO_LARGE}),
+    ],
+)
+def test_an_amount_past_the_cap_or_an_opening_before_1900_is_refused(
+    client: TestClient, method: str, path: str, body: dict
+) -> None:
+    headers = register(client)
+    inv = create(client, headers)
+    mov = post(
+        client,
+        f"{inv['id']}/movements",
+        headers,
+        {"occurred_on": "2024-01-01", "amount_minor": 100},
+    )
+    val = post(
+        client, f"{inv['id']}/valuations", headers, {"valued_on": "2024-01-01", "value_minor": 100}
+    )
+    url = path.format(inv=inv["id"], mov=mov.json()["id"], val=val.json()["id"])
+
+    response = client.request(method, f"{BASE}/{url}".rstrip("/"), json=body, headers=headers)
+
+    assert response.status_code == 422, response.json()
+    # Nothing was written: the placement's figures are those of the setup.
+    assert get(client, inv["id"], headers)["net_payments_minor"] == 100
+
+
 def test_one_declared_value_per_date(client: TestClient) -> None:
     headers = register(client)
     inv = create(client, headers)
@@ -454,6 +496,23 @@ def test_a_movement_links_to_the_transfer_that_funded_it(
         {"occurred_on": "2026-04-06", "amount_minor": 150_000, "transaction_id": transfer},
     )
     assert error_code(again, 409) == "INVESTMENT_TRANSACTION_ALREADY_LINKED"
+
+
+@pytest.mark.parametrize(
+    "params",
+    [
+        {"amount_minor": 100, "on": "0001-01-01"},
+        {"amount_minor": 100, "on": "9999-12-31"},
+        {"amount_minor": 10**15 + 1, "on": "2026-04-05"},
+    ],
+)
+def test_link_candidates_out_of_range_is_refused(client: TestClient, params: dict) -> None:
+    headers = register(client)
+    inv = create(client, headers)
+
+    response = client.get(f"{BASE}/{inv['id']}/link-candidates", params=params, headers=headers)
+
+    assert response.status_code == 422, response.json()
 
 
 def test_a_link_to_another_users_transaction_is_refused(client: TestClient, tmp_path: Path) -> None:

@@ -6,15 +6,18 @@ Every derived figure is recomputed per request and never stored.
 from datetime import date
 from typing import Annotated
 
+from annotated_types import Ge
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from app.core.clock import get_today
 from app.core.db import get_db
+from app.core.money import MAX_AMOUNT_MINOR
 from app.features.auth.deps import get_current_user
 from app.features.auth.models import User
 from app.features.placements.repository import PlacementRepository
 from app.features.placements.schemas import (
+    EARLIEST_DATE,
     InvestmentClose,
     InvestmentCreate,
     InvestmentDetail,
@@ -116,14 +119,20 @@ async def list_link_candidates(
     investment_id: str,
     service: ServiceDep,
     user: CurrentUser,
-    amount_minor: Annotated[int, Query(description="The movement's signed amount.")],
-    on: Annotated[date, Query(description="The movement's date.")],
+    today: Today,
+    amount_minor: Annotated[
+        int,
+        Query(
+            ge=-MAX_AMOUNT_MINOR, le=MAX_AMOUNT_MINOR, description="The movement's signed amount."
+        ),
+    ],
+    on: Annotated[date, Ge(EARLIEST_DATE), Query(description="The movement's date.")],
     movement_id: Annotated[
         str | None, Query(description="The movement being edited, whose own link is kept.")
     ] = None,
 ) -> list[LinkCandidate]:
     """Imported transactions of the opposite amount near that date, not linked elsewhere."""
-    return service.link_candidates(user, investment_id, amount_minor, on, movement_id)
+    return service.link_candidates(user, investment_id, amount_minor, on, movement_id, today)
 
 
 @router.post(
