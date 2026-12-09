@@ -350,6 +350,14 @@ class TransactionsController extends AsyncNotifier<TransactionsPage> {
     } finally {
       _reporting = false;
     }
+    // The queue tab has no pager: once its page is filed, the rows still
+    // waiting come up in its place.
+    if (state.value case TransactionsPage(
+      items: [],
+      total: > 0,
+    ) when ref.read(transactionFiltersProvider).isReviewTab) {
+      await refreshQuietly();
+    }
   }
 
   /// Accepts the model's proposal for [transaction] as-is.
