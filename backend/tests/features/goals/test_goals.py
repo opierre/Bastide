@@ -89,6 +89,19 @@ def test_a_target_must_be_positive(client: TestClient) -> None:
         assert response.status_code == 422, target
 
 
+def test_a_name_is_trimmed_and_may_not_be_blank(client: TestClient) -> None:
+    headers = register(client)
+    goal = create_goal(client, headers, name="  Voyage Japon  ")
+    assert goal["name"] == "Voyage Japon"
+
+    created = client.post("/api/v1/goals", json={**GOAL_PAYLOAD, "name": "   "}, headers=headers)
+    patched = client.patch(f"/api/v1/goals/{goal['id']}", json={"name": " "}, headers=headers)
+
+    assert created.status_code == 422
+    assert patched.status_code == 422
+    assert read_goal(client, headers, goal["id"])["name"] == "Voyage Japon"
+
+
 # --- listing and patching -------------------------------------------------------------------
 
 

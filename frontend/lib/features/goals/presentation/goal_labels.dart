@@ -23,6 +23,8 @@ String localizeGoalError(AppLocalizations l10n, Object? error) {
         return l10n.goalErrorNotFound;
       case 'GOAL_ALLOCATION_NOT_FOUND':
         return l10n.goalErrorAllocationNotFound;
+      case 'GOAL_ALLOCATION_OVERDRAWN':
+        return l10n.goalErrorAllocationOverdrawn;
       case 'VALIDATION_ERROR':
         return l10n.goalErrorValidation;
     }
