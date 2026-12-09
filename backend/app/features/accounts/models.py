@@ -31,6 +31,8 @@ class Account(Base):
     ofx_account_id: Mapped[str | None] = mapped_column(String(255), nullable=True)
     opening_balance_minor: Mapped[int] = mapped_column(Integer)
     archived: Mapped[bool] = mapped_column(Boolean, default=False)
+    #: The day it was archived: net worth's past months still count it before that date.
+    archived_on: Mapped[date | None] = mapped_column(Date, nullable=True)
     cached_balance_minor: Mapped[int] = mapped_column(Integer)
     # A deferred-debit card's only: the account its monthly debit is drawn from. That debit is a
     # transfer between the two, and this is how the app knows which two.

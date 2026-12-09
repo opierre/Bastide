@@ -35,6 +35,7 @@ erDiagram
         text settlement_account_id FK "nullable"
         datetime created_at
         datetime updated_at
+        date archived_on "nullable"
     }
     auth_tokens {
         text id PK
@@ -199,6 +200,7 @@ erDiagram
         text status
         datetime created_at
         datetime updated_at
+        date ended_on "nullable"
     }
     properties {
         text id PK
@@ -214,6 +216,7 @@ erDiagram
         bool archived
         datetime created_at
         datetime updated_at
+        date archived_on "nullable"
     }
     recurring_merchant_aliases {
         text id PK
