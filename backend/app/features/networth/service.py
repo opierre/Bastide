@@ -91,13 +91,19 @@ class NetWorthService:
         The series is built from month-end figures only: the current month has no snapshot,
         so it is not in the series, and `month_delta_minor` compares the last two closed months.
         """
-        accounts = self._repository.accounts(user.id)
-        properties = self._repository.properties(user.id)
+        every_account = self._repository.accounts(user.id)
+        accounts = [account for account in every_account if not account.archived]
+        every_property = self._repository.properties(user.id)
+        properties = [prop for prop in every_property if not prop.archived]
+        every_loan = self._repository.mortgages(user.id)
         loans = [
-            (loan.first_payment_date, schedule_for(loan))
-            for loan in self._repository.mortgages(user.id, (ACTIVE,))
+            (loan.first_payment_date, loan.ended_on, schedule_for(loan)) for loan in every_loan
         ]
-        schedules = [schedule for _, schedule in loans]
+        schedules = [
+            schedule
+            for loan, (_, _, schedule) in zip(every_loan, loans, strict=True)
+            if loan.status == ACTIVE
+        ]
 
         balances = current_balances(accounts)
         accounts_minor = sum(balances.values())
@@ -106,7 +112,12 @@ class NetWorthService:
             for prop in properties
         ]
         holdings = [
-            (prop.acquired_on, share) for prop, (_, share) in zip(properties, held, strict=True)
+            (
+                prop.acquired_on,
+                prop.archived_on,
+                held_share_minor(prop.market_value_minor, prop.ownership_bps),
+            )
+            for prop in every_property
         ]
         properties_minor = sum(share for _, share in held)
         mortgages_minor = sum(schedule.outstanding_at(today) for schedule in schedules)
@@ -136,7 +147,7 @@ class NetWorthService:
             )
         ]
 
-        series = self._series(user.id, accounts, holdings, loans, today, investments)
+        series = self._series(user.id, every_account, holdings, loans, today, investments)
         return NetWorthSummary(
             assets=NetWorthAssets(
                 accounts_minor=accounts_minor,
@@ -161,8 +172,8 @@ class NetWorthService:
         self,
         user_id: str,
         accounts: Sequence[Account],
-        holdings: Sequence[tuple[date | None, int]],
-        loans: Sequence[tuple[date, Schedule]],
+        holdings: Sequence[tuple[date | None, date | None, int]],
+        loans: Sequence[tuple[date, date | None, Schedule]],
         today: date,
         investments: Sequence[Holding],
     ) -> list[NetWorthPoint]:
@@ -177,11 +188,14 @@ class NetWorthService:
         ledger, when it has the month, always wins, and the two are never added up.
         Property values are held flat at their one declared value; loans follow their schedule.
 
-        `holdings` are `(acquired_on, held share)` and `loans` are `(first payment date,
-        schedule)`. Neither counts before it existed: a property enters at its acquisition
-        month, a loan the month before its first payment — when it is paid out, the date the
-        app does not record. Counting both all along would add the down payment twice before
-        the purchase: once as the cash still in the accounts, once inside property − loan.
+        An archived account or property, or a repaid or archived loan, counts for the months
+        that ended before the day it left, so leaving never rewrites the past.
+
+        `holdings` are `(acquired_on, archived_on, held share)` and `loans` are `(first payment
+        date, ended_on, schedule)`. Neither counts before it existed: a property enters at its
+        acquisition month, a loan the month before its first payment — when it is paid out, the
+        date the app does not record. Counting both all along would add the down payment twice
+        before the purchase: once as the cash still in the accounts, once inside property − loan.
         A property without an acquisition date counts all along, as there is no date to start at.
         A placement counts from its opening to its closing, at its last declared value on or
         before the month end, or its net payments before its first declaration.
@@ -203,27 +217,34 @@ class NetWorthService:
         first = min(data_months)
         balances = self._repository.month_end_balances(accounts, first, current - 1)
 
+        archived_on = {account.id: account.archived_on for account in accounts}
+
         points: list[NetWorthPoint] = []
         for month in range(first, current):
+            month_end = last_of_month(month)
             source: PointSource
             if month in snapshot_months:
                 source = "ledger"
-                accounts_minor = sum(series[month - first] for series in balances.values())
+                accounts_minor = sum(
+                    series[month - first]
+                    for account_id, series in balances.items()
+                    if _counts_at(archived_on[account_id], month_end)
+                )
             elif month in declared:
                 source = "declared"
                 accounts_minor = declared[month]
             else:
                 continue
-            month_end = last_of_month(month)
             properties_minor = sum(
                 share
-                for acquired_on, share in holdings
-                if acquired_on is None or acquired_on <= month_end
+                for acquired_on, left_on, share in holdings
+                if (acquired_on is None or acquired_on <= month_end)
+                and _counts_at(left_on, month_end)
             )
             mortgages_minor = sum(
                 schedule.outstanding_at(month_end)
-                for first_payment, schedule in loans
-                if month >= month_index(first_payment) - 1
+                for first_payment, ended_on, schedule in loans
+                if month >= month_index(first_payment) - 1 and _counts_at(ended_on, month_end)
             )
             investments_minor = sum(investment.value_on(month_end) for investment in investments)
             points.append(
@@ -280,6 +301,11 @@ class NetWorthService:
                 "No balance is declared for that month.", details={"month": month}
             )
         self._repository.delete_declared(row)
+
+
+def _counts_at(left_on: date | None, month_end: date) -> bool:
+    """Whether an item archived, repaid or ended on `left_on` (None: never) counts then."""
+    return left_on is None or month_end < left_on
 
 
 def _declared_read(row: DeclaredBalance, superseded: bool) -> DeclaredBalanceRead:
