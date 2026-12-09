@@ -141,6 +141,14 @@ def test_a_run_out_loan_is_not_auto_repaid(client: TestClient) -> None:
         ("kind", "student"),
         ("label", ""),
         ("first_payment_date", "not-a-date"),
+        ("principal_minor", 2**31),
+        ("principal_minor", 2**63),
+        ("term_months", 601),
+        ("annual_rate_bps", 10_001),
+        ("insurance_monthly_minor", 2**31),
+        ("upfront_fees_minor", 2**31),
+        ("first_payment_date", "1899-12-31"),
+        ("first_payment_date", "9999-01-01"),
     ],
 )
 def test_the_validation_matrix(client: TestClient, field: str, value: object) -> None:
@@ -151,6 +159,23 @@ def test_the_validation_matrix(client: TestClient, field: str, value: object) ->
     )
 
     assert response.status_code == 422, (field, value)
+
+
+def test_a_loan_at_every_upper_bound_is_accepted(client: TestClient) -> None:
+    headers = register(client)
+
+    loan = create_loan(
+        client,
+        headers,
+        repayment_type="interest_only",
+        principal_minor=2**31 - 1,
+        annual_rate_bps=10_000,
+        insurance_monthly_minor=2**31 - 1,
+        term_months=600,
+        first_payment_date="2100-12-31",
+    )
+
+    assert loan["term_months"] == 600
 
 
 def test_a_zero_rate_loan_is_accepted(client: TestClient) -> None:
