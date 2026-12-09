@@ -23,8 +23,13 @@ from app.features.networth.service import NetWorthService
 
 router = APIRouter(prefix="/api/v1/networth", tags=["networth"])
 
+# The floor year 1900 keeps the series' month-before-the-first read inside `date`'s range.
 MonthKey = Annotated[
-    str, Path(pattern=r"^\d{4}-(0[1-9]|1[0-2])$", description="The month, as `YYYY-MM`.")
+    str,
+    Path(
+        pattern=r"^(19|[2-9]\d)\d{2}-(0[1-9]|1[0-2])$",
+        description="The month, as `YYYY-MM`, from 1900-01.",
+    ),
 ]
 
 
