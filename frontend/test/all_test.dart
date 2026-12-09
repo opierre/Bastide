@@ -73,14 +73,15 @@ import 'features/settings/backup_spec.dart' as s63;
 import 'features/settings/reset_spec.dart' as s64;
 import 'features/settings/settings_screen_spec.dart' as s65;
 import 'features/settings/update_check_spec.dart' as s66;
-import 'features/simulator/scenarios_spec.dart' as s67;
-import 'features/simulator/simulator_screen_spec.dart' as s68;
-import 'features/transactions/ai_run_banner_spec.dart' as s69;
-import 'features/transactions/always_categorize_modal_spec.dart' as s70;
-import 'features/transactions/date_range_modal_spec.dart' as s71;
-import 'features/transactions/review_queue_spec.dart' as s72;
-import 'features/transactions/review_sync_spec.dart' as s73;
-import 'features/transactions/transactions_screen_spec.dart' as s74;
+import 'features/simulator/household_reload_spec.dart' as s67;
+import 'features/simulator/scenarios_spec.dart' as s68;
+import 'features/simulator/simulator_screen_spec.dart' as s69;
+import 'features/transactions/ai_run_banner_spec.dart' as s70;
+import 'features/transactions/always_categorize_modal_spec.dart' as s71;
+import 'features/transactions/date_range_modal_spec.dart' as s72;
+import 'features/transactions/review_queue_spec.dart' as s73;
+import 'features/transactions/review_sync_spec.dart' as s74;
+import 'features/transactions/transactions_screen_spec.dart' as s75;
 
 const _specs = [
   'app/text_size_preference_spec.dart',
@@ -150,6 +151,7 @@ const _specs = [
   'features/settings/reset_spec.dart',
   'features/settings/settings_screen_spec.dart',
   'features/settings/update_check_spec.dart',
+  'features/simulator/household_reload_spec.dart',
   'features/simulator/scenarios_spec.dart',
   'features/simulator/simulator_screen_spec.dart',
   'features/transactions/ai_run_banner_spec.dart',
@@ -228,14 +230,15 @@ void main() {
   group('features/settings/reset_spec.dart', s64.main);
   group('features/settings/settings_screen_spec.dart', s65.main);
   group('features/settings/update_check_spec.dart', s66.main);
-  group('features/simulator/scenarios_spec.dart', s67.main);
-  group('features/simulator/simulator_screen_spec.dart', s68.main);
-  group('features/transactions/ai_run_banner_spec.dart', s69.main);
-  group('features/transactions/always_categorize_modal_spec.dart', s70.main);
-  group('features/transactions/date_range_modal_spec.dart', s71.main);
-  group('features/transactions/review_queue_spec.dart', s72.main);
-  group('features/transactions/review_sync_spec.dart', s73.main);
-  group('features/transactions/transactions_screen_spec.dart', s74.main);
+  group('features/simulator/household_reload_spec.dart', s67.main);
+  group('features/simulator/scenarios_spec.dart', s68.main);
+  group('features/simulator/simulator_screen_spec.dart', s69.main);
+  group('features/transactions/ai_run_banner_spec.dart', s70.main);
+  group('features/transactions/always_categorize_modal_spec.dart', s71.main);
+  group('features/transactions/date_range_modal_spec.dart', s72.main);
+  group('features/transactions/review_queue_spec.dart', s73.main);
+  group('features/transactions/review_sync_spec.dart', s74.main);
+  group('features/transactions/transactions_screen_spec.dart', s75.main);
 
   test('every spec file is part of this suite', () {
     final found =

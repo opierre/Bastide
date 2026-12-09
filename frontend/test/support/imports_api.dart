@@ -22,6 +22,26 @@ Map<String, dynamic> importBatchJson(ImportBatch batch) => {
   'imported_at': batch.importedAt.toIso8601String(),
 };
 
+/// A one-row OFX import into [accountId] that landed: what a panel reloading
+/// on `DataChange.ledger` needs to see happen.
+ImportBatch landedImport({String accountId = 'a1'}) => ImportBatch(
+  id: 'b1',
+  accountId: accountId,
+  sourceFormat: ImportFormat.ofx,
+  fileName: 'releve.ofx',
+  fileHash: 'hash-1',
+  periodStart: DateTime(2026, 5, 1),
+  periodEnd: DateTime(2026, 5, 31),
+  transactionCount: 1,
+  newCount: 1,
+  duplicateCount: 0,
+  status: ImportStatus.success,
+  errorMessage: null,
+  balanceMismatchMinor: null,
+  balanceMismatchAsOf: null,
+  importedAt: DateTime(2026, 6, 1, 9, 30),
+);
+
 /// The `/imports` endpoints: the history, and an upload that answers
 /// [importResult] (or the next of [importResults]) and joins the history.
 /// The uploads numbered in [failingImports] (from 0) throw the error envelope
