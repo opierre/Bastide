@@ -3591,6 +3591,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'The built-in categories, your preferences and the AI settings are kept.';
 
   @override
+  String get settingsResetConfirmCountsError =>
+      'What this profile holds could not be read.';
+
+  @override
   String get settingsResetConfirmWord => 'delete';
 
   @override

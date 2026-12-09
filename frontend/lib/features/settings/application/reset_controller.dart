@@ -10,8 +10,11 @@ import '../domain/database_reset.dart';
 ///
 /// Read when the confirmation opens rather than kept with the card: the modal
 /// tells the user how many rows are about to go, and a count that was true when
-/// the panel loaded is not a claim worth making about a delete.
-final databaseSummaryProvider = FutureProvider<DatabaseCounts>((ref) {
+/// the panel loaded is not a claim worth making about a delete. The modal is
+/// its only watcher, so autoDispose drops the answer when it closes.
+final databaseSummaryProvider = FutureProvider.autoDispose<DatabaseCounts>((
+  ref,
+) {
   return ref.watch(databaseRepositoryProvider).summary();
 });
 
@@ -43,8 +46,6 @@ class ResetController extends Notifier<ResetState> {
     try {
       final deleted = await ref.read(databaseRepositoryProvider).reset();
       ref.reportChange(DataChange.profile);
-      // The counts the confirmation was built from are now all zero.
-      ref.invalidate(databaseSummaryProvider);
       state = const ResetState();
       return deleted;
     } on ApiFailure catch (failure) {

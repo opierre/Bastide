@@ -2,13 +2,17 @@ import 'package:bastide/core/clock/clock_provider.dart';
 import 'package:bastide/core/l10n/formats.dart';
 import 'package:bastide/core/router/routes.dart';
 import 'package:bastide/core/widgets/app_button.dart';
+import 'package:bastide/features/imports/application/imports_controller.dart';
 import 'package:bastide/features/mortgages/domain/mortgage.dart';
 import 'package:bastide/features/mortgages/presentation/mortgages_screen.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../support/fake_api.dart';
+import '../../support/imports_api.dart';
 import '../../support/mortgages_api.dart';
 import '../../support/mortgages_fixtures.dart';
 import '../../support/pump_panel.dart';
@@ -175,6 +179,48 @@ void main() {
     expect(find.byKey(const Key('mortgagesEmptyCta')), findsOneWidget);
     expect(find.byKey(const Key('mortgagesSummaryLine')), findsNothing);
     expect(find.byKey(const Key('trajectorySection')), findsNothing);
+  });
+
+  testWidgets('on a ledger income, an import re-reads the debt ratio', (
+    tester,
+  ) async {
+    _useDesktopSurface(tester);
+    final loans = _twoLoans();
+    ImportsApi(loans.api, importResult: landedImport());
+    // Two months of imports: too few for a ledger income, so no ratio yet.
+    var ledgerMonths = 2;
+    loans.api.on(
+      'GET',
+      '/mortgages/summary',
+      (_) => mortgageSummaryJson(
+        ledgerMonths < 3
+            ? testMortgageSummary(
+                debtRatioBps: null,
+                monthlyIncomeMinor: null,
+                incomeSource: IncomeSource.unknown,
+              )
+            : testMortgageSummary(incomeSource: IncomeSource.ledger),
+      ),
+    );
+    await tester.pumpWidget(_wrap(controller: loans));
+    await tester.pumpAndSettle();
+    expect(_text(tester, 'ratioValue'), '—');
+
+    ledgerMonths = 3;
+    await ProviderScope.containerOf(
+          tester.element(find.byType(MortgagesScreen)),
+        )
+        .read(importsControllerProvider.notifier)
+        .importFile(
+          accountId: 'a1',
+          file: PickedImportFile(name: 'releve.ofx', bytes: Uint8List(0)),
+        );
+    await tester.pumpAndSettle();
+
+    expect(
+      _text(tester, 'ratioValue'),
+      AppFormats.forLocale('fr').percent(3274),
+    );
   });
 
   testWidgets('a load failure shows the retry state', (tester) async {
