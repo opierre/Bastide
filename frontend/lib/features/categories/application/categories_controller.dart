@@ -12,7 +12,11 @@ import '../domain/category.dart';
 /// `rulesCategoryFilterProvider`: closing a category leaves it selected.
 class ExpandedCategoriesNotifier extends Notifier<Set<String>> {
   @override
-  Set<String> build() => const <String>{};
+  Set<String> build() {
+    // Nothing of a previous session or a replaced profile carries over.
+    ref.reloadOn(const {});
+    return const <String>{};
+  }
 
   void toggle(String categoryId) => state = state.contains(categoryId)
       ? {...state}.difference({categoryId})

@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/changes/data_change.dart';
 import '../../accounts/accounts.dart';
 import '../domain/import_batch.dart';
 import '../domain/ofx_account_info.dart';
@@ -103,6 +104,8 @@ typedef CreateDetectedAccount = Future<Account?> Function(OfxAccountInfo info);
 class ImportSessionController extends Notifier<ImportSessionState> {
   @override
   ImportSessionState build() {
+    // Nothing of a previous session or a replaced profile carries over.
+    ref.reloadOn(const {});
     ref.listen(ofxAccountDetectionProvider, (_, next) {
       state = state._copyWith(lines: next, clearLines: next == null);
     });
