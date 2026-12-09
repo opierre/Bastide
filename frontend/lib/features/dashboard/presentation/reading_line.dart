@@ -41,7 +41,7 @@ class ReadingLine extends StatelessWidget {
       required String id,
       required String label,
       required int amountMinor,
-      required double deltaPct,
+      required double? deltaPct,
       bool colorize = false,
       bool riseIsBad = false,
     }) => _FigureItem(
@@ -51,7 +51,8 @@ class ReadingLine extends StatelessWidget {
       amountMinor: hasData ? amountMinor : null,
       currency: summary.currency,
       colorize: colorize,
-      trend: hasData
+      // No baseline month: no trend, rather than a flat 0 %.
+      trend: hasData && deltaPct != null
           ? _Trend(
               id: id,
               deltaPct: deltaPct,
@@ -127,10 +128,10 @@ class _SavingsItem extends StatelessWidget {
     final secondary = textTheme.bodySmall!.copyWith(
       color: colors.textSecondary,
     );
-    final delta = l10n.dashboardSavingsDeltaSince(
-      formatSignedMagnitude(summary.savingsRateDeltaPct, locale),
-      previous,
-    );
+    final deltaPct = summary.savingsRateDeltaPct;
+    final delta = deltaPct == null
+        ? ''
+        : ' · ${l10n.dashboardSavingsDeltaSince(formatSignedMagnitude(deltaPct, locale), previous)}';
 
     return Column(
       key: const Key('dashboardReading-savings'),
@@ -183,19 +184,20 @@ class _SavingsItem extends StatelessWidget {
                   tone: StatusTone.positive,
                   icon: LucideIcons300.check,
                 ),
-                Flexible(
-                  child: Text(
-                    ' · $delta',
-                    key: const Key('dashboardSavingsDelta'),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: tabularNumberStyle(secondary),
+                if (delta.isNotEmpty)
+                  Flexible(
+                    child: Text(
+                      delta,
+                      key: const Key('dashboardSavingsDelta'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: tabularNumberStyle(secondary),
+                    ),
                   ),
-                ),
               ] else
                 Flexible(
                   child: Text(
-                    '${l10n.dashboardSavingsGoalPending(goal)} · $delta',
+                    '${l10n.dashboardSavingsGoalPending(goal)}$delta',
                     key: const Key('dashboardSavingsDelta'),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,

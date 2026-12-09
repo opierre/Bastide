@@ -141,6 +141,21 @@ def test_patching_refuses_an_account_and_a_non_positive_target(client: TestClien
         assert response.status_code == 422, payload
 
 
+def test_a_target_past_the_money_cap_is_refused(client: TestClient) -> None:
+    """A huge amount is a 422, not a 500 from SQLite's 64-bit integers."""
+    headers = register(client)
+    goal_id = create_goal(client, headers, target_minor=10**15)["id"]
+
+    for target in (10**15 + 1, 2**63):
+        created = client.post(
+            "/api/v1/goals", json={**GOAL_PAYLOAD, "target_minor": target}, headers=headers
+        )
+        patched = client.patch(
+            f"/api/v1/goals/{goal_id}", json={"target_minor": target}, headers=headers
+        )
+        assert (created.status_code, patched.status_code) == (422, 422), target
+
+
 # --- archiving ------------------------------------------------------------------------------
 
 

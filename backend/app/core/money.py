@@ -1,5 +1,10 @@
 """Integer arithmetic on money in minor units, shared by every feature that divides an amount."""
 
+#: The largest magnitude a single money amount may have in a payload, in minor units
+#: (10^15 cents is ten trillion euros). Far past any real figure, and far enough under
+#: SQLite's 2^63 - 1 that a sum of such amounts cannot overflow in practice.
+MAX_AMOUNT_MINOR = 10**15
+
 
 def divide_rounding_half_away(numerator: int, denominator: int) -> int:
     """``numerator / denominator`` rounded to the nearest minor unit, halves away from zero.
