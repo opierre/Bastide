@@ -191,6 +191,41 @@ void main() {
     expect(find.byKey(const Key('goalAllocationDeleteModal')), findsNothing);
   });
 
+  testWidgets(
+    'deleting a deposit that would empty the goal below zero is refused',
+    (tester) async {
+      _useDesktopSurface(tester);
+      final goals = GoalsApi(FakeApi(), goals: specGoals());
+      goals.api.fail(
+        'DELETE',
+        '/goals/:id/allocations/:allocationId',
+        code: 'GOAL_ALLOCATION_OVERDRAWN',
+      );
+      await tester.pumpWidget(
+        _wrap(goals: goals, allocations: [testAllocation(amountMinor: 30000)]),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('goalAllocationDelete-al1')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('goalAllocationDeleteSubmit')));
+      await tester.pumpAndSettle();
+
+      // Refused like any panel write: the banner says why, the line stays.
+      expect(find.byKey(const Key('goalAllocationDeleteModal')), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('goalsActionError')),
+          matching: find.text(
+            'Cette opération ferait passer l’objectif sous zéro : il ne peut '
+            'pas contenir moins que rien.',
+          ),
+        ),
+        findsOneWidget,
+      );
+    },
+  );
+
   testWidgets('deleting a goal asks for a confirmation first', (tester) async {
     _useDesktopSurface(tester);
     final goals = GoalsApi(FakeApi(), goals: specGoals());

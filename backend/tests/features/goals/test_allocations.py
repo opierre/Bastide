@@ -124,6 +124,24 @@ def test_a_withdrawal_may_empty_the_envelope_but_not_overdraw_it(client: TestCli
     assert read_goal(client, headers, goal_id)["progress_minor"] == 0
 
 
+def test_deleting_a_deposit_may_not_overdraw_the_envelope(client: TestClient) -> None:
+    headers = register(client)
+    goal_id = create_goal(client, headers, target_minor=1_000_000)["id"]
+    deposit = allocate(client, headers, goal_id, 50_000)["id"]
+    withdrawal = allocate(client, headers, goal_id, -50_000, "2026-05-02")["id"]
+
+    response = client.delete(f"/api/v1/goals/{goal_id}/allocations/{deposit}", headers=headers)
+
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "GOAL_ALLOCATION_OVERDRAWN"
+    assert read_goal(client, headers, goal_id)["progress_minor"] == 0
+
+    url = f"/api/v1/goals/{goal_id}/allocations"
+    assert client.delete(f"{url}/{withdrawal}", headers=headers).status_code == 204
+    assert client.delete(f"{url}/{deposit}", headers=headers).status_code == 204
+    assert read_goal(client, headers, goal_id)["progress_minor"] == 0
+
+
 # --- over-allocation ------------------------------------------------------------------------
 
 

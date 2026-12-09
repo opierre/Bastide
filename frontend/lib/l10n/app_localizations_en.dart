@@ -3525,7 +3525,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get goalErrorAllocationOverdrawn =>
-      'This withdrawal is more than the amount set aside for this goal.';
+      'This would take the goal below zero: it can’t hold less than nothing.';
 
   @override
   String get goalErrorValidation => 'Check the details you entered.';

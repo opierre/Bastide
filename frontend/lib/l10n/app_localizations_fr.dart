@@ -3550,7 +3550,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get goalErrorAllocationOverdrawn =>
-      'Ce retrait dépasse le montant mis de côté pour cet objectif.';
+      'Cette opération ferait passer l’objectif sous zéro : il ne peut pas contenir moins que rien.';
 
   @override
   String get goalErrorValidation => 'Vérifiez les informations saisies.';

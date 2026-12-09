@@ -5531,10 +5531,10 @@ abstract class AppLocalizations {
   /// **'Cette allocation n’existe plus.'**
   String get goalErrorAllocationNotFound;
 
-  /// Message for the backend's GOAL_ALLOCATION_OVERDRAWN code: a withdrawal larger than the goal's progress.
+  /// Message for the backend's GOAL_ALLOCATION_OVERDRAWN code: a withdrawal, or the removal of a deposit, that would take the goal's progress below zero.
   ///
   /// In fr, this message translates to:
-  /// **'Ce retrait dépasse le montant mis de côté pour cet objectif.'**
+  /// **'Cette opération ferait passer l’objectif sous zéro : il ne peut pas contenir moins que rien.'**
   String get goalErrorAllocationOverdrawn;
 
   /// Message for a rejected goal or allocation payload.

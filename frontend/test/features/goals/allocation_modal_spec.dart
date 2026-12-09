@@ -84,7 +84,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      find.text('Ce retrait dépasse le montant mis de côté pour cet objectif.'),
+      find.text(
+        'Cette opération ferait passer l’objectif sous zéro : il ne peut pas contenir moins que rien.',
+      ),
       findsOne,
     );
   });

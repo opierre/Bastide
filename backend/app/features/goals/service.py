@@ -261,15 +261,22 @@ class GoalService:
 
         The one mutation the history allows, and only because a mistyped line is not history.
         Undoing an allocation the user meant is done with an offsetting negative line instead.
+        Like a withdrawal, removing a deposit may not take the envelope below nothing.
 
         Raises:
             GoalNotFoundError: no such goal, or it belongs to another user.
             AllocationNotFoundError: no such allocation on this goal.
+            AllocationOverdrawnError: removing the line would leave negative progress.
         """
-        goal, _ = self.get(user_id, goal_id)
+        goal, progress_minor = self.get(user_id, goal_id)
         allocation = self._repository.get_allocation(allocation_id, goal.id)
         if allocation is None:
             raise AllocationNotFoundError("Allocation not found.")
+        if progress_minor - allocation.amount_minor < 0:
+            raise AllocationOverdrawnError(
+                "Removing this allocation would leave the goal below zero.",
+                details={"progress_minor": progress_minor},
+            )
         self._repository.delete_allocation(allocation)
         self._settle(goal)
 
