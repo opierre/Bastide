@@ -3,6 +3,7 @@
 from datetime import date
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app.features.dashboard.schemas import DashboardMonth
@@ -196,7 +197,7 @@ def test_net_delta_keeps_its_sign_when_the_previous_month_was_negative(
     assert body["net_delta_pct"] == 300.0
 
 
-def test_mom_delta_is_safe_when_previous_month_is_absent(
+def test_mom_delta_is_null_when_previous_month_is_absent(
     client: TestClient, tmp_path: Path
 ) -> None:
     headers = _register(client)
@@ -213,10 +214,48 @@ def test_mom_delta_is_safe_when_previous_month_is_absent(
 
     body = _summary(client, headers, "2026-03")
 
-    assert body["income_delta_pct"] == 0.0
-    assert body["expense_delta_pct"] == 0.0
-    assert body["net_delta_pct"] == 0.0
-    assert body["savings_rate_delta_pct"] == 0.0
+    # No baseline is "no comparison", not "no change".
+    assert body["income_delta_pct"] is None
+    assert body["expense_delta_pct"] is None
+    assert body["net_delta_pct"] is None
+    assert body["savings_rate_delta_pct"] is None
+
+
+def test_savings_rate_delta_is_null_when_current_month_has_no_income(
+    client: TestClient, tmp_path: Path
+) -> None:
+    headers = _register(client)
+    account_id = create_account(client, headers)
+    income_category = create_category(client, headers, kind="income")
+    expense_category = create_category(client, headers, kind="expense")
+
+    insert_transaction(
+        tmp_path,
+        account_id,
+        amount_minor=100_000,
+        booked_date=date(2026, 2, 5),
+        category_id=income_category,
+    )
+    insert_transaction(
+        tmp_path,
+        account_id,
+        amount_minor=-150_000,
+        booked_date=date(2026, 2, 6),
+        category_id=expense_category,
+    )
+    insert_transaction(
+        tmp_path,
+        account_id,
+        amount_minor=-10_000,
+        booked_date=date(2026, 3, 5),
+        category_id=expense_category,
+    )
+
+    body = _summary(client, headers, "2026-03")
+
+    # A month without income has no rate, so it can't have "improved" from −50 %.
+    assert body["savings_rate_delta_pct"] is None
+    assert body["expense_delta_pct"] == (10_000 - 150_000) / 150_000 * 100
 
 
 # --- by-category breakdown ----------------------------------------------------------------------
@@ -406,6 +445,17 @@ def test_summary_is_user_scoped(client: TestClient, tmp_path: Path) -> None:
 def test_summary_rejects_invalid_month(client: TestClient) -> None:
     headers = _register(client)
     response = client.get("/api/v1/dashboard/month", params={"month": "2026-13"}, headers=headers)
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "DASHBOARD_MONTH_INVALID"
+
+
+@pytest.mark.parametrize("path", ["/api/v1/dashboard/month", "/api/v1/dashboard/habits"])
+@pytest.mark.parametrize("month", ["9999-12", "0001-01"])
+def test_rejects_month_whose_window_leaves_the_calendar(
+    client: TestClient, path: str, month: str
+) -> None:
+    headers = _register(client)
+    response = client.get(path, params={"month": month}, headers=headers)
     assert response.status_code == 422
     assert response.json()["error"]["code"] == "DASHBOARD_MONTH_INVALID"
 

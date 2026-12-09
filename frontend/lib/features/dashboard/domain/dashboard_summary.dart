@@ -54,7 +54,8 @@ class SpendingRow {
 ///
 /// `savingsRate` and the two `*DeltaPct` fields are fractions/percentages as returned by the
 /// backend — `savingsRate` is a `0..1` ratio, the deltas are already
-/// percentages. Formatting happens only in the presentation layer.
+/// percentages, `null` when there is no previous month to compare against.
+/// Formatting happens only in the presentation layer.
 @immutable
 class DashboardSummary {
   const DashboardSummary({
@@ -75,12 +76,13 @@ class DashboardSummary {
   final int expenseMinor;
   final int netMinor;
   final double savingsRate;
-  final double incomeDeltaPct;
-  final double expenseDeltaPct;
-  final double netDeltaPct;
+  final double? incomeDeltaPct;
+  final double? expenseDeltaPct;
+  final double? netDeltaPct;
 
   /// MoM change in [savingsRate], in percentage points (already `×100` — see the backend schema).
-  final double savingsRateDeltaPct;
+  /// `null` when either month has no income.
+  final double? savingsRateDeltaPct;
   final List<CategoryBreakdown> byCategory;
   final String currency;
 

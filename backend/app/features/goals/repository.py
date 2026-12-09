@@ -117,15 +117,15 @@ class GoalRepository:
             )
         )
 
+    # The two ledger writes only flush: the service commits them with the settled status.
     def add_allocation(self, allocation: GoalAllocation) -> GoalAllocation:
         self._db.add(allocation)
-        self._db.commit()
-        self._db.refresh(allocation)
+        self._db.flush()
         return allocation
 
     def delete_allocation(self, allocation: GoalAllocation) -> None:
         self._db.delete(allocation)
-        self._db.commit()
+        self._db.flush()
 
     @staticmethod
     def _with_progress(query: Select[tuple[Goal]]) -> Select[tuple[Goal, int]]:
