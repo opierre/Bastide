@@ -8,6 +8,7 @@ import '../../../core/widgets/app_modal.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../core/widgets/key_value_list.dart';
 import '../../../core/widgets/labeled_field.dart';
+import '../../../core/widgets/modal_parts.dart';
 import '../../../core/widgets/note_line.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../auth/auth.dart';
@@ -91,14 +92,22 @@ class _ResetConfirmModalState extends ConsumerState<ResetConfirmModal> {
           label: l10n.settingsResetConfirmSubmit,
           variant: AppButtonVariant.destructive,
           isLoading: isResetting,
-          // Disabled until the word matches.
-          onPressed: confirmed ? _confirm : null,
+          // Disabled until the word matches, and until the counts it
+          // confirms have loaded: the user deletes what they were shown.
+          onPressed: confirmed && counts.hasValue ? _confirm : null,
         ),
       ],
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _Counts(counts: counts.value),
+          if (counts.hasError) ...[
+            const SizedBox(height: AppSpacing.fieldGap),
+            ModalLoadError(
+              message: l10n.settingsResetConfirmCountsError,
+              onRetry: () => ref.invalidate(databaseSummaryProvider),
+            ),
+          ],
           const SizedBox(height: AppSpacing.fieldGap),
           NoteLine(text: l10n.settingsResetConfirmNote),
           const SizedBox(height: AppSpacing.fieldGap),

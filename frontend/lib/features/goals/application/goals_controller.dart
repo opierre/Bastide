@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -158,7 +160,13 @@ class GoalsController extends AsyncNotifier<GoalsState>
 
   @override
   Future<GoalsState> build() {
-    ref.reloadOn(const {});
+    // The over-allocation warning compares against the savings balances,
+    // which an import or an account write moves. In place, so the view flags
+    // stay.
+    ref.reloadOn(const {
+      DataChange.ledger,
+      DataChange.balances,
+    }, refresh: (_) => unawaited(silentReload()));
     return _load();
   }
 

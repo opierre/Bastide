@@ -3616,6 +3616,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Les catégories fournies, vos préférences et le réglage IA sont conservés.';
 
   @override
+  String get settingsResetConfirmCountsError =>
+      'Impossible de lire ce que contient ce profil.';
+
+  @override
   String get settingsResetConfirmWord => 'supprimer';
 
   @override
