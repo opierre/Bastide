@@ -6,7 +6,9 @@ Every summary figure is derived; only a declared total is stored, and it is the 
 from datetime import date
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+
+from app.core.money import MAX_AMOUNT_MINOR
 
 CompositionGroup = Literal["account", "property", "investment"]
 #: Where a series point's account total comes from: the imported ledger, or a figure the user
@@ -69,7 +71,7 @@ class NetWorthSummary(BaseModel):
 class DeclaredBalanceWrite(BaseModel):
     """`PUT /networth/declared/{month}`: what every account held together at that month end."""
 
-    amount_minor: int
+    amount_minor: int = Field(ge=-MAX_AMOUNT_MINOR, le=MAX_AMOUNT_MINOR)
 
 
 class DeclaredBalanceRead(BaseModel):

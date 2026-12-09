@@ -94,6 +94,39 @@ def test_a_malformed_month_is_refused(client: TestClient) -> None:
         assert response.status_code == 422, month
 
 
+@pytest.mark.parametrize("month", ["0000-01", "0001-01", "1899-12"])
+def test_a_month_before_1900_is_refused(client: TestClient, month: str) -> None:
+    headers = register(client)
+    create_account(client, headers, 50_000)
+
+    put = client.put(f"{DECLARED}/{month}", json={"amount_minor": 100}, headers=headers)
+    delete = client.delete(f"{DECLARED}/{month}", headers=headers)
+
+    for response in (put, delete):
+        assert response.status_code == 422, response.json()
+    assert summary(client, headers)
+    assert listed(client, headers) == []
+
+
+def test_1900_is_the_first_month_accepted(client: TestClient) -> None:
+    headers = register(client)
+    create_account(client, headers, 50_000)
+
+    declare(client, headers, "1900-01", 100)
+
+    assert summary(client, headers)
+
+
+@pytest.mark.parametrize("amount", [10**15 + 1, -(10**15) - 1, 2**63])
+def test_an_amount_past_the_bound_is_refused(client: TestClient, amount: int) -> None:
+    headers = register(client)
+
+    response = client.put(f"{DECLARED}/2025-01", json={"amount_minor": amount}, headers=headers)
+
+    assert response.status_code == 422, response.json()
+    assert listed(client, headers) == []
+
+
 def test_a_declared_total_can_be_removed(client: TestClient) -> None:
     headers = register(client)
     declare(client, headers, "2025-03", 800_000)
