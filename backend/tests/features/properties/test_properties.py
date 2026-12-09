@@ -210,6 +210,24 @@ def test_ownership_must_sit_between_one_and_ten_thousand_bps(
     assert response.status_code == 422, response.json()
 
 
+@pytest.mark.parametrize("field", ["market_value_minor", "acquisition_price_minor"])
+@pytest.mark.parametrize("amount", [10**15 + 1, 2**63])
+def test_an_amount_past_the_bound_is_refused(client: TestClient, field: str, amount: int) -> None:
+    headers = register(client)
+    created = create_property(client, headers)
+
+    post = client.post(
+        "/api/v1/properties", json={**PROPERTY_PAYLOAD, field: amount}, headers=headers
+    )
+    patch = client.patch(
+        f"/api/v1/properties/{created['id']}", json={field: amount}, headers=headers
+    )
+
+    for response in (post, patch):
+        assert response.status_code == 422, response.json()
+    assert len(list_properties(client, headers)) == 1
+
+
 # --- the derived share -----------------------------------------------------------------------
 
 

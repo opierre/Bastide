@@ -93,6 +93,34 @@ void main() {
     );
   });
 
+  for (final (locale, typed, kept, minor) in [
+    (const Locale('fr'), '1,005', '1,00', 100),
+    (const Locale('en'), '2.675', '2.67', 267),
+  ]) {
+    testWidgets('a third decimal is refused, so the target saved is the one '
+        'shown (${locale.languageCode})', (tester) async {
+      final goals = GoalsApi(FakeApi());
+      await tester.pumpWidget(_wrap(goals: goals, locale: locale));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byKey(const Key('goalFormName')), 'Vélo');
+      final target = find.byKey(const Key('goalFormTarget'));
+      await tester.enterText(target, kept);
+      await tester.enterText(target, typed);
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(of: target, matching: find.text(kept)),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.byKey(const Key('goalFormSubmit')));
+      await tester.pumpAndSettle();
+
+      expect(goals.created.single['target_minor'], minor);
+    });
+  }
+
   testWidgets('a refused save stays in the form, which stays open', (
     tester,
   ) async {

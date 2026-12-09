@@ -1,8 +1,8 @@
-"""Backup endpoints: export an archive, inspect one, restore one."""
+"""Backup endpoints: export an archive, confirm it was saved, inspect one, restore one."""
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, File, UploadFile
+from fastapi import APIRouter, Depends, File, UploadFile, status
 from fastapi.responses import Response
 from sqlalchemy.orm import Session
 
@@ -10,7 +10,7 @@ from app.core.db import get_db
 from app.features.auth.deps import get_current_user
 from app.features.auth.models import User
 from app.features.backup.repository import BackupRepository
-from app.features.backup.schemas import BackupSummary
+from app.features.backup.schemas import BackupExported, BackupSummary
 from app.features.backup.service import BackupService
 from app.features.rules.packs.runs import PackImportRunStore, get_pack_import_run_store
 from app.features.settings.deps import get_settings_service
@@ -46,6 +46,16 @@ async def export_backup(
             SUMMARY_HEADER: summary.model_dump_json(),
         },
     )
+
+
+@router.post("/exported", status_code=status.HTTP_204_NO_CONTENT)
+async def confirm_export(
+    service: Annotated[BackupService, Depends(_service)],
+    user: Annotated[User, Depends(get_current_user)],
+    payload: BackupExported,
+) -> None:
+    """Record an exported archive as the latest backup, once the app has written its file."""
+    service.record_exported(user, payload.exported_at)
 
 
 @router.post("/inspect", response_model=BackupSummary)

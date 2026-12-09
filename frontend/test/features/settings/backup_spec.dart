@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:bastide/core/api/api_client.dart';
@@ -18,13 +19,16 @@ class FakeBackupFiles implements BackupFiles {
   String? savePath = 'C:/sauvegardes/bastide';
   ({String name, Uint8List bytes})? picked;
   final written = <String, Uint8List>{};
+  Object? writeError;
 
   @override
   Future<String?> chooseSaveLocation(String suggestedName) async => savePath;
 
   @override
-  Future<void> write(String path, Uint8List bytes) async =>
-      written[path] = bytes;
+  Future<void> write(String path, Uint8List bytes) async {
+    if (writeError != null) throw writeError!;
+    written[path] = bytes;
+  }
 
   @override
   Future<({String name, Uint8List bytes})?> pick() async => picked;
@@ -117,6 +121,7 @@ void main() {
       useDesktopSurface(tester);
       final pending = Completer<ApiBytesResponse>();
       api.on('POST', '/backup/export', (_) => pending.future);
+      api.reply('POST', '/backup/exported');
 
       await tester.pumpWidget(wrap());
       await tester.pumpAndSettle();
@@ -136,7 +141,33 @@ void main() {
       expect(find.textContaining('Sauvegarde enregistrée · 1'), findsOneWidget);
       expect(find.textContaining('opérations, 4 comptes.'), findsOneWidget);
       expect(find.textContaining('Dernière sauvegarde le'), findsOneWidget);
+      expect(api.lastBody('POST', '/backup/exported'), {
+        'exported_at': _exportedAt.toIso8601String(),
+      });
       // Let the toast's timer run out so no timer outlives the test.
+      await tester.pump(const Duration(seconds: 7));
+    });
+
+    testWidgets('a file that fails to write records no backup', (tester) async {
+      useDesktopSurface(tester);
+      files.writeError = const FileSystemException('read-only drive');
+      api.on(
+        'POST',
+        '/backup/export',
+        (_) => ApiBytesResponse(
+          bytes: _archive,
+          headers: {'x-backup-summary': jsonEncode(_summaryJson())},
+        ),
+      );
+
+      await tester.pumpWidget(wrap());
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('settingsBackupExportButton')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('L’export a échoué. Réessayez.'), findsOneWidget);
+      expect(find.textContaining('Dernière sauvegarde le'), findsNothing);
+      expect(api.callsTo('POST', '/backup/exported'), isEmpty);
       await tester.pump(const Duration(seconds: 7));
     });
 

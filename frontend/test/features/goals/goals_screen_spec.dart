@@ -8,12 +8,15 @@ import 'package:bastide/core/widgets/repere_meter.dart';
 import 'package:bastide/features/goals/domain/goal.dart';
 import 'package:bastide/features/goals/domain/goal_allocation.dart';
 import 'package:bastide/features/goals/presentation/goals_screen.dart';
+import 'package:bastide/features/imports/application/imports_controller.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fake_api.dart';
 import '../../support/goals_api.dart';
 import '../../support/goals_fixtures.dart';
+import '../../support/imports_api.dart';
 import '../../support/pump_panel.dart';
 
 /// A 1 × 1 PNG: a picture the banner can show.
@@ -294,6 +297,59 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('goalsActionError')), findsNothing);
   });
+
+  testWidgets(
+    'an import crediting the savings account clears the over-allocation '
+    'warning, the archived list still open',
+    (tester) async {
+      _useDesktopSurface(tester);
+      final goals = GoalsApi(
+        FakeApi(),
+        goals: [testGoal(progressMinor: 120000)],
+        archived: [
+          testGoal(id: 'g8', name: 'Vieux projet', status: GoalStatus.archived),
+        ],
+        savingsAccounts: const [
+          SavingsAccount(id: 's1', balanceMinor: 100000, currency: 'EUR'),
+        ],
+      );
+      ImportsApi(goals.api, importResult: landedImport(accountId: 's1'));
+      await tester.pumpWidget(_wrap(goals: goals));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('goalsArchivedToggle')));
+      await tester.pumpAndSettle();
+
+      final banner = find.byKey(const Key('goalsOverAllocationBanner'));
+      expect(
+        find.descendant(
+          of: banner,
+          matching: find.textContaining(_money(20000)),
+        ),
+        findsOneWidget,
+      );
+
+      // The import lands elsewhere and credits 500,00 to the savings account.
+      goals.api.reply('GET', '/accounts', [
+        {
+          'id': 's1',
+          'type': 'savings',
+          'archived': false,
+          'balance_minor': 150000,
+          'currency': 'EUR',
+        },
+      ]);
+      await ProviderScope.containerOf(tester.element(find.byType(GoalsScreen)))
+          .read(importsControllerProvider.notifier)
+          .importFile(
+            accountId: 's1',
+            file: PickedImportFile(name: 'releve.ofx', bytes: Uint8List(0)),
+          );
+      await tester.pumpAndSettle();
+
+      expect(banner, findsNothing);
+      expect(find.byKey(const Key('goalRow-g8')), findsOneWidget);
+    },
+  );
 
   testWidgets('English copy and formats', (tester) async {
     _useDesktopSurface(tester);

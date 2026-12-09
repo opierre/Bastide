@@ -27,6 +27,13 @@ class BackupRepository {
     );
   }
 
+  /// Records an exported archive as the latest backup, once its file is
+  /// written.
+  Future<void> confirmExported(DateTime exportedAt) => _apiClient.post(
+    '/backup/exported',
+    body: {'exported_at': exportedAt.toUtc().toIso8601String()},
+  );
+
   /// What an archive holds. Refuses one this build cannot restore without
   /// touching any data.
   Future<BackupSummary> inspect(String fileName, List<int> bytes) =>

@@ -5,6 +5,8 @@ from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints
 
+from app.core.money import MAX_AMOUNT_MINOR
+
 #: The four natures a declared property can take; a label, used by no computation.
 PropertyKind = Literal["primary_residence", "rental", "secondary", "other"]
 
@@ -35,10 +37,10 @@ class PropertyCreate(BaseModel):
     label: str = Field(min_length=1, max_length=255)
     address: Address = None
     kind: PropertyKind
-    market_value_minor: int = Field(gt=0)
+    market_value_minor: int = Field(gt=0, le=MAX_AMOUNT_MINOR)
     valued_on: date
     ownership_bps: int = Field(default=10_000, ge=1, le=10_000)
-    acquisition_price_minor: int | None = Field(default=None, ge=0)
+    acquisition_price_minor: int | None = Field(default=None, ge=0, le=MAX_AMOUNT_MINOR)
     acquired_on: date | None = None
 
 
@@ -59,10 +61,10 @@ class PropertyUpdate(BaseModel):
     label: str | None = Field(default=None, min_length=1, max_length=255)
     address: Address = Field(default=None, description="Null or blank clears the address.")
     kind: PropertyKind | None = None
-    market_value_minor: int | None = Field(default=None, gt=0)
+    market_value_minor: int | None = Field(default=None, gt=0, le=MAX_AMOUNT_MINOR)
     valued_on: date | None = None
     ownership_bps: int | None = Field(default=None, ge=1, le=10_000)
-    acquisition_price_minor: int | None = Field(default=None, ge=0)
+    acquisition_price_minor: int | None = Field(default=None, ge=0, le=MAX_AMOUNT_MINOR)
     acquired_on: date | None = None
     #: Archiving is also reachable through `DELETE`; `false` here is how a bien is unarchived.
     archived: bool | None = None

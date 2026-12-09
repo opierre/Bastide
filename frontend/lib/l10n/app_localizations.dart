@@ -5639,6 +5639,12 @@ abstract class AppLocalizations {
   /// **'Les catégories fournies, vos préférences et le réglage IA sont conservés.'**
   String get settingsResetConfirmNote;
 
+  /// Banner when the counts of what the reset deletes could not load.
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible de lire ce que contient ce profil.'**
+  String get settingsResetConfirmCountsError;
+
   /// The word to type to enable the reset. Matched in any case.
   ///
   /// In fr, this message translates to:
