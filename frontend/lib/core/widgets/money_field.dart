@@ -142,13 +142,16 @@ class _MoneyInputFormatter extends TextInputFormatter {
     var kept = 0;
     var keptBeforeCaret = 0;
     var decimalSeparators = 0;
+    var fractionDigits = 0;
 
     for (var index = 0; index < text.length; index++) {
       if (index == caret) keptBeforeCaret = kept;
       final character = text[index];
       if (_isGroupSeparator(character)) continue;
       if (_isDigit(character)) {
-        // Always welcome.
+        // Cents are the smallest unit: a third decimal would be an amount the
+        // app cannot store.
+        if (decimalSeparators > 0 && ++fractionDigits > 2) return oldValue;
       } else if (character == '-' && allowNegative && kept == 0) {
         // A sign, and only in front: « 1-5 » is not an amount.
       } else if (_isDecimalSeparator(character)) {
@@ -236,12 +239,25 @@ int? parseMoneyMinor(String raw, String locale, {bool allowNegative = false}) {
   for (final separator in {symbols.GROUP_SEP, ' ', '\u00A0', '\u202F'}) {
     text = text.replaceAll(separator, '');
   }
-  text = text.replaceAll(symbols.DECIMAL_SEP, '.');
 
-  final value = double.tryParse(text);
-  if (value == null || value.isNaN || value.isInfinite) return null;
-  if (!allowNegative && value < 0) return null;
-  return (value * 100).round();
+  // On the digits, never through floating point: 2,675 must not come out as
+  // 268. Sixteen integer digits keep the cents inside a 64-bit int.
+  final match = RegExp(
+    r'^(-?)(\d{0,16})(?:' +
+        RegExp.escape(symbols.DECIMAL_SEP) +
+        r'(\d{0,2}))?$',
+  ).firstMatch(text);
+  if (match == null) return null;
+  final negative = match.group(1)!.isNotEmpty;
+  final integer = match.group(2)!;
+  final fraction = match.group(3) ?? '';
+  if (integer.isEmpty && fraction.isEmpty) return null;
+  if (negative && !allowNegative) return null;
+
+  final minor =
+      int.parse(integer.isEmpty ? '0' : integer) * 100 +
+      int.parse(fraction.padRight(2, '0'));
+  return negative ? -minor : minor;
 }
 
 /// The inverse, for filling a [MoneyField] from a stored amount.
