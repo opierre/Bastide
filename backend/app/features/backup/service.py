@@ -52,7 +52,7 @@ class BackupService:
         self._clock = clock
 
     def export(self, user: User) -> tuple[bytes, BackupSummary]:
-        """Archive every row the user owns and stamp the time as their latest backup."""
+        """Archive every row the user owns; the app stamps the backup once the file is written."""
         # Materialised first so every archive carries a settings row to restore.
         self._settings.get_or_create(user.id)
         exported_at = self._clock()
@@ -70,9 +70,11 @@ class BackupService:
             manifest,
             ((name, self._repository.iter_rows(name, user.id)) for name in backup_tables()),
         )
-        # Stamped after the archive exists, so a failed build never reports a backup.
-        self._settings.record_backup(user.id, exported_at)
         return content, self._summary(ArchiveReader(content).manifest())
+
+    def record_exported(self, user: User, exported_at: datetime) -> None:
+        """Stamp an archive the app has written to disk as the user's latest backup."""
+        self._settings.record_backup(user.id, exported_at)
 
     def inspect(self, user: User, content: bytes) -> BackupSummary:
         """Report what an archive holds, refusing one this build or this user cannot restore.
