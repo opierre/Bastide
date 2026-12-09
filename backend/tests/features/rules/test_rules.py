@@ -198,6 +198,25 @@ def test_apply_files_the_matching_rows_first_match_wins(client: TestClient, tmp_
     assert _counts(client, headers) == {broad["id"]: 1, narrow["id"]: 1, disabled["id"]: 0}
 
 
+def test_rules_sharing_a_priority_evaluate_oldest_first(client: TestClient, tmp_path: Path) -> None:
+    headers, _ = _register(client)
+    account_id = create_account(client, headers)
+    groceries = create_category(client, headers)
+    other = client.post(
+        "/api/v1/categories",
+        json={"name": "Marchés", "kind": "expense", "icon": "store", "color": "cat2"},
+        headers=headers,
+    ).json()["id"]
+    older = _create_rule(client, headers, groceries, priority=3, pattern="CB")
+    newer = _create_rule(client, headers, other, priority=3, pattern="MARKET")
+    row = insert_transaction(tmp_path, account_id, description_clean="CB EXEMPLE MARKET")
+
+    listed = client.get("/api/v1/rules", headers=headers).json()
+    assert [r["id"] for r in listed] == [older["id"], newer["id"]]
+    assert _apply(client, headers) == 1
+    assert _fetch_transaction(client, headers, row)["category"]["id"] == groceries
+
+
 def test_apply_keeps_to_the_given_account_and_the_users_own_rows(
     client: TestClient, tmp_path: Path
 ) -> None:
