@@ -93,7 +93,8 @@ class BackupController extends Notifier<BackupState> {
   /// summary, or `null` if the user cancelled. Throws if either step failed.
   ///
   /// The location comes first so the button only spins for work the user has
-  /// committed to, and the server only stamps a backup the user asked for.
+  /// committed to. The backup is only stamped once the file is on disk, so a
+  /// failed write never leaves a « Dernière sauvegarde » date behind.
   Future<BackupSummary?> export() async {
     if (state.isExporting) return null;
     final date = formatWireDate(ref.read(clockProvider)());
@@ -108,6 +109,9 @@ class BackupController extends Notifier<BackupState> {
       await ref
           .read(backupFilesProvider)
           .write(_withExtension(path), export.bytes);
+      await ref
+          .read(backupRepositoryProvider)
+          .confirmExported(export.summary.exportedAt);
       ref
           .read(settingsControllerProvider.notifier)
           .recordBackup(export.summary.exportedAt);

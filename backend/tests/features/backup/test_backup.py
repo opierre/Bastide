@@ -245,17 +245,37 @@ def test_export_writes_a_manifest_and_one_jsonl_per_table(
     assert isinstance(transactions[0]["amount_minor"], int)
 
 
-def test_export_records_the_last_backup_time(client: TestClient) -> None:
+def test_only_a_confirmed_export_records_the_last_backup_time(client: TestClient) -> None:
     headers = _register(client, "amelie@example.com")
-    assert client.get("/api/v1/settings", headers=headers).json()["last_backup_at"] is None
 
     summary = json.loads(
         client.post("/api/v1/backup/export", headers=headers).headers["x-backup-summary"]
     )
+    # The file may still fail to write on the app's side: the export alone stamps nothing.
+    assert client.get("/api/v1/settings", headers=headers).json()["last_backup_at"] is None
 
+    confirmed = client.post(
+        "/api/v1/backup/exported",
+        headers=headers,
+        json={"exported_at": summary["exported_at"]},
+    )
+
+    assert confirmed.status_code == 204
     last = client.get("/api/v1/settings", headers=headers).json()["last_backup_at"]
-    assert last is not None
     assert last[:19] == summary["exported_at"][:19]
+
+
+def test_confirming_an_export_needs_a_time_with_its_zone(client: TestClient) -> None:
+    headers = _register(client, "amelie@example.com")
+
+    response = client.post(
+        "/api/v1/backup/exported",
+        headers=headers,
+        json={"exported_at": "2026-03-14T09:30:00"},
+    )
+
+    assert response.status_code == 422
+    assert client.get("/api/v1/settings", headers=headers).json()["last_backup_at"] is None
 
 
 def test_export_carries_only_the_callers_rows(client: TestClient, tmp_path: Path) -> None:
@@ -352,7 +372,12 @@ def test_backup_round_trips_the_patrimoine_tables(client: TestClient, tmp_path: 
 def test_restore_keeps_the_install_s_last_backup_time(client: TestClient) -> None:
     headers = _register(client, "amelie@example.com")
     content = _export(client, headers)
+    exported_at = json.loads(zipfile.ZipFile(io.BytesIO(content)).read("manifest.json"))[
+        "exported_at"
+    ]
+    client.post("/api/v1/backup/exported", headers=headers, json={"exported_at": exported_at})
     before = client.get("/api/v1/settings", headers=headers).json()["last_backup_at"]
+    assert before is not None
 
     _upload(client, "restore", headers, content)
 

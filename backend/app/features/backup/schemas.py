@@ -2,7 +2,7 @@
 
 from datetime import datetime
 
-from pydantic import BaseModel
+from pydantic import AwareDatetime, BaseModel
 
 
 class BackupCounts(BaseModel):
@@ -31,3 +31,10 @@ class BackupSummary(BaseModel):
     #: for an archive written before the manifest carried it.
     last_import_at: datetime | None = None
     counts: BackupCounts
+
+
+class BackupExported(BaseModel):
+    """The app's confirmation that an export's archive reached the disk."""
+
+    #: The archive's own `exported_at`, from the summary the export returned.
+    exported_at: AwareDatetime

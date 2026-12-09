@@ -237,7 +237,9 @@ def test_reset_keeps_the_system_catalog_and_the_profiles_settings(
 ) -> None:
     headers = _register(client, "amelie@example.com")
     client.patch("/api/v1/settings", headers=headers, json={"ai_enabled": True})
-    client.post("/api/v1/backup/export", headers=headers)
+    client.post(
+        "/api/v1/backup/exported", headers=headers, json={"exported_at": "2026-03-14T09:30:00Z"}
+    )
     before = client.get("/api/v1/settings", headers=headers).json()
     with _session(tmp_path) as db:
         _seed(db, "amelie@example.com")
