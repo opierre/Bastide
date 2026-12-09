@@ -4565,6 +4565,10 @@
   "@settingsResetConfirmNote": {
     "description": "Note under the reset counts listing what survives the reset."
   },
+  "settingsResetConfirmCountsError": "Impossible de lire ce que contient ce profil.",
+  "@settingsResetConfirmCountsError": {
+    "description": "Banner when the counts of what the reset deletes could not load."
+  },
   "settingsResetConfirmWord": "supprimer",
   "@settingsResetConfirmWord": {
     "description": "The word to type to enable the reset. Matched in any case."

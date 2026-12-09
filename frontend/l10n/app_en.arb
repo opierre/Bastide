@@ -954,6 +954,7 @@
   "settingsResetConfirmLead": "Everything in {name}’s profile will be permanently deleted:",
   "settingsResetConfirmCategories": "Custom categories",
   "settingsResetConfirmNote": "The built-in categories, your preferences and the AI settings are kept.",
+  "settingsResetConfirmCountsError": "What this profile holds could not be read.",
   "settingsResetConfirmWord": "delete",
   "settingsResetConfirmLabel": "Type “{word}” to confirm",
   "settingsResetConfirmHelper": "Upper or lower case, either works.",
