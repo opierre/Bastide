@@ -154,7 +154,7 @@ class GoalService:
             goal.name = data.name
         if data.target_minor is not None:
             goal.target_minor = data.target_minor
-        if data.target_date is not None:
+        if "target_date" in data.model_fields_set:
             goal.target_date = data.target_date
         if data.status is not None:
             goal.status = data.status

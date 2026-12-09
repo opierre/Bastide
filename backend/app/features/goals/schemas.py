@@ -42,8 +42,8 @@ class GoalCreate(BaseModel):
 class GoalUpdate(BaseModel):
     """Patch payload for a goal.
 
-    Omitted fields are left alone; `None` is indistinguishable from absent, as everywhere else
-    in this API, so clearing a target date is not expressible here.
+    Omitted fields are left alone. `target_date` is the one field with a cleared state: an
+    explicit `null` removes the deadline, whereas `None` on the other fields means absent.
     """
 
     model_config = ConfigDict(extra="forbid")
