@@ -65,6 +65,7 @@ async def delete_property(
     property_id: str,
     service: Annotated[PropertyService, Depends(_service)],
     user: Annotated[User, Depends(get_current_user)],
+    today: Annotated[date, Depends(get_today)],
 ) -> None:
     """Archive a property (never hard-deletes); the loans pointing at it keep their link."""
-    service.archive(user.id, property_id)
+    service.archive(user.id, property_id, today)

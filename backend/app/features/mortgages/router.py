@@ -114,6 +114,7 @@ async def delete_mortgage(
     mortgage_id: str,
     service: Annotated[MortgageService, Depends(_service)],
     user: Annotated[User, Depends(get_current_user)],
+    today: Annotated[date, Depends(get_today)],
 ) -> None:
     """Archive a loan (never hard-deletes)."""
-    service.archive(user.id, mortgage_id)
+    service.archive(user.id, mortgage_id, today)
