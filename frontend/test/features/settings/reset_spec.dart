@@ -181,6 +181,60 @@ void main() {
       );
     });
 
+    testWidgets('reopening the modal shows the counts as they are now', (
+      tester,
+    ) async {
+      useDesktopSurface(tester);
+      api.reply('GET', '/database/summary', _summaryJson(transactions: 40));
+      await openModal(tester);
+      expect(find.text('40'), findsOneWidget);
+
+      await tester.tap(find.text('Annuler'));
+      await tester.pumpAndSettle();
+      // An import lands while the modal is closed.
+      api.reply('GET', '/database/summary', _summaryJson(transactions: 160));
+      await tester.tap(find.byKey(const Key('settingsResetButton')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('160'), findsOneWidget);
+      expect(find.text('40'), findsNothing);
+    });
+
+    testWidgets('counts that fail to load say so and reload on retry', (
+      tester,
+    ) async {
+      useDesktopSurface(tester);
+      var fail = true;
+      api.on(
+        'GET',
+        '/database/summary',
+        (_) => fail
+            ? throw const ApiFailure(code: 'INTERNAL', message: 'boom')
+            : _summaryJson(transactions: 40),
+      );
+      await openModal(tester);
+
+      expect(
+        find.text('Impossible de lire ce que contient ce profil.'),
+        findsOneWidget,
+      );
+      // The user cannot delete what they were not shown.
+      await tester.enterText(
+        find.byKey(const Key('resetConfirmInput')),
+        'supprimer',
+      );
+      await tester.pumpAndSettle();
+      expect(tester.widget<AppButton>(_submit).onPressed, isNull);
+
+      fail = false;
+      await tester.tap(find.text('Réessayer'));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('modalLoadError')), findsNothing);
+      expect(find.text('40'), findsOneWidget);
+      expect(tester.widget<AppButton>(_submit).onPressed, isNotNull);
+    });
+
     testWidgets('renders in English, with its own confirmation word', (
       tester,
     ) async {
