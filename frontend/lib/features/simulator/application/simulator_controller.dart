@@ -203,8 +203,35 @@ class SimulatorController extends AsyncNotifier<SimulatorState>
   Future<SimulatorState> build() {
     ref
       ..onDispose(() => _timer?.cancel())
-      ..reloadOn(const {DataChange.income});
+      // In place: a declared income, a loan or an import changes the
+      // household, never the simulation the user is typing.
+      ..reloadOn(const {
+        DataChange.income,
+        DataChange.balances,
+        DataChange.ledger,
+      }, refresh: (_) => unawaited(_reloadHousehold()));
     return _load();
+  }
+
+  /// Re-reads the household and recomputes, keeping the form, the selection
+  /// and the borrowed amount's derivation. A failed read keeps the last one:
+  /// nobody asked for this refresh.
+  Future<void> _reloadHousehold() async {
+    final HouseholdContext household;
+    try {
+      household = await _repository.household();
+    } catch (_) {
+      return;
+    }
+    final current = state.value;
+    if (!ref.mounted || current == null) return;
+    state = AsyncValue.data(current.copyWith(household: household));
+    _schedule();
+    // Saved columns read their ratio with the loans too; the live one
+    // follows the compute.
+    if (!current.isSelected(SimulatorState.liveId)) {
+      unawaited(_refreshComparison());
+    }
   }
 
   Future<SimulatorState> _load() async {
