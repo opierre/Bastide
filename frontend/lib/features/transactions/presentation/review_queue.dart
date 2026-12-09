@@ -102,7 +102,7 @@ class ReviewQueue extends ConsumerWidget {
                 ),
         ),
         Expanded(
-          child: session.items.isEmpty
+          child: session.remaining == 0
               ? EmptyStateView(
                   key: const Key('reviewQueueEmpty'),
                   title: l10n.reviewEmptyTitle,

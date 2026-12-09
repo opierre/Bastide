@@ -80,7 +80,7 @@ class _RuleEditorModalState extends ConsumerState<RuleEditorModal>
   bool get _isEditing => widget.initial != null;
 
   int get _nextPriority =>
-      (ref.read(rulesControllerProvider).value?.length ?? 0) + 1;
+      ref.read(rulesControllerProvider.notifier).nextPriority;
 
   @override
   void initState() {
