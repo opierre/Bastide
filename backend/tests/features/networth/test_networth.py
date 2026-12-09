@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session
 from app.core.db import get_db
 from app.features.accounts.models import AccountBalanceSnapshot
 from app.features.mortgages.engine import RepaymentType, build_schedule
-from tests.api import register
+from tests.api import pin_today, register
 from tests.factories import insert_transaction
 
 TODAY = date(2026, 5, 15)
@@ -393,6 +393,81 @@ def test_past_points_hold_the_property_value_flat(client: TestClient) -> None:
     assert summary(client, headers)["series"] == [
         {"month": "2025-06", "net_worth_minor": 42_000_000, "source": "ledger"}
     ]
+
+
+# --- archiving, repaying, restoring ----------------------------------------------------------
+
+LEFT_ON = date(2026, 4, 10)
+
+
+def create_item(client: TestClient, headers: dict[str, str], item: str) -> str:
+    """One account, property or loan worth something in both snapshot months; its URL."""
+    if item == "account":
+        account = create_account(client, headers, 0, "savings")
+        add_snapshot(client, account["id"], date(2026, 3, 31), 50_000)
+        add_snapshot(client, account["id"], date(2026, 4, 30), 50_000)
+        return f"/api/v1/accounts/{account['id']}"
+    if item == "property":
+        return f"/api/v1/properties/{create_property(client, headers)['id']}"
+    return f"/api/v1/mortgages/{create_loan(client, headers)['id']}"
+
+
+def leave(client: TestClient, headers: dict[str, str], url: str, how: str) -> None:
+    """Archive the item, or mark the loan repaid, on `LEFT_ON`."""
+    pin_today(client, LEFT_ON)
+    if how == "repaid":
+        response = client.patch(url, json={"status": "repaid"}, headers=headers)
+        assert response.status_code == 200, response.json()
+    else:
+        assert client.delete(url, headers=headers).status_code == 204
+    pin_today(client, TODAY)
+
+
+@pytest.mark.parametrize(
+    ("item", "how"),
+    [("account", "archive"), ("property", "archive"), ("loan", "archive"), ("loan", "repaid")],
+)
+def test_leaving_keeps_the_months_before_and_drops_the_item_after(
+    client: TestClient, item: str, how: str
+) -> None:
+    headers = register(client)
+    account = create_account(client, headers, 0)
+    add_snapshot(client, account["id"], date(2026, 3, 31), 100_000)
+    add_snapshot(client, account["id"], date(2026, 4, 30), 100_000)
+    url = create_item(client, headers, item)
+    before = summary(client, headers)["series"]
+
+    leave(client, headers, url, how)
+    after = summary(client, headers)["series"]
+
+    assert after[0] == before[0]
+    assert before[1]["net_worth_minor"] != 100_000
+    assert after[1] == {"month": "2026-04", "net_worth_minor": 100_000, "source": "ledger"}
+
+
+@pytest.mark.parametrize(
+    ("item", "how", "restore"),
+    [
+        ("property", "archive", {"archived": False}),
+        ("loan", "archive", {"status": "active"}),
+        ("loan", "repaid", {"status": "active"}),
+    ],
+)
+def test_restoring_brings_the_item_back_in_every_month(
+    client: TestClient, item: str, how: str, restore: dict
+) -> None:
+    headers = register(client)
+    account = create_account(client, headers, 0)
+    add_snapshot(client, account["id"], date(2026, 3, 31), 100_000)
+    add_snapshot(client, account["id"], date(2026, 4, 30), 100_000)
+    url = create_item(client, headers, item)
+    before = summary(client, headers)
+    leave(client, headers, url, how)
+
+    response = client.patch(url, json=restore, headers=headers)
+    assert response.status_code == 200, response.json()
+
+    assert summary(client, headers) == before
 
 
 # --- empty user, scoping ---------------------------------------------------------------------

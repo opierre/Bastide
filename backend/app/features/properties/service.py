@@ -114,22 +114,26 @@ class PropertyService:
         changes: dict[str, Any] = data.model_dump(exclude_none=True)
         if "valued_on" in changes:
             self._check_valued_on(changes["valued_on"], today)
+        if "archived" in changes and changes["archived"] != prop.archived:
+            prop.archived_on = today if changes["archived"] else None
         for field, value in changes.items():
             setattr(prop, field, value)
         if "address" in data.model_fields_set:
             prop.address = data.address
         return to_read(self._repository.save(prop), user.currency)
 
-    def archive(self, user_id: str, property_id: str) -> None:
+    def archive(self, user_id: str, property_id: str, today: date) -> None:
         """Archive a property, as accounts, goals and loans are archived, never hard-deleted.
 
-        The loan link survives: the mortgage still exists and still points here.
+        The loan link survives: the mortgage still exists and still points here. The first
+        archive date is kept: net worth's past months count the property before it.
 
         Raises:
             PropertyNotFoundError: no such property, or it belongs to another user.
         """
         prop = self._owned(user_id, property_id)
         prop.archived = True
+        prop.archived_on = prop.archived_on or today
         self._repository.save(prop)
 
     def _owned(self, user_id: str, property_id: str) -> Property:

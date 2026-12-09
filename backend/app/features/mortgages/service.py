@@ -282,6 +282,12 @@ class MortgageService:
             )
             # Built from exactly the inputs the saved row will hold, so it is the row's schedule.
             schedule = self._validated_schedule(merged)
+        if "status" in changes:
+            # Repaid then archived keeps the day it first left `active`; restoring clears it.
+            if changes["status"] == ACTIVE:
+                mortgage.ended_on = None
+            elif mortgage.ended_on is None:
+                mortgage.ended_on = today
         for field, value in changes.items():
             setattr(mortgage, field, value)
         return self._detail(self._repository.save(mortgage), user.currency, today, schedule)
@@ -418,7 +424,7 @@ class MortgageService:
             return None, "unknown"
         return median_minor(totals), "ledger"
 
-    def archive(self, user_id: str, mortgage_id: str) -> None:
+    def archive(self, user_id: str, mortgage_id: str, today: date) -> None:
         """Archive a loan, as accounts and goals are archived, never hard-deleted.
 
         Raises:
@@ -426,6 +432,7 @@ class MortgageService:
         """
         mortgage = self._owned(user_id, mortgage_id)
         mortgage.status = ARCHIVED
+        mortgage.ended_on = mortgage.ended_on or today
         self._repository.save(mortgage)
 
     def _owned(self, user_id: str, mortgage_id: str) -> Mortgage:

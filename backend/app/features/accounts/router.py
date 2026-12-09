@@ -101,9 +101,10 @@ async def delete_account(
     account_id: str,
     service: Annotated[AccountService, Depends(get_account_service)],
     user: Annotated[User, Depends(get_current_user)],
+    as_of: Annotated[date, Depends(get_today)],
 ) -> None:
     """Archive an account (never hard-deletes)."""
-    service.archive(user.id, account_id)
+    service.archive(user.id, account_id, as_of)
 
 
 @router.get("/{account_id}/settlement-rule", response_model=SettlementRuleState)

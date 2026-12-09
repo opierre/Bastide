@@ -36,6 +36,8 @@ class Property(Base):
     acquisition_price_minor: Mapped[int | None] = mapped_column(Integer, nullable=True)
     acquired_on: Mapped[date | None] = mapped_column(Date, nullable=True)
     archived: Mapped[bool] = mapped_column(Boolean, default=False)
+    #: The day it was archived, cleared on restore: net worth's past months count it before it.
+    archived_on: Mapped[date | None] = mapped_column(Date, nullable=True)
     created_at: Mapped[datetime] = mapped_column(UtcDateTime(), default=lambda: datetime.now(UTC))
     updated_at: Mapped[datetime] = mapped_column(
         UtcDateTime(),

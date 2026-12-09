@@ -55,6 +55,9 @@ class Mortgage(Base):
     #: Frais de dossier + garantie; feeds total cost and TAEG.
     upfront_fees_minor: Mapped[int] = mapped_column(Integer, default=0)
     status: Mapped[str] = mapped_column(String(10))
+    #: The day it left `active` (repaid or archived), cleared when restored: net worth's past
+    #: months still owe it before that date.
+    ended_on: Mapped[date | None] = mapped_column(Date, nullable=True)
     created_at: Mapped[datetime] = mapped_column(UtcDateTime(), default=lambda: datetime.now(UTC))
     updated_at: Mapped[datetime] = mapped_column(
         UtcDateTime(),

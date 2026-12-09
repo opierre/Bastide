@@ -253,12 +253,15 @@ class AccountService:
             )
         return normalized
 
-    def archive(self, user_id: str, account_id: str) -> None:
+    def archive(self, user_id: str, account_id: str, today: date) -> None:
         """Archive an account. Never hard-deletes.
+
+        The first archive date is kept: net worth's past months count the account before it.
 
         Raises:
             AccountNotFoundError: no such account, or it belongs to another user.
         """
         account = self.get(user_id, account_id)
         account.archived = True
+        account.archived_on = account.archived_on or today
         self._repository.update(account)
