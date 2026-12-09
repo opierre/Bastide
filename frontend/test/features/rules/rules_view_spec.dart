@@ -101,6 +101,42 @@ void main() {
     expect(moved.keys, isNot(contains('r3')));
   });
 
+  testWidgets('after a deletion, a new rule is proposed last, not inside '
+      'the order', (tester) async {
+    _useDesktopSurface(tester);
+    final rules = _backend([
+      testRule(),
+      testRule(id: 'r2', priority: 2, pattern: 'SNCF'),
+      testRule(id: 'r3', priority: 3, pattern: 'FNAC'),
+    ]);
+    rules.api.reply('POST', '/rules/preview', {
+      'match_count': 0,
+      'samples': <dynamic>[],
+    });
+    await tester.pumpWidget(_wrap(rules: rules));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('CARREFOUR'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('ruleFormDelete')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('ruleDeleteConfirmButton')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('addRuleButton')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('ruleFormPattern')), 'MARKET');
+    await tester.tap(find.byKey(const Key('ruleFormCategory')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Alimentation › Courses').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('ruleFormSubmit')));
+    await tester.pumpAndSettle();
+
+    // Two rules are left, priorities 2 and 3: the count would propose 3.
+    expect(rules.bodiesOf('POST', '/rules').single['priority'], 4);
+  });
+
   testWidgets('« Exécuter les règles » shows the count and the reassurance', (
     tester,
   ) async {

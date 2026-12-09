@@ -8,6 +8,13 @@ from sqlalchemy.orm import Session, undefer
 from app.features.rules.models import CategorizationRule, RuleLogo, RulePackImport
 from app.features.transactions.models import Transaction
 
+# Ties on priority break by age, then id, so equal priorities always evaluate the same way.
+_EVALUATION_ORDER = (
+    CategorizationRule.priority,
+    CategorizationRule.created_at,
+    CategorizationRule.id,
+)
+
 
 class RuleRepository:
     """Queries and writes for categorization rules, always scoped to a user."""
@@ -20,7 +27,7 @@ class RuleRepository:
             self._db.scalars(
                 select(CategorizationRule)
                 .where(CategorizationRule.user_id == user_id)
-                .order_by(CategorizationRule.priority)
+                .order_by(*_EVALUATION_ORDER)
             )
         )
 
@@ -33,7 +40,7 @@ class RuleRepository:
                     CategorizationRule.user_id == user_id,
                     CategorizationRule.enabled.is_(True),
                 )
-                .order_by(CategorizationRule.priority)
+                .order_by(*_EVALUATION_ORDER)
             )
         )
 
