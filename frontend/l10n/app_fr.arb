@@ -4465,6 +4465,10 @@
   "@goalErrorAllocationNotFound": {
     "description": "Message for the backend's GOAL_ALLOCATION_NOT_FOUND code."
   },
+  "goalErrorAllocationOverdrawn": "Cette opération ferait passer l’objectif sous zéro : il ne peut pas contenir moins que rien.",
+  "@goalErrorAllocationOverdrawn": {
+    "description": "Message for the backend's GOAL_ALLOCATION_OVERDRAWN code: a withdrawal, or the removal of a deposit, that would take the goal's progress below zero."
+  },
   "goalErrorValidation": "Vérifiez les informations saisies.",
   "@goalErrorValidation": {
     "description": "Message for a rejected goal or allocation payload."

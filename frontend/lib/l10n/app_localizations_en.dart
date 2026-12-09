@@ -3524,6 +3524,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get goalErrorAllocationNotFound => 'This allocation no longer exists.';
 
   @override
+  String get goalErrorAllocationOverdrawn =>
+      'This would take the goal below zero: it can’t hold less than nothing.';
+
+  @override
   String get goalErrorValidation => 'Check the details you entered.';
 
   @override
