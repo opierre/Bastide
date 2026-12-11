@@ -51,6 +51,18 @@ class OfxAccountUnmatched extends OfxAccountMatch {
   final OfxAccountInfo info;
 }
 
+/// The statement's account exists but is archived: the list of accounts
+/// leaves it out, yet it still owns the statement's `ACCTID`, so creating it
+/// again would be refused. The panel says so rather than offering to.
+class OfxAccountArchived extends OfxAccountMatch {
+  const OfxAccountArchived(this.info, this.account);
+
+  /// The account block read from the file.
+  final OfxAccountInfo info;
+
+  final Account account;
+}
+
 /// The file declares no account we can read — not OFX at all, or an exporter
 /// that omits `ACCTID`.
 ///
@@ -187,7 +199,11 @@ OfxAccountMatch matchOfxAccount(OfxAccountInfo info, List<Account> accounts) {
     }
   }
 
-  final byNumber = accounts
+  // An account bound to another ACCTID is another bank account: only the
+  // identity check above may pick it.
+  final unbound = accounts.where(_isUnbound).toList();
+
+  final byNumber = unbound
       .where((a) => _carriesNumber(a, info.accountNumber))
       .toList();
   if (byNumber.length == 1) return OfxAccountMatched(info, byNumber.single);
@@ -195,7 +211,7 @@ OfxAccountMatch matchOfxAccount(OfxAccountInfo info, List<Account> accounts) {
   final institution = info.institutionLabel;
   if (institution == null) return OfxAccountUnmatched(info);
 
-  final sameBank = accounts
+  final sameBank = unbound
       .where((account) => _sameInstitution(account.institution, institution))
       .toList();
   if (sameBank.isEmpty) return OfxAccountUnmatched(info);
@@ -203,12 +219,15 @@ OfxAccountMatch matchOfxAccount(OfxAccountInfo info, List<Account> accounts) {
   final sameType = sameBank
       .where((account) => _typeFits(account.type, info.accountType))
       .toList();
-  final candidates = sameType.length == 1 ? sameType : sameBank;
-
-  return candidates.length == 1
-      ? OfxAccountMatched(info, candidates.single)
-      : OfxAccountAmbiguous(info, candidates);
+  // A same-bank account of another type is not this statement's: with no
+  // single fitting account, the user picks among the bank's accounts.
+  return sameType.length == 1
+      ? OfxAccountMatched(info, sameType.single)
+      : OfxAccountAmbiguous(info, sameBank);
 }
+
+bool _isUnbound(Account account) =>
+    account.ofxAccountId == null || account.ofxAccountId!.trim().isEmpty;
 
 /// Resolves every statement of a file at once, so two statements never settle
 /// on the same account.
@@ -251,10 +270,11 @@ List<OfxAccountMatch> matchOfxStatements(
         OfxAccountAmbiguous(match.info, [
           for (final account in free)
             if (account.id == match.account.id ||
-                _sameInstitution(
-                  account.institution,
-                  match.info.institutionLabel ?? '',
-                ))
+                _isUnbound(account) &&
+                    _sameInstitution(
+                      account.institution,
+                      match.info.institutionLabel ?? '',
+                    ))
               account,
         ])
       else
@@ -333,7 +353,25 @@ class OfxAccountDetection extends Notifier<List<OfxAccountMatch>?> {
           info,
     ];
 
-    return state = matchOfxStatements(named, accounts);
+    final matches = matchOfxStatements(named, accounts);
+    // The list leaves archived accounts out, so a statement that matched
+    // nothing may still belong to one: ask before offering to create it.
+    final repository = ref.read(accountsRepositoryProvider);
+    return state = [
+      for (final match in matches)
+        if (match case OfxAccountUnmatched(:final info))
+          switch (await repository.findByOfxAccountId(
+            info.accountNumber.trim(),
+          )) {
+            final Account account when account.archived => OfxAccountArchived(
+              info,
+              account,
+            ),
+            _ => match,
+          }
+        else
+          match,
+    ];
   }
 
   /// Records that [account] — just created from [info] — is that statement's
@@ -369,7 +407,8 @@ class OfxAccountDetection extends Notifier<List<OfxAccountMatch>?> {
 String? statementKey(OfxAccountMatch match) => switch (match) {
   OfxAccountMatched(:final info) ||
   OfxAccountAmbiguous(:final info) ||
-  OfxAccountUnmatched(:final info) => info.accountNumber,
+  OfxAccountUnmatched(:final info) ||
+  OfxAccountArchived(:final info) => info.accountNumber,
   OfxAccountUnreadable() || OfxFileUnreadable() => null,
 };
 
