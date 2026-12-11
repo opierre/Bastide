@@ -107,6 +107,24 @@ def test_pending_revisions_back_up_a_restorable_copy_first(
     connection.close()
 
 
+def test_a_retried_upgrade_keeps_the_first_backup_of_its_revision(
+    tmp_path: Path, migrated_template: Path, next_build: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    db_path = tmp_path / "bastide.db"
+    shutil.copyfile(migrated_template, db_path)
+
+    def fail(*_: object) -> None:
+        raise RuntimeError("migration failed")
+
+    monkeypatch.setattr(schema.command, "upgrade", fail)
+    for attempt in range(2):
+        with pytest.raises(RuntimeError):
+            migrate(db_path, now=lambda attempt=attempt: NOW.replace(second=attempt))
+
+    [backup] = _backups(db_path)
+    assert backup.name == f"bastide-{next_build}-20261009T083000123456Z.db"
+
+
 def _stamp(db_path: Path, migrated_template: Path, revision: str) -> None:
     shutil.copyfile(migrated_template, db_path)
     with sqlite3.connect(db_path) as connection:
