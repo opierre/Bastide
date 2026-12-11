@@ -175,6 +175,30 @@ void main() {
       expect(total.amountMinor, 100000);
       expect(total.colorize, isFalse);
     });
+
+    // Past 2^53 minor units a double would print « …997,00 »: the cents hold.
+    for (final (locale, expected) in [
+      ('fr', '99 999 999 999 997,01 €'),
+      ('en', '€99,999,999,999,997.01'),
+    ]) {
+      testWidgets('a very large balance keeps its cents ($locale)', (
+        tester,
+      ) async {
+        await _pump(
+          tester,
+          _wrap(
+            locale: Locale(locale),
+            backend: _backend([_account(balanceMinor: 9999999999999701)]),
+          ),
+        );
+
+        final total = find.descendant(
+          of: find.byKey(const Key('accountsTotalBalance')),
+          matching: find.byType(Text),
+        );
+        expect(tester.widget<Text>(total).data, expected);
+      });
+    }
   });
 
   group('by type', () {

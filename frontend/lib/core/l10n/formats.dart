@@ -69,8 +69,19 @@ class AppFormats {
   /// keeps income and expense apart without relying on colour; off for a
   /// balance or a total.
   String money(int minor, {required String currency, bool signed = false}) {
-    final formatted = _withMinus(_moneyFormat(currency).format(minor / 100));
-    return signed && minor > 0 ? '+$formatted' : formatted;
+    // Integers only, so it stays exact past 2^53: `intl` formats the whole
+    // units and its « ,00 » is swapped for the cents.
+    final format = _moneyFormat(currency);
+    final separator = format.symbols.DECIMAL_SEP;
+    final cents = (minor.abs() % 100).toString().padLeft(2, '0');
+    final magnitude = format
+        .format(minor.abs() ~/ 100)
+        .replaceFirst('${separator}00', '$separator$cents');
+    return switch (minor) {
+      < 0 => '$minusSign$magnitude',
+      > 0 when signed => '+$magnitude',
+      _ => magnitude,
+    };
   }
 
   /// « € »: the currency's glyph, or its code where `intl` has none.
@@ -131,6 +142,9 @@ class AppFormats {
         decimalDigits: decimalDigits,
       ),
     );
+    // shortcut: a double, exact below 2^53 minor units (about 90 trillion in
+    // the currency); compact ticks round far above a cent, upgrade only if an
+    // axis ever needs exact cents.
     return _withMinus(format.format(minor / 100));
   }
 
