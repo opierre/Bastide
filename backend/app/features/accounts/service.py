@@ -40,6 +40,12 @@ class SettlementAccountInvalidError(ValidationError):
     code = "ACCOUNT_SETTLEMENT_ACCOUNT_INVALID"
 
 
+class AccountSettlesCardsError(ConflictError):
+    """Raised when archiving an account that still settles an open deferred card."""
+
+    code = "ACCOUNT_SETTLES_CARDS"
+
+
 def _normalize_ofx_account_id(value: str | None) -> str | None:
     """Trim, and treat a blank id as absent — an empty string identifies nothing."""
     if value is None:
@@ -260,8 +266,20 @@ class AccountService:
 
         Raises:
             AccountNotFoundError: no such account, or it belongs to another user.
+            AccountSettlesCardsError: an open card is still settled from it; the user
+                relinks the card first, as an archived account cannot settle one.
         """
         account = self.get(user_id, account_id)
+        cards = [
+            card
+            for card in self._repository.list_by_user(user_id)
+            if card.settlement_account_id == account.id
+        ]
+        if cards:
+            raise AccountSettlesCardsError(
+                "This account still settles a card.",
+                details={"cards": [{"id": card.id, "name": card.name} for card in cards]},
+            )
         account.archived = True
         account.archived_on = account.archived_on or today
         self._repository.update(account)

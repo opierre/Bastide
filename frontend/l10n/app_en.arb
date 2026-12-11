@@ -251,6 +251,7 @@
   "accountFormSubmitEdit": "Save",
   "accountErrorNotFound": "Account not found.",
   "accountErrorOfxIdTaken": "Another account already uses this bank account id.",
+  "accountErrorSettlesCards": "{count, plural, =1{This account still pays the card {cards}. Link it to another account first.} other{This account still pays the cards {cards}. Link them to another account first.}}",
   "accountErrorValidation": "Some information is invalid.",
   "accountErrorGeneric": "Something went wrong. Please try again.",
   "importAccountsUnavailable": "Couldn’t load your accounts. Try again in a moment.",

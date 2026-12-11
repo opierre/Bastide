@@ -15,6 +15,12 @@ String localizeAccountError(AppLocalizations l10n, Object? error) {
         return l10n.accountErrorSettlementRequired;
       case 'ACCOUNT_SETTLEMENT_ACCOUNT_INVALID':
         return l10n.accountErrorSettlementInvalid;
+      case 'ACCOUNT_SETTLES_CARDS':
+        final cards = [
+          for (final card in error.details?['cards'] as List? ?? const [])
+            (card as Map)['name'] as String,
+        ];
+        return l10n.accountErrorSettlesCards(cards.length, cards.join(', '));
       case 'VALIDATION_ERROR':
         return l10n.accountErrorValidation;
     }
