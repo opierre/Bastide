@@ -367,6 +367,88 @@ void main() {
     await _settleTimers(tester);
   });
 
+  testWidgets(
+    'a savings statement never lands in the bank\'s checking account',
+    (tester) async {
+      _useDesktopSurface(tester);
+      final savingsOfx = utf8.encode(
+        utf8
+            .decode(_ofxBytes)
+            .replaceFirst('0001234567', '0007654321')
+            .replaceFirst('CHECKING', 'SAVINGS'),
+      );
+      const statement = '0007654321';
+      const submit = Key('importSubmitButton-$statement');
+
+      // The bank's only account is a checking one, of another type: the panel
+      // asks rather than recognising it.
+      final imports = ImportsApi(FakeApi(), importResult: _batch());
+      await tester.pumpWidget(
+        _wrap(
+          imports: imports,
+          file: PickedImportFile(name: 'livret.ofx', bytes: savingsOfx),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await _stageFile(tester);
+
+      expect(
+        find.byKey(const Key('importAmbiguousAccountBanner-$statement')),
+        findsOneWidget,
+      );
+      expect(find.text('Compte reconnu'), findsNothing);
+      expect(_onPressed(tester, submit), isNull);
+      expect(imports.importCalls, isEmpty);
+
+      // Bound to another bank account number, it is not even a candidate.
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        _wrap(
+          imports: ImportsApi(FakeApi(), importResult: _batch()),
+          accountList: [_bound(_account, _statement)],
+          file: PickedImportFile(name: 'livret.ofx', bytes: savingsOfx),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await _stageFile(tester);
+
+      expect(find.byKey(const Key('accountFormPrefillNote')), findsOneWidget);
+      expect(find.text('Compte reconnu'), findsNothing);
+    },
+  );
+
+  testWidgets('a statement for an archived account says so', (tester) async {
+    _useDesktopSurface(tester);
+    final imports = ImportsApi(FakeApi(), importResult: _batch());
+    final archived = Account(
+      id: 'a3',
+      name: 'Ancien compte',
+      type: AccountType.checking,
+      institution: 'Boursorama',
+      ofxAccountId: _statement,
+      currency: 'EUR',
+      openingBalanceMinor: 0,
+      balanceMinor: 0,
+      archived: true,
+      createdAt: DateTime.utc(2026, 1, 1),
+      updatedAt: DateTime.utc(2026, 1, 1),
+    );
+    await tester.pumpWidget(
+      _wrap(
+        imports: imports,
+        accountList: [_otherBankAccount, archived],
+        file: PickedImportFile(name: 'releve.ofx', bytes: _ofxBytes),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await _stageFile(tester);
+
+    expect(find.text('Compte archivé : Ancien compte'), findsOneWidget);
+    expect(find.byKey(const Key('accountFormPrefillNote')), findsNothing);
+    expect(find.text('Créer ce compte'), findsNothing);
+    expect(_onPressed(tester, _submit), isNull);
+  });
+
   testWidgets('an OFX file for an unknown account opens the prefilled form', (
     tester,
   ) async {
