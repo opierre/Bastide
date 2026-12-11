@@ -10,7 +10,6 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from app.features.mortgages.engine import RepaymentType, build_schedule, taeg_bps
 from app.features.properties.models import Property
 from tests.api import register
 from tests.db import open_session
@@ -73,30 +72,62 @@ def test_a_declared_loan_reports_the_engines_figures(client: TestClient) -> None
 
     loan = create_loan(client, headers)
 
-    schedule = build_schedule(
-        principal_minor=24_000_000,
-        annual_rate_bps=345,
-        term_months=300,
-        insurance_monthly_minor=2_880,
-        repayment_type=RepaymentType.CONSTANT_PAYMENT,
-        first_payment_date=date(2023, 9, 1),
-        upfront_fees_minor=145_000,
-    )
-    first = schedule.rows[0]
-    outstanding = schedule.outstanding_at(TODAY)
-    upcoming = [row for row in schedule.rows if row.due_on > TODAY]
+    # 240 000,00 € at 3,45 % over 300 months, worked outside the engine: payment
+    # 240 000 × r / (1 − (1 + r)⁻³⁰⁰) with r = 0,0345 / 12 → 1 195,07 €; 33 instalments paid by
+    # TODAY; TAEG is the IRR of 238 550,00 € advanced against 1 223,87 € a month, annualised.
     assert loan["status"] == "active"
-    assert loan["monthly_payment_minor"] == first.interest_minor + first.principal_minor
-    assert loan["total_instalment_minor"] == first.instalment_minor
-    assert loan["outstanding_principal_minor"] == outstanding
-    assert loan["paid_principal_pct"] == round((24_000_000 - outstanding) * 10_000 / 24_000_000)
-    assert loan["remaining_months"] == len(upcoming)
-    assert loan["next_payment_on"] == upcoming[0].due_on.isoformat() == "2026-06-01"
-    assert loan["total_interest_minor"] == schedule.total_interest_minor
-    assert loan["total_insurance_minor"] == schedule.total_insurance_minor
-    assert loan["total_cost_minor"] == schedule.total_cost_minor
-    assert loan["taeg_bps"] == taeg_bps(schedule)
+    assert loan["monthly_payment_minor"] == 119_507
+    assert loan["total_instalment_minor"] == 122_387
+    assert loan["outstanding_principal_minor"] == 22_254_271
+    assert loan["paid_principal_pct"] == 727
+    assert loan["remaining_months"] == 267
+    assert loan["next_payment_on"] == "2026-06-01"
+    assert loan["total_interest_minor"] == 11_852_118
+    assert loan["total_insurance_minor"] == 864_000
+    assert loan["total_cost_minor"] == 12_861_118
+    assert loan["taeg_bps"] == 379
     assert loan["last_payment_on"] == "2048-08-01"
+
+
+@pytest.mark.parametrize(
+    ("overrides", "expected_bps"),
+    [
+        # The hand table loan: 850,00 € advanced against 261,28 € × 3 + 261,29 €, monthly IRR
+        # ≈ 0,0881125, (1 + m)¹² − 1 ≈ 175,477 %. A proportional m × 12 would read 10 573.
+        (
+            {
+                "principal_minor": 100_000,
+                "annual_rate_bps": 1200,
+                "term_months": 4,
+                "insurance_monthly_minor": 500,
+                "upfront_fees_minor": 15_000,
+                "first_payment_date": "2026-01-31",
+            },
+            17_548,
+        ),
+        # No interest, insurance or fees: the loan costs nothing.
+        (
+            {
+                "principal_minor": 1_000_000,
+                "annual_rate_bps": 0,
+                "term_months": 7,
+                "insurance_monthly_minor": 0,
+                "upfront_fees_minor": 0,
+            },
+            0,
+        ),
+    ],
+)
+def test_the_taeg_matches_a_hand_computed_rate(
+    client: TestClient, overrides: dict[str, object], expected_bps: int
+) -> None:
+    headers = register(client)
+    created = create_loan(client, headers, **overrides)
+
+    response = client.get(f"/api/v1/mortgages/{created['id']}", headers=headers)
+
+    assert response.status_code == 200, response.json()
+    assert response.json()["taeg_bps"] == expected_bps
 
 
 def test_a_future_dated_loan_owes_its_whole_principal(client: TestClient) -> None:
