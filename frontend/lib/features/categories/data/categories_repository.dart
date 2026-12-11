@@ -65,7 +65,12 @@ class CategoriesRepository {
     return AppCategory.fromJson(json as Map<String, dynamic>);
   }
 
-  Future<void> delete(String id) => _apiClient.delete('/categories/$id');
+  /// Deletes a category; with [replacementId], its transactions, rules and
+  /// recurring series move to that category instead of being unfiled.
+  Future<void> delete(String id, {String? replacementId}) => _apiClient.delete(
+    '/categories/$id',
+    query: replacementId == null ? null : {'replacement_id': replacementId},
+  );
 }
 
 final categoriesRepositoryProvider = Provider<CategoriesRepository>((ref) {

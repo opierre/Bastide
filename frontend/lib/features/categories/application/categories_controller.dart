@@ -113,9 +113,12 @@ class CategoriesController extends AsyncNotifier<List<AppCategory>> {
   /// would render them as stray top-level rows until the next reload.
   ///
   /// Server-side the rules filing into them go too and their transactions are
-  /// unfiled, so the rules and transactions views reload.
-  Future<void> delete(String id) async {
-    await ref.read(categoriesRepositoryProvider).delete(id);
+  /// unfiled, or all of them move to [replacementId] when one is given, so the
+  /// rules and transactions views reload.
+  Future<void> delete(String id, {String? replacementId}) async {
+    await ref
+        .read(categoriesRepositoryProvider)
+        .delete(id, replacementId: replacementId);
     state = AsyncValue.data([
       for (final category in state.value ?? const <AppCategory>[])
         if (category.id != id && category.parentId != id) category,

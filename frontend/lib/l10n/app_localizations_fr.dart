@@ -1796,6 +1796,18 @@ class AppLocalizationsFr extends AppLocalizations {
       'Ses sous-catégories et ses règles seront supprimées aussi. Les transactions concernées redeviendront non catégorisées.';
 
   @override
+  String categoryDeleteConfirmLeadMove(String name) {
+    return 'Ses sous-catégories seront supprimées aussi. Ses transactions, ses règles et ses paiements récurrents passeront dans « $name ».';
+  }
+
+  @override
+  String get categoryDeleteReplacementLabel =>
+      'Reclasser les transactions dans';
+
+  @override
+  String get categoryDeleteReplacementNone => 'Aucune (à vérifier)';
+
+  @override
   String get categoryFormCreateTitle => 'Nouvelle catégorie';
 
   @override
@@ -1984,6 +1996,10 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get categoryErrorValidation =>
       'Ces informations ne sont pas valides. Vérifiez le nom et le type.';
+
+  @override
+  String get categoryErrorReplacementInvalid =>
+      'Cette catégorie ne peut pas recevoir les transactions. Choisissez-en une autre.';
 
   @override
   String get categoryErrorGeneric =>

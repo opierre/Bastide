@@ -478,9 +478,12 @@ Future<void> _delete(
   WidgetRef ref,
   AppCategory category,
 ) async {
-  if (!await confirmCategoryDelete(context, category)) return;
+  final choice = await confirmCategoryDelete(context, category);
+  if (choice == null) return;
   try {
-    await ref.read(categoriesControllerProvider.notifier).delete(category.id);
+    await ref
+        .read(categoriesControllerProvider.notifier)
+        .delete(category.id, replacementId: choice.replacementId);
     // The rules pane would otherwise stay filtered on a category that is gone.
     if (ref.read(rulesCategoryFilterProvider) == category.id) {
       ref.read(rulesCategoryFilterProvider.notifier).set(null);

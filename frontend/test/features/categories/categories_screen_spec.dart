@@ -155,6 +155,63 @@ void main() {
     },
   );
 
+  testWidgets(
+    'deleting a category can move its transactions and rules to another one',
+    (tester) async {
+      _useDesktopSurface(tester);
+      final backend = _backend([
+        _own,
+        testCategory(
+          id: 'cinema',
+          userId: 'u1',
+          parentId: 'own',
+          name: 'Cinéma',
+          isSystem: false,
+        ),
+        _food,
+      ]);
+      await tester.pumpWidget(
+        _wrap(
+          backend: backend,
+          rules: [
+            testRule(id: 'r1', pattern: 'CINE LUMIERE', categoryId: 'cinema'),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+      await _hover(tester, find.byKey(const Key('categoryTreeItem-own')));
+      await tester.tap(find.byKey(const Key('categoryMenu-own')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('categoryDelete-own')));
+      await tester.pumpAndSettle();
+      expect(find.text('Aucune (à vérifier)'), findsOneWidget);
+
+      // The rule row behind the modal names the subcategory already.
+      final cinema = find.text('Épargne projet › Cinéma');
+      final behind = cinema.evaluate().length;
+      final food = find.text('Alimentation').evaluate().length;
+      await tester.tap(find.byKey(const Key('categoryDeleteReplacement')));
+      await tester.pumpAndSettle();
+      // The category and its subcategories are being deleted: not offered.
+      expect(cinema.evaluate().length, behind);
+      expect(find.text('Alimentation').evaluate().length, food + 1);
+      await tester.tap(find.text('Alimentation').last);
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('passeront dans « Alimentation »'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.byKey(const Key('categoryDeleteConfirmButton')));
+      await tester.pumpAndSettle();
+      final call = backend.api.callsTo('DELETE', '/categories/:id').single;
+      expect(call.params['id'], 'own');
+      expect(call.query, {'replacement_id': 'food'});
+      expect(find.byKey(const Key('categoryTreeItem-own')), findsNothing);
+      expect(find.byKey(const Key('ruleRow-r1')), findsOneWidget);
+    },
+  );
+
   // --- the category form ---------------------------------------------------------------
 
   Future<void> openOwnDelete(WidgetTester tester) async {

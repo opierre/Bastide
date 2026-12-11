@@ -13,6 +13,8 @@ String localizeCategoryError(AppLocalizations l10n, Object? error) {
     switch (error.code) {
       case 'CATEGORY_NOT_FOUND':
         return l10n.categoryErrorNotEditable;
+      case 'CATEGORY_REPLACEMENT_INVALID':
+        return l10n.categoryErrorReplacementInvalid;
       case 'VALIDATION_ERROR':
         return l10n.categoryErrorValidation;
     }

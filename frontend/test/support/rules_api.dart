@@ -57,8 +57,16 @@ class RulesApi {
           if (c['id'] == id || c['parent_id'] == id) c['id'],
       };
       this.categories.removeWhere((c) => gone.contains(c['id']));
-      // Like the backend: the rules filing into them go too.
-      this.rules.removeWhere((r) => gone.contains(r['category_id']));
+      // Like the backend: the rules filing into them move to the replacement,
+      // or go too without one.
+      final replacement = call.query?['replacement_id'];
+      if (replacement == null) {
+        this.rules.removeWhere((r) => gone.contains(r['category_id']));
+      } else {
+        for (final r in this.rules) {
+          if (gone.contains(r['category_id'])) r['category_id'] = replacement;
+        }
+      }
       return null;
     });
     api.on('GET', '/rules', (_) {
