@@ -94,7 +94,9 @@ class DashboardHabits(BaseModel):
     month: str
 
     #: How many months the averages cover: the 12 before the selected month, fewer for a user
-    #: whose first transaction is more recent, `0` when there is no earlier month of data.
+    #: whose first transaction is more recent, `0` when there is no earlier month of data. The
+    #: month of the first transaction counts only when that transaction falls in its first
+    #: seven days: a later start covers too little of the month.
     months_counted: int
 
     #: One row per top-level category with spending in the month. Rows with a gap come first,
@@ -119,9 +121,15 @@ class DashboardSavings(BaseModel):
     #: is a zero point, not a missing one.
     series: list[SavingsPoint]
 
-    #: The mean of `series`, the month in progress counted as it stands: the card's headline
-    #: and the chart's reference line. Rounded to the minor unit, halves away from zero.
+    #: The mean of the last `months_counted` points of `series`, the month in progress counted
+    #: as it stands: the card's headline and the chart's reference line. Rounded to the minor
+    #: unit, halves away from zero.
     average_minor: int
+
+    #: How many months the average covers: from the user's first counted month on, as in
+    #: `DashboardHabits.months_counted`, but up to the selected month included; at least 1, and
+    #: 12 for a user without transactions.
+    months_counted: int
 
 
 class DashboardMonth(BaseModel):

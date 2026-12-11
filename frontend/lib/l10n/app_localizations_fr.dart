@@ -1697,7 +1697,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get dashboardSavingsTrendTitle => 'Épargne mensuelle';
 
   @override
-  String get dashboardSavingsTrendAverage => 'en moyenne sur 12 mois';
+  String dashboardSavingsTrendAverage(int months) {
+    return 'en moyenne sur $months mois';
+  }
 
   @override
   String get dashboardEmptyTitle => 'Aucune donnée pour ce mois';

@@ -67,7 +67,7 @@ class MonthlySavings extends StatelessWidget {
                 ),
                 const SizedBox(width: AppSpacing.xs),
                 Text(
-                  l10n.dashboardSavingsTrendAverage,
+                  l10n.dashboardSavingsTrendAverage(trends.monthsCounted),
                   style: textTheme.bodyMedium?.copyWith(
                     color: colors.textSecondary,
                   ),

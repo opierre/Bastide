@@ -88,7 +88,7 @@ DashboardSummary specSummary({
 /// May is May's net from the bars (`+635,65 €`), so a test that reads one against the other is
 /// checking the app rather than the fixture. Février's net is negative, which is what puts the
 /// one dip in an otherwise rising line.
-DashboardTrends specTrends() => DashboardTrends(
+DashboardTrends specTrends({int monthsCounted = 12}) => DashboardTrends(
   savingsSeries: [
     SavingsPoint(month: DateTime(2025, 6), savedMinor: 41200),
     SavingsPoint(month: DateTime(2025, 7), savedMinor: 18050),
@@ -105,6 +105,7 @@ DashboardTrends specTrends() => DashboardTrends(
   ],
   // 359 000 / 12, as the backend rounds it.
   averageSavedMinor: 29917,
+  monthsCounted: monthsCounted,
   currency: 'EUR',
 );
 
@@ -201,6 +202,6 @@ Map<String, dynamic> dashboardMonthJson({
     'by_category': <Object>[],
     'currency': 'EUR',
   },
-  'savings': {'series': <Object>[], 'average_minor': 0},
+  'savings': {'series': <Object>[], 'average_minor': 0, 'months_counted': 12},
   'currency': 'EUR',
 };

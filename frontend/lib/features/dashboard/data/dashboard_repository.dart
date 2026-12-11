@@ -40,6 +40,7 @@ class DashboardRepository {
             .map((entry) => _parseSavingsPoint(entry as Map<String, dynamic>))
             .toList(),
         averageSavedMinor: savings['average_minor'] as int,
+        monthsCounted: savings['months_counted'] as int,
         currency: json['currency'] as String,
       ),
     );
