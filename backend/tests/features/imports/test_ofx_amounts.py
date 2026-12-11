@@ -1,4 +1,4 @@
-"""Importing OFX amounts: the decimal comma some banks emit, and values that aren't numbers."""
+"""Importing OFX amounts: the decimal comma some banks emit, and values that aren't usable."""
 
 from pathlib import Path
 
@@ -41,8 +41,9 @@ def test_decimal_comma_amounts_import_as_minor_units(client: TestClient) -> None
     assert (account["opening_balance_minor"], account["balance_minor"]) == (100_000, 123_755)
 
 
-@pytest.mark.parametrize("amount", ["NaN", "Infinity", "-Infinity", "sNaN"])
-def test_a_non_numeric_amount_records_a_failed_batch(client: TestClient, amount: str) -> None:
+# 1E30 is past the decimal precision; 1E20 parses but is past what an amount may hold.
+@pytest.mark.parametrize("amount", ["NaN", "Infinity", "-Infinity", "sNaN", "1E30", "-1E20"])
+def test_an_unusable_amount_records_a_failed_batch(client: TestClient, amount: str) -> None:
     headers = register(client)
     account_id = create_account(client, headers)
     raw = f"<OFX><STMTTRN><DTPOSTED>20240410<TRNAMT>{amount}<NAME>TEST</STMTTRN></OFX>"
@@ -54,3 +55,23 @@ def test_a_non_numeric_amount_records_a_failed_batch(client: TestClient, amount:
     assert body["status"] == "failed"
     assert body["error_message"]
     assert (body["transaction_count"], body["new_count"]) == (0, 0)
+
+
+@pytest.mark.parametrize("balance", ["1E30", "1E20"])
+def test_an_unusable_declared_balance_imports_without_it(client: TestClient, balance: str) -> None:
+    headers = register(client)
+    account_id = create_account(client, headers)
+    raw = (
+        "<OFX><STMTTRN><DTPOSTED>20240410<TRNAMT>-12.50<NAME>CAFE DU PORT</STMTTRN>"
+        f"<LEDGERBAL><BALAMT>{balance}<DTASOF>20240430</LEDGERBAL></OFX>"
+    )
+
+    response = _upload(client, headers, account_id, raw.encode())
+
+    assert response.status_code == 201
+    assert response.json()["status"] == "success"
+    account = client.get(f"/api/v1/accounts/{account_id}/overview", headers=headers).json()[
+        "account"
+    ]
+    # No balance declared: the typed opening balance stays.
+    assert (account["opening_balance_minor"], account["balance_minor"]) == (100_000, 98_750)

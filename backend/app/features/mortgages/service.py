@@ -10,6 +10,7 @@ from datetime import date
 from typing import Any
 
 from app.core.errors import NotFoundError, ValidationError
+from app.core.money import divide_rounding_half_away
 from app.core.months import first_of_month, month_index, month_key
 from app.features.auth.models import User
 from app.features.mortgages.engine import (
@@ -116,8 +117,8 @@ def schedule_for(mortgage: Mortgage) -> Schedule:
 
 
 def ratio_bps(numerator: int, denominator: int) -> int:
-    """`numerator / denominator` in basis points, rounded half-up. Both non-negative."""
-    return (2 * numerator * _BPS_PER_UNIT + denominator) // (2 * denominator)
+    """`numerator / denominator` in basis points, rounded half away from zero."""
+    return divide_rounding_half_away(numerator * _BPS_PER_UNIT, denominator)
 
 
 def monthly_payment_minor(schedule: Schedule) -> int:
