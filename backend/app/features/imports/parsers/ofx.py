@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
+from app.core.money import MAX_AMOUNT_MINOR
 from app.features.imports.canonical import RawTransaction
 
 
@@ -90,12 +91,13 @@ def _parse_amount_minor(value: str) -> int:
     # OFX 1.x allows a comma as the decimal mark, and amounts carry no thousands separator.
     try:
         decimal_value = Decimal(value.replace(",", "."))
-    except InvalidOperation as exc:
+        # quantize raises InvalidOperation past the context's precision (e.g. `1E30`).
+        minor = int((decimal_value * 100).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+    except (InvalidOperation, ValueError) as exc:  # ValueError: int(NaN)
         raise OfxParseError(f"Invalid OFX amount: {value!r}") from exc
-    if not decimal_value.is_finite():
+    if abs(minor) > MAX_AMOUNT_MINOR:
         raise OfxParseError(f"Invalid OFX amount: {value!r}")
-    minor = (decimal_value * 100).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
-    return int(minor)
+    return minor
 
 
 def parse_statements(raw_bytes: bytes) -> list[Statement]:
