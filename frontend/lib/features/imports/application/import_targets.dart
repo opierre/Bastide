@@ -19,7 +19,7 @@ Account? destinationOf(
   OfxAccountMatched(:final account) => account,
   OfxAccountAmbiguous() || OfxAccountUnreadable() =>
     accounts.where((a) => a.id == chosen[statementKey(match)]).firstOrNull,
-  OfxAccountUnmatched() || OfxFileUnreadable() => null,
+  OfxAccountUnmatched() || OfxAccountArchived() || OfxFileUnreadable() => null,
 };
 
 /// The statements whose destination another statement of the file also
