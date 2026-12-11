@@ -63,6 +63,10 @@ class RecurringSeries(Base):
     #: with its history so it can be restored. Separate from `status`, which says what the
     #: subscription is; archiving says only that the user no longer wants to see it.
     archived: Mapped[bool] = mapped_column(Boolean, default=False)
+    #: Set when the user changed `expected_amount_minor` / `cadence` on a detected series:
+    #: detection keeps refreshing the observations but leaves that value alone.
+    amount_set_by_user: Mapped[bool] = mapped_column(Boolean, default=False)
+    cadence_set_by_user: Mapped[bool] = mapped_column(Boolean, default=False)
     #: Last observed step in `expected_amount_minor`, signed.
     price_change_minor: Mapped[int | None] = mapped_column(Integer, nullable=True)
     price_changed_at: Mapped[date | None] = mapped_column(Date, nullable=True)

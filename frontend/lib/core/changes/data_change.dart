@@ -27,7 +27,7 @@ enum DataChange {
   balances,
 
   /// The rule set, written from outside the rules panel (a card's settlement
-  /// rule). The rules panel's own writes patch its list in place.
+  /// rule, a deleted category taking its rules). The rules panel's own writes patch its list in place.
   rules,
 
   /// The category catalog: a category created, renamed, recoloured, moved or

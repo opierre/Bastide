@@ -108,6 +108,24 @@ final _ofxBytes = utf8.encode('''
 </OFX>
 ''');
 
+/// [_ofxBytes] with its `BALAMT` replaced by [balance], as the bank wrote it.
+List<int> _ofxWithBalance(String balance) =>
+    utf8.encode(utf8.decode(_ofxBytes).replaceFirst('1234.56', balance));
+
+/// An account at another bank, so a statement for 4567 matches nothing.
+final _otherBankAccount = Account(
+  id: 'a2',
+  name: 'Compte BNP',
+  type: AccountType.checking,
+  institution: 'BNP Paribas',
+  currency: 'EUR',
+  openingBalanceMinor: 0,
+  balanceMinor: 0,
+  archived: false,
+  createdAt: DateTime.utc(2026, 1, 1),
+  updatedAt: DateTime.utc(2026, 1, 1),
+);
+
 /// A card statement: a `CCACCTFROM` block, which carries no `ACCTTYPE`.
 final _cardOfxBytes = utf8.encode('''
 <OFX>
@@ -410,6 +428,87 @@ void main() {
 
     expect(imports.importCalls.single.accountId, accounts.accounts.last['id']);
     await _settleTimers(tester);
+  });
+
+  testWidgets(
+    'a balance with a decimal comma or extra decimals prefills the form',
+    (tester) async {
+      _useDesktopSurface(tester);
+      // OFX 1.x allows a decimal comma; extra decimals round half-up, as the
+      // backend reads them.
+      for (final (balance, minor) in [
+        ('1234,56', 123456),
+        ('-87.125', -8713),
+      ]) {
+        final imports = ImportsApi(FakeApi(), importResult: _batch());
+        final accounts = AccountsApi(
+          imports.api,
+          accounts: [_otherBankAccount],
+        );
+        await tester.pumpWidget(
+          _wrap(
+            imports: imports,
+            accounts: accounts,
+            file: PickedImportFile(
+              name: 'releve.ofx',
+              bytes: _ofxWithBalance(balance),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await _stageFile(tester);
+        await tester.tap(find.byKey(const Key('accountFormSubmitButton')));
+        await tester.pumpAndSettle();
+
+        expect(accounts.created.single['opening_balance_minor'], minor);
+        await tester.pumpWidget(const SizedBox());
+        await _settleTimers(tester);
+      }
+    },
+  );
+
+  testWidgets('an unreadable balance still offers the form, with no figure', (
+    tester,
+  ) async {
+    _useDesktopSurface(tester);
+    final imports = ImportsApi(FakeApi(), importResult: _batch());
+    await tester.pumpWidget(
+      _wrap(
+        imports: imports,
+        accounts: AccountsApi(imports.api, accounts: [_otherBankAccount]),
+        file: PickedImportFile(
+          name: 'releve.ofx',
+          bytes: _ofxWithBalance('NaN'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await _stageFile(tester);
+
+    // The form opens with the balance left for the user to type.
+    expect(find.byKey(const Key('accountFormPrefillNote')), findsOneWidget);
+    expect(
+      tester
+          .widget<EditableText>(
+            find.descendant(
+              of: find.byKey(const Key('accountOpeningBalanceField')),
+              matching: find.byType(EditableText),
+            ),
+          )
+          .controller
+          .text,
+      isEmpty,
+    );
+
+    // Cancelled, the statement keeps its line and its offer to create.
+    await tester.tap(find.byKey(const Key('accountFormCancelButton')));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const Key('importCreateDetectedAccountButton-$_statement')),
+      findsOneWidget,
+    );
   });
 
   testWidgets('a card statement proposes a deferred-debit card', (

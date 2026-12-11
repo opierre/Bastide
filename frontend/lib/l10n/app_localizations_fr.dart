@@ -1786,7 +1786,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get categoryDeleteConfirmLead =>
-      'Ses sous-catégories seront supprimées aussi. Les transactions concernées redeviendront non catégorisées.';
+      'Ses sous-catégories et ses règles seront supprimées aussi. Les transactions concernées redeviendront non catégorisées.';
 
   @override
   String get categoryFormCreateTitle => 'Nouvelle catégorie';

@@ -111,6 +111,9 @@ class CategoriesController extends AsyncNotifier<List<AppCategory>> {
   /// Deletes a user category. Its subcategories go with it in the local state:
   /// the row is gone server-side, and leaving orphans parented to a missing id
   /// would render them as stray top-level rows until the next reload.
+  ///
+  /// Server-side the rules filing into them go too and their transactions are
+  /// unfiled, so the rules and transactions views reload.
   Future<void> delete(String id) async {
     await ref.read(categoriesRepositoryProvider).delete(id);
     state = AsyncValue.data([
@@ -118,6 +121,8 @@ class CategoriesController extends AsyncNotifier<List<AppCategory>> {
         if (category.id != id && category.parentId != id) category,
     ]);
     ref.reportChange(DataChange.categories);
+    ref.reportChange(DataChange.labels);
+    ref.reportChange(DataChange.rules);
   }
 }
 

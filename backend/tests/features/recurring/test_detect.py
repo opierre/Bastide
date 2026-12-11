@@ -245,6 +245,54 @@ def test_what_the_user_edited_survives_re_detection(client: TestClient, tmp_path
     assert (series["label"], series["category_id"]) == ("Netflix", category_id)
 
 
+def test_the_amount_and_cadence_the_user_set_survive_re_detection(
+    client: TestClient, tmp_path: Path
+) -> None:
+    headers = _register(client)
+    account_id = create_account(client, headers)
+    _insert_subscription(tmp_path, account_id, amounts=(-1000,) * 3)
+    _detect(client, headers)
+    series_id = _only(client, headers)["id"]
+    patched = client.patch(
+        f"/api/v1/recurring/{series_id}",
+        json={"expected_amount_minor": -1299, "cadence": "quarterly"},
+        headers=headers,
+    )
+    assert patched.status_code == 200, patched.json()
+
+    _detect(client, headers)
+    [later] = _insert_subscription(tmp_path, account_id, offsets=(90,), amounts=(-1000,))
+    _detect(client, headers)
+
+    series = _only(client, headers)
+    assert (series["expected_amount_minor"], series["cadence"]) == (-1299, "quarterly")
+    # The observations still follow the ledger.
+    assert series["last_seen_date"] == (START + timedelta(days=90)).isoformat()
+    assert later in _links(client, headers, series_id)
+    assert len(_links(client, headers, series_id)) == 4
+
+
+def test_saving_the_detected_values_unchanged_leaves_them_to_detection(
+    client: TestClient, tmp_path: Path
+) -> None:
+    headers = _register(client)
+    account_id = create_account(client, headers)
+    _insert_subscription(tmp_path, account_id)
+    _detect(client, headers)
+    series_id = _only(client, headers)["id"]
+    # The series form sends both fields on every save, a label-only edit included.
+    client.patch(
+        f"/api/v1/recurring/{series_id}",
+        json={"label": "Netflix", "expected_amount_minor": -1799, "cadence": "monthly"},
+        headers=headers,
+    )
+
+    _insert_subscription(tmp_path, account_id, offsets=(90,), amounts=(-2199,))
+    _detect(client, headers)
+
+    assert _only(client, headers)["expected_amount_minor"] == -2199
+
+
 @pytest.mark.parametrize("ruling", ["dismissed", "cancelled", "archived"])
 def test_a_series_the_user_ruled_out_is_left_alone(
     client: TestClient, tmp_path: Path, ruling: str

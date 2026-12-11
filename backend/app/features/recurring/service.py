@@ -303,15 +303,18 @@ def _refresh(series: RecurringSeries, candidate: SeriesCandidate) -> None:
 
     Only the observations: `label`, `category_id` and `status` are left exactly as they are,
     because by the time a series has been seen once they may be the user's answer and there is
-    no signal here that could tell an edited one from an untouched one.
+    no signal here that could tell an edited one from an untouched one. `cadence` and
+    `expected_amount_minor` are observations too, until the user changes them (#631).
 
     `price_change_minor` is written even when it is `None`. It describes what the current
     history shows, not a log of every step ever taken, so leaving a stale value behind would
     make a second pass over unchanged rows disagree with the first.
     """
-    series.cadence = candidate.cadence
+    if not series.cadence_set_by_user:
+        series.cadence = candidate.cadence
     series.median_interval_days = candidate.median_interval_days
-    series.expected_amount_minor = candidate.expected_amount_minor
+    if not series.amount_set_by_user:
+        series.expected_amount_minor = candidate.expected_amount_minor
     series.currency = candidate.currency
     series.first_seen_date = candidate.first_seen_date
     series.last_seen_date = candidate.last_seen_date
@@ -837,10 +840,16 @@ class RecurringService:
             series.label = data.label
         if data.category_id is not None:
             series.category_id = data.category_id
-        if data.cadence is not None:
+        # Only a real change pins the value: the series form resends both on every save.
+        if data.cadence is not None and data.cadence != series.cadence:
             series.cadence = data.cadence
-        if data.expected_amount_minor is not None:
+            series.cadence_set_by_user = True
+        if (
+            data.expected_amount_minor is not None
+            and data.expected_amount_minor != series.expected_amount_minor
+        ):
             series.expected_amount_minor = data.expected_amount_minor
+            series.amount_set_by_user = True
         return self.present(user_id, [self._repository.save(series)])[0]
 
     def delete(self, user_id: str, series_id: str) -> None:
