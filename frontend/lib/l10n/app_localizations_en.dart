@@ -1776,7 +1776,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get categoryDeleteConfirmLead =>
-      'Its subcategories will be deleted too. The transactions in them become uncategorized again.';
+      'Its subcategories and rules will be deleted too. The transactions in them become uncategorized again.';
 
   @override
   String get categoryFormCreateTitle => 'New category';

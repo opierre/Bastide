@@ -52,7 +52,13 @@ class RulesApi {
     });
     api.on('DELETE', '/categories/:id', (call) {
       final id = call.params['id']!;
-      this.categories.removeWhere((c) => c['id'] == id || c['parent_id'] == id);
+      final gone = {
+        for (final c in this.categories)
+          if (c['id'] == id || c['parent_id'] == id) c['id'],
+      };
+      this.categories.removeWhere((c) => gone.contains(c['id']));
+      // Like the backend: the rules filing into them go too.
+      this.rules.removeWhere((r) => gone.contains(r['category_id']));
       return null;
     });
     api.on('GET', '/rules', (_) {

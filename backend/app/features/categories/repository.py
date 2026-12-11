@@ -2,10 +2,13 @@
 
 from collections.abc import Sequence
 
-from sqlalchemy import select
+from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
 from app.features.categories.models import Category
+from app.features.recurring.models import RecurringSeries
+from app.features.rules.models import CategorizationRule
+from app.features.transactions.models import Transaction
 
 
 class CategoryRepository:
@@ -75,6 +78,45 @@ class CategoryRepository:
         self._db.refresh(category)
         return category
 
-    def delete(self, category: Category) -> None:
-        self._db.delete(category)
+    def delete_with_subcategories(self, category: Category) -> None:
+        """Delete ``category`` and every subcategory under it, in one DB transaction.
+
+        What points at them goes first, or the foreign keys refuse the delete: their
+        transactions go back to the review queue uncategorised, the rules that file into them
+        are deleted (a rule with no category can't run), and recurring series just lose their
+        category.
+        """
+        ids = [category.id]
+        frontier = ids
+        while frontier:
+            frontier = list(
+                self._db.scalars(
+                    select(Category.id).where(
+                        Category.parent_id.in_(frontier), Category.user_id == category.user_id
+                    )
+                )
+            )
+            ids += frontier
+        # The bulk form of `transactions.filing.unfile`: keep the two in step.
+        self._db.execute(
+            update(Transaction)
+            .where(Transaction.category_id.in_(ids))
+            .values(
+                category_id=None,
+                categorization_source="uncategorized",
+                rule_id=None,
+                categorization_confidence=None,
+                needs_review=True,
+            )
+        )
+        self._db.execute(
+            update(RecurringSeries)
+            .where(RecurringSeries.category_id.in_(ids))
+            .values(category_id=None)
+        )
+        # Their logos go with them (`ON DELETE CASCADE`).
+        self._db.execute(delete(CategorizationRule).where(CategorizationRule.category_id.in_(ids)))
+        # Deepest first, so no row is deleted while a child still points at it.
+        for category_id in reversed(ids):
+            self._db.execute(delete(Category).where(Category.id == category_id))
         self._db.commit()
