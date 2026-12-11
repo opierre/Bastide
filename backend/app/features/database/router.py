@@ -3,6 +3,7 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
+from fastapi.concurrency import run_in_threadpool
 from sqlalchemy.orm import Session
 
 from app.core.db import get_db
@@ -39,4 +40,5 @@ async def reset_database(
     db: Annotated[Session, Depends(get_db)],
 ) -> DatabaseSummary:
     """Delete all of the caller's data, and report what was deleted."""
-    return service.reset(user, db)
+    # Blocking database work: off the loop so run-progress events keep flowing meanwhile.
+    return await run_in_threadpool(service.reset, user, db)
