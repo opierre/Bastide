@@ -1805,6 +1805,17 @@ class AppLocalizationsEn extends AppLocalizations {
       'Its subcategories and rules will be deleted too. The transactions in them become uncategorized again.';
 
   @override
+  String categoryDeleteConfirmLeadMove(String name) {
+    return 'Its subcategories will be deleted too. Its transactions, rules and recurring payments move to “$name”.';
+  }
+
+  @override
+  String get categoryDeleteReplacementLabel => 'Move the transactions to';
+
+  @override
+  String get categoryDeleteReplacementNone => 'None (to review)';
+
+  @override
   String get categoryFormCreateTitle => 'New category';
 
   @override
@@ -1993,6 +2004,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get categoryErrorValidation =>
       'That information isn’t valid. Check the name and the kind.';
+
+  @override
+  String get categoryErrorReplacementInvalid =>
+      'This category can’t take the transactions. Choose another one.';
 
   @override
   String get categoryErrorGeneric => 'Something went wrong. Please try again.';

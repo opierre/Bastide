@@ -2264,6 +2264,24 @@
   "@categoryDeleteConfirmLead": {
     "description": "Lead of the delete-category confirmation. Names what else goes with it (subcategories, the rules filing into them), since the deletion cascades."
   },
+  "categoryDeleteConfirmLeadMove": "Ses sous-catégories seront supprimées aussi. Ses transactions, ses règles et ses paiements récurrents passeront dans « {name} ».",
+  "@categoryDeleteConfirmLeadMove": {
+    "description": "Lead of the delete-category confirmation once a replacement category is picked: everything filed under the deleted category and its subcategories moves to it.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Loisirs"
+      }
+    }
+  },
+  "categoryDeleteReplacementLabel": "Reclasser les transactions dans",
+  "@categoryDeleteReplacementLabel": {
+    "description": "Label of the select in the delete-category confirmation choosing where the deleted category's transactions go."
+  },
+  "categoryDeleteReplacementNone": "Aucune (à vérifier)",
+  "@categoryDeleteReplacementNone": {
+    "description": "Default option of the replacement select: no replacement, the transactions become uncategorized and go to the review queue."
+  },
   "categoryFormCreateTitle": "Nouvelle catégorie",
   "@categoryFormCreateTitle": {
     "description": "Title of the create-category modal."
@@ -2497,6 +2515,10 @@
   "categoryErrorValidation": "Ces informations ne sont pas valides. Vérifiez le nom et le type.",
   "@categoryErrorValidation": {
     "description": "Localized message for a VALIDATION_ERROR on a category write."
+  },
+  "categoryErrorReplacementInvalid": "Cette catégorie ne peut pas recevoir les transactions. Choisissez-en une autre.",
+  "@categoryErrorReplacementInvalid": {
+    "description": "Localized CATEGORY_REPLACEMENT_INVALID: the replacement picked for a deleted category is gone or is being deleted itself."
   },
   "categoryErrorGeneric": "Une erreur est survenue. Veuillez réessayer.",
   "@categoryErrorGeneric": {

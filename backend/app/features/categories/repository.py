@@ -78,14 +78,8 @@ class CategoryRepository:
         self._db.refresh(category)
         return category
 
-    def delete_with_subcategories(self, category: Category) -> None:
-        """Delete ``category`` and every subcategory under it, in one DB transaction.
-
-        What points at them goes first, or the foreign keys refuse the delete: their
-        transactions go back to the review queue uncategorised, the rules that file into them
-        are deleted (a rule with no category can't run), and recurring series just lose their
-        category.
-        """
+    def subtree_ids(self, category: Category) -> list[str]:
+        """The ids of ``category`` and every subcategory under it, parents before children."""
         ids = [category.id]
         frontier = ids
         while frontier:
@@ -97,25 +91,46 @@ class CategoryRepository:
                 )
             )
             ids += frontier
-        # The bulk form of `transactions.filing.unfile`: keep the two in step.
-        self._db.execute(
-            update(Transaction)
-            .where(Transaction.category_id.in_(ids))
-            .values(
-                category_id=None,
-                categorization_source="uncategorized",
-                rule_id=None,
-                categorization_confidence=None,
-                needs_review=True,
+        return ids
+
+    def delete_subtree(self, ids: list[str], replacement_id: str | None) -> None:
+        """Delete the categories ``ids`` (from `subtree_ids`), in one DB transaction.
+
+        What points at them goes first, or the foreign keys refuse the delete. With a
+        ``replacement_id``, their transactions, rules and recurring series move to it as they
+        are: a merge keeps every categorisation. Without one, their transactions go back to the
+        review queue uncategorised, the rules that file into them are deleted (a rule with no
+        category can't run), and recurring series just lose their category.
+        """
+        if replacement_id is not None:
+            for model in (Transaction, CategorizationRule, RecurringSeries):
+                self._db.execute(
+                    update(model)
+                    .where(model.category_id.in_(ids))
+                    .values(category_id=replacement_id)
+                )
+        else:
+            # The bulk form of `transactions.filing.unfile`: keep the two in step.
+            self._db.execute(
+                update(Transaction)
+                .where(Transaction.category_id.in_(ids))
+                .values(
+                    category_id=None,
+                    categorization_source="uncategorized",
+                    rule_id=None,
+                    categorization_confidence=None,
+                    needs_review=True,
+                )
             )
-        )
-        self._db.execute(
-            update(RecurringSeries)
-            .where(RecurringSeries.category_id.in_(ids))
-            .values(category_id=None)
-        )
-        # Their logos go with them (`ON DELETE CASCADE`).
-        self._db.execute(delete(CategorizationRule).where(CategorizationRule.category_id.in_(ids)))
+            self._db.execute(
+                update(RecurringSeries)
+                .where(RecurringSeries.category_id.in_(ids))
+                .values(category_id=None)
+            )
+            # Their logos go with them (`ON DELETE CASCADE`).
+            self._db.execute(
+                delete(CategorizationRule).where(CategorizationRule.category_id.in_(ids))
+            )
         # Deepest first, so no row is deleted while a child still points at it.
         for category_id in reversed(ids):
             self._db.execute(delete(Category).where(Category.id == category_id))

@@ -137,7 +137,8 @@ class FakeApi extends Fake implements ApiClient {
       _send(ApiCall('PUT', path, body: body));
 
   @override
-  Future<dynamic> delete(String path) => _send(ApiCall('DELETE', path));
+  Future<dynamic> delete(String path, {Map<String, String>? query}) =>
+      _send(ApiCall('DELETE', path, query: query));
 
   @override
   Future<dynamic> postMultipart(

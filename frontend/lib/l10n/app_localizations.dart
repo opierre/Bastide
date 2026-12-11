@@ -2905,6 +2905,24 @@ abstract class AppLocalizations {
   /// **'Ses sous-catégories et ses règles seront supprimées aussi. Les transactions concernées redeviendront non catégorisées.'**
   String get categoryDeleteConfirmLead;
 
+  /// Lead of the delete-category confirmation once a replacement category is picked: everything filed under the deleted category and its subcategories moves to it.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ses sous-catégories seront supprimées aussi. Ses transactions, ses règles et ses paiements récurrents passeront dans « {name} ».'**
+  String categoryDeleteConfirmLeadMove(String name);
+
+  /// Label of the select in the delete-category confirmation choosing where the deleted category's transactions go.
+  ///
+  /// In fr, this message translates to:
+  /// **'Reclasser les transactions dans'**
+  String get categoryDeleteReplacementLabel;
+
+  /// Default option of the replacement select: no replacement, the transactions become uncategorized and go to the review queue.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune (à vérifier)'**
+  String get categoryDeleteReplacementNone;
+
   /// Title of the create-category modal.
   ///
   /// In fr, this message translates to:
@@ -3246,6 +3264,12 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Ces informations ne sont pas valides. Vérifiez le nom et le type.'**
   String get categoryErrorValidation;
+
+  /// Localized CATEGORY_REPLACEMENT_INVALID: the replacement picked for a deleted category is gone or is being deleted itself.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette catégorie ne peut pas recevoir les transactions. Choisissez-en une autre.'**
+  String get categoryErrorReplacementInvalid;
 
   /// Fallback message for unrecognized or network errors on the categories panel.
   ///

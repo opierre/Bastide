@@ -134,11 +134,13 @@ class _CategoryFormModalState extends ConsumerState<CategoryFormModal>
   /// where a user's subcategory is removed.
   Future<void> _delete() async {
     final category = widget.initial!;
-    if (!await confirmCategoryDelete(context, category)) return;
-    if (!mounted) return;
+    final choice = await confirmCategoryDelete(context, category);
+    if (choice == null || !mounted) return;
     final l10n = AppLocalizations.of(context)!;
     await perform<void>(
-      () => ref.read(categoriesControllerProvider.notifier).delete(category.id),
+      () => ref
+          .read(categoriesControllerProvider.notifier)
+          .delete(category.id, replacementId: choice.replacementId),
       describe: (error) => localizeCategoryError(l10n, error),
       onDone: (_) => Navigator.of(context).pop(),
     );

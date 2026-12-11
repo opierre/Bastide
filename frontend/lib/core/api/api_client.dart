@@ -77,8 +77,8 @@ class ApiClient {
     return _send('PUT', path, body: body);
   }
 
-  Future<dynamic> delete(String path) {
-    return _send('DELETE', path);
+  Future<dynamic> delete(String path, {Map<String, String>? query}) {
+    return _send('DELETE', path, query: query);
   }
 
   /// Uploads a file alongside flat form fields (`POST /imports`).

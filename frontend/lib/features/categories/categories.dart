@@ -6,3 +6,4 @@ export 'application/categories_controller.dart'
     show categoriesByIdProvider, categoriesControllerProvider;
 export 'domain/category.dart' show AppCategory;
 export 'presentation/category_color.dart' show categorySlot;
+export 'presentation/category_labels.dart' show categoryPath;
