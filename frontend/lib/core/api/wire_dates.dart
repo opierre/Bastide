@@ -11,10 +11,8 @@ String formatWireDate(DateTime date) =>
 String formatWireMonth(DateTime month) =>
     '${_pad(month.year, 4)}-${_pad(month.month, 2)}';
 
-/// A wire date or timestamp, in the local time zone unless it carries one.
-DateTime parseWireDate(String value) => DateTime.parse(value);
-
-/// [parseWireDate] for a nullable field.
+/// A nullable wire date or timestamp, in the local time zone unless it
+/// carries one.
 DateTime? parseOptionalWireDate(Object? value) =>
     value == null ? null : DateTime.parse(value as String);
 

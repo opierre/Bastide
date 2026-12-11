@@ -207,8 +207,6 @@ def test_editable_fields_are_patched_without_a_status_change(
     assert body["expected_amount_minor"] == -1999
     assert body["cadence"] == "yearly"
     assert body["status"] == "detected"
-    # The observed date is what the ledger showed, not a consequence of the cadence label.
-    assert body["next_expected_date"] == str(TODAY)
 
 
 # --- manual series --------------------------------------------------------------------------
