@@ -29,6 +29,7 @@ from app.features.recurring.detector import (
     INTERVAL_TOLERANCE_PERCENT,
     SeriesCandidate,
     amount_baseline,
+    classify_cadence,
 )
 from app.features.recurring.detector import detect as detect_candidates
 from app.features.recurring.identity import SeriesIdentity, Side
@@ -844,6 +845,15 @@ class RecurringService:
         if data.cadence is not None and data.cadence != series.cadence:
             series.cadence = data.cadence
             series.cadence_set_by_user = True
+            # A median from another band (or irregular's 0) would date the next charge on the old
+            # rhythm; one that fits the new cadence is a measurement and stays.
+            if data.cadence != "irregular" and (
+                classify_cadence(series.median_interval_days) != data.cadence
+            ):
+                series.median_interval_days = NOMINAL_INTERVAL_DAYS[data.cadence]
+                series.next_expected_date = series.last_seen_date + timedelta(
+                    days=series.median_interval_days
+                )
         if (
             data.expected_amount_minor is not None
             and data.expected_amount_minor != series.expected_amount_minor
