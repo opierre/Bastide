@@ -12,11 +12,13 @@ the profile. A new table is therefore carried by backups and resets without edit
 """
 
 import base64
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Any
 
-from sqlalchemy import ColumnElement, Select, Table, func, select
+from sqlalchemy import ColumnElement, Select, Table, delete, func, select
+from sqlalchemy.orm import Session
 
 from app.core.db import Base
 
@@ -115,6 +117,37 @@ def latest_import(user_id: str) -> Select[tuple[datetime | None]]:
     return select(func.max(batches.c.imported_at)).where(
         owned_by("import_batches", user_id), batches.c.status != "failed"
     )
+
+
+def delete_user_data(db: Session, user_id: str, tables: Iterable[str]) -> None:
+    """Delete the user's rows of `tables` (given in insert order), children first. Not committed."""
+    for name in reversed(tuple(tables)):
+        target = table(name)
+        if name == "categories":
+            # Subcategories before their parents, for databases that enforce the FK.
+            db.execute(
+                delete(target).where(owned_by(name, user_id), target.c.parent_id.is_not(None))
+            )
+        elif name == "accounts":
+            # Cards before the accounts they are settled from, likewise.
+            db.execute(
+                delete(target).where(
+                    owned_by(name, user_id), target.c.settlement_account_id.is_not(None)
+                )
+            )
+        db.execute(delete(target).where(owned_by(name, user_id)))
+
+
+def has_active_run(db: Session, user_id: str) -> bool:
+    """Whether a categorization run of the user's is pending or running: wiping its rows
+    under it would break the run."""
+    runs = table("categorization_runs")
+    count = db.scalar(
+        select(func.count())
+        .select_from(runs)
+        .where(runs.c.user_id == user_id, runs.c.status.in_(("pending", "running")))
+    )
+    return bool(count)
 
 
 def describe(name: str) -> list[ColumnSpec]:

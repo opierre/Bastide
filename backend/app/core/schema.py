@@ -64,8 +64,11 @@ def current_revisions(db_path: Path) -> set[str]:
 def migrate(db_path: Path, now: Callable[[], datetime] = lambda: datetime.now(UTC)) -> None:
     """Upgrade the database at `db_path` to head; a no-op when it is already there.
 
-    A database that already holds a schema is backed up first, into `backups/` beside it. A
-    new one has nothing to lose, so it is migrated straight away.
+    A database that already holds a schema is backed up first, into `backups/` beside it,
+    unless a copy at its revision is already there: an upgrade that failed and is retried on
+    every launch would otherwise back up the broken database each time, until pruning drops
+    the good copy taken before the first attempt. A new one has nothing to lose, so it is
+    migrated straight away.
 
     Raises:
         SchemaTooNewError: The database was migrated by a newer build; it is left untouched.
@@ -79,8 +82,9 @@ def migrate(db_path: Path, now: Callable[[], datetime] = lambda: datetime.now(UT
         raise SchemaTooNewError(unknown)
     if current == heads:
         return
-    if current:
-        backup_database(db_path, "+".join(sorted(current)), now())
+    revision = "+".join(sorted(current))
+    if current and not any((db_path.parent / "backups").glob(f"bastide-{revision}-*.db")):
+        backup_database(db_path, revision, now())
     command.upgrade(config, "head")
 
 
