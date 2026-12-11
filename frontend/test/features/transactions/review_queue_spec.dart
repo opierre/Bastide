@@ -223,6 +223,44 @@ void main() {
     },
   );
 
+  testWidgets(
+    'confirming the 50 rows shown brings the 51st up, not the empty state',
+    (tester) async {
+      _useDesktopSurface(tester);
+      final backend = _backend([
+        for (var i = 1; i <= 51; i++) _proposed(id: 't-$i'),
+      ]);
+      await tester.pumpWidget(_wrap(backend: backend, availability: _aiOn));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('reviewRow-t-51')), findsNothing);
+
+      for (var i = 1; i <= 50; i++) {
+        await tester.tap(find.byKey(const Key('reviewRowConfirmButton')).first);
+        await tester.pumpAndSettle();
+      }
+
+      expect(find.byKey(const Key('reviewRow-t-51')), findsOneWidget);
+      expect(find.byKey(const Key('reviewQueueEmpty')), findsNothing);
+      expect(find.text('50 sur 51 classées'), findsOneWidget);
+    },
+  );
+
+  testWidgets('confirming the last row of the queue shows the empty state', (
+    tester,
+  ) async {
+    _useDesktopSurface(tester);
+    await tester.pumpWidget(
+      _wrap(backend: _backend([_proposed()]), availability: _aiOn),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('reviewRowConfirmButton')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Rien à vérifier'), findsOneWidget);
+    expect(find.text('1 sur 1 classées'), findsOneWidget);
+  });
+
   testWidgets('an empty queue says so, with no button', (tester) async {
     _useDesktopSurface(tester);
     await tester.pumpWidget(

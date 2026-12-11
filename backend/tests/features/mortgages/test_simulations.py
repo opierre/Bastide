@@ -114,6 +114,13 @@ def test_delete_is_a_hard_delete(client: TestClient, tmp_path: Path) -> None:
         {"term_months": 0},
         {"upfront_fees_minor": -1},
         {"principal_minor": 1.5},
+        {"property_price_minor": 2**31},
+        {"down_payment_minor": 2**31},
+        {"principal_minor": 2**31},
+        {"annual_rate_bps": 10_001},
+        {"insurance_monthly_minor": 2**31},
+        {"term_months": 601},
+        {"upfront_fees_minor": 2**31},
         {"lender": "BNP Paribas"},
     ],
 )
