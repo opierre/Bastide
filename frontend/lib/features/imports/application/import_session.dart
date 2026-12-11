@@ -145,9 +145,19 @@ class ImportSessionController extends Notifier<ImportSessionState> {
     }
     if (!_isStaged(file)) return;
 
-    final matches = await ref
-        .read(ofxAccountDetectionProvider.notifier)
-        .detect(file, accounts);
+    final List<OfxAccountMatch> matches;
+    try {
+      matches = await ref
+          .read(ofxAccountDetectionProvider.notifier)
+          .detect(file, accounts);
+    } catch (error) {
+      // Reported like a failed import rather than dropped: the screen does
+      // not await this, so an escaped throw would leave a file with no line.
+      if (!_isStaged(file)) return;
+      ref.read(ofxAccountDetectionProvider.notifier).clear();
+      state = state._copyWith(error: error);
+      return;
+    }
 
     // Matched needs nothing — the verdict *is* the destination. The other
     // unresolved cases are put to the user by their line rather than here.
