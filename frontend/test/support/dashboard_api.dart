@@ -47,6 +47,7 @@ Map<String, dynamic> dashboardStateJson(DashboardState state) {
           },
       ],
       'average_minor': state.trends.averageSavedMinor,
+      'months_counted': state.trends.monthsCounted,
     },
     'currency': state.trends.currency,
   };

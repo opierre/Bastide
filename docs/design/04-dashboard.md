@@ -42,6 +42,8 @@ and month.
 
 ### 3b. Épargne mensuelle
 Heading; right side: the 12-month average, signed and coloured, + « en moyenne sur 12 mois ».
+The average counts the same months as the habits (§5a), the selected month included: with fewer
+than 12, it reads « en moyenne sur {n} mois ».
 Bars by sign, one per month, the last 12 months ending on the selected month. The month in
 progress is hatched when it is in the window; an earlier selected month shows no hatched bar.
 Hover card: month, signed amount. Bars only: there is no line view and no view switch.
@@ -76,8 +78,9 @@ ends. An earlier month shows no Note.
 - **Average** (decided): the mean monthly spending of the category over the 12 months
   **before** the selected month, the selected month excluded, so the average stays fixed
   through the month and a spike never softens its own gap. Months before the user's first
-  transaction are not counted; inside that range a month without spending in the category
-  counts as 0. With fewer than 12 months counted, the header reads « moyenne sur {n} mois ».
+  transaction are not counted, nor is the month of that transaction when it falls after the
+  7th: a statement started mid-month would count as a whole month and read low. Inside that
+  range a month without spending in the category counts as 0. With fewer than 12 months counted, the header reads « moyenne sur {n} mois ».
 - **No history**: a category with no spending in the months counted shows « Aucune dépense
   sur les mois précédents » in `textTertiary` in place of the repère, and « — » in the gap
   column. It is placed after the rows that have a gap and does not count in the heading total.

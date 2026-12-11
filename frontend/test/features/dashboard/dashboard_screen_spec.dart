@@ -216,6 +216,14 @@ void main() {
       expect(find.byType(ReadingLine), findsNothing);
     });
 
+    testWidgets('a newer user reads the savings average over their months', (
+      tester,
+    ) async {
+      await _pump(tester, _state(trends: specTrends(monthsCounted: 2)));
+
+      expect(find.text('en moyenne sur 2\u00A0mois'), findsOneWidget);
+    });
+
     testWidgets('renders in en', (tester) async {
       await _pump(tester, _state(), locale: const Locale('en'));
 

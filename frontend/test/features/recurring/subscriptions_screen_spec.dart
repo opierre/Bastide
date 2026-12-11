@@ -101,6 +101,34 @@ void main() {
     expect(controller.patched.single.$2, {'status': 'confirmed'});
   });
 
+  testWidgets(
+    'a lifecycle action answered by a plain-text 500 shows the action error',
+    (tester) async {
+      _useDesktopSurface(tester);
+      final controller = RecurringApi(
+        FakeApi(),
+        series: [testSeries()],
+        summary: testSummary(),
+      );
+      // An unhandled backend exception: Starlette's body, not the envelope.
+      controller.api.failRaw(
+        'PATCH',
+        '/recurring/:id',
+        500,
+        'Internal Server Error',
+      );
+      await tester.pumpWidget(_wrap(controller: controller));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('seriesMenu-s1')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('seriesActionConfirm-s1')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('subscriptionsActionError')), findsOneWidget);
+    },
+  );
+
   group('archive', () {
     testWidgets('an archived series leaves the list and can be restored', (
       tester,

@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:bastide/core/api/api_client.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 
 /// [date] as the wire writes a day: `2026-03-14`.
 String? wireDay(DateTime? date) => date?.toIso8601String().substring(0, 10);
@@ -59,6 +61,18 @@ class FakeApi extends Fake implements ApiClient {
     method,
     path,
     (_) => throw ApiFailure(code: code, message: message, details: details),
+  );
+
+  /// Answers `method path` with a raw HTTP [status] and [body], decoded by the
+  /// real [ApiClient]: for answers that are not the envelope, such as the
+  /// plain-text 500 of an unhandled backend exception.
+  void failRaw(String method, String path, int status, String body) => on(
+    method,
+    path,
+    (call) => ApiClient(
+      baseUrl: Uri.parse('http://127.0.0.1'),
+      httpClient: MockClient((_) async => http.Response(body, status)),
+    ).get(call.path),
   );
 
   /// Holds `method path` open until the returned completer completes.
