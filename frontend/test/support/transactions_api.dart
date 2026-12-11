@@ -106,7 +106,8 @@ Map<String, dynamic> contextJson(TransactionContext context) => {
 /// catalog, the review count and the inspector's context.
 ///
 /// `GET /transactions?needs_review=true` answers the rows that need review,
-/// with [reviewTotal] as their total when given. Refiling a row through
+/// with [reviewTotal] as their total when given. Pages hold 50 rows, as the
+/// backend's default page size. Refiling a row through
 /// `PATCH /transactions/{id}` files it by hand, as the backend does.
 class TransactionsApi {
   TransactionsApi(
@@ -123,9 +124,10 @@ class TransactionsApi {
         for (final row in this.items)
           if (!review || row['needs_review'] == true) row,
       ];
+      final page = int.tryParse(call.query?['page'] ?? '') ?? 1;
       return {
-        'items': rows,
-        'page': 1,
+        'items': rows.skip((page - 1) * 50).take(50).toList(),
+        'page': page,
         'page_size': 50,
         'total': review ? reviewTotal ?? rows.length : rows.length,
         'net_minor':

@@ -908,20 +908,27 @@ class RecurringService:
         """The charges the active series still expect this month, and the missed ones.
 
         The same series and the same signals as `summary`: archived, dismissed and cancelled
-        series count nowhere, and the price rise and missed charge follow its rules. A charge is
-        due when its series' next expected date falls between ``today`` and the last day of
-        ``today``'s month, both included. An irregular series has no expected date to fall there.
-        Each charge shows the logo its series does.
+        series count nowhere, and the price rise and missed charge follow its rules. A series is
+        due on its next expected date and every interval after it that falls between ``today``
+        and the last day of ``today``'s month, both included, so a weekly series is due several
+        times. An overdue series is left to the missed list, and an irregular series has no
+        expected date to fall there. Each charge shows the logo its series does.
         """
         view = self._active_view(user_id, today)
         active = view.series
         through = last_of_month(month_index(today))
         rises = {rise.series_id: rise.delta_minor for rise in _price_increases(active, today)}
         due = [
-            row
+            (row, row.next_expected_date + timedelta(days=row.median_interval_days * step))
             for row in active
-            if row.cadence != "irregular" and today <= row.next_expected_date <= through
+            if row.cadence != "irregular"
+            and row.median_interval_days > 0
+            and today <= row.next_expected_date <= through
+            for step in range(
+                (through - row.next_expected_date).days // row.median_interval_days + 1
+            )
         ]
+        due.sort(key=lambda pair: pair[1])
         by_id = {row.id: row for row in active}
         overdue = [(by_id[charge.series_id], charge) for charge in view.missed]
 
@@ -930,10 +937,10 @@ class RecurringService:
                 series_id=row.id,
                 label=row.label,
                 amount_minor=row.expected_amount_minor,
-                due_on=row.next_expected_date,
+                due_on=due_on,
                 price_increase_minor=rises.get(row.id),
             )
-            for row in due
+            for row, due_on in due
         ]
         missed = [
             UpcomingMissedCharge(
@@ -945,13 +952,13 @@ class RecurringService:
             )
             for row, charge in overdue
         ]
-        latest = self._latest_charges([*due, *(row for row, _ in overdue)])
+        latest = self._latest_charges([*(row for row, _ in due), *(row for row, _ in overdue)])
         presenter = self._presenter(user_id)
         for read in [*charges, *missed]:
             presenter.attach_logo(read, latest.get(read.series_id))
         return UpcomingCharges(
             through=through,
-            total_minor=sum(row.expected_amount_minor for row in due),
+            total_minor=sum(charge.amount_minor for charge in charges),
             charges=charges,
             missed=missed,
             currency=currency,

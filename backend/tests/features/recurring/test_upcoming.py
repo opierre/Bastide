@@ -77,6 +77,32 @@ def test_on_the_last_day_of_the_month_only_that_days_charges_are_left(
     assert _labels(result) == ["Cloud Box"]
 
 
+def test_a_weekly_series_is_due_on_every_date_left_in_the_month(
+    client: TestClient, tmp_path: Path
+) -> None:
+    owner, account_id = _setup(client)
+    insert_series(
+        tmp_path,
+        owner,
+        account_id,
+        label="Daily Paper",
+        cadence="weekly",
+        expected_amount_minor=-500,
+        next_expected_date=date(2026, 12, 2),
+    )
+
+    result = _upcoming(client, owner, today=date(2026, 12, 1))
+
+    assert [c.due_on for c in result.charges] == [
+        date(2026, 12, 2),
+        date(2026, 12, 9),
+        date(2026, 12, 16),
+        date(2026, 12, 23),
+        date(2026, 12, 30),
+    ]
+    assert result.total_minor == -2_500
+
+
 def test_an_irregular_series_has_no_date_to_be_due_on(client: TestClient, tmp_path: Path) -> None:
     owner, account_id = _setup(client)
     insert_series(
