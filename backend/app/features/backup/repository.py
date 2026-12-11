@@ -9,26 +9,23 @@ from collections.abc import Iterator, Sequence
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import delete, func, insert, select
+from sqlalchemy import insert, select
 from sqlalchemy.orm import Session
 
 from app.core.batching import chunks
 from app.core.user_data import (
     ColumnSpec,
+    delete_user_data,
     describe,
     encode,
+    has_active_run,
     latest_import,
     owned_by,
     table,
     user_data_tables,
 )
 
-__all__ = ["BackupRepository", "ColumnSpec", "backup_tables", "describe"]
-
-
-def backup_tables() -> tuple[str, ...]:
-    """The archived tables, in insert order. A restore writes them forwards, deletes backwards."""
-    return user_data_tables()
+__all__ = ["BackupRepository", "ColumnSpec", "describe"]
 
 
 class BackupRepository:
@@ -59,31 +56,11 @@ class BackupRepository:
         return set(self._db.scalars(select(categories.c.id).where(categories.c.user_id.is_(None))))
 
     def has_active_run(self, user_id: str) -> bool:
-        runs = table("categorization_runs")
-        count = self._db.scalar(
-            select(func.count())
-            .select_from(runs)
-            .where(runs.c.user_id == user_id, runs.c.status.in_(("pending", "running")))
-        )
-        return bool(count)
+        return has_active_run(self._db, user_id)
 
     def delete_user_data(self, user_id: str) -> None:
         """Delete every archived row the user owns, children first. Not committed."""
-        for name in reversed(backup_tables()):
-            target = table(name)
-            if name == "categories":
-                # Subcategories before their parents, for databases that enforce the FK.
-                self._db.execute(
-                    delete(target).where(owned_by(name, user_id), target.c.parent_id.is_not(None))
-                )
-            elif name == "accounts":
-                # Cards before the accounts they are settled from, likewise.
-                self._db.execute(
-                    delete(target).where(
-                        owned_by(name, user_id), target.c.settlement_account_id.is_not(None)
-                    )
-                )
-            self._db.execute(delete(target).where(owned_by(name, user_id)))
+        delete_user_data(self._db, user_id, user_data_tables())
 
     def insert_rows(self, name: str, rows: Sequence[dict[str, Any]]) -> None:
         """Insert decoded rows in chunks. Not committed."""
