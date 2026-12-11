@@ -1,11 +1,14 @@
 """Categories: the seeded system catalog plus the user's own categories."""
 
+from datetime import date
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 
-from tests.api import register
+from tests.api import register, register_user
 from tests.factories import create_account, insert_transaction
+from tests.features.recurring.factories import insert_series, read_series
 
 VACANCES = {"name": "Vacances", "kind": "expense", "icon": "flight", "color": "cat3"}
 
@@ -82,6 +85,76 @@ def test_deleting_a_category_in_use_takes_its_subcategories_and_rules_and_unfile
         )
     row = client.get(f"/api/v1/transactions/{untouched}", headers=headers).json()
     assert row["category"]["id"] == kept
+
+
+def test_deleting_a_category_with_a_replacement_moves_its_rows_rules_and_series_to_it(
+    client: TestClient, tmp_path: Path
+) -> None:
+    owner = register_user(client)
+    headers = owner.headers
+    url = "/api/v1/categories"
+    parent = client.post(url, json=VACANCES, headers=headers).json()["id"]
+    child_id = client.post(
+        url, json={**VACANCES, "name": "Hôtels", "parent_id": parent}, headers=headers
+    ).json()["id"]
+    target = client.post(url, json={**VACANCES, "name": "Loisirs"}, headers=headers).json()["id"]
+    rule = {"priority": 1, "match_field": "description_clean", "match_type": "contains"}
+    client.post(
+        "/api/v1/rules",
+        json={**rule, "pattern": "HOTEL DU LAC", "category_id": child_id},
+        headers=headers,
+    )
+    account_id = create_account(client, headers)
+    by_rule = insert_transaction(tmp_path, account_id, description_clean="HOTEL DU LAC")
+    by_user = insert_transaction(tmp_path, account_id, description_clean="TRAIN DE NUIT")
+    client.post("/api/v1/rules/apply", json={}, headers=headers)
+    client.patch(f"/api/v1/transactions/{by_user}", json={"category_id": parent}, headers=headers)
+    series_id = insert_series(
+        tmp_path, owner, account_id, label="Club de voile", next_expected_date=date(2026, 3, 1)
+    )
+    client.patch(f"/api/v1/recurring/{series_id}", json={"category_id": child_id}, headers=headers)
+
+    response = client.delete(f"{url}/{parent}", params={"replacement_id": target}, headers=headers)
+
+    assert response.status_code == 204
+    own = [c["id"] for c in client.get(url, headers=headers).json() if not c["is_system"]]
+    assert own == [target]
+    rules = client.get("/api/v1/rules", headers=headers).json()
+    assert [r["category_id"] for r in rules] == [target]
+    for transaction_id, source in ((by_rule, "rule"), (by_user, "user")):
+        row = client.get(f"/api/v1/transactions/{transaction_id}", headers=headers).json()
+        assert (row["category"]["id"], row["categorization_source"], row["needs_review"]) == (
+            target,
+            source,
+            False,
+        )
+    series = read_series(client, owner, series_id)
+    assert series is not None
+    assert series.category_id == target
+
+
+@pytest.mark.parametrize("replacement", ["self", "child", "foreign"])
+def test_a_replacement_being_deleted_or_not_assignable_is_refused(
+    client: TestClient, replacement: str
+) -> None:
+    headers = register(client)
+    url = "/api/v1/categories"
+    parent = client.post(url, json=VACANCES, headers=headers).json()["id"]
+    child_id = client.post(
+        url, json={**VACANCES, "name": "Hôtels", "parent_id": parent}, headers=headers
+    ).json()["id"]
+    other = register(client, email="bruno@example.com")
+    foreign = client.post(url, json=VACANCES, headers=other).json()["id"]
+    replacement_id = {"self": parent, "child": child_id, "foreign": foreign}[replacement]
+
+    response = client.delete(
+        f"{url}/{parent}", params={"replacement_id": replacement_id}, headers=headers
+    )
+
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "CATEGORY_REPLACEMENT_INVALID"
+    own = {c["id"] for c in client.get(url, headers=headers).json() if not c["is_system"]}
+    assert own == {parent, child_id}
 
 
 def test_the_system_catalog_is_listed_as_i18n_keys_and_is_read_only(client: TestClient) -> None:

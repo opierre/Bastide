@@ -68,7 +68,10 @@ async def delete_category(
     category_id: str,
     service: Annotated[CategoryService, Depends(_service)],
     user: Annotated[User, Depends(get_current_user)],
+    replacement_id: str | None = None,
 ) -> None:
-    """Delete a user's own category, its subcategories and their rules; their transactions
-    become uncategorised. System categories 404 (not user-owned)."""
-    service.delete(user.id, category_id)
+    """Delete a user's own category and its subcategories. With ``replacement_id``, their
+    transactions, rules and recurring series move to that category; without it, their rules
+    are deleted and their transactions become uncategorised. System categories 404 (not
+    user-owned); a replacement being deleted or not assignable is a 422."""
+    service.delete(user.id, category_id, replacement_id)

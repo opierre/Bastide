@@ -71,7 +71,7 @@ details?}}`. Model names refer to the Pydantic schemas in `backend/app/features/
 | `GET` | `/categories` |  |  | 200 [`CategoryRead`] |
 | `POST` | `/categories` |  | `CategoryCreate` | 201 `CategoryRead` |
 | `PATCH` | `/categories/{category_id}` |  | `CategoryUpdate` | 200 `CategoryRead` |
-| `DELETE` | `/categories/{category_id}` |  |  | 204 |
+| `DELETE` | `/categories/{category_id}` | `replacement_id` |  | 204 |
 
 ## rules
 

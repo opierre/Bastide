@@ -25,6 +25,13 @@ class CategoryInvalidError(ValidationError):
     code = "CATEGORY_INVALID"
 
 
+class CategoryReplacementInvalidError(ValidationError):
+    """Raised when a delete's ``replacement_id`` is not a category the transactions can move to:
+    one the caller may not assign, or the deleted category itself or one of its subcategories."""
+
+    code = "CATEGORY_REPLACEMENT_INVALID"
+
+
 def require_assignable(categories: CategoryRepository, user_id: str, category_id: str) -> Category:
     """The category ``category_id`` names, if the caller may put it on one of their rows.
 
@@ -97,12 +104,26 @@ class CategoryService:
             category.color = data.color
         return self._repository.update(category)
 
-    def delete(self, user_id: str, category_id: str) -> None:
-        """Delete a user's own category with its subcategories and the rules that file into
-        them; their transactions go back to uncategorised.
+    def delete(self, user_id: str, category_id: str, replacement_id: str | None = None) -> None:
+        """Delete a user's own category with its subcategories.
+
+        With a ``replacement_id``, their transactions, rules and recurring series move to that
+        category. Without one, the rules that file into them are deleted and their transactions
+        go back to uncategorised.
 
         Raises:
             CategoryNotFoundError: no such category, it belongs to another user, or it's system.
+            CategoryReplacementInvalidError: the replacement is not assignable, or is being
+                deleted.
         """
         category = self.get_own(user_id, category_id)
-        self._repository.delete_with_subcategories(category)
+        ids = self._repository.subtree_ids(category)
+        if replacement_id is not None:
+            details = {"field": "replacement_id", "replacement_id": replacement_id}
+            try:
+                require_assignable(self._repository, user_id, replacement_id)
+            except CategoryInvalidError:
+                raise CategoryReplacementInvalidError("Category not found.", details) from None
+            if replacement_id in ids:
+                raise CategoryReplacementInvalidError("The replacement is being deleted.", details)
+        self._repository.delete_subtree(ids, replacement_id)
