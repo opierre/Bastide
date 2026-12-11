@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../support/fake_api.dart';
 import '../../support/categories_fixtures.dart';
 import '../../support/rules_api.dart';
+import '../../support/rules_fixtures.dart';
 import '../../support/pump_panel.dart';
 
 Map<String, dynamic> _previewJson({int count = 7, bool withSample = true}) => {
@@ -41,6 +42,12 @@ Widget _wrap(FakeApi api, {Rule? initial}) {
         builder: (context) => TextButton(
           onPressed: () => showRuleEditor(context, initial: initial),
           child: const Text('open'),
+        ),
+      ),
+      floatingActionButton: Builder(
+        builder: (context) => TextButton(
+          onPressed: () => showRuleEditor(context),
+          child: const Text('new'),
         ),
       ),
     ),
@@ -145,5 +152,51 @@ void main() {
     expect(body['category_id'], 'groceries');
     expect(body['match_type'], 'contains');
     expect(find.byKey(const Key('ruleFormSubmit')), findsNothing);
+  });
+
+  testWidgets(
+    'a new rule opened after editing another shows no match note until a pattern is typed',
+    (tester) async {
+      api.reply('POST', '/rules/preview', _previewJson(withSample: false));
+
+      await tester.pumpWidget(
+        _wrap(api, initial: testRule(pattern: 'EXEMPLE')),
+      );
+      await _openEditor(tester);
+      await _settlePreview(tester);
+      expect(
+        find.text('Correspond à 7 opérations existantes.'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.byKey(const Key('ruleFormCancel')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('new'));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('rulePreviewBanner')), findsNothing);
+      expect(api.callsTo('POST', '/rules/preview'), hasLength(1));
+    },
+  );
+
+  testWidgets('editing a rule with a start date previews only from that date', (
+    tester,
+  ) async {
+    api.reply('POST', '/rules/preview', _previewJson());
+
+    await tester.pumpWidget(
+      _wrap(
+        api,
+        initial: testRule(
+          pattern: 'CARTE X4821',
+          appliesFrom: DateTime(2026, 3, 1),
+        ),
+      ),
+    );
+    await _openEditor(tester);
+    await _settlePreview(tester);
+
+    final body = api.callsTo('POST', '/rules/preview').single.json;
+    expect(body['applies_from'], '2026-03-01');
   });
 }

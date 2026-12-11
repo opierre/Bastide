@@ -101,6 +101,7 @@ class _RuleEditorModalState extends ConsumerState<RuleEditorModal>
           matchField: _matchField,
           matchType: _matchType,
           pattern: _patternController.text,
+          appliesFrom: widget.initial?.appliesFrom,
         );
   }
 

@@ -84,15 +84,6 @@ class _SettlementRuleDialogState extends ConsumerState<SettlementRuleDialog>
   @override
   List<Object?> get editedValues => [_from];
 
-  @override
-  void initState() {
-    super.initState();
-    // The preview is shared with the rule editor; start from a blank banner.
-    Future.microtask(
-      () => ref.read(rulePreviewControllerProvider.notifier).clear(),
-    );
-  }
-
   void _preview() {
     ref
         .read(rulePreviewControllerProvider.notifier)
