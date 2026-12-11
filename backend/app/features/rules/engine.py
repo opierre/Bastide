@@ -33,19 +33,10 @@ def prepare(rules: Iterable[CategorizationRule]) -> PreparedRules:
     """Keep the enabled rules, in the order the engine evaluates them: ascending priority.
 
     The one place that defines that order. Call it once per batch and hand the result to
-    `match_rule` / `match_category` for every row, rather than ordering per row. The sort is
-    stable, so rules sharing a priority keep the order they came in.
+    `match_rule` for every row, rather than ordering per row. The sort is stable, so rules
+    sharing a priority keep the order they came in.
     """
     return PreparedRules(tuple(sorted((r for r in rules if r.enabled), key=lambda r: r.priority)))
-
-
-def match_category(transaction: RuleSubject, rules: PreparedRules) -> str | None:
-    """Return the `category_id` of the first prepared rule that matches.
-
-    Returns None if no rule matches (the caller leaves the transaction uncategorized).
-    """
-    rule = match_rule(transaction, rules)
-    return None if rule is None else rule.category_id
 
 
 def match_rule(transaction: RuleSubject, rules: PreparedRules) -> CategorizationRule | None:
