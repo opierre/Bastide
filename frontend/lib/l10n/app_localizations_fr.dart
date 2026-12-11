@@ -963,6 +963,11 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String importDetectedAccountArchived(String account) {
+    return 'Compte archivé : $account';
+  }
+
+  @override
   String get importCreateDetectedAccount => 'Créer ce compte';
 
   @override

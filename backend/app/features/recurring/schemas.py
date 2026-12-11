@@ -142,9 +142,11 @@ class SeriesUpdate(BaseModel):
     Omitted fields are left alone; `None` is indistinguishable from absent, as everywhere else
     in this API, so clearing a category is not expressible here.
 
-    `median_interval_days` and `next_expected_date` are deliberately *not* recomputed when
-    `cadence` changes: on a detected series they are observations, and replacing a measured
-    median with the nominal length of a cadence would overwrite what the ledger actually shows.
+    When `cadence` changes, `median_interval_days` and `next_expected_date` are kept if the
+    stored median fits the new cadence's band: on a detected series they are observations, and
+    the nominal length of a cadence would overwrite what the ledger actually shows. A median
+    outside that band (or irregular's 0) is replaced by the new cadence's nominal interval, and
+    the next date recomputed from the last charge. Changing to `irregular` keeps both.
     """
 
     label: str | None = Field(default=None, min_length=1, max_length=255)

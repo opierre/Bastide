@@ -9,6 +9,7 @@ each and the whole point of computing them server-side is that they cannot disag
 from datetime import date, timedelta
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app.features.recurring.schemas import RecurringSummary
@@ -299,6 +300,37 @@ def test_a_charge_inside_the_cadence_tolerance_is_not_missed(
     # A monthly series tolerates ±25 % of 30 days: seven days late is a weekend, not a miss.
     assert _summary(client, owner, today=date(2026, 5, 12)).missed == []
     assert len(_summary(client, owner, today=date(2026, 5, 13)).missed) == 1
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "period_days"), [("irregular", "monthly", 30), ("monthly", "yearly", 365)]
+)
+def test_changing_the_cadence_dates_the_next_charge_on_the_new_rhythm(
+    client: TestClient, tmp_path: Path, old: str, new: str, period_days: int
+) -> None:
+    owner = register(client)
+    account_id = create_account(client, owner)
+    last_charge = date(2026, 1, 15)
+    period_before = 30 if old == "monthly" else 0
+    series_id = insert_series(
+        tmp_path,
+        owner,
+        account_id,
+        label="Salle Lumen",
+        cadence=old,
+        next_expected_date=last_charge + timedelta(days=period_before),
+        status="confirmed",
+        is_manual=True,
+        occurrence_count=1,
+    )
+
+    response = client.patch(
+        f"/api/v1/recurring/{series_id}", json={"cadence": new}, headers=owner.headers
+    )
+
+    assert response.status_code == 200, response.json()
+    assert response.json()["next_expected_date"] == str(last_charge + timedelta(days=period_days))
+    assert _summary(client, owner, today=last_charge + timedelta(days=10)).missed == []
 
 
 def test_a_missed_charge_disappears_once_its_transaction_is_imported(

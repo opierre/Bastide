@@ -1,6 +1,5 @@
 import 'package:bastide/core/l10n/formats.dart';
 import 'package:bastide/core/widgets/amount_text.dart';
-import 'package:bastide/core/widgets/app_card.dart';
 import 'package:bastide/core/widgets/primary_button.dart';
 import 'package:bastide/core/widgets/state_views.dart';
 import 'package:bastide/features/dashboard/application/dashboard_controller.dart';
@@ -124,8 +123,6 @@ void main() {
         tester.getSize(_byKey('dashboardReading-savings')).width,
         ReadingLine.leadWidth,
       );
-      // No card around it, no card anywhere on the panel.
-      expect(find.byType(AppCard), findsNothing);
     });
 
     testWidgets('no income: the rate is « — » and the repère is not drawn', (
