@@ -14,21 +14,20 @@ import 'settings_controller.dart';
 /// The extension a backup is written and read as.
 const backupExtension = 'bastide';
 
-const _typeGroup = XTypeGroup(
-  label: 'Bastide backup',
-  extensions: [backupExtension],
-);
-
 /// Reads and writes backup files. Behind a provider so tests drive export and
 /// restore without a platform channel — the same seam as `RulePackFiles`.
+/// Each dialog names the file type [typeLabel], in the user's language.
 class BackupFiles {
   const BackupFiles();
 
   /// Asks where to save. Returns the path, or `null` if the user cancelled.
-  Future<String?> chooseSaveLocation(String suggestedName) async {
+  Future<String?> chooseSaveLocation(
+    String suggestedName, {
+    required String typeLabel,
+  }) async {
     final location = await getSaveLocation(
       suggestedName: suggestedName,
-      acceptedTypeGroups: const [_typeGroup],
+      acceptedTypeGroups: [_typeGroup(typeLabel)],
     );
     return location?.path;
   }
@@ -38,11 +37,16 @@ class BackupFiles {
   }
 
   /// Opens the native picker. Returns `null` if the user cancelled.
-  Future<({String name, Uint8List bytes})?> pick() async {
-    final file = await openFile(acceptedTypeGroups: const [_typeGroup]);
+  Future<({String name, Uint8List bytes})?> pick({
+    required String typeLabel,
+  }) async {
+    final file = await openFile(acceptedTypeGroups: [_typeGroup(typeLabel)]);
     if (file == null) return null;
     return (name: file.name, bytes: await file.readAsBytes());
   }
+
+  static XTypeGroup _typeGroup(String label) =>
+      XTypeGroup(label: label, extensions: const [backupExtension]);
 }
 
 final backupFilesProvider = Provider<BackupFiles>((ref) => const BackupFiles());
@@ -95,12 +99,15 @@ class BackupController extends Notifier<BackupState> {
   /// The location comes first so the button only spins for work the user has
   /// committed to. The backup is only stamped once the file is on disk, so a
   /// failed write never leaves a « Dernière sauvegarde » date behind.
-  Future<BackupSummary?> export() async {
+  Future<BackupSummary?> export({required String typeLabel}) async {
     if (state.isExporting) return null;
     final date = formatWireDate(ref.read(clockProvider)());
     final path = await ref
         .read(backupFilesProvider)
-        .chooseSaveLocation('bastide-$date.$backupExtension');
+        .chooseSaveLocation(
+          'bastide-$date.$backupExtension',
+          typeLabel: typeLabel,
+        );
     if (path == null) return null;
 
     state = state.copyWith(isExporting: true);
@@ -124,10 +131,12 @@ class BackupController extends Notifier<BackupState> {
   /// Opens the picker and has the server inspect the chosen file. Returns what
   /// the modal confirms, or `null` if the user cancelled or the file was
   /// refused — in which case [BackupState.restoreFailure] says why.
-  Future<PendingRestore?> pickForRestore() async {
+  Future<PendingRestore?> pickForRestore({required String typeLabel}) async {
     state = state.copyWith(isPicking: true, clearFailure: true);
     try {
-      final picked = await ref.read(backupFilesProvider).pick();
+      final picked = await ref
+          .read(backupFilesProvider)
+          .pick(typeLabel: typeLabel);
       if (picked == null) return null;
       final summary = await ref
           .read(backupRepositoryProvider)

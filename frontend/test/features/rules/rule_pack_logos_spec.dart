@@ -20,7 +20,13 @@ class FakeRulePackFiles implements RulePackFiles {
   final saved = <String>[];
 
   @override
-  Future<String?> pick() async => pickedSource;
+  Future<String?> pick({required String typeLabel}) async {
+    pickedLabels.add(typeLabel);
+    return pickedSource;
+  }
+
+  /// The file type each open dialog named.
+  final pickedLabels = <String>[];
 
   @override
   Future<String?> save({

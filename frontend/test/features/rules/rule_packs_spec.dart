@@ -27,7 +27,13 @@ class FakeRulePackFiles implements RulePackFiles {
   final saved = <({String name, String contents})>[];
 
   @override
-  Future<String?> pick() async => pickedSource;
+  Future<String?> pick({required String typeLabel}) async {
+    pickedLabels.add(typeLabel);
+    return pickedSource;
+  }
+
+  /// The file type each open dialog named.
+  final pickedLabels = <String>[];
 
   @override
   Future<String?> save({
@@ -182,6 +188,8 @@ void main() {
       await tester.tap(find.byKey(const Key('rulePackImportButton')));
       await tester.pumpAndSettle();
 
+      // The dialog named the file type in the user's language.
+      expect(files.pickedLabels, ['Pack de règles Bastide']);
       // Nothing written yet — the report comes first, always.
       expect(api.callsTo('POST', '/rules/packs/import-runs'), isEmpty);
       expect(

@@ -128,12 +128,15 @@ class _CodeShownState extends ConsumerState<_CodeShown> {
   }
 
   Future<void> _save() async {
-    final name = AppLocalizations.of(context)!.settingsRecoveryFileName;
+    final l10n = AppLocalizations.of(context)!;
     setState(() => _saveFailed = false);
     try {
       final saved = await ref
           .read(recoveryCodeRegenerateControllerProvider.notifier)
-          .saveToFile(suggestedName: name);
+          .saveToFile(
+            suggestedName: l10n.settingsRecoveryFileName,
+            typeLabel: l10n.settingsRecoveryFileType,
+          );
       if (mounted && saved) setState(() => _saved = true);
     } on Exception {
       if (mounted) setState(() => _saveFailed = true);

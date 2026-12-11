@@ -3020,6 +3020,10 @@
       }
     }
   },
+  "rulePackFileType": "Pack de règles Bastide",
+  "@rulePackFileType": {
+    "description": "File type named in the native dialog that opens a rule pack."
+  },
   "rulePackImportFailed": "L’import a échoué",
   "@rulePackImportFailed": {
     "description": "Toast headline when a pack import failed."
@@ -3466,6 +3470,10 @@
         "example": "4"
       }
     }
+  },
+  "settingsBackupFileType": "Sauvegarde Bastide",
+  "@settingsBackupFileType": {
+    "description": "File type named in the native dialogs that save and open a backup."
   },
   "settingsBackupExportFailed": "L’export a échoué. Réessayez.",
   "@settingsBackupExportFailed": {
@@ -6273,6 +6281,10 @@
   "settingsRecoveryModalSaveFailed": "Le fichier n’a pas pu être enregistré. Réessayez.",
   "@settingsRecoveryModalSaveFailed": {
     "description": "Banner in the regeneration modal when the code could not be written to a file."
+  },
+  "settingsRecoveryFileType": "Fichier texte",
+  "@settingsRecoveryFileType": {
+    "description": "File type named in the native dialog that saves the recovery code."
   },
   "settingsRecoveryFileName": "code-de-recuperation-bastide.txt",
   "@settingsRecoveryFileName": {

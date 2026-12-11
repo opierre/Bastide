@@ -2421,6 +2421,9 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get rulePackFileType => 'Pack de règles Bastide';
+
+  @override
   String get rulePackImportFailed => 'L’import a échoué';
 
   @override
@@ -2784,6 +2787,9 @@ class AppLocalizationsFr extends AppLocalizations {
     );
     return 'Sauvegarde enregistrée · $_temp0, $_temp1.';
   }
+
+  @override
+  String get settingsBackupFileType => 'Sauvegarde Bastide';
 
   @override
   String get settingsBackupExportFailed => 'L’export a échoué. Réessayez.';
@@ -4857,6 +4863,9 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get settingsRecoveryModalSaveFailed =>
       'Le fichier n’a pas pu être enregistré. Réessayez.';
+
+  @override
+  String get settingsRecoveryFileType => 'Fichier texte';
 
   @override
   String get settingsRecoveryFileName => 'code-de-recuperation-bastide.txt';

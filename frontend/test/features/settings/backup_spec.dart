@@ -21,8 +21,17 @@ class FakeBackupFiles implements BackupFiles {
   final written = <String, Uint8List>{};
   Object? writeError;
 
+  /// The file type each dialog named.
+  final typeLabels = <String>[];
+
   @override
-  Future<String?> chooseSaveLocation(String suggestedName) async => savePath;
+  Future<String?> chooseSaveLocation(
+    String suggestedName, {
+    required String typeLabel,
+  }) async {
+    typeLabels.add(typeLabel);
+    return savePath;
+  }
 
   @override
   Future<void> write(String path, Uint8List bytes) async {
@@ -31,7 +40,12 @@ class FakeBackupFiles implements BackupFiles {
   }
 
   @override
-  Future<({String name, Uint8List bytes})?> pick() async => picked;
+  Future<({String name, Uint8List bytes})?> pick({
+    required String typeLabel,
+  }) async {
+    typeLabels.add(typeLabel);
+    return picked;
+  }
 }
 
 final _exportedAt = DateTime.utc(2026, 9, 11, 12, 32);
@@ -144,6 +158,7 @@ void main() {
       expect(api.lastBody('POST', '/backup/exported'), {
         'exported_at': _exportedAt.toIso8601String(),
       });
+      expect(files.typeLabels, ['Sauvegarde Bastide']);
       // Let the toast's timer run out so no timer outlives the test.
       await tester.pump(const Duration(seconds: 7));
     });
@@ -206,6 +221,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Restaurer cette sauvegarde ?'), findsOneWidget);
+      expect(files.typeLabels, ['Sauvegarde Bastide']);
       expect(
         find.text(
           'Les données exportées le 11\u00a0septembre 2026 remplacent toutes vos '

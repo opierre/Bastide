@@ -27,7 +27,9 @@ class _ExportFirstActionState extends ConsumerState<ExportFirstAction> {
     try {
       final summary = await ref
           .read(backupControllerProvider.notifier)
-          .export();
+          .export(
+            typeLabel: AppLocalizations.of(context)!.settingsBackupFileType,
+          );
       // A cancelled save dialog leaves the button as it was.
       if (summary != null && mounted) setState(() => _saved = true);
     } catch (_) {

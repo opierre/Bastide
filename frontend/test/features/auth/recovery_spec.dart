@@ -18,18 +18,19 @@ import '../../support/pump_panel.dart';
 
 /// Records what « Enregistrer dans un fichier » writes, with no save dialog.
 class _FakeRecoveryCodeFiles implements RecoveryCodeFiles {
-  final saved = <(String, String)>[];
+  final saved = <(String, String, String)>[];
   bool cancel = false;
   bool fail = false;
 
   @override
   Future<String?> save({
     required String suggestedName,
+    required String typeLabel,
     required String contents,
   }) async {
     if (fail) throw const FileSystemException('read-only');
     if (cancel) return null;
-    saved.add((suggestedName, contents));
+    saved.add((suggestedName, typeLabel, contents));
     return '/tmp/$suggestedName';
   }
 }
@@ -243,6 +244,13 @@ void main() {
       expect(find.text('Enregistrer dans un fichier'), findsOneWidget);
       // One way out: no cancel, a single « Terminé ».
       expect(find.byKey(const Key('recoveryModalCancel')), findsNothing);
+
+      // The save dialog names its file type in the user's language.
+      await tester.tap(find.text('Enregistrer dans un fichier'));
+      await tester.pumpAndSettle();
+      expect(files.saved, [
+        ('code-de-recuperation-bastide.txt', 'Fichier texte', '$_newCode\n'),
+      ]);
 
       await tester.tap(find.byKey(const Key('recoveryModalDone')));
       await tester.pumpAndSettle();
