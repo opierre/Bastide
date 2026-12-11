@@ -85,4 +85,23 @@ void main() {
     final failure = await failureOf(starting);
     expect(failure.kind, BackendFailureKind.schemaTooNew);
   });
+
+  test('timeout: a silent backend is killed and reported', () async {
+    final failure = await failureOf(
+      supervisor(readyTimeout: const Duration(milliseconds: 20)).start(),
+    );
+
+    expect(failure.kind, BackendFailureKind.timeout);
+    expect(process.killed, isTrue);
+  });
+
+  test('bad handshake: another first line is refused and killed', () async {
+    final starting = supervisor().start();
+    process.printOut('Serving on port 52144');
+
+    final failure = await failureOf(starting);
+    expect(failure.kind, BackendFailureKind.badHandshake);
+    expect(failure.detail, 'Serving on port 52144');
+    expect(process.killed, isTrue);
+  });
 }
