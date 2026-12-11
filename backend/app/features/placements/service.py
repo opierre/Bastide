@@ -213,6 +213,7 @@ class PlacementService:
         amount_minor: int,
         around: date,
         movement_id: str | None,
+        today: date,
     ) -> list[LinkCandidate]:
         """The caller's transactions that may have funded a movement of `amount_minor`.
 
@@ -222,8 +223,10 @@ class PlacementService:
 
         Raises:
             InvestmentNotFoundError: no such placement, or it belongs to another user.
+            InvestmentDateInFutureError: `around` is ahead of today.
         """
         self._owned(user.id, investment_id)
+        _not_future(around, today)  # keeps the window inside `date`'s range
         window = timedelta(days=LINK_WINDOW_DAYS)
         rows = self._repository.link_candidates(
             user.id, -amount_minor, around - window, around + window, movement_id
