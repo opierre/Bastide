@@ -30,7 +30,7 @@ class BackupGroup extends ConsumerWidget {
     try {
       final summary = await ref
           .read(backupControllerProvider.notifier)
-          .export();
+          .export(typeLabel: l10n.settingsBackupFileType);
       if (summary == null || !context.mounted) return;
       final counts = summary.counts;
       showAppToast(
@@ -55,7 +55,9 @@ class BackupGroup extends ConsumerWidget {
   Future<void> _restore(BuildContext context, WidgetRef ref) async {
     final pending = await ref
         .read(backupControllerProvider.notifier)
-        .pickForRestore();
+        .pickForRestore(
+          typeLabel: AppLocalizations.of(context)!.settingsBackupFileType,
+        );
     if (pending == null || !context.mounted) return;
     await showAppModal<void>(
       context: context,

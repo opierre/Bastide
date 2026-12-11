@@ -18,15 +18,19 @@ class FakeBackupFiles implements BackupFiles {
   final written = <String, Uint8List>{};
 
   @override
-  Future<String?> chooseSaveLocation(String suggestedName) async =>
-      'C:/sauvegardes/bastide';
+  Future<String?> chooseSaveLocation(
+    String suggestedName, {
+    required String typeLabel,
+  }) async => 'C:/sauvegardes/bastide';
 
   @override
   Future<void> write(String path, Uint8List bytes) async =>
       written[path] = bytes;
 
   @override
-  Future<({String name, Uint8List bytes})?> pick() async => null;
+  Future<({String name, Uint8List bytes})?> pick({
+    required String typeLabel,
+  }) async => null;
 }
 
 Map<String, dynamic> _summaryJson({int transactions = 1284}) => {

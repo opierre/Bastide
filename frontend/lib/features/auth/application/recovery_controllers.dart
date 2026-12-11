@@ -46,16 +46,17 @@ final passwordResetControllerProvider =
 class RecoveryCodeFiles {
   const RecoveryCodeFiles();
 
-  /// Asks where to save and writes [contents]. Returns the chosen path, or
-  /// `null` if the user cancelled.
+  /// Asks where to save, the file type named [typeLabel], and writes
+  /// [contents]. Returns the chosen path, or `null` if the user cancelled.
   Future<String?> save({
     required String suggestedName,
+    required String typeLabel,
     required String contents,
   }) async {
     final location = await getSaveLocation(
       suggestedName: suggestedName,
-      acceptedTypeGroups: const [
-        XTypeGroup(label: 'Text', extensions: ['txt']),
+      acceptedTypeGroups: [
+        XTypeGroup(label: typeLabel, extensions: const ['txt']),
       ],
     );
     if (location == null) return null;
@@ -91,12 +92,19 @@ class RecoveryCodeRegenerateController extends AsyncNotifier<String?> {
   /// Writes the code just generated to a text file the user picks. Resolves
   /// to `true` once written, `false` when the user cancelled the dialog;
   /// throws when the file cannot be written.
-  Future<bool> saveToFile({required String suggestedName}) async {
+  Future<bool> saveToFile({
+    required String suggestedName,
+    required String typeLabel,
+  }) async {
     final code = state.value;
     if (code == null) return false;
     final path = await ref
         .read(recoveryCodeFilesProvider)
-        .save(suggestedName: suggestedName, contents: '$code\n');
+        .save(
+          suggestedName: suggestedName,
+          typeLabel: typeLabel,
+          contents: '$code\n',
+        );
     return path != null;
   }
 }

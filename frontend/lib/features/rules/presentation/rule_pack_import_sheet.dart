@@ -39,7 +39,7 @@ Future<void> startRulePackImport(
   PendingRulePack? pending;
   try {
     pending = builtinId == null
-        ? await controller.pickForImport()
+        ? await controller.pickForImport(typeLabel: l10n.rulePackFileType)
         : await controller.previewBuiltin(builtinId);
   } on RulePackRejected catch (rejected) {
     if (!context.mounted) return;

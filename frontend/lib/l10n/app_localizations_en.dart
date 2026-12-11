@@ -2416,6 +2416,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get rulePackFileType => 'Bastide rule pack';
+
+  @override
   String get rulePackImportFailed => 'The import failed';
 
   @override
@@ -2776,6 +2779,9 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return 'Backup saved · $_temp0, $_temp1.';
   }
+
+  @override
+  String get settingsBackupFileType => 'Bastide backup';
 
   @override
   String get settingsBackupExportFailed => 'The export failed. Try again.';
@@ -4833,6 +4839,9 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get settingsRecoveryModalSaveFailed =>
       'The file could not be saved. Try again.';
+
+  @override
+  String get settingsRecoveryFileType => 'Text file';
 
   @override
   String get settingsRecoveryFileName => 'bastide-recovery-code.txt';

@@ -15,12 +15,12 @@ const rulePackExtension = 'json';
 class RulePackFiles {
   const RulePackFiles();
 
-  /// Opens the native picker and returns the file's text, or `null` if the
-  /// user cancelled.
-  Future<String?> pick() async {
+  /// Opens the native picker, its file type named [typeLabel], and returns
+  /// the file's text, or `null` if the user cancelled.
+  Future<String?> pick({required String typeLabel}) async {
     final file = await openFile(
-      acceptedTypeGroups: const [
-        XTypeGroup(label: 'Bastide rule pack', extensions: [rulePackExtension]),
+      acceptedTypeGroups: [
+        XTypeGroup(label: typeLabel, extensions: const [rulePackExtension]),
       ],
     );
     return file?.readAsString();
@@ -89,12 +89,15 @@ class RulePacksController extends Notifier<void> {
   @override
   void build() {}
 
-  /// Opens the file picker and reports what the chosen pack would do.
+  /// Opens the file picker, its file type named [typeLabel], and reports
+  /// what the chosen pack would do.
   ///
   /// Returns `null` when the user cancelled. Throws [RulePackRejected] when the
   /// file isn't a pack this build reads — the sheet renders the reason.
-  Future<PendingRulePack?> pickForImport() async {
-    final source = await ref.read(rulePackFilesProvider).pick();
+  Future<PendingRulePack?> pickForImport({required String typeLabel}) async {
+    final source = await ref
+        .read(rulePackFilesProvider)
+        .pick(typeLabel: typeLabel);
     if (source == null) return null;
 
     final pack = parseRulePack(source);

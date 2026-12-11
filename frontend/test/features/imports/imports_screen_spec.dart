@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:bastide/core/api/api_client.dart';
 import 'package:bastide/core/theme/tokens.dart';
 import 'package:bastide/core/widgets/motion/row_arrival.dart';
 import 'package:bastide/core/widgets/primary_button.dart';
@@ -153,6 +154,7 @@ Widget _wrap({
   Locale locale = const Locale('fr'),
   ThemeMode? theme,
   List<CardSettlementIssue> settlements = const [],
+  Duration? Function(int retryCount, Object error)? retry,
 }) {
   accounts ??= AccountsApi(
     imports.api,
@@ -164,6 +166,7 @@ Widget _wrap({
     api: imports.api,
     locale: locale,
     theme: theme,
+    retry: retry,
     overrides: [
       currentUserProvider.overrideWithValue(_user),
       importFilePickerProvider.overrideWithValue(
@@ -268,6 +271,43 @@ void main() {
     await _settleTimers(tester);
     expect(_highlightOf(tester, 'b1'), 0);
     expect(find.byKey(const Key('appToast')), findsNothing);
+  });
+
+  testWidgets('an import over a history that failed to load re-reads it', (
+    tester,
+  ) async {
+    _useDesktopSurface(tester);
+    final older = _batch(id: 'b0', fileName: 'ancien.ofx');
+    final imports = ImportsApi(
+      FakeApi(),
+      batches: [older],
+      importResult: _batch(),
+    );
+    // The first read of the history fails; later ones answer.
+    imports.api.on('GET', '/imports', (_) {
+      if (imports.api.callsTo('GET', '/imports').length == 1) {
+        throw const ApiFailure(code: 'INTERNAL_ERROR', message: 'boom');
+      }
+      return imports.history;
+    });
+    await tester.pumpWidget(
+      _wrap(
+        imports: imports,
+        file: PickedImportFile(name: 'releve.ofx', bytes: _ofxBytes),
+        retry: (_, _) => null,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('importHistoryErrorText')), findsOneWidget);
+
+    await _stageFile(tester);
+    await tester.tap(find.byKey(_submit));
+    await _settleTimers(tester);
+
+    // The whole history, not the new batch alone.
+    expect(imports.api.callsTo('GET', '/imports'), hasLength(2));
+    expect(find.byKey(const Key('importBatchRow-b1')), findsOneWidget);
+    expect(find.byKey(const Key('importBatchRow-b0')), findsOneWidget);
   });
 
   testWidgets('a failed import is confirmed as changing nothing', (

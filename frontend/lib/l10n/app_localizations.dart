@@ -3925,6 +3925,12 @@ abstract class AppLocalizations {
   /// **'{count, plural, =0{Aucune transaction n’a changé de catégorie.} one{{count} transaction recatégorisée.} other{{count} transactions recatégorisées.}}'**
   String rulePackImportedBody(int count);
 
+  /// File type named in the native dialog that opens a rule pack.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pack de règles Bastide'**
+  String get rulePackFileType;
+
   /// Toast headline when a pack import failed.
   ///
   /// In fr, this message translates to:
@@ -4403,6 +4409,12 @@ abstract class AppLocalizations {
     int accountCount,
     String accounts,
   );
+
+  /// File type named in the native dialogs that save and open a backup.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sauvegarde Bastide'**
+  String get settingsBackupFileType;
 
   /// Error toast when building or writing the backup failed.
   ///
@@ -7597,6 +7609,12 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Le fichier n’a pas pu être enregistré. Réessayez.'**
   String get settingsRecoveryModalSaveFailed;
+
+  /// File type named in the native dialog that saves the recovery code.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fichier texte'**
+  String get settingsRecoveryFileType;
 
   /// File name suggested when saving the new recovery code to a text file.
   ///
