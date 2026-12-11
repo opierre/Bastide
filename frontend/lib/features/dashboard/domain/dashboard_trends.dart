@@ -30,6 +30,7 @@ class DashboardTrends {
   const DashboardTrends({
     required this.savingsSeries,
     required this.averageSavedMinor,
+    required this.monthsCounted,
     required this.currency,
   });
 
@@ -39,6 +40,10 @@ class DashboardTrends {
   /// What the window's months put aside on average — the savings card's headline and the
   /// chart's dotted reference line. Computed by the backend, rounded to the minor unit.
   final int averageSavedMinor;
+
+  /// How many months [averageSavedMinor] covers: 12, fewer for a user whose data starts
+  /// inside the window.
+  final int monthsCounted;
   final String currency;
 
   /// The indexes in [savingsSeries] of the month in progress: one when the window includes

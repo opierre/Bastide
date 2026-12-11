@@ -1687,7 +1687,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dashboardSavingsTrendTitle => 'Monthly savings';
 
   @override
-  String get dashboardSavingsTrendAverage => 'on average over 12 months';
+  String dashboardSavingsTrendAverage(int months) {
+    String _temp0 = intl.Intl.pluralLogic(
+      months,
+      locale: localeName,
+      other: 'on average over $months months',
+      one: 'on average over 1 month',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get dashboardEmptyTitle => 'No data for this month';
