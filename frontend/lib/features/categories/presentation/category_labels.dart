@@ -1,4 +1,6 @@
+import '../../../core/l10n/category_display.dart';
 import '../../../l10n/app_localizations.dart';
+import '../domain/category.dart';
 
 /// The localized name of a category kind (`income` · `expense` · `transfer`).
 ///
@@ -57,3 +59,21 @@ String categoryIconLabel(AppLocalizations l10n, String key) => switch (key) {
   'hand-heart' => l10n.categoryIconDonations,
   _ => l10n.categoryIconOther,
 };
+
+/// « Alimentation › Courses » — the parent is what disambiguates a subcategory
+/// whose own name (« Autres », « Assurance ») repeats across several groups.
+String categoryPath(
+  AppLocalizations l10n,
+  AppCategory category,
+  List<AppCategory> catalog,
+) {
+  final name = localizedCategoryName(l10n, category.name);
+  final parentId = category.parentId;
+  if (parentId == null) return name;
+  for (final candidate in catalog) {
+    if (candidate.id == parentId) {
+      return '${localizedCategoryName(l10n, candidate.name)} › $name';
+    }
+  }
+  return name;
+}
