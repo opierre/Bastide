@@ -27,8 +27,9 @@ description_clean, memo?, merchant?, fitid?, dedup_hash`.
 ## Pipeline (idempotent)
 
 1. **Accept file** + `account_id`. Compute `file_hash`.
-2. **Reject duplicate file**: if `file_hash` already imported for this account → return the
-   existing batch info, import nothing.
+2. **Reject duplicate file**: if `file_hash` already has a `success` batch for this account →
+   return it, import nothing. A `failed` batch for that hash is deleted and the file re-imported
+   (see "Import history").
 3. **Parse → canonical** (per format below).
 4. **Normalize**: build `description_clean` (collapse whitespace, strip bank noise/ref codes,
    uppercase-fold for matching), attempt `merchant` extraction, compute signed `amount_minor`,
@@ -74,8 +75,10 @@ spot it.
 ## Import history
 
 `import_batches` is the user-facing history: file name, source format (`ofx`/`qfx`), import
-date, coverage window (`period_start/end`), and counts. Every import — success, partial, or failed — writes a
-batch row. Never delete batch history on re-import; it's an audit trail.
+date, coverage window (`period_start/end`), and counts. Every import, `success` or `failed`, writes a
+batch row. Re-importing the same file (same SHA-256, same account) returns the `success` batch
+untouched; a `failed` batch holds no rows, so it is deleted and replaced by the new attempt, giving
+a fixed parser another go. Never delete a `success` batch: it's the audit trail.
 
 ## Testing
 
