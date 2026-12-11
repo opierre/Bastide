@@ -7,6 +7,7 @@ placement's value at a date is defined once. Money is signed integer minor units
 from dataclasses import dataclass
 from datetime import date
 
+from app.core.money import divide_rounding_half_away
 from app.core.months import MONTHS_PER_YEAR
 
 _BPS_PER_UNIT = 10_000
@@ -66,8 +67,7 @@ def ratio_bps(numerator: int, denominator: int) -> int | None:
     """
     if denominator <= 0:
         return None
-    magnitude = (2 * abs(numerator) * _BPS_PER_UNIT + denominator) // (2 * denominator)
-    return magnitude if numerator >= 0 else -magnitude
+    return divide_rounding_half_away(numerator * _BPS_PER_UNIT, denominator)
 
 
 @dataclass(frozen=True, slots=True)

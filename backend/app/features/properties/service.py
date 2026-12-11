@@ -9,6 +9,7 @@ from datetime import date
 from typing import Any
 
 from app.core.errors import NotFoundError, ValidationError
+from app.core.money import divide_rounding_half_away
 from app.features.auth.models import User
 from app.features.properties.models import Property
 from app.features.properties.repository import PropertyRepository
@@ -38,12 +39,12 @@ class PropertyValuationInFutureError(ValidationError):
 
 
 def held_share_minor(amount_minor: int, ownership_bps: int) -> int:
-    """`amount_minor * ownership_bps / 10000`, rounded half-up.
+    """`amount_minor * ownership_bps / 10000`, rounded half away from zero.
 
     The only place this arithmetic lives: net-worth assets read the figure, they do not recompute
     it. Integer throughout, as money always is (root `CLAUDE.md`).
     """
-    return (2 * amount_minor * ownership_bps + _BPS_PER_UNIT) // (2 * _BPS_PER_UNIT)
+    return divide_rounding_half_away(amount_minor * ownership_bps, _BPS_PER_UNIT)
 
 
 def to_read(prop: Property, currency: str) -> PropertyRead:
