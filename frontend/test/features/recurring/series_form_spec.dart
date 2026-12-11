@@ -89,4 +89,63 @@ void main() {
     expect(find.byKey(const Key('appModalSaveError')), findsOneWidget);
     expect(find.byKey(const Key('seriesFormName')), findsOneWidget);
   });
+  testWidgets('a value the user set can be handed back to detection', (
+    tester,
+  ) async {
+    final pinned = testSeries(
+      id: 's1',
+      expectedAmountMinor: -1899,
+      amountSetByUser: true,
+    );
+    final controller = RecurringApi(
+      FakeApi(),
+      series: [pinned],
+      accounts: const [_account],
+    );
+    // Detection runs before the answer and writes the amount it sees.
+    controller.api.on(
+      'PATCH',
+      '/recurring/:id',
+      (call) => {
+        ...seriesJson(pinned),
+        ...call.json,
+        'expected_amount_minor': -1549,
+      },
+    );
+    await tester.pumpWidget(_wrap(controller: controller, initial: pinned));
+    await tester.pumpAndSettle();
+    expect(find.text('Fixé par vous'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('seriesFormAmountUseDetected')));
+    await tester.pumpAndSettle();
+
+    expect(controller.patched.single.$2, {'amount_set_by_user': false});
+    final amount = tester.widget<EditableText>(
+      find.descendant(
+        of: find.byKey(const Key('seriesFormAmount')),
+        matching: find.byType(EditableText),
+      ),
+    );
+    expect(amount.controller.text, '15,49');
+    expect(find.text('Fixé par vous'), findsNothing);
+    expect(find.byKey(const Key('seriesFormCadenceUseDetected')), findsNothing);
+  });
+
+  testWidgets('a declared series has nothing to hand back', (tester) async {
+    final declared = testSeries(
+      id: 's1',
+      isManual: true,
+      amountSetByUser: true,
+      cadenceSetByUser: true,
+    );
+    final controller = RecurringApi(
+      FakeApi(),
+      series: [declared],
+      accounts: const [_account],
+    );
+    await tester.pumpWidget(_wrap(controller: controller, initial: declared));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Fixé par vous'), findsNothing);
+  });
 }

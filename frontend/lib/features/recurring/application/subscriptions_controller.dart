@@ -379,6 +379,8 @@ class SubscriptionsController extends AsyncNotifier<SubscriptionsState>
     String? categoryId,
     Cadence? cadence,
     int? expectedAmountMinor,
+    bool releaseAmount = false,
+    bool releaseCadence = false,
   }) async {
     final updated = await _repository.update(
       seriesId,
@@ -386,6 +388,8 @@ class SubscriptionsController extends AsyncNotifier<SubscriptionsState>
       categoryId: categoryId,
       cadence: cadence,
       expectedAmountMinor: expectedAmountMinor,
+      releaseAmount: releaseAmount,
+      releaseCadence: releaseCadence,
     );
     final current = state.value;
     if (current != null) {

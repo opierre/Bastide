@@ -219,10 +219,18 @@ async def update_series(
     series_id: str,
     payload: SeriesUpdate,
     service: Annotated[RecurringService, Depends(_service)],
+    detection: Annotated[RecurringDetectionService, Depends(_detection_service)],
     user: Annotated[User, Depends(get_current_user)],
 ) -> SeriesRead:
-    """Patch a series; a `status` outside the lifecycle is a 409, not a write."""
-    return service.update(user.id, series_id, payload)
+    """Patch a series; a `status` outside the lifecycle is a 409, not a write.
+
+    A value handed back to detection is re-detected at once, so the response carries it.
+    """
+    series = service.update(user.id, series_id, payload)
+    if payload.amount_set_by_user is False or payload.cadence_set_by_user is False:
+        detection.detect(user.id, series.account_id)
+        series = service.present(user.id, [service.get(user.id, series_id)])[0]
+    return series
 
 
 @router.post("/{series_id}/archive", response_model=SeriesRead)

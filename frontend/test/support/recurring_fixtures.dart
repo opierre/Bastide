@@ -17,6 +17,8 @@ RecurringSeries testSeries({
   int? priceChangeMinor,
   DateTime? priceChangedAt,
   bool isArchived = false,
+  bool amountSetByUser = false,
+  bool cadenceSetByUser = false,
 }) => RecurringSeries(
   id: id,
   accountId: accountId,
@@ -33,6 +35,8 @@ RecurringSeries testSeries({
   priceChangeMinor: priceChangeMinor,
   priceChangedAt: priceChangedAt,
   isArchived: isArchived,
+  amountSetByUser: amountSetByUser,
+  cadenceSetByUser: cadenceSetByUser,
 );
 
 RecurringSummary testSummary({

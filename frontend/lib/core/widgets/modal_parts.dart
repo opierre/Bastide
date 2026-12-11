@@ -244,6 +244,7 @@ class ModalFieldCell {
     this.helper,
     this.errorText,
     this.trailing,
+    this.helperAction,
   });
 
   final String label;
@@ -255,6 +256,10 @@ class ModalFieldCell {
 
   /// Takes precedence over [helper], as in [LabeledField].
   final String? errorText;
+
+  /// A link under the helper that acts on the field, such as « Revenir à la
+  /// valeur détectée ».
+  final Widget? helperAction;
 }
 
 /// Two fields side by side, 16 px apart, aligned by their input (`00` §7
@@ -305,13 +310,27 @@ class ModalFieldRow extends StatelessWidget {
       ),
     );
 
-    Widget below(ModalFieldCell cell) => switch (cell) {
+    Widget helper(ModalFieldCell cell) => switch (cell) {
       ModalFieldCell(:final errorText?) => FieldHelper(
         text: errorText,
         isError: true,
       ),
       ModalFieldCell(:final helper?) => FieldHelper(text: helper),
       _ => const SizedBox.shrink(),
+    };
+
+    Widget below(ModalFieldCell cell) => switch (cell.helperAction) {
+      null => helper(cell),
+      final action => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          helper(cell),
+          Padding(
+            padding: const EdgeInsets.only(top: _labelGap),
+            child: action,
+          ),
+        ],
+      ),
     };
 
     final gap = SizedBox(width: gutter);

@@ -80,6 +80,8 @@ class RecurringSeries {
     required this.priceChangeMinor,
     required this.priceChangedAt,
     this.isArchived = false,
+    this.amountSetByUser = false,
+    this.cadenceSetByUser = false,
     this.logo,
   });
 
@@ -105,6 +107,13 @@ class RecurringSeries {
   /// listed only under the archived link. Separate from [status] — archiving
   /// says nothing about the subscription, only that the user set it aside.
   final bool isArchived;
+
+  /// The user changed the amount, so detection leaves it alone until it is
+  /// handed back.
+  final bool amountSetByUser;
+
+  /// The same for the cadence.
+  final bool cadenceSetByUser;
 
   /// Signed step in [expectedAmountMinor]; a price *rise* on an outflow is
   /// negative.

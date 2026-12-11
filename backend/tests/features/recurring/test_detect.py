@@ -311,6 +311,47 @@ def test_the_amount_and_cadence_the_user_set_survive_re_detection(
     assert len(_links(client, headers, series_id)) == 4
 
 
+def test_a_pinned_amount_and_cadence_are_handed_back_to_detection(
+    client: TestClient, tmp_path: Path
+) -> None:
+    headers = _register(client)
+    account_id = create_account(client, headers)
+    _insert_subscription(tmp_path, account_id, amounts=(-1000,) * 3)
+    _detect(client, headers)
+    series_id = _only(client, headers)["id"]
+    pinned = client.patch(
+        f"/api/v1/recurring/{series_id}",
+        json={"expected_amount_minor": -1299, "cadence": "quarterly"},
+        headers=headers,
+    ).json()
+    assert (pinned["amount_set_by_user"], pinned["cadence_set_by_user"]) == (True, True)
+
+    released = client.patch(
+        f"/api/v1/recurring/{series_id}",
+        json={"amount_set_by_user": False, "cadence_set_by_user": False},
+        headers=headers,
+    )
+
+    assert released.status_code == 200, released.json()
+    series = released.json()
+    assert (series["amount_set_by_user"], series["cadence_set_by_user"]) == (False, False)
+    assert (series["expected_amount_minor"], series["cadence"]) == (-1000, "monthly")
+
+
+def test_a_value_cannot_be_pinned_through_its_flag(client: TestClient, tmp_path: Path) -> None:
+    headers = _register(client)
+    account_id = create_account(client, headers)
+    _insert_subscription(tmp_path, account_id)
+    _detect(client, headers)
+    series_id = _only(client, headers)["id"]
+
+    response = client.patch(
+        f"/api/v1/recurring/{series_id}", json={"amount_set_by_user": True}, headers=headers
+    )
+
+    assert response.status_code == 422
+
+
 def test_saving_the_detected_values_unchanged_leaves_them_to_detection(
     client: TestClient, tmp_path: Path
 ) -> None:

@@ -866,6 +866,8 @@
   "subscriptionFormAmountLabel": "Amount",
   "subscriptionFormAmountInvalid": "Enter an amount greater than zero.",
   "subscriptionFormCadenceLabel": "Frequency",
+  "subscriptionFormPinned": "Set by you",
+  "subscriptionFormUseDetected": "Use the detected value",
   "subscriptionFormCategoryLabel": "Category",
   "subscriptionFormCategoryNone": "None",
   "subscriptionFormSave": "Save",

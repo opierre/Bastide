@@ -863,6 +863,11 @@ class RecurringService:
         ):
             series.expected_amount_minor = data.expected_amount_minor
             series.amount_set_by_user = True
+        # Hands the value back to detection; its next pass writes the detected one.
+        if data.amount_set_by_user is False:
+            series.amount_set_by_user = False
+        if data.cadence_set_by_user is False:
+            series.cadence_set_by_user = False
         return self.present(user_id, [self._repository.save(series)])[0]
 
     def delete(self, user_id: str, series_id: str) -> None:

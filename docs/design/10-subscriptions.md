@@ -72,6 +72,9 @@ the note of item 4 closes the history block.
 Title « Modifier le paiement récurrent ». Nom · Compte (read-only: a series cannot move
 account) · Montant · Cadence (select) · Catégorie (select with the category label). Footer
 « Annuler » · « Enregistrer ».
+On a detected series, an amount or a cadence the user changed is no longer updated by
+detection: its helper reads « Fixé par vous », with the link « Revenir à la valeur détectée »
+under it, which re-detects the series and fills in the detected value.
 
 ## Other modals (`00` §7)
 - **Ajouter à « {série} »** (560 px): lead « Les opérations qui ne font partie d’aucune série,

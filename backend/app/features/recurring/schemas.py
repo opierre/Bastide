@@ -79,6 +79,10 @@ class SeriesRead(BaseModel):
     #: Signed step in `expected_amount_minor`; a price *rise* on an outflow is negative.
     price_change_minor: int | None
     price_changed_at: date | None
+    #: The user edited the amount, so detection leaves it alone until cleared through `PATCH`.
+    amount_set_by_user: bool = False
+    #: The same for the cadence.
+    cadence_set_by_user: bool = False
     #: The rule whose logo this series shows (`GET /rules/{id}/logo`); ``None`` shows the
     #: monogram. The first enabled rule, by priority, that has a logo and matches its latest charge.
     logo_rule_id: str | None = None
@@ -147,6 +151,10 @@ class SeriesUpdate(BaseModel):
     the nominal length of a cadence would overwrite what the ledger actually shows. A median
     outside that band (or irregular's 0) is replaced by the new cadence's nominal interval, and
     the next date recomputed from the last charge. Changing to `irregular` keeps both.
+
+    Changing `cadence` or `expected_amount_minor` pins it: detection leaves it alone from then
+    on. `false` in `cadence_set_by_user` / `amount_set_by_user` hands it back, and the series'
+    account is re-detected at once so the response carries the detected value.
     """
 
     label: str | None = Field(default=None, min_length=1, max_length=255)
@@ -154,6 +162,9 @@ class SeriesUpdate(BaseModel):
     cadence: Cadence | None = None
     expected_amount_minor: int | None = None
     status: SeriesStatus | None = None
+    #: Only `false` (hand back to detection): a value is pinned by changing it.
+    amount_set_by_user: Literal[False] | None = None
+    cadence_set_by_user: Literal[False] | None = None
 
 
 class NextCharge(BaseModel):
