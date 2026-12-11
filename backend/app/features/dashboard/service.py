@@ -25,6 +25,11 @@ SAVINGS_MONTHS = 12
 #: How many months before the selected one each category's habitual spending averages.
 HABITS_MONTHS = 12
 
+#: The latest day of the month the user's first transaction can fall on for that month to count
+#: in the averages. A statement rarely starts on the 1st, but one whose first transaction comes
+#: later than this covers too little of its month: counted whole, it drags the averages down.
+FIRST_MONTH_LAST_DAY = 7
+
 
 class DashboardMonthInvalidError(ValidationError):
     """Raised when `month` isn't a valid `YYYY-MM` value."""
@@ -120,9 +125,10 @@ class DashboardService:
 
         The average covers the `HABITS_MONTHS` months *before* `month`, so it stays fixed while
         the month runs and a spike never softens its own gap. Months before the user's first
-        transaction are not counted; inside that range a month without spending in a category
-        counts as zero. A category with no spending in the months counted has no average.
-        `days_elapsed` is set when `month` is the month in progress on the server's clock.
+        counted month (`_first_counted_month`) are not counted; inside that range a month
+        without spending in a category counts as zero. A category with no spending in the months
+        counted has no average. `days_elapsed` is set when `month` is the month in progress on
+        the server's clock.
 
         Raises:
             DashboardMonthInvalidError: `month` doesn't parse as `YYYY-MM`.
@@ -130,11 +136,11 @@ class DashboardService:
         current = _parse_month(month)
         window_start = current - HABITS_MONTHS
         first = self._repository.first_booked_date(user_id)
-        months_counted = (
-            0 if first is None else max(0, current - max(window_start, month_index(first)))
-        )
+        start = current if first is None else max(window_start, _first_counted_month(first))
+        months_counted = max(0, current - start)
 
         current_key = (first_of_month(current).year, first_of_month(current).month)
+        start_key = (first_of_month(start).year, first_of_month(start).month)
         rows = self._repository.expense_by_category_and_month(
             user_id, first_of_month(window_start), first_of_month(current + 1)
         )
@@ -145,7 +151,7 @@ class DashboardService:
             labels[category_id] = (name, hue)
             if row_month == current_key:
                 month_amounts[category_id] = amount
-            else:
+            elif row_month >= start_key:
                 history_totals[category_id] = history_totals.get(category_id, 0) + amount
 
         habits: list[CategoryHabit] = []
@@ -192,9 +198,10 @@ class DashboardService:
     def _savings(self, user_id: str, current: int) -> DashboardSavings:
         """The savings series over the `SAVINGS_MONTHS` months ending with `current`, and its mean.
 
-        Each point is the month's own net, not a running total. The mean divides by the whole
-        window, months without transactions counted as zero, and keeps the month in progress as
-        it stands, as its bar does.
+        Each point is the month's own net, not a running total. The mean covers the months of
+        the window from the user's first counted month on, as the habits do, or the selected
+        month alone while it is the only one; inside that range a month without transactions
+        counts as zero. It keeps the month in progress as it stands, as its bar does.
         """
         months = range(current - SAVINGS_MONTHS + 1, current + 1)
         # One grouped query for the window; a month without rows is absent, i.e. zero.
@@ -213,10 +220,25 @@ class DashboardService:
                     in_progress=index == this_month,
                 )
             )
-        total = sum(point.saved_minor for point in series)
+        first = self._repository.first_booked_date(user_id)
+        start = months[0] if first is None else min(_first_counted_month(first), current)
+        counted = [
+            point.saved_minor for index, point in zip(months, series, strict=True) if index >= start
+        ]
         return DashboardSavings(
-            series=series, average_minor=divide_rounding_half_away(total, len(series))
+            series=series,
+            average_minor=divide_rounding_half_away(sum(counted), len(counted)),
+            months_counted=len(counted),
         )
+
+
+def _first_counted_month(first: date) -> int:
+    """The month index the averages start from, given the user's first transaction date.
+
+    Its month, unless the date falls after `FIRST_MONTH_LAST_DAY`: that month holds only a
+    few days of data, so the averages start with the next one.
+    """
+    return month_index(first) + (first.day > FIRST_MONTH_LAST_DAY)
 
 
 def _parse_month(month: str) -> int:

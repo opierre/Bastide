@@ -87,17 +87,20 @@ class RulePreviewController extends Notifier<RulePreviewState> {
             pattern: pattern,
             appliesFrom: appliesFrom,
           );
-      if (requestId != _requestId) return;
+      if (!ref.mounted || requestId != _requestId) return;
       state = RulePreviewState(preview: preview);
     } catch (error) {
-      if (requestId != _requestId) return;
+      if (!ref.mounted || requestId != _requestId) return;
       state = RulePreviewState(error: error);
     }
   }
 }
 
+/// `autoDispose` so each modal opens on a blank note: the rule editor, « Toujours
+/// catégoriser ainsi » and the settlement dialog share it, and none may show a
+/// count it did not ask for.
 final rulePreviewControllerProvider =
-    NotifierProvider<RulePreviewController, RulePreviewState>(
+    NotifierProvider.autoDispose<RulePreviewController, RulePreviewState>(
       RulePreviewController.new,
     );
 

@@ -2737,11 +2737,11 @@ abstract class AppLocalizations {
   /// **'Épargne mensuelle'**
   String get dashboardSavingsTrendTitle;
 
-  /// Follows the signed 12-month average on the right of the « Épargne mensuelle » heading.
+  /// Follows the signed monthly average on the right of the « Épargne mensuelle » heading; months is how many months the average covers (12 in the usual case, fewer for a newer user).
   ///
   /// In fr, this message translates to:
-  /// **'en moyenne sur 12 mois'**
-  String get dashboardSavingsTrendAverage;
+  /// **'en moyenne sur {months} mois'**
+  String dashboardSavingsTrendAverage(int months);
 
   /// Heading shown when the dashboard has no transactions to show.
   ///

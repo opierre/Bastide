@@ -472,7 +472,7 @@
   "dashboardHabitsNoHistory": "No spending in the previous months",
   "dashboardHabitsError": "The comparison with your habits could not be loaded. Nothing was changed.",
   "dashboardSavingsTrendTitle": "Monthly savings",
-  "dashboardSavingsTrendAverage": "on average over 12\u00A0months",
+  "dashboardSavingsTrendAverage": "{months, plural, =1{on average over 1\u00A0month} other{on average over {months}\u00A0months}}",
   "dashboardEmptyTitle": "No data for this month",
   "dashboardEmptyBody": "Import an OFX or QFX statement to see your income, your spending and your savings rate.",
   "dashboardGoToImports": "Go to imports",

@@ -504,6 +504,7 @@ def test_month_view_opens_on_today_without_data(client: TestClient, tmp_path: Pa
     assert view.has_data is False
     assert view.summary.income_minor == 0
     assert view.savings.average_minor == 0
+    assert view.savings.months_counted == 12
 
 
 def test_month_view_marks_the_month_in_progress_on_the_server_clock(
@@ -589,8 +590,9 @@ def test_savings_series_carries_each_months_own_net(client: TestClient, tmp_path
 
     # Each month stands alone — one that spent more than it earned is negative.
     assert saved == [0] * 9 + [-40_000, 100_000, 63_565]
-    # The mean spans the whole window: 123 565 / 12 = 10 297.08 → 10 297.
+    # Data before the window: the mean spans all of it, 123 565 / 12 = 10 297.08 → 10 297.
     assert view.savings.average_minor == 10_297
+    assert view.savings.months_counted == 12
     assert type(view.savings.average_minor) is int
 
 
@@ -599,13 +601,38 @@ def test_savings_average_rounds_halves_away_from_zero(client: TestClient, tmp_pa
     rises_account = create_account(client, rises)
     falls = _register(client, "bruno@example.com")
     falls_account = create_account(client, falls)
-    # 30 / 12 = 2.5 and −30 / 12 = −2.5: both round away from zero.
-    insert_transaction(tmp_path, rises_account, amount_minor=30, booked_date=date(2026, 4, 2))
-    insert_transaction(tmp_path, falls_account, amount_minor=-30, booked_date=date(2026, 4, 2))
+    # Two months counted, April and May: 3 / 2 = 1.5 and −3 / 2 = −1.5 round away from zero.
+    insert_transaction(tmp_path, rises_account, amount_minor=3, booked_date=date(2026, 4, 2))
+    insert_transaction(tmp_path, falls_account, amount_minor=-3, booked_date=date(2026, 4, 2))
 
     today = date(2026, 5, 20)
-    assert _month_view(client, rises, today, "2026-05").savings.average_minor == 3
-    assert _month_view(client, falls, today, "2026-05").savings.average_minor == -3
+    assert _month_view(client, rises, today, "2026-05").savings.average_minor == 2
+    assert _month_view(client, falls, today, "2026-05").savings.average_minor == -2
+
+
+def test_savings_average_counts_only_the_months_a_newer_user_has(
+    client: TestClient, tmp_path: Path
+) -> None:
+    newer = _register(client, "amelie@example.com")
+    newer_account = create_account(client, newer)
+    # A first transaction late in March: too little of the month, so it is not counted.
+    insert_transaction(tmp_path, newer_account, amount_minor=-5_000, booked_date=date(2026, 3, 25))
+    insert_transaction(tmp_path, newer_account, amount_minor=60_000, booked_date=date(2026, 4, 2))
+    insert_transaction(tmp_path, newer_account, amount_minor=60_000, booked_date=date(2026, 5, 2))
+    # A user whose only data is that late first month: the month stands alone.
+    single = _register(client, "bruno@example.com")
+    single_account = create_account(client, single)
+    insert_transaction(tmp_path, single_account, amount_minor=8_000, booked_date=date(2026, 5, 20))
+
+    today = date(2026, 5, 22)
+    newer_savings = _month_view(client, newer, today, "2026-05").savings
+    single_savings = _month_view(client, single, today, "2026-05").savings
+
+    assert newer_savings.series[-3].saved_minor == -5_000
+    assert newer_savings.average_minor == 60_000  # 120 000 over April and May
+    assert newer_savings.months_counted == 2
+    assert single_savings.average_minor == 8_000
+    assert single_savings.months_counted == 1
 
 
 def test_month_view_is_user_scoped(client: TestClient, tmp_path: Path) -> None:
@@ -722,13 +749,39 @@ def test_habits_averages_only_the_months_a_newer_user_has(
     assert body["total_gap_minor"] == -1_000
 
 
+@pytest.mark.parametrize(
+    ("first_day", "months_counted", "average"),
+    [
+        # Late in the month: March holds a week of data, so April opens the counted range.
+        (25, 1, 40_000),
+        # In its first week: March counts, 44 000 over 2 months.
+        (7, 2, 22_000),
+    ],
+)
+def test_habits_count_the_first_month_only_when_it_starts_in_its_first_week(
+    client: TestClient, tmp_path: Path, first_day: int, months_counted: int, average: int
+) -> None:
+    headers = _register(client)
+    account_id = create_account(client, headers)
+    groceries = create_category(client, headers, kind="expense", name="Courses")
+    _spend(tmp_path, account_id, 4_000, date(2026, 3, first_day), groceries)
+    _spend(tmp_path, account_id, 40_000, date(2026, 4, 12), groceries)
+    _spend(tmp_path, account_id, 40_000, date(2026, 5, 12), groceries)
+
+    body = _habits(client, headers, "2026-05")
+
+    assert body["months_counted"] == months_counted
+    assert _row(body, groceries)["average_minor"] == average
+    assert _row(body, groceries)["gap_minor"] == 40_000 - average
+
+
 def test_habits_category_without_history_has_no_average(client: TestClient, tmp_path: Path) -> None:
     headers = _register(client)
     account_id = create_account(client, headers)
     groceries = create_category(client, headers, kind="expense", name="Courses")
     travel = create_category(client, headers, kind="expense", name="Voyages", color="cat5")
 
-    _spend(tmp_path, account_id, 4_000, date(2026, 4, 10), groceries)
+    _spend(tmp_path, account_id, 4_000, date(2026, 4, 3), groceries)
     _spend(tmp_path, account_id, 5_000, date(2026, 5, 10), groceries)
     # A large first-ever spend in a category: no history, so no average and no gap.
     _spend(tmp_path, account_id, 80_000, date(2026, 5, 11), travel)
@@ -764,7 +817,7 @@ def test_habits_month_with_no_spending_has_no_rows(client: TestClient, tmp_path:
     account_id = create_account(client, headers)
     groceries = create_category(client, headers, kind="expense", name="Courses")
     salary = create_category(client, headers, kind="income", name="Salaire")
-    _spend(tmp_path, account_id, 4_000, date(2026, 3, 10), groceries)
+    _spend(tmp_path, account_id, 4_000, date(2026, 3, 4), groceries)
     # Income only in the selected month: not spending.
     insert_transaction(
         tmp_path, account_id, amount_minor=250_000, booked_date=date(2026, 5, 1), category_id=salary
@@ -784,7 +837,7 @@ def test_habits_rolls_up_subcategories_and_buckets_uncategorised(
     account_id = create_account(client, headers)
     food = create_category(client, headers, kind="expense", name="Alimentation")
     bakery = create_category(client, headers, kind="expense", name="Boulangerie", parent_id=food)
-    _spend(tmp_path, account_id, 2_000, date(2026, 4, 10), food)
+    _spend(tmp_path, account_id, 2_000, date(2026, 4, 3), food)
     _spend(tmp_path, account_id, 1_000, date(2026, 5, 10), food)
     _spend(tmp_path, account_id, 1_500, date(2026, 5, 11), bakery)
     _spend(tmp_path, account_id, 700, date(2026, 4, 12))
@@ -819,7 +872,7 @@ def test_habits_orders_rows_by_gap_size_rises_and_falls_mixed(
         (big_fall, 9_000, 1_000),
         (mid_rise, 1_000, 4_000),
     ):
-        _spend(tmp_path, account_id, before, date(2026, 4, 10), category_id)
+        _spend(tmp_path, account_id, before, date(2026, 4, 3), category_id)
         _spend(tmp_path, account_id, now, date(2026, 5, 10), category_id)
 
     body = _habits(client, headers, "2026-05")

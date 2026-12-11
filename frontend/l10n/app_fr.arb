@@ -2128,9 +2128,14 @@
   "@dashboardSavingsTrendTitle": {
     "description": "Title of the monthly savings chart (bar or line view)."
   },
-  "dashboardSavingsTrendAverage": "en moyenne sur 12\u00A0mois",
+  "dashboardSavingsTrendAverage": "en moyenne sur {months}\u00A0mois",
   "@dashboardSavingsTrendAverage": {
-    "description": "Follows the signed 12-month average on the right of the « Épargne mensuelle » heading."
+    "description": "Follows the signed monthly average on the right of the « Épargne mensuelle » heading; months is how many months the average covers (12 in the usual case, fewer for a newer user).",
+    "placeholders": {
+      "months": {
+        "type": "int"
+      }
+    }
   },
   "dashboardEmptyTitle": "Aucune donnée pour ce mois",
   "@dashboardEmptyTitle": {
