@@ -219,6 +219,45 @@ def test_re_running_updates_in_place_and_a_new_charge_refreshes_the_series(
     assert _links(client, headers, first["id"]) == {*first_ids, later}
 
 
+def test_several_charges_at_a_new_price_still_make_one_series(
+    client: TestClient, tmp_path: Path
+) -> None:
+    headers = _register(client)
+    account_id = create_account(client, headers)
+    _insert_subscription(
+        tmp_path,
+        account_id,
+        offsets=(0, 30, 60, 90, 120, 150),
+        amounts=(-1000,) * 4 + (-1500,) * 2,
+    )
+
+    _detect(client, headers)
+
+    series = _only(client, headers)
+    assert series["expected_amount_minor"] == -1500
+    assert series["price_change_minor"] == -500
+    assert series["price_changed_at"] == (START + timedelta(days=120)).isoformat()
+
+
+def test_a_second_charge_at_the_new_price_keeps_refreshing_the_series(
+    client: TestClient, tmp_path: Path
+) -> None:
+    headers = _register(client)
+    account_id = create_account(client, headers)
+    _insert_subscription(
+        tmp_path, account_id, offsets=(0, 30, 60, 90, 120), amounts=(-1000,) * 4 + (-1500,)
+    )
+    _detect(client, headers)
+
+    _insert_subscription(tmp_path, account_id, offsets=(150,), amounts=(-1500,))
+    _detect(client, headers)
+
+    series = _only(client, headers)
+    assert series["last_seen_date"] == (START + timedelta(days=150)).isoformat()
+    assert series["next_expected_date"] == (START + timedelta(days=180)).isoformat()
+    assert series["price_changed_at"] == (START + timedelta(days=120)).isoformat()
+
+
 # --- user intent is sacred -------------------------------------------------------------------
 
 

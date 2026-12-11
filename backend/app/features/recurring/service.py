@@ -337,9 +337,9 @@ def _observe(series: RecurringSeries, history: list[Transaction]) -> None:
     history pick it up, but leaves `expected_amount_minor` alone: on a manual series that amount
     is the user's word, not the detector's baseline, and the signal is there to prompt them to
     change it. The step is judged as detection judges it (`amount_baseline`). When the history
-    no longer agrees on one amount — typically the second charge at a new price, which detection
-    would refuse to qualify — the step already recorded is kept rather than cleared, so the
-    rise stays visible for as long as the summary considers it news.
+    no longer agrees on one amount or one step — say a second price change — the step already
+    recorded is kept rather than cleared, so the rise stays visible for as long as the summary
+    considers it news.
     """
     first, last = history[0].booked_date, history[-1].booked_date
     if series.cadence != "irregular":
@@ -354,7 +354,9 @@ def _observe(series: RecurringSeries, history: list[Transaction]) -> None:
     if baseline is not None:
         step = baseline.price_change_minor
         series.price_change_minor = step
-        series.price_changed_at = last if step is not None else None
+        series.price_changed_at = (
+            history[baseline.run_start].booked_date if step is not None else None
+        )
 
 
 class SeriesNotFoundError(NotFoundError):
