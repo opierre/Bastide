@@ -2,7 +2,8 @@
 
 Group a user's outflows per account by merchant key,
 qualify a group as a series only when both its cadence and its amounts are regular, and report
-a price change when the newest charge steps outside the tolerance the earlier ones agree on.
+a price change when the newest charges step together outside the tolerance the earlier ones
+agree on.
 
 A group that fails either regularity test yields *nothing*. There is no `irregular` fallback
 here: that cadence belongs to series the user declares by hand, and emitting it from detection
@@ -77,6 +78,8 @@ class AmountBaseline:
 
     expected_amount_minor: int
     price_change_minor: int | None
+    #: Index of the first amount at the current price: where the step happened, 0 without one.
+    run_start: int = 0
 
 
 def detect(
@@ -148,7 +151,7 @@ def _qualify(account_id: str, key: str, group: list[Transaction]) -> SeriesCandi
         next_expected_date=last_seen_date + timedelta(days=interval),
         occurrence_count=len(occurrences),
         price_change_minor=baseline.price_change_minor,
-        price_changed_at=last_seen_date if price_changed else None,
+        price_changed_at=occurrences[baseline.run_start].booked_date if price_changed else None,
         transaction_ids=tuple(occurrence.id for occurrence in occurrences),
     )
 
@@ -184,24 +187,32 @@ def amount_baseline(amounts: Sequence[int]) -> AmountBaseline | None:
     """The amount the occurrences agree on, or `None` if they never agree on one.
 
     Two ways to agree. Either every amount sits within tolerance of the median — the ordinary
-    case — or all but the newest do and the newest steps outside it, which is a price change:
-    the series keeps its rhythm, re-baselines on the new amount, and records the signed step.
-    Regularity is judged on the pre-change occurrences precisely so that a price change cannot
-    make a series fail the very test it is the explanation for.
+    case — or the amounts split at one change point into two runs, each agreeing on its own
+    median, the newer run stepping outside the earlier one's tolerance. That is a price change:
+    the series keeps its rhythm, re-baselines on the newer run, and records the signed step.
+    Regularity is judged per run precisely so that a price change cannot make a series fail
+    the very test it is the explanation for. Only one change point: two steps do not qualify,
+    and the earlier run needs two charges unless the newer one is the newest charge alone.
     """
     median_all = median_low(amounts)
     if all(amount_within(amount, median_all) for amount in amounts):
         return AmountBaseline(median_all, None)
 
-    earlier, newest = amounts[:-1], amounts[-1]
-    median_earlier = median_low(earlier)
-    if not all(amount_within(amount, median_earlier) for amount in earlier):
-        return None
-    if amount_within(newest, median_earlier):
-        # The group failed the amount test and the newest occurrence is not the explanation —
-        # a tolerance measured off a different baseline is not a second chance at qualifying.
-        return None
-    return AmountBaseline(newest, newest - median_earlier)
+    # Newest split first, so a single new charge reads as the change it always did.
+    for start in range(len(amounts) - 1, 0, -1):
+        if start == 1 and len(amounts) > 2:
+            # One old charge is no price to change from: it is an outlier ahead of the run.
+            break
+        earlier, newer = amounts[:start], amounts[start:]
+        median_earlier, median_newer = median_low(earlier), median_low(newer)
+        if (
+            all(amount_within(amount, median_earlier) for amount in earlier)
+            and all(amount_within(amount, median_newer) for amount in newer)
+            # A newer run the earlier tolerance absorbs is not a change, so not an excuse.
+            and not amount_within(median_newer, median_earlier)
+        ):
+            return AmountBaseline(median_newer, median_newer - median_earlier, start)
+    return None
 
 
 def series_label(occurrences: Sequence[Transaction]) -> str:
