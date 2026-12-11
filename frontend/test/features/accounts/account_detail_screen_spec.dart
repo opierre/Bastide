@@ -292,6 +292,22 @@ void main() {
     expect(find.byKey(const Key('accountDetailLinkCard')), findsNothing);
   });
 
+  testWidgets('a deferred card averages its cycles, a half cent away from 0', (
+    tester,
+  ) async {
+    final overview = cardOverviewJson();
+    (overview['card_settlement'] as Map<String, dynamic>)['cycles'] = [
+      {'settled_on': '2026-09-05', 'amount_minor': -80002},
+      {'settled_on': '2026-10-05', 'amount_minor': -80001},
+      {'settled_on': null, 'amount_minor': -61240},
+    ];
+    await _pump(tester, _wrap(accountId: 'card-1', overview: () => overview));
+
+    expect(find.text('Moyenne sur 6 cycles'), findsOneWidget);
+    // -80001.5 cents rounds to -80002, not -80001.
+    expect(find.text(_eur(-80002)), findsOneWidget);
+  });
+
   testWidgets('a deferred card shows its cycles and settlement account', (
     tester,
   ) async {

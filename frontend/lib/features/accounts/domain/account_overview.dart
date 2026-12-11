@@ -187,7 +187,7 @@ class CardSettlement {
       cycles.where((cycle) => !cycle.inProgress).toList();
 
   /// The mean of the last [averagedCycles] settled cycles, rounded to the
-  /// cent; `null` before any settled.
+  /// cent, half away from zero; `null` before any settled.
   int? get averageClosedMinor {
     final closed = closedCycles;
     if (closed.isEmpty) return null;
@@ -195,7 +195,10 @@ class CardSettlement {
         ? closed
         : closed.sublist(closed.length - averagedCycles);
     final total = recent.fold<int>(0, (sum, cycle) => sum + cycle.amountMinor);
-    return (total / recent.length).round();
+    // Integer division only: money never goes through a double.
+    final count = recent.length;
+    final rest = total.remainder(count);
+    return total ~/ count + (rest.abs() * 2 >= count ? rest.sign : 0);
   }
 
   /// The settled cycle before the open one; `null` before any settled.
