@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show KeepAliveLink;
 
 import '../../../core/changes/data_change.dart';
 import '../../../core/runs/run_event.dart';
@@ -54,8 +55,10 @@ class RunState {
 /// [RunTracker] (socket events, and `GET /categorization/runs/{id}` when the
 /// socket cannot say on its own).
 ///
-/// `autoDispose` on purpose: the subscription belongs to the panel that is
-/// watching it, and the shared socket closes once nobody watches any run.
+/// `autoDispose`, but kept alive while a run is starting or in flight: the
+/// badge and the queue must follow it even with no panel watching (a run an
+/// import started on the imports panel). Once it ends, the controller goes
+/// with the last panel watching it, and the shared socket with it.
 class RunController extends Notifier<RunState> {
   /// The views showing labels reload at most this often while a run commits
   /// batches.
@@ -67,9 +70,19 @@ class RunController extends Notifier<RunState> {
   /// successful one may clear it. An error from start/cancel is left alone.
   bool _errorFromRefresh = false;
 
+  KeepAliveLink? _keepAlive;
+
   @override
   RunState build() {
     ref.reloadOn(const {});
+    listenSelf((_, next) {
+      if (next.isStarting || next.isRunning) {
+        _keepAlive ??= ref.keepAlive();
+      } else {
+        _keepAlive?.close();
+        _keepAlive = null;
+      }
+    });
     _tracker = RunTracker(
       ref,
       idOf: (run) => run.id,
@@ -111,6 +124,30 @@ class RunController extends Notifier<RunState> {
       _tracker.follow(run);
     } catch (error) {
       state = state.copyWith(isStarting: false, error: error);
+    }
+  }
+
+  /// Follows the run [runId] that something else started (an import, with
+  /// local AI on), as if the user had started it here: the banner, the labels
+  /// reloaded per batch and once at the end. Ignored while a run is followed.
+  Future<void> follow(String runId) async {
+    if (state.isStarting || state.isRunning) return;
+    // Synchronously, before the read: keeps this controller alive meanwhile.
+    state = state.copyWith(
+      isStarting: true,
+      clearError: true,
+      isBannerDismissed: false,
+    );
+    _errorFromRefresh = false;
+    try {
+      final run = await ref
+          .read(categorizationRepositoryProvider)
+          .getRun(runId);
+      if (!ref.mounted) return;
+      state = RunState(run: run);
+      _tracker.follow(run);
+    } catch (error) {
+      if (ref.mounted) state = state.copyWith(isStarting: false, error: error);
     }
   }
 

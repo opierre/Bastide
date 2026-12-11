@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/changes/data_change.dart';
 import '../../accounts/accounts.dart';
+import '../../categorization/categorization.dart';
 import '../domain/import_batch.dart';
 import '../domain/ofx_account_info.dart';
 import 'import_targets.dart';
@@ -271,6 +274,11 @@ class ImportSessionController extends Notifier<ImportSessionState> {
         batches.add(batch);
         ref.read(lastImportResultProvider.notifier).add(batch);
         ref.read(recentImportHighlightsProvider.notifier).mark(batch.id);
+        // The run the import started files rows in the background; following
+        // it keeps the review badge and queue in step as it does.
+        if (batch.categorizationRunId case final runId?) {
+          unawaited(ref.read(runControllerProvider.notifier).follow(runId));
+        }
         if (_isStaged(file)) _drop(target.statement);
       } catch (error) {
         if (!ref.mounted) return;

@@ -36,10 +36,10 @@ class RunEnqueuer(Protocol):
     lets an import with no enqueuer wired behave as a rules-only import.
 
     Implementations must be silent — an import that has already committed cannot be failed by
-    anything that happens after it.
+    anything that happens after it. Returns the run's id, or `None` when no run was started.
     """
 
-    def __call__(self, user: User, account_id: str, import_batch_id: str) -> None: ...
+    def __call__(self, user: User, account_id: str, import_batch_id: str) -> str | None: ...
 
 
 class ImportStatementRequiredError(ValidationError):
@@ -109,8 +109,12 @@ class ImportService:
         file_name: str,
         content: bytes,
         statement: str | None = None,
-    ) -> ImportBatch:
+    ) -> tuple[ImportBatch, str | None]:
         """Import one statement of an OFX/QFX file into ``account_id``, scoped to ``user``.
+
+        Returns the batch and the id of the categorisation run the import started, `None`
+        when it started none (AI off, a file already imported or unreadable, or the run could
+        not be created).
 
         ``statement`` is the `ACCTID` of the statement to import. It may be left out when the
         file holds a single statement; a file covering several accounts is imported one
@@ -128,7 +132,7 @@ class ImportService:
         existing_batch = self._repository.find_batch_by_file_hash(account.id, file_hash)
         if existing_batch is not None:
             if existing_batch.status == "success":
-                return existing_batch
+                return existing_batch, None
             # A failed batch holds no rows: drop it so a fixed parser gets another go.
             self._repository.delete(existing_batch)
 
@@ -137,10 +141,11 @@ class ImportService:
         try:
             statements = parse_statements(content)
         except OfxParseError as exc:
-            return self._repository.save(
+            failed = self._repository.save(
                 self._failed_batch(user, account, source_format, file_name, file_hash, exc),
                 transactions=[],
             )
+            return failed, None
         selected = _select_statement(statements, statement)
 
         # A statement declares where the account stands, not just how it moved — but the
@@ -211,10 +216,11 @@ class ImportService:
         # Only once the batch has committed, and only from the success path: a run over rows
         # that were never persisted would have nothing to categorise. The import does not wait
         # on the model — the enqueuer starts the run and returns.
+        run_id = None
         if self._run_enqueuer is not None:
-            self._run_enqueuer(user, account.id, saved.id)
+            run_id = self._run_enqueuer(user, account.id, saved.id)
 
-        return saved
+        return saved, run_id
 
     def _failed_batch(
         self,

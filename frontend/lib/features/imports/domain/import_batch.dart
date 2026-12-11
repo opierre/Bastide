@@ -53,6 +53,7 @@ class ImportBatch {
     required this.balanceMismatchMinor,
     required this.balanceMismatchAsOf,
     required this.importedAt,
+    this.categorizationRunId,
   });
 
   final String id;
@@ -81,6 +82,10 @@ class ImportBatch {
 
   final DateTime importedAt;
 
+  /// The categorization run this import started (local AI on); `null` when it
+  /// started none. Only an upload's response carries it, never the history.
+  final String? categorizationRunId;
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -99,7 +104,8 @@ class ImportBatch {
           other.errorMessage == errorMessage &&
           other.balanceMismatchMinor == balanceMismatchMinor &&
           other.balanceMismatchAsOf == balanceMismatchAsOf &&
-          other.importedAt == importedAt);
+          other.importedAt == importedAt &&
+          other.categorizationRunId == categorizationRunId);
 
   @override
   int get hashCode => Object.hash(
@@ -118,5 +124,6 @@ class ImportBatch {
     balanceMismatchMinor,
     balanceMismatchAsOf,
     importedAt,
+    categorizationRunId,
   );
 }

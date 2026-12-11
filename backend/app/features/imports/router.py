@@ -36,7 +36,7 @@ def _import_service(
     )
 
 
-def _to_read(batch: ImportBatch) -> ImportBatchRead:
+def _to_read(batch: ImportBatch, categorization_run_id: str | None = None) -> ImportBatchRead:
     return ImportBatchRead(
         id=batch.id,
         account_id=batch.account_id,
@@ -53,6 +53,7 @@ def _to_read(batch: ImportBatch) -> ImportBatchRead:
         balance_mismatch_minor=batch.balance_mismatch_minor,
         balance_mismatch_as_of=batch.balance_mismatch_as_of,
         imported_at=batch.imported_at,
+        categorization_run_id=categorization_run_id,
     )
 
 
@@ -70,7 +71,7 @@ async def create_import(
     """
     content = await file.read()
     return _to_read(
-        service.import_file(user, account_id, file.filename or "import", content, statement)
+        *service.import_file(user, account_id, file.filename or "import", content, statement)
     )
 
 
