@@ -3302,6 +3302,12 @@ class AppLocalizationsFr extends AppLocalizations {
   String get subscriptionFormCadenceLabel => 'Cadence';
 
   @override
+  String get subscriptionFormPinned => 'Fixé par vous';
+
+  @override
+  String get subscriptionFormUseDetected => 'Revenir à la valeur détectée';
+
+  @override
   String get subscriptionFormCategoryLabel => 'Catégorie';
 
   @override

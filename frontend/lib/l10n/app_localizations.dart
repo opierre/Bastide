@@ -5111,6 +5111,18 @@ abstract class AppLocalizations {
   /// **'Cadence'**
   String get subscriptionFormCadenceLabel;
 
+  /// Helper under the amount or cadence of a detected series when the user set the value, so detection no longer updates it.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fixé par vous'**
+  String get subscriptionFormPinned;
+
+  /// Link under a value the user set: hands it back to detection, which writes the detected value at once.
+  ///
+  /// In fr, this message translates to:
+  /// **'Revenir à la valeur détectée'**
+  String get subscriptionFormUseDetected;
+
   /// Label of the category select in the recurring payment form.
   ///
   /// In fr, this message translates to:

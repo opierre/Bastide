@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/l10n/category_display.dart';
 import '../../../core/theme/tokens.dart';
+import '../../../core/widgets/app_link.dart';
 import '../../../core/widgets/app_modal.dart';
 import '../../../core/widgets/app_select.dart';
 import '../../../core/widgets/category_label.dart';
@@ -58,6 +59,10 @@ class _SeriesFormModalState extends ConsumerState<SeriesFormModal>
   /// the active locale, which is unavailable before the widget is mounted.
   bool _amountFilled = false;
 
+  /// The series as last read: a value handed back to detection comes back
+  /// in it, along with its cleared flag.
+  late RecurringSeries _series = widget.initial;
+
   late Cadence _cadence = widget.initial.cadence;
   late String? _categoryId = widget.initial.categoryId;
 
@@ -76,6 +81,36 @@ class _SeriesFormModalState extends ConsumerState<SeriesFormModal>
       locale,
     );
     _amountFilled = true;
+  }
+
+  /// Hands the amount or the cadence back to detection and shows the value it
+  /// writes. The rest of the form keeps what the user typed.
+  Future<void> _useDetected({bool amount = false, bool cadence = false}) {
+    final l10n = AppLocalizations.of(context)!;
+    // Already saved: a form untouched before stays clean, so « Annuler » asks
+    // nothing.
+    final wasDirty = dirty;
+    return perform<RecurringSeries>(
+      () => ref
+          .read(subscriptionsControllerProvider.notifier)
+          .updateSeries(
+            _series.id,
+            releaseAmount: amount,
+            releaseCadence: cadence,
+          ),
+      describe: (error) => localizeRecurringError(l10n, error),
+      onDone: (series) => edit(() {
+        _series = series;
+        if (amount) {
+          _amountController.text = formatMoneyInput(
+            series.expectedAmountMinor.abs(),
+            _locale,
+          );
+        }
+        if (cadence) _cadence = series.cadence;
+        if (!wasDirty) markPristine();
+      }),
+    );
   }
 
   String get _locale => Localizations.localeOf(context).toString();
@@ -109,6 +144,10 @@ class _SeriesFormModalState extends ConsumerState<SeriesFormModal>
         .firstOrNull
         ?.displayName;
     const gap = SizedBox(height: AppSpacing.fieldGap);
+    // Detection never writes to a declared series, so there is nothing to
+    // hand back on one.
+    final amountPinned = _series.amountSetByUser && !_series.isManual;
+    final cadencePinned = _series.cadenceSetByUser && !_series.isManual;
 
     return AppModal(
       key: const Key('seriesFormModal'),
@@ -155,6 +194,14 @@ class _SeriesFormModalState extends ConsumerState<SeriesFormModal>
             ModalFieldRow(
               start: ModalFieldCell(
                 label: l10n.subscriptionFormAmountLabel,
+                helper: amountPinned ? l10n.subscriptionFormPinned : null,
+                helperAction: amountPinned
+                    ? AppLink(
+                        key: const Key('seriesFormAmountUseDetected'),
+                        label: l10n.subscriptionFormUseDetected,
+                        onTap: () => _useDetected(amount: true),
+                      )
+                    : null,
                 input: MoneyField(
                   key: const Key('seriesFormAmount'),
                   controller: _amountController,
@@ -167,6 +214,14 @@ class _SeriesFormModalState extends ConsumerState<SeriesFormModal>
               ),
               end: ModalFieldCell(
                 label: l10n.subscriptionFormCadenceLabel,
+                helper: cadencePinned ? l10n.subscriptionFormPinned : null,
+                helperAction: cadencePinned
+                    ? AppLink(
+                        key: const Key('seriesFormCadenceUseDetected'),
+                        label: l10n.subscriptionFormUseDetected,
+                        onTap: () => _useDetected(cadence: true),
+                      )
+                    : null,
                 input: AppSelect<Cadence>(
                   key: const Key('seriesFormCadence'),
                   value: _cadence,

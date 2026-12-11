@@ -195,7 +195,9 @@ class RecurringRepository {
 
   /// Patches a series. Omitted fields are left alone — `null` is
   /// indistinguishable from absent on this API, so clearing a category is not
-  /// expressible and the form does not offer it.
+  /// expressible and the form does not offer it. [releaseAmount] and
+  /// [releaseCadence] hand a value the user set back to detection, which the
+  /// backend re-runs before answering.
   Future<RecurringSeries> update(
     String seriesId, {
     String? label,
@@ -203,6 +205,8 @@ class RecurringRepository {
     Cadence? cadence,
     int? expectedAmountMinor,
     SeriesStatus? status,
+    bool releaseAmount = false,
+    bool releaseCadence = false,
   }) async {
     final json =
         await _apiClient.patch(
@@ -213,6 +217,8 @@ class RecurringRepository {
                 if (cadence != null) 'cadence': cadence.wireValue,
                 'expected_amount_minor': ?expectedAmountMinor,
                 if (status != null) 'status': status.wireValue,
+                if (releaseAmount) 'amount_set_by_user': false,
+                if (releaseCadence) 'cadence_set_by_user': false,
               },
             )
             as Map<String, dynamic>;
@@ -268,6 +274,8 @@ class RecurringRepository {
     status: SeriesStatus.fromWire(json['status'] as String),
     isManual: json['is_manual'] as bool,
     isArchived: json['archived'] as bool,
+    amountSetByUser: json['amount_set_by_user'] as bool,
+    cadenceSetByUser: json['cadence_set_by_user'] as bool,
     priceChangeMinor: json['price_change_minor'] as int?,
     priceChangedAt: json['price_changed_at'] == null
         ? null

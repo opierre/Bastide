@@ -4124,6 +4124,14 @@
   "@subscriptionFormCadenceLabel": {
     "description": "Label of the cadence select in the recurring payment form."
   },
+  "subscriptionFormPinned": "Fixé par vous",
+  "@subscriptionFormPinned": {
+    "description": "Helper under the amount or cadence of a detected series when the user set the value, so detection no longer updates it."
+  },
+  "subscriptionFormUseDetected": "Revenir à la valeur détectée",
+  "@subscriptionFormUseDetected": {
+    "description": "Link under a value the user set: hands it back to detection, which writes the detected value at once."
+  },
   "subscriptionFormCategoryLabel": "Catégorie",
   "@subscriptionFormCategoryLabel": {
     "description": "Label of the category select in the recurring payment form."

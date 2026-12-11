@@ -23,6 +23,8 @@ Map<String, dynamic> seriesJson(RecurringSeries series) => {
   'status': series.status.wireValue,
   'is_manual': series.isManual,
   'archived': series.isArchived,
+  'amount_set_by_user': series.amountSetByUser,
+  'cadence_set_by_user': series.cadenceSetByUser,
   'price_change_minor': series.priceChangeMinor,
   'price_changed_at': wireDay(series.priceChangedAt),
   'logo_rule_id': series.logo?.ruleId,
