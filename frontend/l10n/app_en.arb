@@ -266,6 +266,7 @@
   "importAll": "Import all",
   "importDetectedAccountAmbiguous": "This statement is from {account}, but several accounts match it. Choose the destination.",
   "importDetectedAccountUnknown": "Unknown account: {account}",
+  "importDetectedAccountArchived": "Archived account: {account}",
   "importCreateDetectedAccount": "Create this account",
   "importCardAccountName": "Card",
   "importChooseAccount": "Choose an account",

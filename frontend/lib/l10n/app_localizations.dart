@@ -1537,6 +1537,12 @@ abstract class AppLocalizations {
   /// **'Compte inconnu : {account}'**
   String importDetectedAccountUnknown(String account);
 
+  /// Detection result on a selected-file line when the statement belongs to an account the user archived; nothing is imported and no account is created.
+  ///
+  /// In fr, this message translates to:
+  /// **'Compte archivé : {account}'**
+  String importDetectedAccountArchived(String account);
+
   /// Action opening the account form pre-filled with the account read from the statement.
   ///
   /// In fr, this message translates to:

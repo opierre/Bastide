@@ -509,6 +509,16 @@ class _Detection extends ConsumerWidget {
           onPressed: isImporting ? null : () => onCreateAccount(info),
         ),
       ),
+      // Creating it again would clash with the archived account that still
+      // owns its number, so nothing is offered.
+      OfxAccountArchived(:final account) => (
+        StatusText(
+          key: _lineKey('importArchivedAccountBanner', statement),
+          label: l10n.importDetectedAccountArchived(account.name),
+          tone: StatusTone.warning,
+        ),
+        null,
+      ),
       // Nothing can be matched or proposed from a file that names no account,
       // so this is the one case where the user picks from every account.
       OfxAccountUnreadable() => (

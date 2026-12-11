@@ -25,6 +25,20 @@ class AccountsRepository {
         .toList();
   }
 
+  /// The account bound to the bank account [ofxAccountId], archived ones
+  /// included — the plain list leaves those out.
+  Future<Account?> findByOfxAccountId(String ofxAccountId) async {
+    final json =
+        await _apiClient.get(
+              '/accounts',
+              query: {'ofx_account_id': ofxAccountId},
+            )
+            as List<dynamic>;
+    return json.isEmpty
+        ? null
+        : parseAccount(json.first as Map<String, dynamic>);
+  }
+
   Future<Account> create({
     required String name,
     required AccountType type,

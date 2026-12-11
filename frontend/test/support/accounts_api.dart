@@ -97,14 +97,17 @@ class AccountsApi {
     List<Account> accounts = const [],
     List<CardSettlementIssue> settlements = const [],
   }) : accounts = [for (final account in accounts) accountJson(account)] {
-    api.on(
-      'GET',
-      '/accounts',
-      (_) => [
+    api.on('GET', '/accounts', (call) {
+      // Filtered by bank account id, the backend answers archived ones too.
+      final ofxAccountId = call.query?['ofx_account_id'];
+      return [
         for (final account in this.accounts)
-          if (account['archived'] != true) account,
-      ],
-    );
+          if (ofxAccountId == null
+              ? account['archived'] != true
+              : account['ofx_account_id'] == ofxAccountId)
+            account,
+      ];
+    });
     api.on('POST', '/accounts', (call) {
       final body = call.json;
       final created = {
