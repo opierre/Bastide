@@ -123,7 +123,11 @@ final importsControllerProvider =
 /// one file can never carry over to the next.
 class ChosenImportAccounts extends Notifier<Map<String?, String>> {
   @override
-  Map<String?, String> build() => const {};
+  Map<String?, String> build() {
+    // Nothing of a previous session or a replaced profile carries over.
+    ref.reloadOn(const {});
+    return const {};
+  }
 
   void select(String? statement, String? accountId) => state = {
     for (final entry in state.entries)
@@ -142,7 +146,11 @@ final chosenImportAccountsProvider =
 /// The file staged in the drop zone, before it is imported.
 class SelectedImportFile extends Notifier<PickedImportFile?> {
   @override
-  PickedImportFile? build() => null;
+  PickedImportFile? build() {
+    // Nothing of a previous session or a replaced profile carries over.
+    ref.reloadOn(const {});
+    return null;
+  }
 
   void select(PickedImportFile? file) => state = file;
 
@@ -162,7 +170,11 @@ final selectedImportFileProvider =
 /// one has run.
 class LastImportResult extends Notifier<List<ImportBatch>?> {
   @override
-  List<ImportBatch>? build() => null;
+  List<ImportBatch>? build() {
+    // Nothing of a previous session or a replaced profile carries over.
+    ref.reloadOn(const {});
+    return null;
+  }
 
   void set(List<ImportBatch>? batches) => state = batches;
 

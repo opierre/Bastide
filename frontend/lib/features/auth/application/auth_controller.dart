@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client_provider.dart';
+import '../../../core/changes/data_change.dart';
 import '../../../core/storage/token_store.dart';
 import '../data/auth_repository.dart';
 import '../domain/auth_user.dart';
@@ -36,8 +37,14 @@ class AuthController extends AsyncNotifier<AuthUser?> {
 
   /// Adopts a session a form obtained — login, registration or password
   /// reset — so the router treats the user as signed in from here on.
+  ///
+  /// Reports [DataChange.profile] first: whatever the previous session loaded
+  /// or typed is dropped, so the panels this user opens read their own data.
+  /// Not on [logout], where the panels still on screen would re-fetch without
+  /// a token.
   Future<void> startSession(AuthSession session) async {
     await _persistSession(session);
+    ref.reportChange(DataChange.profile);
     state = AsyncValue.data(session.user);
   }
 

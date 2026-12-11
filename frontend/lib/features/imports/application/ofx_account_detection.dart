@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/changes/data_change.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../accounts/accounts.dart';
 import '../../banks/banks.dart';
@@ -297,7 +298,11 @@ Account? settlingAccountFor(
 /// A file naming no account at all is the single [OfxAccountUnreadable].
 class OfxAccountDetection extends Notifier<List<OfxAccountMatch>?> {
   @override
-  List<OfxAccountMatch>? build() => null;
+  List<OfxAccountMatch>? build() {
+    // Nothing of a previous session or a replaced profile carries over.
+    ref.reloadOn(const {});
+    return null;
+  }
 
   /// Reads [file] and resolves its statements against [accounts]. Returns the
   /// verdicts so the caller can act on them (offer to create the accounts the
