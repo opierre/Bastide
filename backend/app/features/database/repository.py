@@ -6,10 +6,17 @@ archived — minus `user_settings`, which is the profile's preferences rather th
 
 from datetime import datetime
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.core.user_data import latest_import, owned_by, table, user_data_tables
+from app.core.user_data import (
+    delete_user_data,
+    has_active_run,
+    latest_import,
+    owned_by,
+    table,
+    user_data_tables,
+)
 
 
 def reset_tables() -> tuple[str, ...]:
@@ -59,24 +66,11 @@ class DatabaseRepository:
         return self._db.scalar(latest_import(user_id))
 
     def has_active_run(self, user_id: str) -> bool:
-        runs = table("categorization_runs")
-        count = self._db.scalar(
-            select(func.count())
-            .select_from(runs)
-            .where(runs.c.user_id == user_id, runs.c.status.in_(("pending", "running")))
-        )
-        return bool(count)
+        return has_active_run(self._db, user_id)
 
     def delete_user_data(self, user_id: str) -> None:
         """Delete every resettable row the user owns, children first. Not committed."""
-        for name in reversed(reset_tables()):
-            target = table(name)
-            if name == "categories":
-                # Subcategories before their parents, for databases that enforce the FK.
-                self._db.execute(
-                    delete(target).where(owned_by(name, user_id), target.c.parent_id.is_not(None))
-                )
-            self._db.execute(delete(target).where(owned_by(name, user_id)))
+        delete_user_data(self._db, user_id, reset_tables())
 
     def commit(self) -> None:
         self._db.commit()

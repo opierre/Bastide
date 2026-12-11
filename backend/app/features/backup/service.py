@@ -10,6 +10,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app import __version__
 from app.core.batching import SQLITE_PARAM_CHUNK
+from app.core.user_data import user_data_tables
 from app.features.auth.models import User
 from app.features.backup.archive import (
     FORMAT_MARKER,
@@ -27,7 +28,6 @@ from app.features.backup.errors import (
 from app.features.backup.repository import (
     BackupRepository,
     ColumnSpec,
-    backup_tables,
     describe,
 )
 from app.features.backup.schemas import BackupCounts, BackupSummary
@@ -68,7 +68,7 @@ class BackupService:
         }
         content = write_archive(
             manifest,
-            ((name, self._repository.iter_rows(name, user.id)) for name in backup_tables()),
+            ((name, self._repository.iter_rows(name, user.id)) for name in user_data_tables()),
         )
         return content, self._summary(ArchiveReader(content).manifest())
 
@@ -117,7 +117,7 @@ class BackupService:
         try:
             self._repository.delete_user_data(user.id)
             known: dict[str, set[str]] = {"categories": self._repository.system_category_ids()}
-            for name in backup_tables():
+            for name in user_data_tables():
                 specs = describe(name)
                 batch: list[dict[str, Any]] = []
                 for raw in reader.rows(name):

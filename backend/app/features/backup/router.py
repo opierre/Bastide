@@ -3,6 +3,7 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, UploadFile, status
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import Response
 from sqlalchemy.orm import Session
 
@@ -36,7 +37,8 @@ async def export_backup(
     user: Annotated[User, Depends(get_current_user)],
 ) -> Response:
     """The caller's data as a `.bastide` archive; its summary rides in a header."""
-    content, summary = service.export(user)
+    # Blocking database work: off the loop so run-progress events keep flowing meanwhile.
+    content, summary = await run_in_threadpool(service.export, user)
     stamp = summary.exported_at.strftime("%Y-%m-%d")
     return Response(
         content=content,
@@ -75,4 +77,5 @@ async def restore_backup(
     file: Annotated[UploadFile, File()],
 ) -> BackupSummary:
     """Replace all of the caller's data with the archive's."""
-    return service.restore(user, await file.read())
+    content = await file.read()
+    return await run_in_threadpool(service.restore, user, content)

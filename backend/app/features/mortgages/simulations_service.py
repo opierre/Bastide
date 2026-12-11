@@ -9,6 +9,7 @@ from datetime import date
 from typing import Any
 
 from app.core.errors import NotFoundError, ValidationError
+from app.core.money import divide_rounding_half_away
 from app.core.months import first_of_month, month_index
 from app.features.auth.models import User
 from app.features.mortgages.engine import (
@@ -86,10 +87,10 @@ def first_payment_date(today: date) -> date:
 def scaled_insurance_minor(insurance_minor: int, reference_minor: int, principal_minor: int) -> int:
     """The insurance premium held at the reference loan's ratio, for another principal.
 
-    Rounded half-up. Scaling it with the principal is what makes a borrowing capacity answer
-    "how much house", not "how much principal at exactly this premium".
+    Rounded half away from zero. Scaling it with the principal is what makes a borrowing capacity
+    answer "how much house", not "how much principal at exactly this premium".
     """
-    return (2 * insurance_minor * principal_minor + reference_minor) // (2 * reference_minor)
+    return divide_rounding_half_away(insurance_minor * principal_minor, reference_minor)
 
 
 def simulated_schedule(
