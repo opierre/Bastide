@@ -164,6 +164,31 @@ def test_a_run_never_touches_rows_the_user_or_a_rule_filed(
         )
 
 
+def test_a_run_keeps_a_category_the_user_picked_while_the_model_answered(
+    client: TestClient,
+    api_session_factory: SessionFactory,
+    launcher: RunLauncherSpy,
+    runtime: StubRuntime,
+) -> None:
+    headers = _register(client)
+    ledger = _seed(api_session_factory, client, headers, row_count=2)
+    runtime.default = assign_all(2)
+    picked, other = ledger.transaction_ids
+
+    client.post(RUNS, json={"scope": "pending"}, headers=headers)
+    # The user files a row of the batch while the model is still answering about it.
+    runtime.on_call.append(
+        lambda _: client.patch(
+            f"/api/v1/transactions/{picked}", json={"category_id": SALARY_ID}, headers=headers
+        )
+    )
+    launcher.drain()
+
+    row = _row(client, headers, picked)
+    assert (row["categorization_source"], row["category"]["id"]) == ("user", SALARY_ID)
+    assert _row(client, headers, other)["categorization_source"] == "model"
+
+
 @pytest.mark.parametrize("refiled_by", ["user", "rule"])
 def test_refiling_a_model_row_drops_the_models_confidence(
     client: TestClient,

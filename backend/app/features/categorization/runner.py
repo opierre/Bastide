@@ -351,6 +351,8 @@ async def _execute(
             continue
 
         outcomes = await categorize_batch(rows, categories, settings, client=client)
+        # Re-read every row after the wait: one the user filed meanwhile must stay theirs.
+        db.expire_all()
         for row, outcome in zip(rows, outcomes, strict=True):
             status = outcome.status
             # An assigned outcome always carries both; the checks narrow the types.
