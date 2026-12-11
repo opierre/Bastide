@@ -1,8 +1,11 @@
 """Categories: the seeded system catalog plus the user's own categories."""
 
+from pathlib import Path
+
 from fastapi.testclient import TestClient
 
 from tests.api import register
+from tests.factories import create_account, insert_transaction
 
 VACANCES = {"name": "Vacances", "kind": "expense", "icon": "flight", "color": "cat3"}
 
@@ -34,6 +37,51 @@ def test_a_user_creates_renames_recolours_and_deletes_a_category(client: TestCli
     assert client.delete(f"/api/v1/categories/{category_id}", headers=headers).status_code == 204
     remaining = client.get("/api/v1/categories", headers=headers).json()
     assert [c for c in remaining if not c["is_system"]] == []
+
+
+def test_deleting_a_category_in_use_takes_its_subcategories_and_rules_and_unfiles_its_rows(
+    client: TestClient, tmp_path: Path
+) -> None:
+    headers = register(client)
+    url = "/api/v1/categories"
+    parent = client.post(url, json=VACANCES, headers=headers).json()["id"]
+    child = client.post(
+        url, json={**VACANCES, "name": "Hôtels", "parent_id": parent}, headers=headers
+    )
+    child_id = child.json()["id"]
+    kept = client.post(url, json={**VACANCES, "name": "Sorties"}, headers=headers).json()["id"]
+    rule = {"priority": 1, "match_field": "description_clean", "match_type": "contains"}
+    for pattern, category_id in (("HOTEL DU LAC", child_id), ("CAFE DU PORT", kept)):
+        created = client.post(
+            "/api/v1/rules",
+            json={**rule, "pattern": pattern, "category_id": category_id},
+            headers=headers,
+        )
+        assert created.status_code == 201
+    account_id = create_account(client, headers)
+    by_rule = insert_transaction(tmp_path, account_id, description_clean="HOTEL DU LAC")
+    by_user = insert_transaction(tmp_path, account_id, description_clean="TRAIN DE NUIT")
+    untouched = insert_transaction(tmp_path, account_id, description_clean="CAFE DU PORT")
+    client.post("/api/v1/rules/apply", json={}, headers=headers)
+    client.patch(f"/api/v1/transactions/{by_user}", json={"category_id": parent}, headers=headers)
+    filed = client.get(f"/api/v1/transactions/{by_rule}", headers=headers).json()
+    assert filed["category"]["id"] == child_id
+
+    assert client.delete(f"{url}/{parent}", headers=headers).status_code == 204
+
+    own = [c["id"] for c in client.get(url, headers=headers).json() if not c["is_system"]]
+    assert own == [kept]
+    rules = client.get("/api/v1/rules", headers=headers).json()
+    assert [r["category_id"] for r in rules] == [kept]
+    for transaction_id in (by_rule, by_user):
+        row = client.get(f"/api/v1/transactions/{transaction_id}", headers=headers).json()
+        assert (row["category"], row["categorization_source"], row["needs_review"]) == (
+            None,
+            "uncategorized",
+            True,
+        )
+    row = client.get(f"/api/v1/transactions/{untouched}", headers=headers).json()
+    assert row["category"]["id"] == kept
 
 
 def test_the_system_catalog_is_listed_as_i18n_keys_and_is_read_only(client: TestClient) -> None:

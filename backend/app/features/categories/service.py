@@ -98,10 +98,11 @@ class CategoryService:
         return self._repository.update(category)
 
     def delete(self, user_id: str, category_id: str) -> None:
-        """Delete a user's own category.
+        """Delete a user's own category with its subcategories and the rules that file into
+        them; their transactions go back to uncategorised.
 
         Raises:
             CategoryNotFoundError: no such category, it belongs to another user, or it's system.
         """
         category = self.get_own(user_id, category_id)
-        self._repository.delete(category)
+        self._repository.delete_with_subcategories(category)

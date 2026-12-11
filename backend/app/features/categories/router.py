@@ -69,5 +69,6 @@ async def delete_category(
     service: Annotated[CategoryService, Depends(_service)],
     user: Annotated[User, Depends(get_current_user)],
 ) -> None:
-    """Delete a user's own category. System categories 404 (not user-owned)."""
+    """Delete a user's own category, its subcategories and their rules; their transactions
+    become uncategorised. System categories 404 (not user-owned)."""
     service.delete(user.id, category_id)
