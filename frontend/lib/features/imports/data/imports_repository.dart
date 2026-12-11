@@ -60,6 +60,7 @@ class ImportsRepository {
         ? null
         : DateTime.parse(json['balance_mismatch_as_of'] as String),
     importedAt: DateTime.parse(json['imported_at'] as String),
+    categorizationRunId: json['categorization_run_id'] as String?,
   );
 }
 

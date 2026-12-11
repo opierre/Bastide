@@ -213,14 +213,14 @@ class ImportRunEnqueuer:
         self._settings_service = settings_service
         self._run_service = run_service
 
-    def __call__(self, user: User, account_id: str, import_batch_id: str) -> None:
-        """Enqueue a run for ``account_id``, or do nothing at all if AI is switched off."""
+    def __call__(self, user: User, account_id: str, import_batch_id: str) -> str | None:
+        """Enqueue a run for ``account_id`` and return its id; `None` if AI is switched off."""
         settings = self._settings_service.get_or_create(user.id)
         if not settings.ai_enabled:
-            return
+            return None
 
         try:
-            self._run_service.request(
+            run = self._run_service.request(
                 user,
                 RunCreate(account_id=account_id, scope="pending"),
                 trigger="import",
@@ -230,6 +230,8 @@ class ImportRunEnqueuer:
             # The import has already committed and its response is owed to the user. A run
             # that could not even be created is worth a log line and nothing more.
             logger.exception("Could not enqueue a categorization run after an import.")
+            return None
+        return run.id
 
 
 async def execute_run(

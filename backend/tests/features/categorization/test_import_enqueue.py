@@ -74,6 +74,7 @@ def test_ai_disabled_creates_no_run_and_leaves_the_import_response_unchanged(
     assert response.status_code == 201
     assert response.json()["status"] == "success"
     assert response.json()["new_count"] == 2
+    assert response.json()["categorization_run_id"] is None
     # Do nothing at all: no scheduled run, no runtime contact.
     assert launcher.pending == []
     assert runtime.calls == []
@@ -96,6 +97,7 @@ def test_the_enqueued_run_categorizes_the_rows_the_import_left_for_review(
     # The import returned without waiting for a single token.
     assert runtime.calls == []
     run = _run_queued(client, headers, launcher)
+    assert run["id"] == imported.json()["categorization_run_id"]
     assert run["trigger"] == "import"
     assert run["import_batch_id"] == imported.json()["id"]
     assert run["account_id"] == account_id
@@ -145,6 +147,7 @@ def test_an_import_with_nothing_new_or_a_run_in_flight_enqueues_nothing(
     # A run is in flight: a second import joins it rather than starting another.
     later = _upload(client, headers, account_id, filename="sample_sgml_later_month.ofx")
     assert later.status_code == 201
+    assert later.json()["categorization_run_id"] == first.json()["categorization_run_id"]
     assert len(launcher.pending) == 1
     launcher.discard()
 
@@ -158,4 +161,6 @@ def test_an_import_with_nothing_new_or_a_run_in_flight_enqueues_nothing(
     )
     assert again.json()["id"] == first.json()["id"]
     assert broken.json()["status"] == "failed"
+    assert again.json()["categorization_run_id"] is None
+    assert broken.json()["categorization_run_id"] is None
     assert launcher.pending == []

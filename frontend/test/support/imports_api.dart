@@ -20,6 +20,7 @@ Map<String, dynamic> importBatchJson(ImportBatch batch) => {
   'balance_mismatch_minor': batch.balanceMismatchMinor,
   'balance_mismatch_as_of': wireDay(batch.balanceMismatchAsOf),
   'imported_at': batch.importedAt.toIso8601String(),
+  'categorization_run_id': batch.categorizationRunId,
 };
 
 /// A one-row OFX import into [accountId] that landed: what a panel reloading
