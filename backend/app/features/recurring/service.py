@@ -84,13 +84,14 @@ class DetectionResult:
 
 @dataclass(frozen=True, slots=True)
 class ActiveView:
-    """The user's active, unarchived series and which of them missed a charge.
+    """The user's active, unarchived series, when each is next due, and which missed a charge.
 
     The one read `summary` and `upcoming` both derive from, built once per request so each
-    loads the series and scans the ledger for missed charges once. Never cached across requests.
+    loads the series and scans the ledger once. Never cached across requests.
     """
 
     series: list[RecurringSeries]
+    next_due: dict[str, date]
     missed: list[MissedCharge]
 
 
@@ -917,7 +918,7 @@ class RecurringService:
             monthly_total_minor=monthly_total,
             active_count=len(active),
             cadence_counts=cadence_counts,
-            next_charge=_next_charge(active, today),
+            next_charge=_next_charge(view, today),
             price_increases=_price_increases(active, today),
             missed=view.missed,
             currency=currency,
@@ -938,13 +939,13 @@ class RecurringService:
         through = last_of_month(month_index(today))
         rises = {rise.series_id: rise.delta_minor for rise in _price_increases(active, today)}
         due = [
-            (row, row.next_expected_date + timedelta(days=row.median_interval_days * step))
+            (row, view.next_due[row.id] + timedelta(days=row.median_interval_days * step))
             for row in active
             if row.cadence != "irregular"
             and row.median_interval_days > 0
-            and today <= row.next_expected_date <= through
+            and today <= view.next_due[row.id] <= through
             for step in range(
-                (through - row.next_expected_date).days // row.median_interval_days + 1
+                (through - view.next_due[row.id]).days // row.median_interval_days + 1
             )
         ]
         due.sort(key=lambda pair: pair[1])
@@ -984,49 +985,32 @@ class RecurringService:
         )
 
     def _active_view(self, user_id: str, today: date) -> ActiveView:
-        """The active series and their missed charges, read once for one request."""
+        """The active series, when each is next due, and their missed charges, for one request.
+
+        `next_expected_date` is only rewritten by a detection pass, so a charge imported since
+        would leave its series due on a date already paid. A series whose ledger shows an outflow
+        newer than `last_seen_date` is due one interval after that outflow instead; nothing is
+        written. The ledger is matched on the same merchant key the detector groups by, so an
+        imported charge counts on its own, and a charge under a label merged into the series too.
+        """
         active = [
             row
             for row in self._repository.list_for_user(user_id, archived=False)
             if row.status in ACTIVE_STATUSES
         ]
-        return ActiveView(series=active, missed=self._missed(user_id, active, today))
-
-    def _missed(
-        self, user_id: str, active: list[RecurringSeries], today: date
-    ) -> list[MissedCharge]:
-        """Which active series are overdue past their tolerance with no charge to show for it.
-
-        The second half is why this reads the ledger rather than the occurrence links: those are
-        refreshed only by a detection pass, so a charge imported this morning would still look
-        missing until the user ran one. Matching on the same merchant key the detector groups by
-        lets an imported charge clear the signal on its own, with no write to the series.
-
-        The scan is skipped entirely when nothing is overdue, which is the ordinary case.
-        """
-        overdue = [
-            row
-            for row in active
-            if row.cadence != "irregular"
-            and (today - row.next_expected_date).days
-            > missed_tolerance_days(row.median_interval_days)
-        ]
-        if not overdue:
-            return []
-
-        newest_charge = self._newest_charge_dates(
-            user_id, SeriesIdentity.for_user(self._repository, user_id)
+        dated = [row for row in active if row.cadence != "irregular" and row.median_interval_days]
+        newest_charge = (
+            self._newest_charge_dates(user_id, SeriesIdentity.for_user(self._repository, user_id))
+            if dated
+            else {}
         )
-        return [
-            MissedCharge(
-                series_id=row.id,
-                expected_on=row.next_expected_date,
-                days_late=(today - row.next_expected_date).days,
-            )
-            for row in overdue
-            if newest_charge.get((row.account_id, row.merchant_key), row.last_seen_date)
-            <= row.last_seen_date
-        ]
+        next_due = {row.id: row.next_expected_date for row in active}
+        for row in dated:
+            charged = newest_charge.get((row.account_id, row.merchant_key), row.last_seen_date)
+            if charged > row.last_seen_date:
+                next_due[row.id] = charged + timedelta(days=row.median_interval_days)
+        active.sort(key=lambda row: next_due[row.id])
+        return ActiveView(series=active, next_due=next_due, missed=_missed(active, next_due, today))
 
     def _newest_charge_dates(self, user_id: str, identity: SeriesIdentity) -> dict[Side, date]:
         """The most recent outflow per canonical `(account_id, merchant_key)` in the user's ledger.
@@ -1129,23 +1113,44 @@ def _check_transition(current: str, requested: str) -> None:
         )
 
 
-def _next_charge(active: list[RecurringSeries], today: date) -> NextCharge | None:
+def _missed(
+    active: list[RecurringSeries], next_due: dict[str, date], today: date
+) -> list[MissedCharge]:
+    """Which active series are overdue past their tolerance.
+
+    ``next_due`` already moved past any charge the ledger shows since the last detection pass,
+    so a late charge imported this morning clears the signal without a new pass.
+    """
+    return [
+        MissedCharge(
+            series_id=row.id,
+            expected_on=next_due[row.id],
+            days_late=(today - next_due[row.id]).days,
+        )
+        for row in active
+        if row.cadence != "irregular"
+        and (today - next_due[row.id]).days > missed_tolerance_days(row.median_interval_days)
+    ]
+
+
+def _next_charge(view: ActiveView, today: date) -> NextCharge | None:
     """The soonest charge still ahead, or `None` when no active series expects one.
 
-    ``active`` arrives ordered by `next_expected_date`, so the first series that expects a
+    The view's series arrive ordered by their next due date, so the first series that expects a
     charge at all is the answer — but only among the dates that have not passed. A series whose
     charge was due last week is late, not next: the panel prints it as a missed charge on its
     own row, and calling it « Prochain prélèvement » would put a date in the past on a card
     whose whole job is to say what is coming.
     """
-    for row in active:
-        if row.cadence == "irregular" or row.next_expected_date < today:
+    for row in view.series:
+        due_on = view.next_due[row.id]
+        if row.cadence == "irregular" or due_on < today:
             continue
         return NextCharge(
             series_id=row.id,
             label=row.label,
             amount_minor=row.expected_amount_minor,
-            due_on=row.next_expected_date,
+            due_on=due_on,
         )
     return None
 

@@ -209,20 +209,24 @@ class ApiClient {
   }
 
   dynamic _decode(http.Response response) {
-    final decoded = response.body.isEmpty ? null : jsonDecode(response.body);
+    if (response.statusCode >= 400) throw _failure(response.body);
+    return response.body.isEmpty ? null : jsonDecode(response.body);
+  }
 
-    if (response.statusCode >= 400) {
-      final error = decoded is Map<String, dynamic>
-          ? decoded['error'] as Map<String, dynamic>?
-          : null;
-      if (error == null) throw ApiFailure.unknown();
-      throw ApiFailure(
+  /// The envelope of an error answer; any other body (empty, plain text from
+  /// an unhandled exception, foreign JSON) is an unknown failure, so callers
+  /// only ever see [ApiFailure].
+  static ApiFailure _failure(String body) {
+    try {
+      final error = (jsonDecode(body) as Map<String, dynamic>)['error'];
+      if (error is! Map<String, dynamic>) return ApiFailure.unknown();
+      return ApiFailure(
         code: error['code'] as String? ?? 'UNKNOWN_ERROR',
         message: error['message'] as String? ?? 'Unexpected error',
         details: error['details'] as Map<String, dynamic>?,
       );
+    } on Object {
+      return ApiFailure.unknown();
     }
-
-    return decoded;
   }
 }

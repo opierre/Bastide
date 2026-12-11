@@ -305,3 +305,37 @@ def test_the_endpoint_returns_the_month_left(client: TestClient, tmp_path: Path)
     assert [(m["label"], m["amount_minor"], m["days_late"]) for m in body["missed"]] == [
         ("Late Mag", -990, 20)
     ]
+
+
+def test_a_charge_imported_since_detection_moves_the_series_on_without_a_new_pass(
+    client: TestClient, tmp_path: Path
+) -> None:
+    owner, account_id = _setup(client)
+    for booked in (date(2026, 1, 15), date(2026, 2, 14), date(2026, 3, 16)):
+        insert_transaction(
+            tmp_path,
+            account_id,
+            booked_date=booked,
+            amount_minor=-1_499,
+            description_clean="PRLV CLOUD BOX",
+        )
+    detected = client.post("/api/v1/recurring/detect", json={}, headers=owner.headers)
+    assert detected.status_code == 200, detected.json()
+    insert_transaction(
+        tmp_path,
+        account_id,
+        booked_date=date(2026, 4, 15),
+        amount_minor=-1_499,
+        description_clean="PRLV CLOUD BOX",
+    )
+    today = date(2026, 5, 10)
+
+    result = _upcoming(client, owner, today=today)
+    pin_today(client, today)
+    summary = client.get("/api/v1/recurring/summary", headers=owner.headers).json()
+
+    assert [(c.label, c.due_on, c.amount_minor) for c in result.charges] == [
+        ("PRLV CLOUD BOX", date(2026, 5, 15), -1_499)
+    ]
+    assert result.missed == []
+    assert summary["next_charge"]["due_on"] == "2026-05-15"
