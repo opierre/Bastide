@@ -99,21 +99,17 @@ async def categorize_batch(
                 )
             )
         else:
-            # Below threshold carries the confidence but no category: a weak guess is not a
-            # weak assignment, and letting one through would put `source=model` on a row the
-            # user never saw. The score is kept only to help order the review queue.
-            outcomes.append(_deferred(index, confidence=suggestion.confidence))
+            # Below threshold is deferred like an unanswered row: a weak guess is not a weak
+            # assignment, and letting one through would put `source=model` on a row the user
+            # never saw. Its score is dropped; only a model-filed row stores a confidence.
+            outcomes.append(_deferred(index))
 
     return outcomes
 
 
-def _deferred(index: int, confidence: float | None = None) -> SuggestionOutcome:
+def _deferred(index: int) -> SuggestionOutcome:
     return SuggestionOutcome(
-        index=index,
-        status="deferred",
-        category_id=None,
-        confidence=confidence,
-        needs_review=True,
+        index=index, status="deferred", category_id=None, confidence=None, needs_review=True
     )
 
 

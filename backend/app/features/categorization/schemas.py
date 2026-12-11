@@ -28,8 +28,8 @@ class SuggestionOutcome(BaseModel):
     """The decision for one row of a batch, correlated with the input by ``index``.
 
     ``category_id`` is set only when ``status == "assigned"``: a below-threshold guess is not a
-    weak assignment, it is no assignment at all. ``confidence`` is kept even
-    when deferring, because it is useful to order the review queue by how close the model got.
+    weak assignment, it is no assignment at all. ``confidence`` likewise: a deferred or failed
+    row carries none.
     """
 
     index: int = Field(ge=0)
