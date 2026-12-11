@@ -263,6 +263,8 @@ erDiagram
         date price_changed_at "nullable"
         datetime created_at
         datetime updated_at
+        bool amount_set_by_user
+        bool cadence_set_by_user
     }
     rule_logos {
         text rule_id PK, FK

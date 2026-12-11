@@ -125,6 +125,28 @@ def test_merging_keeps_the_users_word_on_either_series(client: TestClient, tmp_p
     assert merged["status"] == "confirmed"
 
 
+def test_merging_keeps_the_amount_and_cadence_the_user_set(
+    client: TestClient, tmp_path: Path
+) -> None:
+    owner = register(client)
+    account_id = create_account(client, owner)
+    _renamed_subscription(tmp_path, account_id)
+    _detect(client, owner)
+    [suggestion] = _suggestions(client, owner)
+    target_id = suggestion["target"]["id"]
+    patched = client.patch(
+        f"/api/v1/recurring/{target_id}",
+        json={"expected_amount_minor": -1299, "cadence": "quarterly"},
+        headers=owner.headers,
+    )
+    assert patched.status_code == 200, patched.json()
+
+    merged = _merge(client, owner, target_id, suggestion["source"]["id"])
+
+    assert (merged["expected_amount_minor"], merged["cadence"]) == (-1299, "quarterly")
+    assert merged["first_seen_date"] == START.isoformat()
+
+
 def test_a_pair_kept_apart_is_not_proposed_again(client: TestClient, tmp_path: Path) -> None:
     owner = register(client)
     account_id = create_account(client, owner)
