@@ -2234,9 +2234,9 @@
       }
     }
   },
-  "categoryDeleteConfirmLead": "Ses sous-catégories seront supprimées aussi. Les transactions concernées redeviendront non catégorisées.",
+  "categoryDeleteConfirmLead": "Ses sous-catégories et ses règles seront supprimées aussi. Les transactions concernées redeviendront non catégorisées.",
   "@categoryDeleteConfirmLead": {
-    "description": "Lead of the delete-category confirmation. Names what else goes with it, since the deletion cascades."
+    "description": "Lead of the delete-category confirmation. Names what else goes with it (subcategories, the rules filing into them), since the deletion cascades."
   },
   "categoryFormCreateTitle": "Nouvelle catégorie",
   "@categoryFormCreateTitle": {

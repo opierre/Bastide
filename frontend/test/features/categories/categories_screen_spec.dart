@@ -119,12 +119,21 @@ void main() {
   // --- system versus custom ----------------------------------------------------------
 
   testWidgets(
-    'deleting a custom category asks first, then calls the controller',
+    'deleting a custom category asks first, then takes its rules with it',
     (tester) async {
       _useDesktopSurface(tester);
-      final backend = _backend([_own]);
-      await tester.pumpWidget(_wrap(backend: backend));
+      final backend = _backend([_own, _food]);
+      await tester.pumpWidget(
+        _wrap(
+          backend: backend,
+          rules: [
+            testRule(id: 'r1', pattern: 'CAFE DU PORT', categoryId: 'own'),
+            testRule(id: 'r2', priority: 2, categoryId: 'food'),
+          ],
+        ),
+      );
       await tester.pumpAndSettle();
+      expect(find.byKey(const Key('ruleRow-r1')), findsOneWidget);
 
       await _hover(tester, find.byKey(const Key('categoryTreeItem-own')));
       await tester.tap(find.byKey(const Key('categoryMenu-own')));
@@ -132,10 +141,17 @@ void main() {
       await tester.tap(find.byKey(const Key('categoryDelete-own')));
       await tester.pumpAndSettle();
       expect(backend.ids('DELETE', '/categories/:id'), isEmpty);
+      expect(
+        find.textContaining('Ses sous-catégories et ses règles'),
+        findsOneWidget,
+      );
 
       await tester.tap(find.byKey(const Key('categoryDeleteConfirmButton')));
       await tester.pumpAndSettle();
       expect(backend.ids('DELETE', '/categories/:id'), ['own']);
+      expect(find.byKey(const Key('categoryTreeItem-own')), findsNothing);
+      expect(find.byKey(const Key('ruleRow-r1')), findsNothing);
+      expect(find.byKey(const Key('ruleRow-r2')), findsOneWidget);
     },
   );
 

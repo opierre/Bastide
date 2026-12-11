@@ -2887,10 +2887,10 @@ abstract class AppLocalizations {
   /// **'Supprimer la catégorie « {name} » ?'**
   String categoryDeleteConfirmTitle(String name);
 
-  /// Lead of the delete-category confirmation. Names what else goes with it, since the deletion cascades.
+  /// Lead of the delete-category confirmation. Names what else goes with it (subcategories, the rules filing into them), since the deletion cascades.
   ///
   /// In fr, this message translates to:
-  /// **'Ses sous-catégories seront supprimées aussi. Les transactions concernées redeviendront non catégorisées.'**
+  /// **'Ses sous-catégories et ses règles seront supprimées aussi. Les transactions concernées redeviendront non catégorisées.'**
   String get categoryDeleteConfirmLead;
 
   /// Title of the create-category modal.
