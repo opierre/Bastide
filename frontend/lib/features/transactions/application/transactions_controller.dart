@@ -157,7 +157,11 @@ class TransactionFilters {
 
 class TransactionFiltersNotifier extends Notifier<TransactionFilters> {
   @override
-  TransactionFilters build() => const TransactionFilters();
+  TransactionFilters build() {
+    // Nothing of a previous session or a replaced profile carries over.
+    ref.reloadOn(const {});
+    return const TransactionFilters();
+  }
 
   /// An import belongs to one account, so moving to another account drops
   /// the import filter rather than leaving a list that can only be empty.
@@ -350,6 +354,14 @@ class TransactionsController extends AsyncNotifier<TransactionsPage> {
     } finally {
       _reporting = false;
     }
+    // The queue tab has no pager: once its page is filed, the rows still
+    // waiting come up in its place.
+    if (state.value case TransactionsPage(
+      items: [],
+      total: > 0,
+    ) when ref.read(transactionFiltersProvider).isReviewTab) {
+      await refreshQuietly();
+    }
   }
 
   /// Accepts the model's proposal for [transaction] as-is.
@@ -402,7 +414,10 @@ final transactionsControllerProvider =
 /// filter or search narrowing it, and nothing waiting in the review queue.
 /// The panel then shows its empty state alone, without tabs or filters, and
 /// sends the user to the imports. False while the page loads or failed.
-final transactionsHaveNoneProvider = Provider<bool>((ref) {
+///
+/// Disposed with the panel: kept alive, it would rebuild mid-frame when the
+/// next session's sidebar first reads the review count.
+final transactionsHaveNoneProvider = Provider.autoDispose<bool>((ref) {
   final filters = ref.watch(transactionFiltersProvider);
   final reviewCount = ref.watch(reviewCountProvider).value ?? 0;
   return switch (ref.watch(transactionsControllerProvider)) {

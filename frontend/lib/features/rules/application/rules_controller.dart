@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/changes/data_change.dart';
@@ -24,6 +26,15 @@ class RulesController extends AsyncNotifier<List<Rule>> {
     );
   }
 
+  /// One past the highest priority, so a new rule lists last. Not the count:
+  /// deleting a rule leaves a gap, and `count + 1` would land inside the order.
+  int get nextPriority =>
+      (state.value ?? const <Rule>[]).fold(
+        0,
+        (top, r) => max(top, r.priority),
+      ) +
+      1;
+
   /// Creates a rule. A new rule is filed last by default — it has to fall
   /// through the existing set to be worth adding — unless the caller pins a
   /// [priority] itself.
@@ -39,7 +50,7 @@ class RulesController extends AsyncNotifier<List<Rule>> {
     final created = await ref
         .read(rulesRepositoryProvider)
         .create(
-          priority: priority ?? rules.length + 1,
+          priority: priority ?? nextPriority,
           matchField: matchField,
           matchType: matchType,
           pattern: pattern,

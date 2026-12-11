@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/changes/data_change.dart';
 import '../../categories/categories.dart';
 import '../domain/rule.dart';
 import 'rules_controller.dart';
@@ -13,7 +14,11 @@ import 'rules_controller.dart';
 /// the rules the tree counted.
 class RulesCategoryFilter extends Notifier<String?> {
   @override
-  String? build() => null;
+  String? build() {
+    // Nothing of a previous session or a replaced profile carries over.
+    ref.reloadOn(const {});
+    return null;
+  }
 
   void set(String? categoryId) => state = categoryId;
 }

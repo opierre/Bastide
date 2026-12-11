@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../changes/data_change.dart';
+
 /// The row a list/inspector panel has selected, by id; `null` when none is.
 ///
 /// Held by id rather than as a row so a reload (an edited row, a quiet
@@ -9,7 +11,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// [selectedIn] or the panel's own lookup.
 class SelectionNotifier extends Notifier<String?> {
   @override
-  String? build() => null;
+  String? build() {
+    // Nothing of a previous session or a replaced profile carries over.
+    ref.reloadOn(const {});
+    return null;
+  }
 
   /// Selects the row [id] in a list that keeps its inspector beside it.
   void select(String? id) => state = id;

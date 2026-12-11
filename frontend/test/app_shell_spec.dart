@@ -16,6 +16,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
 import 'support/auth_api.dart';
+import 'support/dashboard_fixtures.dart';
 import 'support/fake_api.dart';
 import 'support/fake_backend.dart';
 import 'support/fake_ui_preferences.dart';
@@ -269,6 +270,62 @@ void main() {
       expect(api.callsTo('POST', '/auth/logout'), hasLength(1));
       expect(find.byType(LoginScreen), findsOneWidget);
       expect(find.byKey(const Key('appTopBar')), findsNothing);
+    });
+
+    Future<void> logOutThenSignInAsBob(WidgetTester tester) async {
+      await choose(tester, 'userMenuLogoutItem');
+      api.reply(
+        'POST',
+        '/auth/login',
+        sessionJson(email: 'bob@example.com', displayName: 'Bob'),
+      );
+      await tester.enterText(
+        find.byKey(const Key('loginIdentifierField')),
+        'bob@example.com',
+      );
+      await tester.enterText(
+        find.byKey(const Key('loginPasswordField')),
+        'correct horse',
+      );
+      await tester.tap(find.byKey(const Key('loginSubmitButton')));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('after a logout, the next user sees their own dashboard', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      // Ada's month is empty.
+      expect(find.text('Aucune donnée pour ce mois'), findsOneWidget);
+
+      api.reply('GET', '/dashboard/month', dashboardMonthJson(hasData: true));
+      await logOutThenSignInAsBob(tester);
+
+      expect(find.byKey(const Key('screen-dashboard')), findsOneWidget);
+      expect(api.callsTo('GET', '/dashboard/month'), hasLength(2));
+      expect(find.text('Aucune donnée pour ce mois'), findsNothing);
+    });
+
+    testWidgets('after a logout, the next user starts with no search', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      api.reply('GET', '/categories', <Object>[]);
+      await tester.tap(find.byKey(const Key('nav/transactions')));
+      await tester.pumpAndSettle();
+      final search = find.descendant(
+        of: find.byKey(const Key('transactionsSearchField')),
+        matching: find.byType(TextField),
+      );
+      await tester.enterText(search, 'loyer');
+      await tester.pumpAndSettle();
+
+      await logOutThenSignInAsBob(tester);
+      await tester.tap(find.byKey(const Key('nav/transactions')));
+      await tester.pumpAndSettle();
+
+      expect(tester.widget<TextField>(search).controller!.text, isEmpty);
+      expect(api.callsTo('GET', '/transactions').last.query?['q'], isNull);
     });
   });
 }

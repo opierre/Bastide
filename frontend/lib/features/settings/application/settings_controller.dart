@@ -133,6 +133,8 @@ class SettingsController extends AsyncNotifier<SettingsState> {
   @override
   Future<SettingsState> build() async {
     ref.onDispose(() => _debounce?.cancel());
+    // Nothing of a previous session or a replaced profile carries over.
+    ref.reloadOn(const {});
 
     final settings = await ref.read(settingsRepositoryProvider).read();
     // Probe on mount, but only once the user has opted in: an absent runtime is

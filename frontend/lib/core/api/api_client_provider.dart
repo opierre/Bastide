@@ -16,7 +16,9 @@ class AuthToken extends Notifier<String?> {
 final authTokenProvider = NotifierProvider<AuthToken, String?>(AuthToken.new);
 
 /// The client for the running backend. Rebuilt when the backend restarts,
-/// since a new launch has a new port and a new session token.
+/// since a new launch has a new port and a new session token, and when the
+/// bearer token changes, so every repository built on it, and every provider
+/// watching one, starts over with the new session.
 ///
 /// Read only once the backend is ready: the app shows its startup screen
 /// until then, so nothing that calls the API is built before it.
@@ -25,6 +27,7 @@ final apiClientProvider = Provider<ApiClient>((ref) {
   if (connection == null) {
     throw StateError('The API client was read before the backend was ready.');
   }
+  ref.watch(authTokenProvider);
   return ApiClient(
     baseUrl: connection.baseUrl,
     sessionToken: connection.sessionToken,

@@ -15,6 +15,16 @@ RepaymentTypeName = Literal["constant_payment", "interest_only"]
 #: passed simply reports `remaining_months = 0` until the user flips it.
 MortgageStatus = Literal["active", "repaid", "archived"]
 
+# Upper bounds refuse an absurd input with a 422 before the engine or the database fails on it.
+#: Every amount fits a 32-bit `Integer` column, PostgreSQL's included.
+MAX_AMOUNT_MINOR = 2_147_483_647
+#: 100 %.
+MAX_RATE_BPS = 10_000
+#: 50 years, twice the HCSF limit.
+MAX_TERM_MONTHS = 600
+MIN_FIRST_PAYMENT = date(1900, 1, 1)
+MAX_FIRST_PAYMENT = date(2100, 12, 31)
+
 
 class MortgageCreate(BaseModel):
     """Payload declaring a loan.
@@ -29,12 +39,12 @@ class MortgageCreate(BaseModel):
     lender: str = Field(min_length=1, max_length=255)
     kind: MortgageKind
     repayment_type: RepaymentTypeName
-    principal_minor: int = Field(gt=0)
-    annual_rate_bps: int = Field(ge=0)
-    insurance_monthly_minor: int = Field(ge=0)
-    term_months: int = Field(gt=0)
-    first_payment_date: date
-    upfront_fees_minor: int = Field(default=0, ge=0)
+    principal_minor: int = Field(gt=0, le=MAX_AMOUNT_MINOR)
+    annual_rate_bps: int = Field(ge=0, le=MAX_RATE_BPS)
+    insurance_monthly_minor: int = Field(ge=0, le=MAX_AMOUNT_MINOR)
+    term_months: int = Field(gt=0, le=MAX_TERM_MONTHS)
+    first_payment_date: date = Field(ge=MIN_FIRST_PAYMENT, le=MAX_FIRST_PAYMENT)
+    upfront_fees_minor: int = Field(default=0, ge=0, le=MAX_AMOUNT_MINOR)
     property_id: str | None = None
 
 
@@ -51,12 +61,14 @@ class MortgageUpdate(BaseModel):
     lender: str | None = Field(default=None, min_length=1, max_length=255)
     kind: MortgageKind | None = None
     repayment_type: RepaymentTypeName | None = None
-    principal_minor: int | None = Field(default=None, gt=0)
-    annual_rate_bps: int | None = Field(default=None, ge=0)
-    insurance_monthly_minor: int | None = Field(default=None, ge=0)
-    term_months: int | None = Field(default=None, gt=0)
-    first_payment_date: date | None = None
-    upfront_fees_minor: int | None = Field(default=None, ge=0)
+    principal_minor: int | None = Field(default=None, gt=0, le=MAX_AMOUNT_MINOR)
+    annual_rate_bps: int | None = Field(default=None, ge=0, le=MAX_RATE_BPS)
+    insurance_monthly_minor: int | None = Field(default=None, ge=0, le=MAX_AMOUNT_MINOR)
+    term_months: int | None = Field(default=None, gt=0, le=MAX_TERM_MONTHS)
+    first_payment_date: date | None = Field(
+        default=None, ge=MIN_FIRST_PAYMENT, le=MAX_FIRST_PAYMENT
+    )
+    upfront_fees_minor: int | None = Field(default=None, ge=0, le=MAX_AMOUNT_MINOR)
     property_id: str | None = None
     status: MortgageStatus | None = None
 
@@ -208,13 +220,13 @@ class SimulationCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     label: str = Field(min_length=1, max_length=255)
-    property_price_minor: int = Field(gt=0)
-    down_payment_minor: int = Field(ge=0)
-    principal_minor: int = Field(gt=0)
-    annual_rate_bps: int = Field(ge=0)
-    insurance_monthly_minor: int = Field(ge=0)
-    term_months: int = Field(gt=0)
-    upfront_fees_minor: int = Field(default=0, ge=0)
+    property_price_minor: int = Field(gt=0, le=MAX_AMOUNT_MINOR)
+    down_payment_minor: int = Field(ge=0, le=MAX_AMOUNT_MINOR)
+    principal_minor: int = Field(gt=0, le=MAX_AMOUNT_MINOR)
+    annual_rate_bps: int = Field(ge=0, le=MAX_RATE_BPS)
+    insurance_monthly_minor: int = Field(ge=0, le=MAX_AMOUNT_MINOR)
+    term_months: int = Field(gt=0, le=MAX_TERM_MONTHS)
+    upfront_fees_minor: int = Field(default=0, ge=0, le=MAX_AMOUNT_MINOR)
 
 
 class SimulationUpdate(BaseModel):
@@ -223,13 +235,13 @@ class SimulationUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     label: str | None = Field(default=None, min_length=1, max_length=255)
-    property_price_minor: int | None = Field(default=None, gt=0)
-    down_payment_minor: int | None = Field(default=None, ge=0)
-    principal_minor: int | None = Field(default=None, gt=0)
-    annual_rate_bps: int | None = Field(default=None, ge=0)
-    insurance_monthly_minor: int | None = Field(default=None, ge=0)
-    term_months: int | None = Field(default=None, gt=0)
-    upfront_fees_minor: int | None = Field(default=None, ge=0)
+    property_price_minor: int | None = Field(default=None, gt=0, le=MAX_AMOUNT_MINOR)
+    down_payment_minor: int | None = Field(default=None, ge=0, le=MAX_AMOUNT_MINOR)
+    principal_minor: int | None = Field(default=None, gt=0, le=MAX_AMOUNT_MINOR)
+    annual_rate_bps: int | None = Field(default=None, ge=0, le=MAX_RATE_BPS)
+    insurance_monthly_minor: int | None = Field(default=None, ge=0, le=MAX_AMOUNT_MINOR)
+    term_months: int | None = Field(default=None, gt=0, le=MAX_TERM_MONTHS)
+    upfront_fees_minor: int | None = Field(default=None, ge=0, le=MAX_AMOUNT_MINOR)
 
 
 class SimulationRead(BaseModel):
@@ -254,14 +266,14 @@ class SimulationCompute(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    principal_minor: int = Field(gt=0)
-    annual_rate_bps: int = Field(ge=0)
-    insurance_monthly_minor: int = Field(ge=0)
-    term_months: int = Field(gt=0)
-    upfront_fees_minor: int = Field(default=0, ge=0)
+    principal_minor: int = Field(gt=0, le=MAX_AMOUNT_MINOR)
+    annual_rate_bps: int = Field(ge=0, le=MAX_RATE_BPS)
+    insurance_monthly_minor: int = Field(ge=0, le=MAX_AMOUNT_MINOR)
+    term_months: int = Field(gt=0, le=MAX_TERM_MONTHS)
+    upfront_fees_minor: int = Field(default=0, ge=0, le=MAX_AMOUNT_MINOR)
     #: Without a price, `cost_over_price_bps` is null rather than 0.
-    property_price_minor: int | None = Field(default=None, gt=0)
-    down_payment_minor: int | None = Field(default=None, ge=0)
+    property_price_minor: int | None = Field(default=None, gt=0, le=MAX_AMOUNT_MINOR)
+    down_payment_minor: int | None = Field(default=None, ge=0, le=MAX_AMOUNT_MINOR)
     #: Adds the caller's active loans to the charge side of the ratio, and nothing else.
     include_existing_loans: bool = False
 
