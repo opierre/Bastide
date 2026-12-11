@@ -56,14 +56,45 @@ String decodeOfx(List<int> bytes) {
   }
 }
 
+// A plain decimal with an optional exponent: what Python's `Decimal` reads,
+// minus its non-finite values (`NaN`, `Infinity`), which the backend refuses.
+final _amountRe = RegExp(r'^([+-]?)(\d*)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$');
+
 /// `BALAMT` in minor units, or `null` when it can't be read as a number.
 ///
-/// Deliberately as strict as the backend's `_parse_amount_minor` (a plain
-/// decimal, `.` separator): reading a figure here that the backend would reject
-/// would show the user a balance the first import then fails to reproduce.
+/// Mirrors the backend's `_parse_amount_minor`: a `,` decimal mark is read as
+/// `.` (OFX 1.x allows it), and extra decimals round half-up on the integer,
+/// away from zero, the way `Decimal` + `ROUND_HALF_UP` do. Done on text, never
+/// through a `double`, so the prefilled balance is the cent the first import
+/// reconciles against.
 int? _parseAmountMinor(String? value) {
-  final parsed = value == null ? null : double.tryParse(value.trim());
-  return parsed == null ? null : (parsed * 100).round();
+  final match = _amountRe.firstMatch(value?.trim().replaceAll(',', '.') ?? '');
+  if (match == null) return null;
+  final whole = match.group(2)!;
+  final fraction = match.group(3) ?? '';
+  if (whole.isEmpty && fraction.isEmpty) return null;
+  final mantissa = BigInt.parse('$whole$fraction');
+  if (mantissa == BigInt.zero) return 0;
+  final exponent = int.tryParse(match.group(4) ?? '0');
+  if (exponent == null) return null;
+  // Minor units = mantissa * 10^shift.
+  final shift = 2 - fraction.length + exponent;
+  // Past 20 digits no amount fits in an int, and 10^shift would be huge.
+  if (shift > 20) return null;
+  BigInt minor;
+  if (shift >= 0) {
+    minor = mantissa * BigInt.from(10).pow(shift);
+  } else if (-shift > whole.length + fraction.length) {
+    minor = BigInt.zero; // below half a cent
+  } else {
+    final divisor = BigInt.from(10).pow(-shift);
+    minor = mantissa ~/ divisor;
+    if (mantissa.remainder(divisor) * BigInt.two >= divisor) {
+      minor += BigInt.one;
+    }
+  }
+  if (!minor.isValidInt) return null;
+  return match.group(1) == '-' ? -minor.toInt() : minor.toInt();
 }
 
 /// An OFX timestamp (`YYYYMMDD` plus an optional time and zone we ignore), or
