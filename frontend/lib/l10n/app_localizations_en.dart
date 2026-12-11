@@ -914,6 +914,19 @@ class AppLocalizationsEn extends AppLocalizations {
       'Another account already uses this bank account id.';
 
   @override
+  String accountErrorSettlesCards(int count, String cards) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'This account still pays the cards $cards. Link them to another account first.',
+      one:
+          'This account still pays the card $cards. Link it to another account first.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get accountErrorValidation => 'Some information is invalid.';
 
   @override

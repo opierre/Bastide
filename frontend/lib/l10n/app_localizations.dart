@@ -1465,6 +1465,12 @@ abstract class AppLocalizations {
   /// **'Un autre compte utilise déjà cet identifiant bancaire.'**
   String get accountErrorOfxIdTaken;
 
+  /// Localized message for the backend's ACCOUNT_SETTLES_CARDS error code, raised when archiving an account that still settles open deferred cards. cards is their names, comma-separated.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{Ce compte règle encore la carte {cards}. Reliez-la d’abord à un autre compte.} other{Ce compte règle encore les cartes {cards}. Reliez-les d’abord à un autre compte.}}'**
+  String accountErrorSettlesCards(int count, String cards);
+
   /// Localized message for the backend's VALIDATION_ERROR error code.
   ///
   /// In fr, this message translates to:

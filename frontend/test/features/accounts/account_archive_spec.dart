@@ -70,4 +70,37 @@ void main() {
     expect(find.text('Compte introuvable.'), findsOneWidget);
     expect(results, isEmpty);
   });
+
+  testWidgets('an account that still pays a card names the card to relink', (
+    tester,
+  ) async {
+    final backend = AccountsApi(FakeApi(), accounts: [_account]);
+    backend.api.fail(
+      'DELETE',
+      '/accounts/:id',
+      code: 'ACCOUNT_SETTLES_CARDS',
+      details: {
+        'cards': [
+          {'id': 'card-1', 'name': 'Visa Exemple'},
+        ],
+      },
+    );
+    final results = <bool>[];
+    await tester.pumpWidget(_wrap(backend, results));
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('accountArchiveConfirmButton')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('accountArchiveModal')), findsOneWidget);
+    expect(
+      find.text(
+        'Ce compte règle encore la carte Visa Exemple. '
+        'Reliez-la d’abord à un autre compte.',
+      ),
+      findsOneWidget,
+    );
+    expect(results, isEmpty);
+  });
 }

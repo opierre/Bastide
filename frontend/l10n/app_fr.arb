@@ -1106,6 +1106,18 @@
   "@accountErrorOfxIdTaken": {
     "description": "Localized message for the backend's ACCOUNT_OFX_ID_TAKEN error code, raised when the bank account id read from a statement is already bound to another account."
   },
+  "accountErrorSettlesCards": "{count, plural, =1{Ce compte règle encore la carte {cards}. Reliez-la d’abord à un autre compte.} other{Ce compte règle encore les cartes {cards}. Reliez-les d’abord à un autre compte.}}",
+  "@accountErrorSettlesCards": {
+    "description": "Localized message for the backend's ACCOUNT_SETTLES_CARDS error code, raised when archiving an account that still settles open deferred cards. cards is their names, comma-separated.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "cards": {
+        "type": "String"
+      }
+    }
+  },
   "accountErrorValidation": "Certaines informations sont invalides.",
   "@accountErrorValidation": {
     "description": "Localized message for the backend's VALIDATION_ERROR error code."

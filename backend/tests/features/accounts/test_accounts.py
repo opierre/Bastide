@@ -129,6 +129,24 @@ def test_a_deferred_card_needs_a_valid_settlement_account(client: TestClient) ->
         assert response.json()["error"]["code"] == "ACCOUNT_SETTLEMENT_ACCOUNT_INVALID"
 
 
+def test_an_account_that_settles_an_open_card_cannot_be_archived(client: TestClient) -> None:
+    headers = register(client)
+    checking_id = _create(client, headers)["id"]
+    card_id = _create(client, headers, **_card(settlement_account_id=checking_id))["id"]
+    url = f"/api/v1/accounts/{checking_id}"
+
+    refused = client.delete(url, headers=headers)
+    assert refused.status_code == 409
+    error = refused.json()["error"]
+    assert error["code"] == "ACCOUNT_SETTLES_CARDS"
+    assert error["details"] == {"cards": [{"id": card_id, "name": "Carte différée"}]}
+    assert client.get(f"{url}/overview", headers=headers).json()["account"]["archived"] is False
+
+    # Once the card is archived, nothing open is settled from the account any more.
+    assert client.delete(f"/api/v1/accounts/{card_id}", headers=headers).status_code == 204
+    assert client.delete(url, headers=headers).status_code == 204
+
+
 def test_the_bank_account_id_finds_its_account(client: TestClient) -> None:
     headers = register(client, "amelie@example.com")
     created = _create(client, headers, ofx_account_id=ACCTID)
