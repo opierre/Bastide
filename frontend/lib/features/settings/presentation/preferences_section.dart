@@ -69,28 +69,35 @@ class PreferencesSection extends ConsumerWidget {
           name: l10n.settingsThemeTitle,
           description: l10n.settingsThemeNote,
           children: [
-            AppSegmented<ThemePreference>(
-              value: user?.theme ?? ThemePreference.dark,
-              // Applies at once, like the language below.
-              onChanged: (value) =>
-                  apply(profile.setTheme(value), l10n.settingsThemeSaveFailed),
-              segments: [
-                AppSegment(
-                  key: const Key('settingsThemeSystemOption'),
-                  value: ThemePreference.system,
-                  label: l10n.settingsThemeSystem,
+            // Unbounded width: the segments hug their labels instead of
+            // sharing the row's right column (`00` §6, padding 2 10).
+            UnconstrainedBox(
+              constrainedAxis: Axis.vertical,
+              child: AppSegmented<ThemePreference>(
+                value: user?.theme ?? ThemePreference.dark,
+                // Applies at once, like the language below.
+                onChanged: (value) => apply(
+                  profile.setTheme(value),
+                  l10n.settingsThemeSaveFailed,
                 ),
-                AppSegment(
-                  key: const Key('settingsThemeDarkOption'),
-                  value: ThemePreference.dark,
-                  label: l10n.settingsThemeDark,
-                ),
-                AppSegment(
-                  key: const Key('settingsThemeLightOption'),
-                  value: ThemePreference.light,
-                  label: l10n.settingsThemeLight,
-                ),
-              ],
+                segments: [
+                  AppSegment(
+                    key: const Key('settingsThemeSystemOption'),
+                    value: ThemePreference.system,
+                    label: l10n.settingsThemeSystem,
+                  ),
+                  AppSegment(
+                    key: const Key('settingsThemeDarkOption'),
+                    value: ThemePreference.dark,
+                    label: l10n.settingsThemeDark,
+                  ),
+                  AppSegment(
+                    key: const Key('settingsThemeLightOption'),
+                    value: ThemePreference.light,
+                    label: l10n.settingsThemeLight,
+                  ),
+                ],
+              ),
             ),
           ],
         ),
@@ -99,30 +106,33 @@ class PreferencesSection extends ConsumerWidget {
           name: l10n.settingsTextSizeTitle,
           description: l10n.settingsTextSizeNote,
           children: [
-            AppSegmented<TextSizePreference>(
-              value: user?.textSize ?? TextSizePreference.normal,
-              // Applies at once, like the theme above.
-              onChanged: (value) => apply(
-                profile.setTextSize(value),
-                l10n.settingsTextSizeSaveFailed,
+            UnconstrainedBox(
+              constrainedAxis: Axis.vertical,
+              child: AppSegmented<TextSizePreference>(
+                value: user?.textSize ?? TextSizePreference.normal,
+                // Applies at once, like the theme above.
+                onChanged: (value) => apply(
+                  profile.setTextSize(value),
+                  l10n.settingsTextSizeSaveFailed,
+                ),
+                segments: [
+                  AppSegment(
+                    key: const Key('settingsTextSizeNormalOption'),
+                    value: TextSizePreference.normal,
+                    label: l10n.settingsTextSizeNormal,
+                  ),
+                  AppSegment(
+                    key: const Key('settingsTextSizeLargeOption'),
+                    value: TextSizePreference.large,
+                    label: l10n.settingsTextSizeLarge,
+                  ),
+                  AppSegment(
+                    key: const Key('settingsTextSizeXLargeOption'),
+                    value: TextSizePreference.xlarge,
+                    label: l10n.settingsTextSizeXLarge,
+                  ),
+                ],
               ),
-              segments: [
-                AppSegment(
-                  key: const Key('settingsTextSizeNormalOption'),
-                  value: TextSizePreference.normal,
-                  label: l10n.settingsTextSizeNormal,
-                ),
-                AppSegment(
-                  key: const Key('settingsTextSizeLargeOption'),
-                  value: TextSizePreference.large,
-                  label: l10n.settingsTextSizeLarge,
-                ),
-                AppSegment(
-                  key: const Key('settingsTextSizeXLargeOption'),
-                  value: TextSizePreference.xlarge,
-                  label: l10n.settingsTextSizeXLarge,
-                ),
-              ],
             ),
           ],
         ),
@@ -131,24 +141,27 @@ class PreferencesSection extends ConsumerWidget {
           name: l10n.settingsLanguageTitle,
           description: l10n.settingsLanguageNote,
           children: [
-            AppSegmented<String>(
-              value: activeLocale.languageCode,
-              // Switching takes effect immediately, including the chrome: the
-              // description promises that, so it must not need a save.
-              onChanged: (value) =>
-                  ref.read(localeProvider.notifier).setLocale(Locale(value)),
-              segments: [
-                AppSegment(
-                  key: const Key('settingsLocaleFrenchOption'),
-                  value: 'fr',
-                  label: l10n.authLocaleFrench,
-                ),
-                AppSegment(
-                  key: const Key('settingsLocaleEnglishOption'),
-                  value: 'en',
-                  label: l10n.authLocaleEnglish,
-                ),
-              ],
+            UnconstrainedBox(
+              constrainedAxis: Axis.vertical,
+              child: AppSegmented<String>(
+                value: activeLocale.languageCode,
+                // Switching takes effect immediately, including the chrome: the
+                // description promises that, so it must not need a save.
+                onChanged: (value) =>
+                    ref.read(localeProvider.notifier).setLocale(Locale(value)),
+                segments: [
+                  AppSegment(
+                    key: const Key('settingsLocaleFrenchOption'),
+                    value: 'fr',
+                    label: l10n.authLocaleFrench,
+                  ),
+                  AppSegment(
+                    key: const Key('settingsLocaleEnglishOption'),
+                    value: 'en',
+                    label: l10n.authLocaleEnglish,
+                  ),
+                ],
+              ),
             ),
           ],
         ),
