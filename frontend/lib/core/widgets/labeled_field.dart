@@ -122,7 +122,9 @@ TextStyle fieldSuffixStyle(BuildContext context) => Theme.of(
 /// The unit is a suffix icon rather than `suffixText`, which Flutter hides
 /// until the field has focus or a value: the unit is always shown. The
 /// decorator already leaves 4 px before a suffix icon; the padding brings the
-/// gap to [AppSpacing.sm], the one [ReadOnlyField] leaves.
+/// gap to [AppSpacing.sm], the one [ReadOnlyField] leaves. The decorator also
+/// drops the content's end padding beside a suffix icon, so the icon carries
+/// the theme's 10 px itself.
 InputDecoration suffixedFieldDecoration(
   BuildContext context,
   String? suffix, {
@@ -134,11 +136,15 @@ InputDecoration suffixedFieldDecoration(
       : Padding(
           padding: const EdgeInsetsDirectional.only(
             start: AppSpacing.sm - AppSpacing.xs,
+            end: _fieldEndPadding,
           ),
           child: Text(suffix, style: fieldSuffixStyle(context)),
         ),
   suffixIconConstraints: const BoxConstraints(),
 );
+
+/// A field's padding after its unit: the theme's `contentPadding` (`00` §7).
+const _fieldEndPadding = AppSpacing.sm + AppSpacing.xxs;
 
 /// A value the user is shown but cannot change (`00` §6): no border, the
 /// value in `textSecondary` after a 14 px `lock`. The permanence itself is
@@ -185,6 +191,7 @@ class ReadOnlyField extends StatelessWidget {
           if (suffix != null) ...[
             const SizedBox(width: AppSpacing.sm),
             Text(suffix!, style: fieldSuffixStyle(context)),
+            const SizedBox(width: _fieldEndPadding),
           ],
         ],
       ),
