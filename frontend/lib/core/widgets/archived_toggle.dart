@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
 import '../theme/tokens.dart';
+import 'focus_tap.dart';
 
 /// The link under a list that shows or hides its archived rows: `archive`
 /// 14 px + [label] (« 2 objectifs archivés »), 12 `textSecondary`.
@@ -32,8 +33,8 @@ class ArchivedToggle extends StatelessWidget {
       expanded: open,
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
+        child: FocusTap(
+          radius: AppRadii.item,
           onTap: onTap,
           child: Row(
             mainAxisSize: MainAxisSize.min,

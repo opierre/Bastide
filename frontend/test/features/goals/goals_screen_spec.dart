@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:bastide/core/api/api_client.dart';
 import 'package:bastide/core/l10n/formats.dart';
@@ -10,6 +9,7 @@ import 'package:bastide/features/goals/domain/goal_allocation.dart';
 import 'package:bastide/features/goals/presentation/goals_screen.dart';
 import 'package:bastide/features/imports/application/imports_controller.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -17,6 +17,7 @@ import '../../support/fake_api.dart';
 import '../../support/goals_api.dart';
 import '../../support/goals_fixtures.dart';
 import '../../support/imports_api.dart';
+import '../../support/keyboard.dart';
 import '../../support/pump_panel.dart';
 
 /// A 1 × 1 PNG: a picture the banner can show.
@@ -110,6 +111,20 @@ void main() {
     expect(find.byKey(const Key('goalAllocationRow-al1')), findsOneWidget);
     expect(find.text('+${_money(50000)}'), findsOneWidget);
     expect(find.text(_money(-10000)), findsOneWidget);
+  });
+
+  testWidgets('Tab reaches a goal row and Enter opens it', (tester) async {
+    _useDesktopSurface(tester);
+    await tester.pumpWidget(
+      _wrap(goals: GoalsApi(FakeApi(), goals: specGoals())),
+    );
+    await tester.pumpAndSettle();
+
+    await tabTo(tester, find.byKey(const Key('goalRow-g3')));
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+
+    expect(_inInspector(find.text('Voyage Japon')), findsOneWidget);
   });
 
   testWidgets('the archived link lists dimmed rows; one can be unarchived', (

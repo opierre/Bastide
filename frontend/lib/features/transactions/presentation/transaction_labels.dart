@@ -5,6 +5,7 @@ import '../../../core/l10n/category_display.dart';
 import '../../../core/l10n/date_display.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/category_label.dart';
+import '../../../core/widgets/focus_tap.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../categories/categories.dart';
 import '../application/transaction_selection.dart';
@@ -116,8 +117,9 @@ class TransactionCategoryLabel extends ConsumerWidget {
       onTap: confidence == null ? onTap : null,
     );
     if (confidence == null) return label;
-    return GestureDetector(
+    return FocusTap(
       onTap: onTap,
+      radius: AppRadii.item,
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [

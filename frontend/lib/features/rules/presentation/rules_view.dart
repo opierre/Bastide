@@ -7,6 +7,7 @@ import '../../../core/widgets/app_link.dart';
 import '../../../core/widgets/app_table.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../core/widgets/app_tooltip.dart';
+import '../../../core/widgets/focus_tap.dart';
 import '../../../core/widgets/inline_banner.dart';
 import '../../../core/widgets/note_line.dart';
 import '../../../core/widgets/primary_button.dart';
@@ -193,8 +194,9 @@ class _CategoryFilterSelect extends ConsumerWidget {
                 label: l10n.rulesFilterClear,
                 child: MouseRegion(
                   cursor: SystemMouseCursors.click,
-                  child: GestureDetector(
+                  child: FocusTap(
                     key: const Key('rulesFilterClear'),
+                    radius: AppRadii.item,
                     onTap: () => ref
                         .read(rulesCategoryFilterProvider.notifier)
                         .set(null),

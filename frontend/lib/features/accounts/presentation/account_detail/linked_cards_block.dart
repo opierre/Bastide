@@ -10,6 +10,7 @@ import '../../../../core/theme/tokens.dart';
 import '../../../../core/widgets/amount_text.dart';
 import '../../../../core/widgets/app_link.dart';
 import '../../../../core/widgets/app_table.dart';
+import '../../../../core/widgets/focus_tap.dart';
 import '../../../../core/widgets/monogram_avatar.dart';
 import '../../../../core/widgets/section_heading.dart';
 import '../../../../core/widgets/status_text.dart';
@@ -137,9 +138,9 @@ class _LinkedCardRow extends ConsumerWidget {
               Flexible(
                 child: MouseRegion(
                   cursor: SystemMouseCursors.click,
-                  child: GestureDetector(
+                  child: FocusTap(
                     key: Key('accountDetailRuleMissing-${card.accountId}'),
-                    behavior: HitTestBehavior.opaque,
+                    radius: AppRadii.item,
                     onTap: () => _openRule(context, cardAccount),
                     child: StatusText(
                       label: l10n.accountDetailRuleMissing,

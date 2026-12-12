@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../l10n/app_localizations.dart';
 import '../theme/tokens.dart';
 import 'app_modal.dart';
+import 'focus_tap.dart';
 
 /// Makes a small logo picture open larger when clicked.
 ///
@@ -28,9 +29,9 @@ class LogoZoomTarget extends StatelessWidget {
       label: l10n.logoZoomOpen,
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
-        child: GestureDetector(
+        child: FocusTap(
           key: const Key('logoZoomTarget'),
-          behavior: HitTestBehavior.opaque,
+          radius: AppRadii.monogramSmall,
           onTap: () => showLogoZoom(context, bytes),
           // The button's label says what it does; the chip's own monogram
           // letter, drawn while the picture decodes, would only add noise.

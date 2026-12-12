@@ -3,12 +3,14 @@ import 'package:bastide/features/categories/presentation/categories_screen.dart'
 import 'package:bastide/features/rules/domain/rule.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fake_api.dart';
 import '../../support/categories_fixtures.dart';
 import '../../support/rules_fixtures.dart';
 import '../../support/rules_api.dart';
+import '../../support/keyboard.dart';
 import '../../support/pump_panel.dart';
 
 Widget _wrap({
@@ -115,6 +117,27 @@ void main() {
       expect(find.byKey(const Key('ruleHandle-r1')), findsOneWidget);
     },
   );
+
+  testWidgets('Tab reaches a category and Enter selects it', (tester) async {
+    _useDesktopSurface(tester);
+    await tester.pumpWidget(
+      _wrap(
+        backend: _backend([_food, _groceries]),
+        rules: [testRule(id: 'r1', categoryId: 'groceries')],
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tabTo(tester, find.byKey(const Key('categoryTreeItem-food')));
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('rulesFilterChip')), findsOneWidget);
+    expect(
+      find.byKey(const Key('categoryTreeSubitem-groceries')),
+      findsOneWidget,
+    );
+  });
 
   // --- system versus custom ----------------------------------------------------------
 

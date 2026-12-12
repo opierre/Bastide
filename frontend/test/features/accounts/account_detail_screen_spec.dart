@@ -9,13 +9,16 @@ import 'package:bastide/core/widgets/bar_charts.dart';
 import 'package:bastide/core/widgets/chart_frame.dart';
 import 'package:bastide/core/widgets/chart_scale.dart';
 import 'package:bastide/features/accounts/presentation/link_card_dialog.dart';
+import 'package:bastide/features/accounts/presentation/settlement_rule_dialog.dart';
 import 'package:bastide/features/transactions/domain/transaction.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/route_probe.dart';
 import '../../support/accounts_api.dart' hide accountJson;
 import '../../support/fake_api.dart';
+import '../../support/keyboard.dart';
 import '../../support/transactions_api.dart';
 import '../../support/pump_panel.dart';
 import 'account_overview_fixtures.dart';
@@ -217,6 +220,25 @@ void main() {
     );
     expect(find.text('Prélèvement non planifié'), findsOneWidget);
     expect(find.byKey(const Key('transactionRow-t1')), findsOneWidget);
+  });
+
+  testWidgets('Tab reaches the missing-rule link and Enter opens the rule', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      _wrap(accountId: 'acc-1', overview: () => checkingOverviewJson()),
+    );
+    await tester.pumpAndSettle();
+
+    await tabTo(
+      tester,
+      find.byKey(const Key('accountDetailRuleMissing-card-2')),
+    );
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SettlementRuleDialog), findsOneWidget);
   });
 
   testWidgets('an unlinked card is linked from the section and shows at once', (

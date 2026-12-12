@@ -11,6 +11,7 @@ import '../../../core/widgets/app_menu.dart';
 import '../../../core/widgets/app_popover.dart';
 import '../../../core/widgets/app_slider.dart';
 import '../../../core/widgets/app_toggle.dart';
+import '../../../core/widgets/focus_tap.dart';
 import '../../../core/widgets/inline_banner.dart';
 import '../../../core/widgets/labeled_field.dart';
 import '../../../core/widgets/state_views.dart';
@@ -396,9 +397,9 @@ class _ModelMenuButton extends StatelessWidget {
       message: l10n.settingsAiModelChoose,
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
-        child: GestureDetector(
+        child: FocusTap(
           key: const Key('settingsAiModelMenu'),
-          behavior: HitTestBehavior.opaque,
+          radius: AppRadii.control,
           onTap: onTap,
           child: SizedBox.square(dimension: AppSizes.formField, child: chevron),
         ),

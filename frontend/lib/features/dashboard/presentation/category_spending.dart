@@ -6,6 +6,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/amount_text.dart';
 import '../../../core/widgets/category_label.dart';
+import '../../../core/widgets/focus_tap.dart';
 import '../../../core/widgets/motion/measure_tween.dart';
 import '../../../core/widgets/note_line.dart';
 import '../../../core/widgets/section_heading.dart';
@@ -133,9 +134,10 @@ class _SpendingRowViewState extends State<_SpendingRowView> {
       cursor: SystemMouseCursors.click,
       onEnter: (_) => setState(() => _hovered = true),
       onExit: (_) => setState(() => _hovered = false),
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: FocusTap(
         onTap: widget.onTap,
+        // Square ring, like a table row: the row has no corners.
+        radius: 0,
         child: Semantics(
           button: true,
           child: Container(
