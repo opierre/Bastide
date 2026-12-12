@@ -63,7 +63,7 @@ session stays open and every other session of the user is signed out.
 | Group | Row | Right side |
 |---|---|---|
 | Affichage | Thème · « Sombre, clair, ou celui de votre système. » | Segmented « Système · Sombre · Clair ». Default « Sombre ». Applies at once. |
-| | Taille du texte · « Agrandit tout le texte de l’application. » | Segmented « Normal · Grand · Très grand ». Default « Normal ». Applies at once to every text of the app (`00` §3 « Text size »). |
+| | Taille du texte · « Agrandit tout le texte de l’application. » | Segmented « Grand · Très grand ». Default « Grand ». Applies at once to every text of the app (`00` §3 « Text size »). |
 | | Langue · « S’applique immédiatement à toute l’interface. » | Segmented « Français · English ». |
 | | Formats · « Dates et montants suivent la langue choisie. » | Key/value list: Date « 14 mai 2026 · 14/05/2026 »; Montant « −1 234,56 € ». |
 | Argent | Devise · « Choisie à l’inscription et appliquée à tous vos comptes. Elle ne peut pas être modifiée dans cette version. » | Read-only value: `lock` + « EUR, euro (€) ». |
@@ -74,8 +74,8 @@ Three rows change what exists today and need more than a restyle:
 - « Objectif de taux d’épargne » is a stored per-user value (`savings_rate_goal_percent`,
   1–50 %, default 20). The Dashboard summary carries it, so the repère's mark and the goal status
   follow it.
-- « Taille du texte » is a stored per-user value (`text_size`: `normal`, `large`, `xlarge`;
-  default `normal`), like the theme; the app applies it before the save answers.
+- « Taille du texte » is a stored per-user value (`text_size`: `large`, `xlarge`;
+  default `large`), like the theme; the app applies it before the save answers.
 - « Revenu déclaré » is edited only here. Every « Déclarer un revenu » action in Crédits and
   Simulateur opens Préférences (`/settings?focus=income`), scrolls this row into view and focuses
   its field; both panels re-read the value once it is saved.
