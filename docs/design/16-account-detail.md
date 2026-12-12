@@ -53,7 +53,7 @@ masked number under it (« •••• 4821 », `textTertiary`, omitted when un
 
 ### 4. Opérations
 Heading; right link « Ouvrir dans Transactions » (filtered on this account). Table: Opération
-(monogram + label) · Catégorie (category label led by the category's glyph 14 px in its hue
+(monogram + label) · Catégorie (category label led by the category's glyph 16 px in its hue
 in place of the dot, `00` §7; « Non catégorisé » unchanged) · Date (right, `textSecondary`) · Montant
 (right, signed). The 8 most recent.
 

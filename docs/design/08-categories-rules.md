@@ -17,10 +17,10 @@ Flush panel, two panes: **category tree** (340 px, right hairline, padding 16 12
   (new category).
 - First item: « Toutes les règles » with the total count; selected by default.
 - One item per top-level category, in the user's order (30 px, radius 6, the nav-item recipe):
-  `chevron-right` / `chevron-down` 14 px `textTertiary` · 8 px dot in the category hue ·
-  category icon 14 px in the category hue · name · on the right, 11 `textTertiary`: « 2 règles », or « aucune
+  `chevron-right` / `chevron-down` 16 px `textTertiary` · 8 px dot in the category hue ·
+  category icon 16 px in the category hue · name · on the right, 11 `textTertiary`: « 2 règles », or « aucune
   règle » in `warning`.
-- An open category lists its subcategories indented 52 px, each with its own icon 14 px in
+- An open category lists its subcategories indented 52 px, each with its own icon 16 px in
   its main category's hue and no dot, then a `textTertiary` item `plus` + « Sous-catégorie ».
 - Selected item: `hover` ground, `text`.
 - A system category shows a `lock` 14 px `textTertiary` on hover in place of the menu; a
@@ -35,7 +35,7 @@ Flush panel, two panes: **category tree** (340 px, right hairline, padding 16 12
   spacer · 12 `textTertiary`: « Appliquées dans cet ordre. Une catégorie choisie à la main
   n’est jamais remplacée. » · the pack actions (import a file, import the built-in pack,
   export), 8 px apart: secondary icon buttons, 28 px high with the button's 0 10 padding
-  around the 14 px icon (36 × 28), each named by a tooltip.
+  around the 16 px icon (36 × 28), each named by a tooltip.
 - Table, edge to edge:
 
 | Column | Content |

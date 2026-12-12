@@ -98,7 +98,7 @@ Shown in the app window while the local engine starts, and when it fails.
 - Ground `bg`, tomettes with the auth radial fade. One centred column: Plan mark 64 px (theme
   colours) · « Bastide » 26/600 · « Vos données restent sur cet ordinateur. » 13
   `textSecondary` · 24 px · a status line 12 `textTertiary`.
-- Status line: « Démarrage du moteur local… » with a 14 px spinner before it. Translated.
+- Status line: « Démarrage du moteur local… » with a 16 px spinner before it. Translated.
 - Failure: the status line becomes a `negative` status text with the reason, and a secondary
   « Réessayer » sits under it. Version mismatch (debug builds): the existing message, with
   « Relancer » and ghost « Continuer quand même ».

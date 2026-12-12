@@ -39,7 +39,7 @@ category label (130 px) · bar (6 px, category hue, length relative to the large
 (right, 90 px) · share (right, 56 px, `textTertiary`). No row borders. At most 8 rows; beyond,
 the smallest fold into « Autres ». Clicking a row opens Transactions filtered on that category
 and month.
-The category label leads with the category's glyph, 14 px in its hue, in place of the dot, as
+The category label leads with the category's glyph, 16 px in its hue, in place of the dot, as
 in a category menu (`00` §7); « Autres » takes the glyph of the « Autres » bucket in the grey
 hue, and « Non catégorisé » keeps its dashed underline, without a glyph. The glyph sits in the
 label column, so the bars still start on one line.
