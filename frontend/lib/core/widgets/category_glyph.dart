@@ -16,12 +16,14 @@ class CategoryGlyph extends StatelessWidget {
     required this.name,
     required this.kind,
     required this.slot,
+    this.size = AppSizes.iconSmall,
   });
 
   final String icon;
   final String name;
   final String kind;
   final CategorySlot slot;
+  final double size;
 
   @override
   Widget build(BuildContext context) {
@@ -30,7 +32,7 @@ class CategoryGlyph extends StatelessWidget {
         CategoryIcons.slugKeys[categorySlugFor(name: name, kind: kind)];
     return Icon(
       CategoryIcons.forKey(key),
-      size: AppSizes.iconSmall,
+      size: size,
       color: context.categoryColors.forSlot(slot),
     );
   }

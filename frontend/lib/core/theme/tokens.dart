@@ -608,6 +608,7 @@ abstract final class AppSizes {
   /// text (`00` §10).
   static const icon = 16.0;
   static const iconSmall = 14.0;
+  static const iconLarge = 20.0;
   static const iconStatus = 13.0;
 
   /// The user's avatar in the sidebar foot (`00` §5).
@@ -859,7 +860,7 @@ abstract final class AppCategoriesPanel {
 
   /// A subcategory's indent in the tree: past the chevron, the dot and the
   /// icon of its parent.
-  static const subcategoryIndent = 52.0;
+  static const subcategoryIndent = 58.0;
 
   /// The rules table's « Ordre » column: the grip and the position.
   static const orderColumn = 60.0;

@@ -51,6 +51,7 @@ class AppButton extends StatefulWidget {
     this.expand = false,
     this.iconOnly = false,
     this.padded = false,
+    this.iconSize = AppSizes.iconSmall,
   });
 
   final String label;
@@ -61,8 +62,9 @@ class AppButton extends StatefulWidget {
   final AppButtonVariant variant;
   final AppButtonSize size;
 
-  /// Optional 14 px leading icon.
+  /// Optional leading icon, [iconSize] px (14 by default).
   final IconData? icon;
+  final double iconSize;
 
   /// Not pressable while loading, but not disabled either: the button keeps
   /// its full colour so the submit reads as in flight.
@@ -111,7 +113,7 @@ class _AppButtonState extends State<AppButton> {
 
     final iconOnly = widget.iconOnly && widget.icon != null;
     final square = iconOnly && !widget.padded;
-    final icon = Icon(widget.icon, size: AppSizes.iconSmall, color: foreground);
+    final icon = Icon(widget.icon, size: widget.iconSize, color: foreground);
     final content = square
         ? icon
         // A row, as for a label: it centres the icon in the 28 px height
@@ -125,7 +127,7 @@ class _AppButtonState extends State<AppButton> {
               if (widget.isLoading) ...[
                 SizedBox.square(
                   key: const Key('appButtonSpinner'),
-                  dimension: AppSizes.iconSmall,
+                  dimension: widget.iconSize,
                   child: CircularProgressIndicator(
                     strokeWidth: 1.5,
                     color: foreground,
@@ -133,7 +135,7 @@ class _AppButtonState extends State<AppButton> {
                 ),
                 const SizedBox(width: AppSpacing.xsPlus),
               ] else if (widget.icon != null) ...[
-                Icon(widget.icon, size: AppSizes.iconSmall, color: foreground),
+                Icon(widget.icon, size: widget.iconSize, color: foreground),
                 const SizedBox(width: AppSpacing.xsPlus),
               ],
               Flexible(
