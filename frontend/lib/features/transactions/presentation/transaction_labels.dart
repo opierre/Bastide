@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/l10n/category_display.dart';
 import '../../../core/l10n/date_display.dart';
 import '../../../core/theme/tokens.dart';
+import '../../../core/widgets/category_glyph.dart';
 import '../../../core/widgets/category_label.dart';
 import '../../../core/widgets/focus_tap.dart';
 import '../../../l10n/app_localizations.dart';
@@ -114,6 +115,15 @@ class TransactionCategoryLabel extends ConsumerWidget {
       label: localizedCategoryName(l10n, topName),
       slot: slot,
       subcategory: sub == null ? null : localizedCategoryName(l10n, sub.name),
+      // The operation's own category draws the glyph (its subcategory's
+      // when it has one), in the top-level hue, as in the category picker.
+      glyph: CategoryGlyph(
+        key: const Key('transactionCategoryGlyph'),
+        icon: category.icon,
+        name: category.name,
+        kind: category.kind,
+        slot: slot,
+      ),
       onTap: confidence == null ? onTap : null,
     );
     if (confidence == null) return label;
