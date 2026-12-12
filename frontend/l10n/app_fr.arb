@@ -4096,6 +4096,10 @@
   "@subscriptionDetailMoreActions": {
     "description": "Accessible name of the series detail's ellipsis button in the title bar."
   },
+  "subscriptionDetailChooseCategory": "Non catégorisé, choisir une catégorie",
+  "@subscriptionDetailChooseCategory": {
+    "description": "Accessible name of the « Non catégorisé » label in the series detail, which opens the category picker."
+  },
   "subscriptionFormEditTitle": "Modifier le paiement récurrent",
   "@subscriptionFormEditTitle": {
     "description": "Title of the modal when editing an existing series."

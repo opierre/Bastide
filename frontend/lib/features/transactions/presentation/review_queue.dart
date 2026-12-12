@@ -23,7 +23,7 @@ import '../../rules/rules.dart';
 import '../application/review_session.dart';
 import '../domain/transaction.dart';
 import 'ai_run_banner.dart';
-import 'category_picker.dart';
+import 'transaction_category_picker.dart';
 import 'transaction_error_localizer.dart';
 import 'transaction_labels.dart';
 
@@ -387,7 +387,7 @@ class _ReviewRowState extends ConsumerState<_ReviewRow> {
                         label: l10n.reviewCorrect,
                         onPressed: isConfirming
                             ? null
-                            : () => showCategoryPicker(
+                            : () => showTransactionCategoryPicker(
                                 anchor,
                                 ref,
                                 transaction: transaction,
@@ -399,7 +399,7 @@ class _ReviewRowState extends ConsumerState<_ReviewRow> {
                       builder: (anchor) => AppButton(
                         key: const Key('reviewRowChooseCategory'),
                         label: l10n.reviewChooseCategory,
-                        onPressed: () => showCategoryPicker(
+                        onPressed: () => showTransactionCategoryPicker(
                           anchor,
                           ref,
                           transaction: transaction,

@@ -4,10 +4,13 @@ import 'package:bastide/features/recurring/domain/recurring_series.dart';
 import 'package:bastide/features/recurring/presentation/series_detail.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/categories_fixtures.dart';
 import '../../support/fake_api.dart';
+import '../../support/keyboard.dart';
 import '../../support/recurring_api.dart';
 import '../../support/recurring_fixtures.dart';
 import '../../support/pump_panel.dart';
@@ -288,6 +291,109 @@ void main() {
       expect(find.byKey(const Key('seriesPriceTooltip')), findsNothing);
     },
   );
+
+  group('category from « Non catégorisé »', () {
+    RecurringApi backend({String? categoryId}) => RecurringApi(
+      FakeApi(),
+      series: [testSeries(categoryId: categoryId)],
+      categories: [testCategory()],
+    );
+
+    testWidgets(
+      'picking a category from the keyboard files the subscription only',
+      (tester) async {
+        _useDesktopSurface(tester);
+        final semantics = tester.ensureSemantics();
+        final controller = backend();
+        await tester.pumpWidget(_wrap(null, controller: controller));
+        await _openFromList(tester);
+
+        final label = find.byKey(const Key('seriesDetailCategory'));
+        expect(
+          find.bySemanticsLabel('Non catégorisé, choisir une catégorie'),
+          findsOneWidget,
+        );
+        await tabTo(tester, label);
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('categoryPickerItem-c1')));
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(const Key('categoryPickerList')), findsNothing);
+        expect(label, findsNothing);
+        expect(
+          find.descendant(
+            of: find.byKey(const Key('seriesDetailSummaryLine')),
+            matching: find.text('Alimentation'),
+          ),
+          findsOneWidget,
+        );
+        expect(controller.api.lastBody('PATCH', '/recurring/s1'), {
+          'category_id': 'c1',
+        });
+        // The subscription only: no operation and no rule is touched.
+        expect(
+          controller.api.calls.where(
+            (call) =>
+                call.path.startsWith('/transactions') ||
+                call.path.startsWith('/rules'),
+          ),
+          isEmpty,
+        );
+        // The list's row and « Modifier » read the new category too.
+        final state = await ProviderScope.containerOf(
+          tester.element(find.byType(SeriesDetailView)),
+        ).read(subscriptionsControllerProvider.future);
+        expect(state.series.single.categoryId, 'c1');
+        await tester.tap(find.byKey(const Key('seriesDetailEdit')));
+        await tester.pumpAndSettle();
+        expect(
+          find.descendant(
+            of: find.byKey(const Key('seriesFormCategory')),
+            matching: find.text('Alimentation'),
+          ),
+          findsOneWidget,
+        );
+        semantics.dispose();
+      },
+    );
+
+    testWidgets('a refused category is said in a toast, nothing changes', (
+      tester,
+    ) async {
+      _useDesktopSurface(tester);
+      final controller = backend();
+      controller.api.fail('PATCH', '/recurring/:id', code: 'CATEGORY_INVALID');
+      await tester.pumpWidget(_wrap(null, controller: controller));
+      await _openFromList(tester);
+
+      await tester.tap(find.byKey(const Key('seriesDetailCategory')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('categoryPickerItem-c1')));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Cette catégorie n’est plus disponible.'),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('seriesDetailCategory')), findsOneWidget);
+    });
+
+    testWidgets('a set category is changed through « Modifier » only', (
+      tester,
+    ) async {
+      _useDesktopSurface(tester);
+      await tester.pumpWidget(
+        _wrap(null, controller: backend(categoryId: 'c1')),
+      );
+      await _openFromList(tester);
+
+      await tester.tap(find.text('Alimentation').first);
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('categoryPickerList')), findsNothing);
+    });
+  });
 
   // The window widths the app is drawn and launched at: the 1440 frame, the
   // runner's 1280 default, and a narrow 1000.

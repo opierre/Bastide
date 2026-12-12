@@ -3269,6 +3269,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get subscriptionDetailMoreActions => 'More actions';
 
   @override
+  String get subscriptionDetailChooseCategory =>
+      'Uncategorized, choose a category';
+
+  @override
   String get subscriptionFormEditTitle => 'Edit recurring payment';
 
   @override

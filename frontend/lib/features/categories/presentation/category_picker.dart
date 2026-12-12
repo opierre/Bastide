@@ -13,38 +13,50 @@ import '../../../core/widgets/form_session.dart';
 import '../../../core/widgets/inline_banner.dart';
 import '../../../core/widgets/picker_search_field.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../categories/categories.dart';
-import '../application/transaction_selection.dart';
-import '../application/transactions_controller.dart';
-import '../domain/transaction.dart';
-import 'transaction_error_localizer.dart';
+import '../application/categories_controller.dart';
+import '../domain/category_lineage.dart';
 
 /// Opens the category picker under [anchorContext]'s widget
 /// (`docs/design/07-transactions.md` §Category picker): a 230 px popover with
 /// the « Changer de catégorie » search field (the shared 32 px
 /// [PickerSearchField]), then every category and
 /// subcategory as a category label, a `check` on the current one. Choosing
-/// one closes it and applies it.
+/// one closes it and saves it through [onSelect]; a refusal is worded by
+/// [describeError] in a toast, since the picker has no banner.
+///
+/// Shared by the transactions and the subscriptions panels; the caller owns
+/// the write.
 ///
 /// Assigning only. « Toujours catégoriser ainsi » is a rule form of its own
 /// (`rules/presentation/always_categorize_modal.dart`), because a rule needs a field, a condition
 /// and a pattern the user can see and change.
 Future<void> showCategoryPicker(
-  BuildContext anchorContext,
-  WidgetRef ref, {
-  required Transaction transaction,
+  BuildContext anchorContext, {
+  required String? currentCategoryId,
+  required Future<void> Function(String categoryId) onSelect,
+  required String Function(Object error) describeError,
 }) async {
   await showAppPopover<void>(
     anchorContext: anchorContext,
     width: AppTransactions.pickerWidth,
-    builder: (_) => _CategoryPickerBody(transaction: transaction),
+    builder: (_) => _CategoryPickerBody(
+      currentCategoryId: currentCategoryId,
+      onSelect: onSelect,
+      describeError: describeError,
+    ),
   );
 }
 
 class _CategoryPickerBody extends ConsumerStatefulWidget {
-  const _CategoryPickerBody({required this.transaction});
+  const _CategoryPickerBody({
+    required this.currentCategoryId,
+    required this.onSelect,
+    required this.describeError,
+  });
 
-  final Transaction transaction;
+  final String? currentCategoryId;
+  final Future<void> Function(String categoryId) onSelect;
+  final String Function(Object error) describeError;
 
   @override
   ConsumerState<_CategoryPickerBody> createState() =>
@@ -58,15 +70,13 @@ class _CategoryPickerBodyState extends ConsumerState<_CategoryPickerBody>
   /// A popover, not a form: the session only guards the one write, and a
   /// refusal is a toast since the picker has no banner.
   Future<void> _select(String categoryId) {
-    final l10n = AppLocalizations.of(context)!;
-    final notifier = ref.read(transactionsControllerProvider.notifier);
     return perform<void>(
-      () => notifier.updateCategory(widget.transaction, categoryId),
+      () => widget.onSelect(categoryId),
       onError: (error) {
         if (!mounted) return;
         showAppToast(
           context,
-          title: localizeTransactionError(l10n, error),
+          title: widget.describeError(error),
           tone: BannerTone.error,
         );
       },
@@ -98,7 +108,7 @@ class _CategoryPickerBodyState extends ConsumerState<_CategoryPickerBody>
           child: switch (categoriesAsync) {
             AsyncData(:final value) => _CategoryList(
               entries: _filter(l10n, pickerOrder(value)),
-              currentCategoryId: widget.transaction.category?.id,
+              currentCategoryId: widget.currentCategoryId,
               isSaving: busy,
               onSelect: _select,
             ),

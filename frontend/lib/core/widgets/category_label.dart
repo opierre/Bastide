@@ -30,7 +30,8 @@ class CategoryLabel extends StatelessWidget {
     this.onTap,
   }) : slot = null,
        glyph = null,
-       confidence = null;
+       confidence = null,
+       semanticLabel = null;
 
   /// A category whose hue is its stored [slot] rather than the one its system
   /// [slug] maps to, so a custom category shows the hue it picked.
@@ -42,7 +43,8 @@ class CategoryLabel extends StatelessWidget {
     this.glyph,
     this.onTap,
   }) : slug = null,
-       confidence = null;
+       confidence = null,
+       semanticLabel = null;
 
   /// [label] is the localized « Non catégorisé »; this widget never invents
   /// copy.
@@ -50,6 +52,7 @@ class CategoryLabel extends StatelessWidget {
     super.key,
     required this.label,
     this.onTap,
+    this.semanticLabel,
   }) : slug = null,
        slot = null,
        subcategory = null,
@@ -66,7 +69,8 @@ class CategoryLabel extends StatelessWidget {
     this.subcategory,
     this.onTap,
   }) : slot = null,
-       glyph = null;
+       glyph = null,
+       semanticLabel = null;
 
   final String label;
 
@@ -89,6 +93,10 @@ class CategoryLabel extends StatelessWidget {
 
   final VoidCallback? onTap;
 
+  /// What a screen reader says for a tappable label in place of its text:
+  /// the action it opens, not only the state it shows.
+  final String? semanticLabel;
+
   static const dotSize = 8.0;
 
   @override
@@ -98,11 +106,18 @@ class CategoryLabel extends StatelessWidget {
         : _categorized(context);
     if (onTap == null) return label;
 
+    // A node of its own, so the button is not merged into the row around it.
     return Semantics(
+      container: true,
       button: true,
+      label: semanticLabel,
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
-        child: FocusTap(onTap: onTap, radius: AppRadii.item, child: label),
+        child: FocusTap(
+          onTap: onTap,
+          radius: AppRadii.item,
+          child: semanticLabel == null ? label : ExcludeSemantics(child: label),
+        ),
       ),
     );
   }

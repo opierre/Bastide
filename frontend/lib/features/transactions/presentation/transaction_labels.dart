@@ -9,7 +9,6 @@ import '../../../core/widgets/category_label.dart';
 import '../../../core/widgets/focus_tap.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../categories/categories.dart';
-import '../application/transaction_selection.dart';
 import '../domain/transaction.dart';
 
 /// Whether no rule or import named this operation's merchant: the panel then

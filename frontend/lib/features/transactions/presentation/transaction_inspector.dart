@@ -24,7 +24,7 @@ import '../../recurring/recurring.dart';
 import '../../rules/rules.dart';
 import '../application/transaction_selection.dart';
 import '../domain/transaction.dart';
-import 'category_picker.dart';
+import 'transaction_category_picker.dart';
 import 'transaction_labels.dart';
 
 /// The inspector pane of the « Toutes » tab (`07-transactions.md` §Inspector
@@ -216,8 +216,11 @@ class _CategorySelectState extends ConsumerState<_CategorySelect> {
   bool _hovered = false;
   bool _focused = false;
 
-  void _open() =>
-      showCategoryPicker(context, ref, transaction: widget.transaction);
+  void _open() => showTransactionCategoryPicker(
+    context,
+    ref,
+    transaction: widget.transaction,
+  );
 
   @override
   Widget build(BuildContext context) {
