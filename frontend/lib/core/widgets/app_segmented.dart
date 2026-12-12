@@ -73,7 +73,7 @@ class AppSegmented<T> extends StatelessWidget {
       ],
     ];
 
-    return Opacity(
+    final control = Opacity(
       opacity: onChanged == null ? 0.45 : 1,
       child: Container(
         height: height,
@@ -96,6 +96,16 @@ class AppSegmented<T> extends StatelessWidget {
         ),
       ),
     );
+    // A stretching parent (a form field's column) would otherwise widen the
+    // well past its segments.
+    return expand
+        ? control
+        : Align(
+            alignment: AlignmentDirectional.centerStart,
+            widthFactor: 1,
+            heightFactor: 1,
+            child: control,
+          );
   }
 
   /// Sized to its label, but shrinking (and ellipsizing) when the control is
@@ -163,16 +173,20 @@ class _SegmentState extends State<_Segment> {
                 horizontal: AppSpacing.sm + AppSpacing.xxs,
                 vertical: widget.compact ? 0 : AppSpacing.xxs,
               ),
-              alignment: Alignment.center,
-              child: Text(
-                widget.label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: widget.selected ? colors.text : colors.textSecondary,
-                  fontWeight: widget.selected
-                      ? FontWeight.w500
-                      : FontWeight.w400,
+              // widthFactor 1: the segment hugs its label instead of filling
+              // the width its Flexible offers (an Expanded still fills).
+              child: Center(
+                widthFactor: 1,
+                child: Text(
+                  widget.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: widget.selected ? colors.text : colors.textSecondary,
+                    fontWeight: widget.selected
+                        ? FontWeight.w500
+                        : FontWeight.w400,
+                  ),
                 ),
               ),
             ),
