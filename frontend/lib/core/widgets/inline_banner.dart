@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons_300.dart';
+import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../theme/tokens.dart';
 import 'app_tooltip.dart';
@@ -7,10 +7,10 @@ import 'app_tooltip.dart';
 /// What an [InlineBanner] or a toast reports. Drives the icon and its colour
 /// together, so the message never rests on colour alone.
 enum BannerTone {
-  error(LucideIcons300.circleX),
-  warning(LucideIcons300.triangleAlert),
-  info(LucideIcons300.info),
-  success(LucideIcons300.circleCheck);
+  error(LucideIcons400.circleX),
+  warning(LucideIcons400.triangleAlert),
+  info(LucideIcons400.info),
+  success(LucideIcons400.circleCheck);
 
   const BannerTone(this.icon);
 
@@ -122,7 +122,7 @@ class InlineBanner extends StatelessWidget {
                   height: AppSizes.button,
                 ),
                 padding: EdgeInsets.zero,
-                icon: Icon(LucideIcons300.x, color: colors.textSecondary),
+                icon: Icon(LucideIcons400.x, color: colors.textSecondary),
               ),
             ),
           ],

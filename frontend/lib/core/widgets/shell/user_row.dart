@@ -63,7 +63,7 @@ class _UserRowState extends ConsumerState<_UserRow> {
         AppMenuItem(
           key: const Key('userMenuLogoutItem'),
           label: l10n.userMenuLogout,
-          leading: const Icon(LucideIcons300.logOut),
+          leading: const Icon(LucideIcons400.logOut),
           onPressed: widget.session.signOut,
         ),
       ],
@@ -91,7 +91,7 @@ class _UserRowState extends ConsumerState<_UserRow> {
                 ),
               ),
               Icon(
-                LucideIcons300.chevronsUpDown,
+                LucideIcons400.chevronsUpDown,
                 size: AppSizes.iconSmall,
                 color: colors.textTertiary,
               ),
@@ -115,7 +115,7 @@ class _PrivacyLine extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final colors = context.colors;
     final lock = Icon(
-      LucideIcons300.lock,
+      LucideIcons400.lock,
       size: AppSizes.iconSmall,
       color: colors.textTertiary,
     );

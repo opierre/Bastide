@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons_300.dart';
+import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_button.dart';
@@ -48,7 +48,7 @@ class _MergeSuggestionsPanelState extends State<MergeSuggestionsPanel> {
         Row(
           children: [
             Icon(
-              LucideIcons300.merge,
+              LucideIcons400.merge,
               size: AppSizes.iconSmall,
               color: colors.textSecondary,
             ),
@@ -68,8 +68,8 @@ class _MergeSuggestionsPanelState extends State<MergeSuggestionsPanel> {
                   ? l10n.subscriptionsMergeSuggestionsShow
                   : l10n.subscriptionsMergeSuggestionsHide,
               icon: _collapsed
-                  ? LucideIcons300.chevronDown
-                  : LucideIcons300.chevronUp,
+                  ? LucideIcons400.chevronDown
+                  : LucideIcons400.chevronUp,
               iconOnly: true,
               variant: AppButtonVariant.ghost,
               onPressed: () => setState(() => _collapsed = !_collapsed),

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons_300.dart';
+import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_button.dart';
@@ -128,7 +128,7 @@ class _AvatarPickerState extends ConsumerState<AvatarPicker> {
             AppButton(
               key: const Key('settingsAvatarChoosePicture'),
               label: l10n.settingsAvatarChoosePicture,
-              icon: LucideIcons300.image,
+              icon: LucideIcons400.image,
               onPressed: saving ? null : pickPicture,
             ),
             if (hasPicture)

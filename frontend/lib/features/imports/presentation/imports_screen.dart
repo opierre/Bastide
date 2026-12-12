@@ -2,7 +2,7 @@ import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:lucide_icons_flutter/lucide_icons_300.dart';
+import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_select.dart';
@@ -228,7 +228,7 @@ class _DropTargetState extends State<_DropTarget> {
               child: Row(
                 children: [
                   Icon(
-                    LucideIcons300.fileUp,
+                    LucideIcons400.fileUp,
                     size: AppSizes.icon,
                     color: colors.textSecondary,
                   ),
@@ -386,7 +386,7 @@ class _StatementLine extends StatelessWidget {
 
     return InlineBanner.custom(
       key: _lineKey('importStatementLine', statement),
-      icon: LucideIcons300.fileText,
+      icon: LucideIcons400.fileText,
       content: Row(
         children: [
           Flexible(
@@ -422,7 +422,7 @@ class _StatementLine extends StatelessWidget {
         AppButton(
           key: _lineKey('importRemoveFileButton', statement),
           label: l10n.importRemoveFile,
-          icon: LucideIcons300.x,
+          icon: LucideIcons400.x,
           variant: AppButtonVariant.ghost,
           onPressed: isImporting ? null : onRemove,
         ),

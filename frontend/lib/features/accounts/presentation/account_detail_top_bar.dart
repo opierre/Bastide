@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lucide_icons_flutter/lucide_icons_300.dart';
+import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_button.dart';
@@ -78,14 +78,14 @@ class _AccountDetailTopBarActionsState
             AppMenuItem(
               key: const Key('accountDetailArchive'),
               label: l10n.accountArchive,
-              leading: const Icon(LucideIcons300.archive),
+              leading: const Icon(LucideIcons400.archive),
               onPressed: () => _archive(account),
             ),
           ],
           child: AppButton(
             key: const Key('accountDetailMore'),
             label: l10n.accountDetailMoreActions,
-            icon: LucideIcons300.ellipsis,
+            icon: LucideIcons400.ellipsis,
             iconOnly: true,
             onPressed: () => _menu.isOpen ? _menu.close() : _menu.open(),
           ),

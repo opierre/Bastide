@@ -8,7 +8,7 @@ import 'package:bastide/features/recurring/domain/recurring_summary.dart';
 import 'package:bastide/features/recurring/presentation/subscriptions_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:lucide_icons_flutter/lucide_icons_300.dart';
+import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../support/fake_api.dart';
 import '../../support/recurring_api.dart';
@@ -382,7 +382,7 @@ void main() {
       final banner = tester.widget<InlineBanner>(
         find.byKey(const Key('subscriptionsMergeBanner')),
       );
-      expect(banner.icon, LucideIcons300.merge);
+      expect(banner.icon, LucideIcons400.merge);
       expect(banner.tone, BannerTone.info);
 
       await tester.tap(find.byKey(const Key('subscriptionsMergeAction')));

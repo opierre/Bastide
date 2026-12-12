@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons_300.dart';
+import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/inspector_pane.dart';
@@ -42,7 +42,7 @@ class GoalsScreen extends ConsumerWidget {
               action: PrimaryButton(
                 key: const Key('goalsEmptyAddButton'),
                 label: l10n.goalsAdd,
-                icon: LucideIcons300.plus,
+                icon: LucideIcons400.plus,
                 onPressed: () => showGoalForm(context),
               ),
             ),
@@ -93,7 +93,7 @@ class GoalsTopBarActions extends ConsumerWidget {
     return PrimaryButton(
       key: const Key('addGoalButton'),
       label: l10n.goalsAdd,
-      icon: LucideIcons300.plus,
+      icon: LucideIcons400.plus,
       onPressed: () => showGoalForm(context),
     );
   }

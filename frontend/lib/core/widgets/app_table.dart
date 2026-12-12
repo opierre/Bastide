@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons_300.dart';
+import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
@@ -161,7 +161,7 @@ class _HeaderLabel extends StatelessWidget {
         if (sorted) ...[
           const SizedBox(width: AppSpacing.xxs),
           Icon(
-            ascending ? LucideIcons300.chevronUp : LucideIcons300.chevronDown,
+            ascending ? LucideIcons400.chevronUp : LucideIcons400.chevronDown,
             key: const Key('appTableSortIcon'),
             size: AppSizes.iconSmall,
             color: context.colors.textTertiary,

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons_300.dart';
+import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/l10n/formats.dart';
 import '../../../core/theme/tokens.dart';
@@ -278,7 +278,7 @@ class _PropertyMenuState extends State<_PropertyMenu> {
       child: AppButton(
         key: Key('propertyMenu-$id'),
         label: l10n.propertyMenuTooltip,
-        icon: LucideIcons300.ellipsis,
+        icon: LucideIcons400.ellipsis,
         iconOnly: true,
         variant: AppButtonVariant.ghost,
         onPressed: () => _menu.isOpen ? _menu.close() : _menu.open(),

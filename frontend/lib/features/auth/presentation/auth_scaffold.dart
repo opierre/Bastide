@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons_300.dart';
+import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/brand_mark.dart';
@@ -65,7 +65,7 @@ class AuthScaffold extends StatelessWidget {
                       const SizedBox(height: AppSpacing.fieldGap),
                       NoteLine(
                         key: const Key('authPrivacyLine'),
-                        icon: LucideIcons300.lock,
+                        icon: LucideIcons400.lock,
                         text: l10n.authPrivacyLine,
                       ),
                     ],

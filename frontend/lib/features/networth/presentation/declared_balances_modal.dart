@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' show DateFormat;
-import 'package:lucide_icons_flutter/lucide_icons_300.dart';
+import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/theme/tokens.dart';
@@ -417,7 +417,7 @@ class _DeclaredRow extends StatelessWidget {
                   AppButton(
                     key: Key('declaredEdit-$key'),
                     label: l10n.networthDeclaredEdit,
-                    icon: LucideIcons300.pencil,
+                    icon: LucideIcons400.pencil,
                     iconOnly: true,
                     variant: AppButtonVariant.ghost,
                     onPressed: onEdit,
@@ -427,7 +427,7 @@ class _DeclaredRow extends StatelessWidget {
                 AppButton(
                   key: Key('declaredDelete-$key'),
                   label: l10n.networthDeclaredDelete,
-                  icon: LucideIcons300.trash2,
+                  icon: LucideIcons400.trash2,
                   iconOnly: true,
                   variant: AppButtonVariant.ghost,
                   onPressed: onDelete,

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lucide_icons_flutter/lucide_icons_300.dart';
+import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/l10n/date_display.dart';
 import '../../../core/router/routes.dart';
@@ -50,7 +50,7 @@ class TransactionInspector extends ConsumerWidget {
         if (contextAsync.hasError && details == null)
           NoteLine(
             key: const Key('transactionInspectorError'),
-            icon: LucideIcons300.triangleAlert,
+            icon: LucideIcons400.triangleAlert,
             text: l10n.transactionInspectorLoadError,
           )
         else ...[
@@ -265,7 +265,7 @@ class _CategorySelectState extends ConsumerState<_CategorySelect> {
                 ),
                 const SizedBox(width: AppSpacing.xsPlus),
                 Icon(
-                  LucideIcons300.chevronDown,
+                  LucideIcons400.chevronDown,
                   size: AppSizes.iconSmall,
                   color: colors.textTertiary,
                 ),
@@ -296,7 +296,7 @@ class _RecurringRow extends ConsumerWidget {
       key: const Key('transactionInspectorRecurring'),
       children: [
         Icon(
-          LucideIcons300.repeat,
+          LucideIcons400.repeat,
           size: AppSizes.iconSmall,
           color: colors.textTertiary,
         ),
@@ -344,7 +344,7 @@ class _MarkRecurring extends ConsumerWidget {
       child: AppButton(
         key: const Key('transactionInspectorMarkRecurring'),
         label: l10n.markRecurringAction,
-        icon: LucideIcons300.repeat,
+        icon: LucideIcons400.repeat,
         variant: AppButtonVariant.ghost,
         onPressed: () => showMarkRecurringDialog(
           context,

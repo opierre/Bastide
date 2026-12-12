@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lucide_icons_flutter/lucide_icons_300.dart';
+import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/l10n/date_display.dart';
 import '../../../core/l10n/formats.dart';
@@ -285,7 +285,7 @@ class _Result extends StatelessWidget {
     final outcome = switch (batch.status) {
       ImportStatus.success => StatusText(
         label: l10n.importStatusSuccess,
-        icon: LucideIcons300.check,
+        icon: LucideIcons400.check,
       ),
       ImportStatus.partial => StatusText(
         label: l10n.importStatusPartial,

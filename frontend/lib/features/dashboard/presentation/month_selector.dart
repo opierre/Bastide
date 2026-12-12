@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons_300.dart';
+import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/clock/clock_provider.dart';
 import '../../../core/l10n/formats.dart';
@@ -40,7 +40,7 @@ class DashboardTopBarActions extends ConsumerWidget {
         children: [
           _StepButton(
             key: const Key('dashboardMonthPrev'),
-            icon: LucideIcons300.chevronLeft,
+            icon: LucideIcons400.chevronLeft,
             tooltip: l10n.dashboardPreviousMonth,
             onPressed: month == null
                 ? null
@@ -53,7 +53,7 @@ class DashboardTopBarActions extends ConsumerWidget {
           ),
           _StepButton(
             key: const Key('dashboardMonthNext'),
-            icon: LucideIcons300.chevronRight,
+            icon: LucideIcons400.chevronRight,
             tooltip: l10n.dashboardNextMonth,
             onPressed: month == null
                 ? null
@@ -202,7 +202,7 @@ class _PickerPanel extends StatelessWidget {
               children: [
                 _StepButton(
                   key: const Key('dashboardYearPrev'),
-                  icon: LucideIcons300.chevronLeft,
+                  icon: LucideIcons400.chevronLeft,
                   tooltip: l10n.dashboardPreviousYear,
                   onPressed: () => onYearChanged(year - 1),
                 ),
@@ -218,7 +218,7 @@ class _PickerPanel extends StatelessWidget {
                 ),
                 _StepButton(
                   key: const Key('dashboardYearNext'),
-                  icon: LucideIcons300.chevronRight,
+                  icon: LucideIcons400.chevronRight,
                   tooltip: l10n.dashboardNextYear,
                   onPressed: () => onYearChanged(year + 1),
                 ),

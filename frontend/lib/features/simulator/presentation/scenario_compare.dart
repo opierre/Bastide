@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons_300.dart';
+import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/l10n/loan_display.dart';
 import '../../../core/theme/app_theme.dart';
@@ -66,7 +66,7 @@ class ScenarioComparison extends ConsumerWidget {
               AppButton(
                 key: const Key('compareClose'),
                 label: l10n.simulatorCompareClose,
-                icon: LucideIcons300.x,
+                icon: LucideIcons400.x,
                 variant: AppButtonVariant.ghost,
                 onPressed: ref
                     .read(simulatorControllerProvider.notifier)
@@ -84,7 +84,7 @@ class ScenarioComparison extends ConsumerWidget {
                 alignment: AlignmentDirectional.topStart,
                 child: NoteLine(
                   key: const Key('compareFailed'),
-                  icon: LucideIcons300.triangleAlert,
+                  icon: LucideIcons400.triangleAlert,
                   text: l10n.simulatorCompareFailed,
                 ),
               ),

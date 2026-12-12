@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons_300.dart';
+import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/labeled_field.dart';
@@ -45,7 +45,7 @@ class NewPasswordHelper extends StatelessWidget {
         child: Row(
           children: [
             Icon(
-              LucideIcons300.check,
+              LucideIcons400.check,
               size: AppSizes.iconSmall,
               color: context.colors.positive,
             ),

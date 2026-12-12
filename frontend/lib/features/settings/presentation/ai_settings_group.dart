@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons_300.dart';
+import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/l10n/formats.dart';
@@ -387,7 +387,7 @@ class _ModelMenuButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final chevron = Icon(
-      LucideIcons300.chevronDown,
+      LucideIcons400.chevronDown,
       size: AppSizes.iconSmall,
       color: context.colors.textTertiary,
     );

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons_300.dart';
+import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_toast.dart';
@@ -54,7 +54,7 @@ class _ExportFirstActionState extends ConsumerState<ExportFirstAction> {
       action: AppButton(
         key: const Key('exportFirstButton'),
         label: l10n.settingsBackupExportFirst,
-        icon: LucideIcons300.download,
+        icon: LucideIcons400.download,
         variant: AppButtonVariant.ghost,
         isLoading: isExporting,
         onPressed: _export,

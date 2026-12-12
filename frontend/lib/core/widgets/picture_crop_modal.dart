@@ -4,7 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
-import 'package:lucide_icons_flutter/lucide_icons_300.dart';
+import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../pictures/pictures.dart';
@@ -254,7 +254,7 @@ class _PictureCropModalState extends State<PictureCropModal> {
       child: Row(
         children: [
           Icon(
-            LucideIcons300.zoomOut,
+            LucideIcons400.zoomOut,
             size: AppSizes.iconSmall,
             color: iconColor,
           ),
@@ -275,7 +275,7 @@ class _PictureCropModalState extends State<PictureCropModal> {
           ),
           const SizedBox(width: AppSpacing.sm),
           Icon(
-            LucideIcons300.zoomIn,
+            LucideIcons400.zoomIn,
             size: AppSizes.iconSmall,
             color: iconColor,
           ),

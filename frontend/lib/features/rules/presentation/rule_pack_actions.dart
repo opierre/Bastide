@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons_300.dart';
+import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_button.dart';
@@ -36,7 +36,7 @@ class RulePackActions extends ConsumerWidget {
       children: [
         _PackActionButton(
           key: const Key('rulePackImportButton'),
-          icon: LucideIcons300.fileUp,
+          icon: LucideIcons400.fileUp,
           tooltip: l10n.rulePackImportFile,
           onPressed: () => startRulePackImport(context, ref),
         ),
@@ -45,14 +45,14 @@ class RulePackActions extends ConsumerWidget {
         if (firstBuiltin != null)
           _PackActionButton(
             key: const Key('rulePackImportBuiltinButton'),
-            icon: LucideIcons300.packagePlus,
+            icon: LucideIcons400.packagePlus,
             tooltip: l10n.rulePackImportBuiltin(firstBuiltin.name),
             onPressed: () =>
                 startRulePackImport(context, ref, builtinId: firstBuiltin.id),
           ),
         _PackActionButton(
           key: const Key('rulePackExportButton'),
-          icon: LucideIcons300.fileDown,
+          icon: LucideIcons400.fileDown,
           tooltip: l10n.rulePackExportAction,
           onPressed: () => startRulePackExport(context, ref),
         ),
@@ -120,7 +120,7 @@ class BuiltinPackOffer extends ConsumerWidget {
         AppButton(
           key: const Key('emptyStateBuiltinPackButton'),
           label: l10n.rulePackStartWith(pack.name, pack.ruleCount),
-          icon: LucideIcons300.packagePlus,
+          icon: LucideIcons400.packagePlus,
           onPressed: () =>
               startRulePackImport(context, ref, builtinId: pack.id),
         ),

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons_300.dart';
+import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/l10n/category_display.dart';
 import '../../../core/l10n/date_display.dart';
@@ -111,7 +111,7 @@ class _SeriesDetailTopBarActionsState
               AppMenuItem(
                 key: const Key('seriesDetailAddCharge'),
                 label: l10n.chargePickerAction,
-                leading: const Icon(LucideIcons300.plus),
+                leading: const Icon(LucideIcons400.plus),
                 onPressed: () => showAddChargesDialog(context, series),
               ),
             AppMenuItem(
@@ -121,8 +121,8 @@ class _SeriesDetailTopBarActionsState
                   : l10n.subscriptionActionArchive,
               leading: Icon(
                 series.isArchived
-                    ? LucideIcons300.archiveRestore
-                    : LucideIcons300.archive,
+                    ? LucideIcons400.archiveRestore
+                    : LucideIcons400.archive,
               ),
               onPressed: () => _toggleArchive(series),
             ),
@@ -130,7 +130,7 @@ class _SeriesDetailTopBarActionsState
           child: AppButton(
             key: const Key('seriesDetailMore'),
             label: l10n.subscriptionDetailMoreActions,
-            icon: LucideIcons300.ellipsis,
+            icon: LucideIcons400.ellipsis,
             iconOnly: true,
             onPressed: () => _menu.isOpen ? _menu.close() : _menu.open(),
           ),
@@ -198,7 +198,7 @@ class _DetailBody extends ConsumerWidget {
           InlineBanner(
             key: const Key('seriesIncreaseBanner'),
             tone: BannerTone.warning,
-            icon: LucideIcons300.trendingUp,
+            icon: LucideIcons400.trendingUp,
             message: l10n.subscriptionDetailIncrease(
               // Both prices unsigned: what the subscription costs, not a
               // movement on the ledger.

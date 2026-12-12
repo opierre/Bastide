@@ -1,5 +1,5 @@
 import 'package:flutter/widgets.dart';
-import 'package:lucide_icons_flutter/lucide_icons_300.dart';
+import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 /// Category glyphs, drawn from Lucide (ISC — see
 /// `frontend/assets/licenses/lucide/LICENSE`).
@@ -20,52 +20,52 @@ abstract final class CategoryIcons {
   /// theme so the picker reads in the order a user scans for a category.
   static const glyphs = <String, IconData>{
     // Housing
-    'house': LucideIcons300.house,
-    'key-round': LucideIcons300.keyRound,
-    'zap': LucideIcons300.zap,
-    'wrench': LucideIcons300.wrench,
-    'sofa': LucideIcons300.sofa,
+    'house': LucideIcons400.house,
+    'key-round': LucideIcons400.keyRound,
+    'zap': LucideIcons400.zap,
+    'wrench': LucideIcons400.wrench,
+    'sofa': LucideIcons400.sofa,
     // Food
-    'soup': LucideIcons300.soup,
-    'shopping-cart': LucideIcons300.shoppingCart,
-    'utensils': LucideIcons300.utensils,
-    'coffee': LucideIcons300.coffee,
+    'soup': LucideIcons400.soup,
+    'shopping-cart': LucideIcons400.shoppingCart,
+    'utensils': LucideIcons400.utensils,
+    'coffee': LucideIcons400.coffee,
     // Transport
-    'car': LucideIcons300.car,
-    'bus': LucideIcons300.bus,
-    'fuel': LucideIcons300.fuel,
-    'plane': LucideIcons300.plane,
+    'car': LucideIcons400.car,
+    'bus': LucideIcons400.bus,
+    'fuel': LucideIcons400.fuel,
+    'plane': LucideIcons400.plane,
     // Leisure
-    'star': LucideIcons300.star,
-    'ticket': LucideIcons300.ticket,
-    'gamepad-2': LucideIcons300.gamepad2,
-    'book-open': LucideIcons300.bookOpen,
-    'dumbbell': LucideIcons300.dumbbell,
+    'star': LucideIcons400.star,
+    'ticket': LucideIcons400.ticket,
+    'gamepad-2': LucideIcons400.gamepad2,
+    'book-open': LucideIcons400.bookOpen,
+    'dumbbell': LucideIcons400.dumbbell,
     // Subscriptions
-    'refresh-cw': LucideIcons300.refreshCw,
-    'smartphone': LucideIcons300.smartphone,
-    'wifi': LucideIcons300.wifi,
+    'refresh-cw': LucideIcons400.refreshCw,
+    'smartphone': LucideIcons400.smartphone,
+    'wifi': LucideIcons400.wifi,
     // Health
-    'cross': LucideIcons300.cross,
-    'pill': LucideIcons300.pill,
+    'cross': LucideIcons400.cross,
+    'pill': LucideIcons400.pill,
     // Money
-    'coins': LucideIcons300.coins,
-    'piggy-bank': LucideIcons300.piggyBank,
-    'credit-card': LucideIcons300.creditCard,
-    'landmark': LucideIcons300.landmark,
-    'trending-up': LucideIcons300.trendingUp,
-    'receipt': LucideIcons300.receipt,
+    'coins': LucideIcons400.coins,
+    'piggy-bank': LucideIcons400.piggyBank,
+    'credit-card': LucideIcons400.creditCard,
+    'landmark': LucideIcons400.landmark,
+    'trending-up': LucideIcons400.trendingUp,
+    'receipt': LucideIcons400.receipt,
     // Income
-    'arrow-up': LucideIcons300.arrowUp,
-    'briefcase': LucideIcons300.briefcase,
-    'gift': LucideIcons300.gift,
+    'arrow-up': LucideIcons400.arrowUp,
+    'briefcase': LucideIcons400.briefcase,
+    'gift': LucideIcons400.gift,
     // Everyday life
-    'shirt': LucideIcons300.shirt,
-    'shopping-bag': LucideIcons300.shoppingBag,
-    'graduation-cap': LucideIcons300.graduationCap,
-    'baby': LucideIcons300.baby,
-    'paw-print': LucideIcons300.pawPrint,
-    'hand-heart': LucideIcons300.handHeart,
+    'shirt': LucideIcons400.shirt,
+    'shopping-bag': LucideIcons400.shoppingBag,
+    'graduation-cap': LucideIcons400.graduationCap,
+    'baby': LucideIcons400.baby,
+    'paw-print': LucideIcons400.pawPrint,
+    'hand-heart': LucideIcons400.handHeart,
   };
 
   /// The glyphs the system catalog draws its categories with beyond
@@ -74,57 +74,57 @@ abstract final class CategoryIcons {
   /// scan.
   static const catalogGlyphs = <String, IconData>{
     // Logement
-    'umbrella': LucideIcons300.umbrella,
-    'building-2': LucideIcons300.building2,
-    'hammer': LucideIcons300.hammer,
-    'spray-can': LucideIcons300.sprayCan,
+    'umbrella': LucideIcons400.umbrella,
+    'building-2': LucideIcons400.building2,
+    'hammer': LucideIcons400.hammer,
+    'spray-can': LucideIcons400.sprayCan,
     // Alimentation
-    'utensils-crossed': LucideIcons300.utensilsCrossed,
-    'pizza': LucideIcons300.pizza,
-    'sandwich': LucideIcons300.sandwich,
+    'utensils-crossed': LucideIcons400.utensilsCrossed,
+    'pizza': LucideIcons400.pizza,
+    'sandwich': LucideIcons400.sandwich,
     // Transport
-    'square-parking': LucideIcons300.squareParking,
-    'shield-check': LucideIcons300.shieldCheck,
-    'route': LucideIcons300.route,
-    'car-taxi-front': LucideIcons300.carTaxiFront,
-    'car-front': LucideIcons300.carFront,
+    'square-parking': LucideIcons400.squareParking,
+    'shield-check': LucideIcons400.shieldCheck,
+    'route': LucideIcons400.route,
+    'car-taxi-front': LucideIcons400.carTaxiFront,
+    'car-front': LucideIcons400.carFront,
     // Santé
-    'heart-pulse': LucideIcons300.heartPulse,
-    'stethoscope': LucideIcons300.stethoscope,
-    'shield-plus': LucideIcons300.shieldPlus,
-    'smile': LucideIcons300.smile,
-    'glasses': LucideIcons300.glasses,
+    'heart-pulse': LucideIcons400.heartPulse,
+    'stethoscope': LucideIcons400.stethoscope,
+    'shield-plus': LucideIcons400.shieldPlus,
+    'smile': LucideIcons400.smile,
+    'glasses': LucideIcons400.glasses,
     // Loisirs
-    'ferris-wheel': LucideIcons300.ferrisWheel,
-    'bed-double': LucideIcons300.bedDouble,
+    'ferris-wheel': LucideIcons400.ferrisWheel,
+    'bed-double': LucideIcons400.bedDouble,
     // Achats
-    'monitor-smartphone': LucideIcons300.monitorSmartphone,
-    'scissors': LucideIcons300.scissors,
+    'monitor-smartphone': LucideIcons400.monitorSmartphone,
+    'scissors': LucideIcons400.scissors,
     // Finances
-    'wallet': LucideIcons300.wallet,
-    'scroll-text': LucideIcons300.scrollText,
-    'badge-percent': LucideIcons300.badgePercent,
-    'chart-line': LucideIcons300.chartLine,
-    'hand-coins': LucideIcons300.handCoins,
+    'wallet': LucideIcons400.wallet,
+    'scroll-text': LucideIcons400.scrollText,
+    'badge-percent': LucideIcons400.badgePercent,
+    'chart-line': LucideIcons400.chartLine,
+    'hand-coins': LucideIcons400.handCoins,
     // Revenus
-    'banknote-arrow-up': LucideIcons300.banknoteArrowUp,
-    'armchair': LucideIcons300.armchair,
-    'rotate-ccw': LucideIcons300.rotateCcw,
-    'hand-helping': LucideIcons300.handHelping,
-    'building': LucideIcons300.building,
-    'tag': LucideIcons300.tag,
-    'circle-plus': LucideIcons300.circlePlus,
+    'banknote-arrow-up': LucideIcons400.banknoteArrowUp,
+    'armchair': LucideIcons400.armchair,
+    'rotate-ccw': LucideIcons400.rotateCcw,
+    'hand-helping': LucideIcons400.handHelping,
+    'building': LucideIcons400.building,
+    'tag': LucideIcons400.tag,
+    'circle-plus': LucideIcons400.circlePlus,
     // Divers
-    'shapes': LucideIcons300.shapes,
-    'circle-help': LucideIcons300.circleHelp,
-    'banknote': LucideIcons300.banknote,
+    'shapes': LucideIcons400.shapes,
+    'circle-help': LucideIcons400.circleHelp,
+    'banknote': LucideIcons400.banknote,
     // Enfants
-    'heart-handshake': LucideIcons300.heartHandshake,
-    'school': LucideIcons300.school,
-    'puzzle': LucideIcons300.puzzle,
+    'heart-handshake': LucideIcons400.heartHandshake,
+    'school': LucideIcons400.school,
+    'puzzle': LucideIcons400.puzzle,
     // Animaux
-    'bone': LucideIcons300.bone,
-    'syringe': LucideIcons300.syringe,
+    'bone': LucideIcons400.bone,
+    'syringe': LucideIcons400.syringe,
   };
 
   /// The Lucide key each category slug is drawn with when a row's own key is
@@ -153,10 +153,10 @@ abstract final class CategoryIcons {
 
   /// The glyph for a key nothing resolves: Lucide's tag, the categories
   /// destination's own glyph.
-  static const fallback = LucideIcons300.tag;
+  static const fallback = LucideIcons400.tag;
 
   /// The « Non catégorisé » glyph.
-  static const uncategorized = LucideIcons300.circleHelp;
+  static const uncategorized = LucideIcons400.circleHelp;
 
   /// The stored icon key itself when this set draws it, `null` otherwise.
   static String? resolveKey(String? key) =>

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons_300.dart';
+import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../theme/tokens.dart';
 
@@ -15,7 +15,7 @@ class NoteLine extends StatelessWidget {
   const NoteLine({
     super.key,
     required this.text,
-    this.icon = LucideIcons300.info,
+    this.icon = LucideIcons400.info,
     this.singleLine = false,
   });
 

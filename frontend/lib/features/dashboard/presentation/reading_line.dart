@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:lucide_icons_flutter/lucide_icons_300.dart';
+import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/l10n/formats.dart';
 import '../../../core/theme/app_theme.dart';
@@ -182,7 +182,7 @@ class _SavingsItem extends StatelessWidget {
                   key: const Key('dashboardSavingsGoalReached'),
                   label: l10n.dashboardSavingsGoalReached,
                   tone: StatusTone.positive,
-                  icon: LucideIcons300.check,
+                  icon: LucideIcons400.check,
                 ),
                 if (delta.isNotEmpty)
                   Flexible(
@@ -299,9 +299,9 @@ class _Trend extends StatelessWidget {
       children: [
         Icon(
           switch (deltaPct) {
-            > 0 => LucideIcons300.trendingUp,
-            < 0 => LucideIcons300.trendingDown,
-            _ => LucideIcons300.minus,
+            > 0 => LucideIcons400.trendingUp,
+            < 0 => LucideIcons400.trendingDown,
+            _ => LucideIcons400.minus,
           },
           size: AppSizes.iconStatus,
           color: color,

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'package:lucide_icons_flutter/lucide_icons_300.dart';
+import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../theme/tokens.dart';
 
@@ -143,7 +143,7 @@ class ReadOnlyField extends StatelessWidget {
       child: Row(
         children: [
           Icon(
-            LucideIcons300.lock,
+            LucideIcons400.lock,
             size: AppSizes.iconSmall,
             color: colors.textTertiary,
           ),

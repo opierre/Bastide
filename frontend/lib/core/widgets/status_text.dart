@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons_300.dart';
+import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../theme/tokens.dart';
 
@@ -7,14 +7,14 @@ import '../theme/tokens.dart';
 /// (`docs/design/00-design-system.md` §7).
 enum StatusTone {
   /// Success, done: `positive`, `check`.
-  positive(LucideIcons300.check),
+  positive(LucideIcons400.check),
 
   /// Worth a look: `warning`, `triangle-alert`. Pass `trending-up` for a price
   /// rise or `clock-alert` for a late charge.
-  warning(LucideIcons300.triangleAlert),
+  warning(LucideIcons400.triangleAlert),
 
   /// Failure: `negative`, `circle-x`.
-  negative(LucideIcons300.circleX),
+  negative(LucideIcons400.circleX),
 
   /// A settled or descriptive state (an account type, « Système »):
   /// `textSecondary`, no icon unless one is given.

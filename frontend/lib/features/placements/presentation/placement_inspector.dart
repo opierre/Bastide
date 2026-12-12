@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:lucide_icons_flutter/lucide_icons_300.dart';
+import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/l10n/formats.dart';
 import '../../../core/theme/app_theme.dart';
@@ -209,14 +209,14 @@ class _Overview extends StatelessWidget {
               PrimaryButton(
                 key: const Key('placementEnterValue'),
                 label: l10n.placementEnterValue,
-                icon: LucideIcons300.pencil,
+                icon: LucideIcons400.pencil,
                 onPressed: () =>
                     showValuationModal(context, investment: investment),
               ),
               AppButton(
                 key: const Key('placementAddMovement'),
                 label: l10n.placementAddMovement,
-                icon: LucideIcons300.plus,
+                icon: LucideIcons400.plus,
                 onPressed: () =>
                     showMovementModal(context, investment: investment),
               ),
@@ -250,7 +250,7 @@ class _Overview extends StatelessWidget {
           const SizedBox(height: AppSpacing.sm),
           NoteLine(
             key: const Key('placementNoValueNote'),
-            icon: LucideIcons300.info,
+            icon: LucideIcons400.info,
             text: l10n.placementNoValueNote,
           ),
         ],
@@ -616,7 +616,7 @@ class _PlacementMenuState extends ConsumerState<_PlacementMenu> {
       child: AppButton(
         key: const Key('placementMenu'),
         label: l10n.placementMenuTooltip,
-        icon: LucideIcons300.ellipsis,
+        icon: LucideIcons400.ellipsis,
         iconOnly: true,
         onPressed: () => _menu.isOpen ? _menu.close() : _menu.open(),
       ),

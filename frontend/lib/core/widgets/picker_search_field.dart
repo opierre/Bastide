@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons_300.dart';
+import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../theme/tokens.dart';
 import 'labeled_field.dart';
@@ -36,7 +36,7 @@ class PickerSearchField extends StatelessWidget {
               start: AppSpacing.sm + AppSpacing.xxs,
               end: AppSpacing.sm,
             ),
-            child: Icon(LucideIcons300.search, size: AppSizes.iconSmall),
+            child: Icon(LucideIcons400.search, size: AppSizes.iconSmall),
           ),
           prefixIconConstraints: const BoxConstraints(),
         ),

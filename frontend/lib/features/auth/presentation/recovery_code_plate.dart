@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:lucide_icons_flutter/lucide_icons_300.dart';
+import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_button.dart';
@@ -71,7 +71,7 @@ class _RecoveryCodePlateState extends State<RecoveryCodePlate> {
             label: _copied
                 ? l10n.authRecoveryCodeCopied
                 : l10n.authRecoveryCodeCopy,
-            icon: _copied ? LucideIcons300.check : LucideIcons300.copy,
+            icon: _copied ? LucideIcons400.check : LucideIcons400.copy,
             onPressed: _copy,
           ),
         ),

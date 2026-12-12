@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons_300.dart';
+import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../theme/tokens.dart';
 import 'app_menu.dart';
@@ -204,7 +204,7 @@ class _AnchorState extends State<_Anchor> {
           ),
           const SizedBox(width: AppSpacing.xsPlus),
           Icon(
-            LucideIcons300.chevronDown,
+            LucideIcons400.chevronDown,
             size: AppSizes.iconSmall,
             color: colors.textTertiary,
           ),

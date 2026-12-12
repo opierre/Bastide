@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons_300.dart';
+import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/l10n/category_display.dart';
 import '../../../core/theme/app_theme.dart';
@@ -135,7 +135,7 @@ class _FilterRow extends ConsumerWidget {
                     child: _FilterChip(
                       key: const Key('transactionsImportFilter'),
                       removeKey: const Key('transactionsImportFilterRemove'),
-                      icon: LucideIcons300.download,
+                      icon: LucideIcons400.download,
                       label: l10n.transactionsFilterImport(batch.fileName),
                       removeTooltip: l10n.transactionsFilterImportRemove,
                       onRemove: notifier.clearImport,
@@ -151,7 +151,7 @@ class _FilterRow extends ConsumerWidget {
                     child: _FilterChip(
                       key: const Key('transactionsOperationFilter'),
                       removeKey: const Key('transactionsOperationFilterRemove'),
-                      icon: LucideIcons300.arrowLeftRight,
+                      icon: LucideIcons400.arrowLeftRight,
                       label: l10n.transactionsFilterOperation(
                         transactionName(transaction),
                       ),
@@ -295,7 +295,7 @@ class _PeriodSelectState extends State<_PeriodSelect> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(
-                  LucideIcons300.calendar,
+                  LucideIcons400.calendar,
                   size: AppSizes.iconSmall,
                   color: colors.textTertiary,
                 ),
@@ -378,7 +378,7 @@ class _FilterChip extends StatelessWidget {
                 width: AppSizes.iconSmall + AppSpacing.sm,
                 height: AppSizes.iconSmall + AppSpacing.sm,
               ),
-              icon: Icon(LucideIcons300.x, color: colors.textSecondary),
+              icon: Icon(LucideIcons400.x, color: colors.textSecondary),
             ),
           ),
         ],
@@ -625,7 +625,7 @@ class _Pager extends ConsumerWidget {
           AppButton(
             key: const Key('transactionsPagerPrev'),
             label: l10n.transactionsPagerPrevious,
-            icon: LucideIcons300.chevronLeft,
+            icon: LucideIcons400.chevronLeft,
             iconOnly: true,
             onPressed: page.page > 1
                 ? () => notifier.setPage(page.page - 1)
@@ -635,7 +635,7 @@ class _Pager extends ConsumerWidget {
           AppButton(
             key: const Key('transactionsPagerNext'),
             label: l10n.transactionsPagerNext,
-            icon: LucideIcons300.chevronRight,
+            icon: LucideIcons400.chevronRight,
             iconOnly: true,
             onPressed: page.page < page.totalPages
                 ? () => notifier.setPage(page.page + 1)

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons_300.dart';
+import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_modal.dart';
@@ -305,7 +305,7 @@ class _AccountFormState extends ConsumerState<AccountForm>
               NoteLine(
                 key: const Key('accountFormPrefillNote'),
                 text: l10n.accountFormPrefilledNote,
-                icon: LucideIcons300.fileText,
+                icon: LucideIcons400.fileText,
               ),
               gap,
             ],

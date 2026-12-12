@@ -438,8 +438,11 @@ period changes, bars travel to their new height (§13, Measure).
 
 ## 10. Iconography
 
-Lucide only (`lucide_icons_flutter`, the weight that draws a 1.5 px stroke), navigation
-included. 16 px by default, 14 px inside buttons, selects and notes, 13 px in status text. A
+Lucide only (`lucide_icons_flutter`, weight 400: a 2-unit stroke on Lucide's 24-unit grid,
+about 1.3 px at 16 px), navigation included. The lighter 1.5-unit weight drew a 1 px stroke at
+16 px that fell between pixels and read as blurry next to the text. 16 px by default, 14 px
+inside buttons, selects and notes, 13 px in status text. An icon sits on whole logical pixels:
+centre it in an even-sized box. A
 category stores its icon as a Lucide name. No emoji, no Unicode glyph standing in for an icon.
 Every system category, subcategories included, has a glyph of its own, picked in
 `backend/app/core/seed.py` and drawn from `frontend/lib/core/widgets/category_icons.dart`; the
