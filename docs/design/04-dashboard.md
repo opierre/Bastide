@@ -98,7 +98,8 @@ apart:
 
 1. Name (ellipsis) · percent, right.
 2. Repère (`done` when reached), filling the width · « saved / target » 12 `textSecondary`,
-   the target in `textTertiary`, 12 px after the repère.
+   the target in `textTertiary`, 12 px after the repère. Both amounts are rounded to the unit
+   (« 12 800 € / 30 000 € »): at « Grand » the cents leave the repère no room.
 
 Clicking a row opens Objectifs with that goal selected.
 

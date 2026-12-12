@@ -1,5 +1,3 @@
-import 'package:bastide/app/text_scale_provider.dart';
-import 'package:bastide/core/theme/tokens.dart';
 import 'package:bastide/features/dashboard/application/dashboard_controller.dart';
 import 'package:bastide/features/dashboard/domain/upcoming_charges.dart';
 import 'package:bastide/features/dashboard/presentation/dashboard_screen.dart';
@@ -98,11 +96,6 @@ Widget _wrap({
       goals: goals,
     ),
     locale: locale,
-    overrides: [
-      // shortcut: the narrow goal row's amounts overflow at « Grand », the
-      // default (#740); this spec stays at the reference scale until they fit.
-      textScaleProvider.overrideWithValue(AppTextScale.normal),
-    ],
   );
 }
 
@@ -137,6 +130,22 @@ void main() {
 
     expect(container.read(selectedGoalProvider), 'g2');
     expect(find.text('/goals'), findsOneWidget);
+  });
+
+  testWidgets('beside « À venir », a goal reads to the unit and fits', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      goals: [testGoal(id: 'g1', progressMinor: 1280050, targetMinor: 3000049)],
+      upcoming: _upcoming(),
+    );
+
+    // Rounded half away from zero; the pump fails on any overflow.
+    expect(
+      find.text('12\u202F801\u00A0€ / 30\u202F000\u00A0€', findRichText: true),
+      findsOneWidget,
+    );
   });
 
   testWidgets('« Tous les objectifs » opens Objectifs', (tester) async {
