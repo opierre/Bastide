@@ -8,6 +8,7 @@ Title « Transactions ». Right: the search field (« Rechercher », searches de
 merchant; `Ctrl K` focuses it).
 
 ## Layout
+The icons of rows, glyphs, toolbars and action buttons are 20 px (`00` §10).
 Flush panel. Top to bottom:
 
 1. **Tabs:** « Toutes » · « À vérifier {n} ». Padding 0 32. The count is hidden at 0.
@@ -26,7 +27,7 @@ Two panes: list (flexible) · inspector (440 px, `00` §7).
 | Column | Content |
 |---|---|
 | Opération | Monogram + label. A raw bank label that no rule has named is set in Geist Mono with the « ? » monogram. |
-| Catégorie | Category label (top level only in this pane), led by the operation's own category glyph 14 px (its subcategory's when it has one) in the top-level hue in place of the dot, `00` §7; the inspector's Catégorie field and the review queue's proposals show it the same way. Clicking it opens the category picker under it. |
+| Catégorie | Category label (top level only in this pane), led by the operation's own category glyph 20 px (its subcategory's when it has one) in the top-level hue in place of the dot, `00` §7; the inspector's Catégorie field and the review queue's proposals show it the same way. Clicking it opens the category picker under it. |
 | Montant | Right-aligned, signed and coloured. |
 
   Rows are grouped by day under a group row (« 14 mai 2026 »), newest first. The selected row
@@ -41,7 +42,7 @@ Two panes: list (flexible) · inspector (440 px, `00` §7).
 3. Key/value list: Date · Compte · Catégorie (a 28 px select showing the full category label;
    changing it clears the review flag) · Classée par (« règle « {pattern} » », « IA locale,
    confiance 78 % », « vous », or « non classée ») · Import (file name, link to Imports).
-4. Hairline. Recurring row, when the operation belongs to a series: `repeat` 14 px · « Paiement
+4. Hairline. Recurring row, when the operation belongs to a series: `repeat` 20 px · « Paiement
    récurrent » over « {cadence} · prochain le {date} » 12 `textTertiary` · link « Voir la
    série ». Otherwise a ghost button « Marquer comme récurrent » (opens the existing dialog).
 5. Hairline. « Même marchand » heading + up to 5 previous operations: date `textSecondary` ·

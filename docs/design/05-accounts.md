@@ -7,6 +7,7 @@ Title « Comptes ». Right: segmented « Par type · Par établissement », then
 « Ajouter un compte » (`plus`).
 
 ## Layout
+The icons of rows, glyphs, toolbars and action buttons are 20 px (`00` §10).
 Standard padding. Top to bottom, 24 px apart:
 
 1. **Total line:** label « Solde total » 12 `textSecondary` over the total at 40 px, neutral.
@@ -19,7 +20,7 @@ Standard padding. Top to bottom, 24 px apart:
 ### Section
 - **Header bar:** 1 px `line`, radius 8 (top corners only when the section is open), `rail`
   ground, padding 10 12. Left to right: `chevron-down` (open) or `chevron-right` (closed)
-  14 px `textTertiary` · type icon 14 px · name 13/600 · count `textTertiary` · spacer ·
+  20 px `textTertiary` · type icon 20 px · name 13/600 · count `textTertiary` · spacer ·
   « {share} % du total » 12 `textTertiary` · subtotal 13/600, right-aligned in a 120 px slot.
   The whole bar is the toggle.
 - **Table** (10 px below the bar, only when open):

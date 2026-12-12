@@ -280,7 +280,7 @@ Disabled is 45 % opacity and not focusable.
 | **Group row** | 30 px, `rail` ground, 12 `textTertiary`, spans the table (a day, an account type). |
 | **Key/value list** | Two columns, label `textSecondary` left, value right-aligned, 8 px rows. A comparison adds one value column per source, 24 px apart, each headed 12 `textTertiary` right-aligned (« Sauvegarde · Actuel »); values stay `text`, a difference is not coloured. |
 | **Monogram** | 22 px (32 px "large"), radius 5 (7), `hover` ground, 1 px `line`, initials 10/600 (12/600) `textSecondary`. Always neutral. Unknown: « ? ». A user-supplied logo replaces it in the same box, cover-cropped. |
-| **Category label** | 8 px square dot (radius 2) in the category hue + name in `textSecondary`; subcategory after « › » in `textTertiary`. Uncategorised: « Non catégorisé » in `textTertiary` with a 1 px dashed `lineStrong` underline. An AI proposal is the same label followed by « confiance 78 % » 12 `textTertiary`; no gauge. In a category menu (the category picker, the category filter) and wherever an operation shows its category (the transactions list, inspector and review queue, the account detail's operations), the category's glyph 14 px in its top-level hue replaces the dot. |
+| **Category label** | 8 px square dot (radius 2) in the category hue + name in `textSecondary`; subcategory after « › » in `textTertiary`. Uncategorised: « Non catégorisé » in `textTertiary` with a 1 px dashed `lineStrong` underline. An AI proposal is the same label followed by « confiance 78 % » 12 `textTertiary`; no gauge. In a category menu (the category picker, the category filter) and wherever an operation shows its category (the transactions list, inspector and review queue, the account detail's operations), the category's glyph 14 px in its top-level hue replaces the dot (20 px in the Transactions panel, §10). |
 | **Status text** | Icon 13 px + text 12 px in one colour: `positive` (`check`), `warning` (`triangle-alert`, `trending-up`, `clock-alert`), `negative` (`circle-x`), neutral `textSecondary`. No pill, no dot badge. Nothing is shown for a healthy item. |
 | **Banner** | For something the user can act on. 1 px `lineStrong`, radius 8, padding 8 12, `surface`; leading 14 px icon, 13 px text, actions on the right, optional ghost close. Neutral by default; the icon alone takes `warning` or `negative`. |
 | **Note** | For something to know. 14 px `textTertiary` icon + 12 `textSecondary` text, no box. |
@@ -444,7 +444,10 @@ period changes, bars travel to their new height (§13, Measure).
 Lucide only (`lucide_icons_flutter`, weight 400: a 2-unit stroke on Lucide's 24-unit grid,
 about 1.3 px at 16 px), navigation included. The lighter 1.5-unit weight drew a 1 px stroke at
 16 px that fell between pixels and read as blurry next to the text. 16 px by default, 14 px
-inside buttons, selects and notes, 13 px in status text. An icon sits on whole logical pixels:
+inside buttons, selects and notes, 13 px in status text. The Transactions, Comptes and
+Catégories panels draw the icons of their body at 20 px (`AppSizes.iconLarge`): row and
+category glyphs, toolbars, pagers and action buttons; their title bar, modals, popovers,
+Banners, Notes and status text keep the sizes above. An icon sits on whole logical pixels:
 centre it in an even-sized box. A
 category stores its icon as a Lucide name. No emoji, no Unicode glyph standing in for an icon.
 Every system category, subcategories included, has a glyph of its own, picked in
