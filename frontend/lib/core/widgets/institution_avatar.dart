@@ -47,6 +47,8 @@ class InstitutionAvatar extends ConsumerWidget {
         bytes,
         width: size,
         height: size,
+        // Decode at display size: logos are stored square, so the height sets both.
+        cacheHeight: (size * MediaQuery.devicePixelRatioOf(context)).ceil(),
         fit: BoxFit.cover,
         gaplessPlayback: true,
         errorBuilder: (_, _, _) => monogram,

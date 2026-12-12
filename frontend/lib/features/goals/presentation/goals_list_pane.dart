@@ -268,6 +268,12 @@ class _GoalRow extends ConsumerWidget {
                   thumbnail,
                   width: AppGoalBanner.thumbWidth,
                   height: AppGoalBanner.thumbHeight,
+                  // The stored 44:19 picture is wider than the thumbnail, so its height
+                  // is what cover fills: decode at that height, keeping the ratio.
+                  cacheHeight:
+                      (AppGoalBanner.thumbHeight *
+                              MediaQuery.devicePixelRatioOf(context))
+                          .ceil(),
                   fit: BoxFit.cover,
                   gaplessPlayback: true,
                   excludeFromSemantics: true,
