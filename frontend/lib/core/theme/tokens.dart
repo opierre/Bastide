@@ -571,6 +571,11 @@ abstract final class AppRadii {
 abstract final class AppSizes {
   static const titleBar = 48.0;
 
+  /// The smallest window: the widest screen (list and inspector, sidebar
+  /// expanded, extra-large text) still fits; the shell has no narrow layout
+  /// (`00` §4).
+  static const windowMin = Size(1320, 640);
+
   /// A window control (Réduire, Agrandir, Fermer): 46 wide, as tall as the
   /// title bar (`00` §5).
   static const windowControl = 46.0;

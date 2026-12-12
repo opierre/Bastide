@@ -182,6 +182,8 @@ formatter replaces it.
   40; popover item 28.
 - **Widths:** sidebar 224 (collapsed 56); inspector 440; search field 240; the auth screens'
   single form column 320 (`AppSizes.authColumn`, `02-login.md`); modal widths in §7.
+- **Minimum window:** 1320 × 640 (`AppSizes.windowMin`): the widest screen (list and
+  inspector, sidebar expanded, extra-large text) still fits. The shell has no narrow layout.
 - **Elevation:** only `shadow`, only on popover, modal, toast.
 
 ## 5. Shell (identical on every panel)
