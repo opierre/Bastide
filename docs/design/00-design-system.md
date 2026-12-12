@@ -6,8 +6,11 @@ exist: add it here first, then to `frontend/lib/core/theme/tokens.dart`.
 - **Order of authority:** this file, then the panel spec (`02` to `18`), then the mockup.
   Where the mockup and a written spec disagree, the written spec wins. Known differences are
   listed in §15.
-- **Mockup:** `docs/design/proposal_v7/index.html`, opened in a browser. Each spec names its
-  screen as `#panel=<id>`. Every figure, name and date in the mockup is invented. v7 repeats
+- **Mockup:** `docs/design/proposal_v9/index.html`, opened in a browser. Each spec names its
+  screen as `#panel=<id>`. Every figure, name and date in the mockup is invented. v9 repeats
+  `proposal_v8` with the panel changes of tickets #707 to #714 (2-unit icon stroke, category
+  glyphs in their hue, « Modifier » and « Archiver » side by side, wider « À venir » names, field
+  units always shown); v8 repeated v7 and added the motion page (`#panel=motion`). v7 repeats
   `proposal_v6` and replaces the dashboard with five variants (`#panel=dashboard&variant=A`
   to `E`); `04-dashboard.md` specifies D. v6 repeated `proposal_v5` and added every modal
   (`#panel=m-frame` and one page per feature) and the window controls (`#panel=window`).
@@ -289,7 +292,7 @@ Disabled is 45 % opacity and not focusable.
 
 ### Modal
 
-Mockup: `proposal_v7/index.html#panel=m-frame`, then one page per feature.
+Mockup: `proposal_v9/index.html#panel=m-frame`, then one page per feature.
 
 - **Frame:** `surface`, radius 12, `shadow`, no border, centred on `scrim`; at most the window
   height minus 24 px above and below.
