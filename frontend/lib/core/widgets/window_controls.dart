@@ -33,6 +33,7 @@ class WindowControls extends ConsumerWidget {
             key: const Key('windowMinimize'),
             icon: LucideIcons400.minus,
             label: l10n.windowMinimize,
+            bottomAligned: true,
             inactive: !status.focused,
             onPressed: chrome.minimize,
           ),
@@ -67,6 +68,7 @@ class _WindowButton extends StatefulWidget {
     required this.inactive,
     required this.onPressed,
     this.destructive = false,
+    this.bottomAligned = false,
   });
 
   final IconData icon;
@@ -76,6 +78,10 @@ class _WindowButton extends StatefulWidget {
 
   /// Fermer: `negative` ground on hover and press.
   final bool destructive;
+
+  /// Réduire: the `minus` rests on the bottom edge of the other glyphs, as on
+  /// Windows, instead of their centre.
+  final bool bottomAligned;
 
   @override
   State<_WindowButton> createState() => _WindowButtonState();
@@ -134,7 +140,21 @@ class _WindowButtonState extends State<_WindowButton> {
               height: AppSizes.titleBar,
               color: ground,
               alignment: Alignment.center,
-              child: Icon(widget.icon, size: AppSizes.icon, color: icon),
+              child: Transform.translate(
+                // Lucide draws `minus` at y 12 of 24 and the `square`'s
+                // bottom edge at y 21: drop the stroke by those 9 units.
+                offset: Offset(
+                  0,
+                  widget.bottomAligned
+                      ? AppSizes.windowControlIcon * 9 / 24
+                      : 0,
+                ),
+                child: Icon(
+                  widget.icon,
+                  size: AppSizes.windowControlIcon,
+                  color: icon,
+                ),
+              ),
             ),
           ),
         ),
