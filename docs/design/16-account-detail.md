@@ -7,8 +7,8 @@ Opened from a row of Comptes. The sidebar keeps « Comptes » active.
 
 ## Title bar
 Crumb « Comptes / » (link back to the list), title = account name. Right: secondary
-« Modifier » (opens the account form of `05-accounts.md`), then a secondary icon button
-`ellipsis` whose menu holds « Archiver ». No delete.
+« Modifier » with a `pencil` icon (opens the account form of `05-accounts.md`), then a secondary
+« Archiver » with an `archive` icon, side by side. No delete.
 
 ## Layout
 Standard padding. Blocks separated by 24 px, a hairline, 24 px (`00` §1.2); the summary
