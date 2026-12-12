@@ -334,7 +334,7 @@ class AuthService:
         return self._repository.save_user(user)
 
     def set_text_size(self, user: User, text_size: str) -> User:
-        """Make ``text_size`` (``normal``, ``large`` or ``xlarge``) the user's text size."""
+        """Make ``text_size`` (``large`` or ``xlarge``) the user's text size."""
         user.text_size = text_size
         return self._repository.save_user(user)
 

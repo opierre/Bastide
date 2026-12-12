@@ -560,13 +560,7 @@ abstract class AppLocalizations {
   /// **'Agrandit tout le texte de l’application.'**
   String get settingsTextSizeNote;
 
-  /// Text size option: the reference type scale, the default.
-  ///
-  /// In fr, this message translates to:
-  /// **'Normal'**
-  String get settingsTextSizeNormal;
-
-  /// Text size option: every text a little larger.
+  /// Text size option: every text a little larger than the reference type scale; the default.
   ///
   /// In fr, this message translates to:
   /// **'Grand'**

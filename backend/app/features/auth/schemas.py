@@ -320,7 +320,7 @@ class ThemeUpdate(BaseModel):
 
 
 #: The app's text size: every size of the type scale grows or shrinks together.
-TextSizePreference = Literal["normal", "large", "xlarge"]
+TextSizePreference = Literal["large", "xlarge"]
 
 
 class TextSizeUpdate(BaseModel):
@@ -343,7 +343,7 @@ class UserRead(BaseModel):
     avatar: str
     #: `system`, `dark` or `light`.
     theme: str
-    #: `normal`, `large` or `xlarge`.
+    #: `large` or `xlarge`.
     text_size: str
     created_at: datetime
 

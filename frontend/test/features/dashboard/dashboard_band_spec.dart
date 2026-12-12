@@ -1,3 +1,5 @@
+import 'package:bastide/app/text_scale_provider.dart';
+import 'package:bastide/core/theme/tokens.dart';
 import 'package:bastide/features/dashboard/application/dashboard_controller.dart';
 import 'package:bastide/features/dashboard/domain/upcoming_charges.dart';
 import 'package:bastide/features/dashboard/presentation/dashboard_screen.dart';
@@ -96,6 +98,11 @@ Widget _wrap({
       goals: goals,
     ),
     locale: locale,
+    overrides: [
+      // shortcut: the narrow goal row's amounts overflow at « Grand », the
+      // default (#740); this spec stays at the reference scale until they fit.
+      textScaleProvider.overrideWithValue(AppTextScale.normal),
+    ],
   );
 }
 

@@ -656,10 +656,11 @@ abstract final class AppFonts {
 /// The text size factors of Paramètres › Préférences (`00` §3 « Text size »):
 /// one factor multiplies every size of the type scale, so it grows together.
 abstract final class AppTextScale {
-  /// The type scale as written; the default.
+  /// The type scale as written: the base the factors below apply to, not a
+  /// user choice.
   static const normal = 1.0;
 
-  /// « Grand »: body 13 reads about 14.
+  /// « Grand », the default: body 13 reads about 14.
   static const large = 1.08;
 
   /// « Très grand »: body 13 reads about 15. The largest the fixed chrome

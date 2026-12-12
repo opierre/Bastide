@@ -17,6 +17,7 @@ class AppTextScaleScope extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Only tests and the reference scale ask for × 1.0; users pick « Grand » or more.
     if (factor == AppTextScale.normal) return child;
     final media = MediaQuery.of(context);
     return MediaQuery(

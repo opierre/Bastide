@@ -360,13 +360,9 @@
   "@settingsTextSizeNote": {
     "description": "Note under the text size segmented control."
   },
-  "settingsTextSizeNormal": "Normal",
-  "@settingsTextSizeNormal": {
-    "description": "Text size option: the reference type scale, the default."
-  },
   "settingsTextSizeLarge": "Grand",
   "@settingsTextSizeLarge": {
-    "description": "Text size option: every text a little larger."
+    "description": "Text size option: every text a little larger than the reference type scale; the default."
   },
   "settingsTextSizeXLarge": "Très grand",
   "@settingsTextSizeXLarge": {

@@ -66,6 +66,26 @@ void main() {
   ).scale(13);
 
   group('Paramètres › Taille du texte', () {
+    testWidgets('a new account reads « Grand », one of two sizes', (
+      tester,
+    ) async {
+      useDesktopSurface(tester);
+      final semantics = tester.ensureSemantics();
+      await tester.pumpWidget(wrap());
+      await tester.pumpAndSettle();
+
+      expect(find.text('Normal'), findsNothing);
+      expect(find.text('Très grand'), findsOneWidget);
+      expect(
+        tester.getSemantics(
+          find.byKey(const Key('settingsTextSizeLargeOption')),
+        ),
+        isSemantics(label: 'Grand', isSelected: true),
+      );
+      expect(body(tester), closeTo(13 * AppTextScale.large, 1e-9));
+      semantics.dispose();
+    });
+
     testWidgets('picking extra large saves it and rescales the app at once', (
       tester,
     ) async {
@@ -92,11 +112,11 @@ void main() {
       await tester.pumpWidget(wrap());
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byKey(const Key('settingsTextSizeLargeOption')));
+      await tester.tap(find.byKey(const Key('settingsTextSizeXLargeOption')));
       await tester.pump();
       await tester.pump();
 
-      expect(body(tester), 13);
+      expect(body(tester), closeTo(13 * AppTextScale.large, 1e-9));
       expect(
         find.text(
           'La taille du texte n’a pas pu être enregistrée. Rien n’a été '

@@ -100,18 +100,13 @@ class PreferencesSection extends ConsumerWidget {
           description: l10n.settingsTextSizeNote,
           children: [
             AppSegmented<TextSizePreference>(
-              value: user?.textSize ?? TextSizePreference.normal,
+              value: user?.textSize ?? TextSizePreference.large,
               // Applies at once, like the theme above.
               onChanged: (value) => apply(
                 profile.setTextSize(value),
                 l10n.settingsTextSizeSaveFailed,
               ),
               segments: [
-                AppSegment(
-                  key: const Key('settingsTextSizeNormalOption'),
-                  value: TextSizePreference.normal,
-                  label: l10n.settingsTextSizeNormal,
-                ),
                 AppSegment(
                   key: const Key('settingsTextSizeLargeOption'),
                   value: TextSizePreference.large,
