@@ -412,9 +412,9 @@
   "@settingsAboutCreditsTitle": {
     "description": "Title of the third-party credits card in the About section."
   },
-  "settingsAboutCreditsIcons": "Lucide, licence ISC",
+  "settingsAboutCreditsIcons": "Fluent UI System Icons, licence MIT",
   "@settingsAboutCreditsIcons": {
-    "description": "Credit line for the Lucide icon set and its license, in the About section."
+    "description": "Credit line for the Fluent UI System Icons set and its license, in the About section."
   },
   "settingsUpdatesTitle": "Mises à jour",
   "@settingsUpdatesTitle": {

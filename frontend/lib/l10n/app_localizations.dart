@@ -638,10 +638,10 @@ abstract class AppLocalizations {
   /// **'Crédits'**
   String get settingsAboutCreditsTitle;
 
-  /// Credit line for the Lucide icon set and its license, in the About section.
+  /// Credit line for the Fluent UI System Icons set and its license, in the About section.
   ///
   /// In fr, this message translates to:
-  /// **'Lucide, licence ISC'**
+  /// **'Fluent UI System Icons, licence MIT'**
   String get settingsAboutCreditsIcons;
 
   /// Title of the update-check card in Settings › About.

@@ -93,7 +93,7 @@
   "settingsFormatsAmounts": "Amount",
   "settingsAboutVersionUnavailable": "Unavailable",
   "settingsAboutCreditsTitle": "Credits",
-  "settingsAboutCreditsIcons": "Lucide, ISC license",
+  "settingsAboutCreditsIcons": "Fluent UI System Icons, MIT license",
   "settingsUpdatesTitle": "Updates",
   "settingsUpdatesSubtitle": "Tell me about a new version",
   "settingsUpdatesToggleLabel": "Check for updates",

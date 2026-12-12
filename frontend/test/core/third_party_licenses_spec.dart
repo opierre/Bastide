@@ -15,11 +15,14 @@ void main() {
 
   setUpAll(registerThirdPartyLicenses);
 
-  test('the Lucide ISC notice is bundled and registered', () async {
-    final text = await registeredText('Lucide');
-    expect(text, contains('ISC License'));
-    expect(text, contains('Lucide Icons and Contributors'));
-  });
+  test(
+    'the Fluent UI System Icons MIT notice is bundled and registered',
+    () async {
+      final text = await registeredText('Fluent UI System Icons');
+      expect(text, contains('MIT License'));
+      expect(text, contains('Copyright (c) Microsoft Corporation.'));
+    },
+  );
 
   for (final font in ['Geist', 'Geist Mono']) {
     test('the $font OFL notice is bundled and registered', () async {

@@ -330,7 +330,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get settingsAboutCreditsTitle => 'Crédits';
 
   @override
-  String get settingsAboutCreditsIcons => 'Lucide, licence ISC';
+  String get settingsAboutCreditsIcons => 'Fluent UI System Icons, licence MIT';
 
   @override
   String get settingsUpdatesTitle => 'Mises à jour';

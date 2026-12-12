@@ -205,10 +205,10 @@ class _LicenseRow extends ConsumerWidget {
   }
 }
 
-/// Lucide's ISC licence asks for its notice in every copy: the full text
-/// ships as an asset (`core/third_party_licenses.dart`) and shows on the
-/// licence page « Toutes les licences » opens; this row names it where a user
-/// looks for credits.
+/// The Fluent UI System Icons MIT licence asks for its notice in every copy:
+/// the full text ships as an asset (`core/third_party_licenses.dart`) and
+/// shows on the licence page « Toutes les licences » opens; this row names it
+/// where a user looks for credits.
 class _CreditsRow extends StatelessWidget {
   const _CreditsRow();
 
