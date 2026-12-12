@@ -113,6 +113,17 @@ void main() {
       await _open(tester);
 
       expect(find.byKey(const Key('institutionAvatarLogo')), findsOneWidget);
+      // Decoded at its display size, not the stored resolution.
+      final logo = tester.widget<Image>(
+        find.descendant(
+          of: find.byKey(const Key('institutionAvatarLogo')),
+          matching: find.byType(Image),
+        ),
+      );
+      expect(
+        (logo.image as ResizeImage).height,
+        (logo.height! * tester.view.devicePixelRatio).ceil(),
+      );
       expect(find.text('Remplacer…'), findsOneWidget);
       // The remove action is the ghost « Retirer ».
       expect(

@@ -41,6 +41,9 @@ class RulePackLogoChip extends StatelessWidget {
           key: const Key('rulePackLogoImage'),
           width: size,
           height: size,
+          // shortcut: decodes at the chip's height keeping the ratio, so a tall,
+          // not yet normalized pack logo shows soft; size by its ratio if that matters.
+          cacheHeight: (size * MediaQuery.devicePixelRatioOf(context)).ceil(),
           fit: BoxFit.cover,
           gaplessPlayback: true,
           errorBuilder: (_, _, _) => monogram,

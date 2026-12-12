@@ -42,6 +42,8 @@ class UserAvatar extends StatelessWidget {
           image!,
           width: size,
           height: size,
+          // Decode at display size: avatars are stored square, so the height sets both.
+          cacheHeight: (size * MediaQuery.devicePixelRatioOf(context)).ceil(),
           fit: BoxFit.cover,
           gaplessPlayback: true,
           errorBuilder: (_, _, _) => monogram,
