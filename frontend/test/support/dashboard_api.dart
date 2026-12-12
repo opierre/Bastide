@@ -1,3 +1,4 @@
+import 'package:bastide/features/categories/domain/category.dart';
 import 'package:bastide/features/dashboard/application/dashboard_controller.dart';
 import 'package:bastide/features/dashboard/domain/dashboard_habits.dart';
 import 'package:bastide/features/dashboard/domain/upcoming_charges.dart';
@@ -6,6 +7,7 @@ import 'package:intl/intl.dart';
 
 import 'fake_api.dart';
 import 'goals_api.dart';
+import 'transactions_api.dart' show categoryJson;
 
 final _month = DateFormat('yyyy-MM');
 
@@ -107,16 +109,21 @@ Map<String, dynamic> upcomingJson(UpcomingCharges upcoming) => {
 };
 
 /// The dashboard's endpoints: the month, the habits, « À venir » (a failed
-/// load when [upcoming] is null) and the goals. [months] answers a month the
-/// selector asks for; any other month answers [state].
+/// load when [upcoming] is null), the goals and the category catalog the rows
+/// take their glyphs from. [months] answers a month the selector asks for;
+/// any other month answers [state].
 GoalsApi serveDashboard(
   FakeApi api, {
   required DashboardState state,
   DashboardHabits? habits,
   UpcomingCharges? upcoming,
   List<Goal> goals = const [],
+  List<AppCategory> categories = const [],
   Map<String, DashboardState> months = const {},
 }) {
+  api.reply('GET', '/categories', [
+    for (final category in categories) categoryJson(category),
+  ]);
   api.on('GET', '/dashboard/month', (call) {
     final asked = call.query?['month'];
     return dashboardStateJson(months[asked] ?? state);
