@@ -38,9 +38,6 @@ class UpcomingChargesSection extends StatelessWidget {
   /// Opens Abonnements with the row's series selected.
   final ValueChanged<String> onOpen;
 
-  /// The label's widest extent, so a long one ellipsizes before the amount.
-  static const labelMaxWidth = 150.0;
-
   /// One cell holding the whole row: the amount takes only its own width, so
   /// the date line, which can carry a price rise, keeps the rest of a column
   /// a quarter of the panel wide.
@@ -159,15 +156,12 @@ class _UpcomingRow extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      maxWidth: UpcomingChargesSection.labelMaxWidth,
-                    ),
-                    child: Text(
-                      row.label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                  // Takes the row's width the amount leaves; ellipsizes only past it.
+                  Text(
+                    row.label,
+                    key: Key('dashboardUpcomingLabel-$key'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                   dateLine,
                 ],
