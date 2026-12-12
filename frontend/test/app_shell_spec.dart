@@ -107,6 +107,9 @@ void main() {
     expect(find.text('Comptes'), findsNothing);
     expect(find.byIcon(LucideIcons400.wallet), findsOneWidget);
     expect(find.byIcon(LucideIcons400.lock), findsOneWidget);
+    // The rail icons sit on whole pixels: a half-pixel offset blurs them.
+    final iconLeft = tester.getTopLeft(find.byIcon(LucideIcons400.wallet)).dx;
+    expect(iconLeft, iconLeft.roundToDouble());
     expect(store.writes, [true]);
   });
 
