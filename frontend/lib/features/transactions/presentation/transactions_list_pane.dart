@@ -355,6 +355,10 @@ class _FilterChip extends StatelessWidget {
               onPressed: onRemove,
               iconSize: AppSizes.iconSmall,
               padding: EdgeInsets.zero,
+              // The desktop default everywhere, so the chip keeps its size on any platform.
+              style: IconButton.styleFrom(
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
               constraints: const BoxConstraints.tightFor(
                 width: AppSizes.iconSmall + AppSpacing.sm,
                 height: AppSizes.iconSmall + AppSpacing.sm,

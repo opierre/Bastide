@@ -1,4 +1,3 @@
-import 'package:bastide/app/text_scale_provider.dart';
 import 'package:bastide/core/theme/tokens.dart';
 import 'package:bastide/core/widgets/amount_text.dart';
 import 'package:bastide/core/widgets/app_table.dart';
@@ -140,10 +139,6 @@ Widget _wrap({
     locale: locale,
     theme: theme,
     overrides: [
-      // shortcut: this spec checks geometry at the reference scale; the
-      // filter chip and field heights do not hold yet at « Grand », the
-      // default (#740). Drop once they do.
-      textScaleProvider.overrideWithValue(AppTextScale.normal),
       if (filters != null)
         transactionFiltersProvider.overrideWith(() => _PresetFilters(filters)),
     ],
