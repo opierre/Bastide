@@ -7,7 +7,7 @@ An objective is a virtual envelope: an on-paper allocation that never modifies a
 never creates a transaction. It is linked to no account, and no account is shown on it.
 
 ## Title bar
-Title « Objectifs ». Right: primary « Nouvel objectif » (`plus`).
+Title « Objectifs ». Right: primary « Nouvel objectif » (`add`).
 
 ## Layout
 Flush panel, two panes: **list** (flexible, padding 24 32) · **inspector** (440 px, `00` §7).
@@ -25,7 +25,7 @@ Flush panel, two panes: **list** (flexible, padding 24 32) · **inspector** (440
 | Column | Content |
 |---|---|
 | Objectif | A 36 × 24 px thumbnail of the banner image (radius 4) when the goal has one, then the name 13/500 |
-| Échéance | « Sans échéance », « Juin 2028 » `textSecondary`; when reached, `check` `positive` « Atteint en avril 2026 » |
+| Échéance | « Sans échéance », « Juin 2028 » `textSecondary`; when reached, `checkmark` `positive` « Atteint en avril 2026 » |
 | Avancement | Repère, 30 % of the width; `done` when reached |
 | Réservé | right: saved, then « / target » in `textTertiary` |
 | (percent) | right, 13 `text` |
@@ -34,7 +34,7 @@ Flush panel, two panes: **list** (flexible, padding 24 32) · **inspector** (440
    arrival.
 4. Link row: `archive` 14 px + « {n} objectifs archivés » 12 `textSecondary`. Clicking lists
    the archived goals under the table, dimmed, with a `muted` repère.
-5. At the bottom of the pane, a Note: `lock` + « Un objectif réserve une somme sur le papier.
+5. At the bottom of the pane, a Note: `lock_closed` + « Un objectif réserve une somme sur le papier.
    Vos comptes ne sont pas modifiés. Les images restent sur cet ordinateur. »
 
 ### Inspector pane
@@ -47,19 +47,19 @@ Flush panel, two panes: **list** (flexible, padding 24 32) · **inspector** (440
      whites are fixed in both themes because they sit on the image's fade.
    - **Without an image:** 120 px tall, tomettes on `rail` with a bottom hairline; the name
      16/600 `text` and deadline 12 `textSecondary` bottom-left; top-right secondary « Ajouter
-     une image » (`image-plus`).
+     une image » (`image_edit`).
 2. Padded content (18 24 24), 16 px apart:
    - A row: saved at 28 px · « sur {target} » `textSecondary` · spacer · three square
-     secondary icon-only tool buttons, 6 px apart: « Modifier » (`pencil`), « Archiver »
-     (`archive`) and « Supprimer » (`trash-2`). Each label is the button's tooltip and
+     secondary icon-only tool buttons, 6 px apart: « Modifier » (`edit`), « Archiver »
+     (`archive`) and « Supprimer » (`delete`). Each label is the button's tooltip and
      accessible name.
    - Repère (`done` when reached).
    - Without an image, or when not reached: one 12 `textTertiary` line « {deadline} · reste
      {remaining} ».
    - Hairline.
-   - « Allocations » heading; right: secondary « Allouer » (`plus`).
+   - « Allocations » heading; right: secondary « Allouer » (`add`).
    - Table without header: date `textSecondary` · note · signed amount (coloured) · a
-     trailing ghost icon button « Supprimer l’allocation » (`trash-2`), shown on row hover or
+     trailing ghost icon button « Supprimer l’allocation » (`delete`), shown on row hover or
      keyboard focus. Newest first; scrolls inside the pane. An archived goal has no delete
      action.
 
@@ -93,7 +93,7 @@ Flush panel, two panes: **list** (flexible, padding 24 32) · **inspector** (440
 | Populated, goal without image | The tomettes banner. |
 | Goal reached | `done` repère, « Atteint en {mois} » in the list and on the banner. Reached goals are not archived automatically. |
 | Over-allocated | The Banner in the list pane. |
-| Archived list open | Archived rows under the table; selecting one shows it in the inspector with « Désarchiver » (`archive-restore`) in place of « Archiver », no « Modifier » and no « Allouer »; « Supprimer » stays. |
+| Archived list open | Archived rows under the table; selecting one shows it in the inspector with « Désarchiver » (`archive_arrow_back`) in place of « Archiver », no « Modifier » and no « Allouer »; « Supprimer » stays. |
 | Empty | Single pane, empty state: « Aucun objectif » · « Un objectif réserve une somme sur le papier. Vos comptes ne sont pas modifiés. » · primary « Nouvel objectif ». |
 | Loading | Silhouettes of both panes. |
 | English | « Reserved across 4 goals », « Reached in April 2026 ». |

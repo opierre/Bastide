@@ -11,7 +11,7 @@ count for their last declared value. What is deliberately not counted (objective
 subscriptions) is said on the panel.
 
 ## Title bar
-Title « Synthèse » (English: « Net worth »). Right: secondary « Nouveau bien » (`plus`).
+Title « Synthèse » (English: « Net worth »). Right: secondary « Nouveau bien » (`add`).
 
 ## Layout
 Standard padding. Five blocks, 24 px apart:
@@ -27,7 +27,7 @@ There is no Synthèse | Biens switch: properties are block 5 of the same page.
 A row, bottom-aligned, 28 px apart, read as a sum:
 « Actif » 28 px with « Comptes {x} · Placements {y} · Biens {z} » · the operator `−` 28 px
 `textTertiary` · « Passif » 28 px with « {n} crédits, capital restant dû » · the operator `=` ·
-« Patrimoine net » 40 px with a neutral status text: `trending-up` or `trending-down` +
+« Patrimoine net » 40 px with a neutral status text: `arrow_trending` or `arrow_trending_down` +
 « +1 977,78 € depuis avril » (never `positive` or `negative`: a net-worth move is not income).
 Parts that are zero are left out of the Actif caption.
 
@@ -51,16 +51,16 @@ importés » (solid) · « Montants déclarés » (dashed). Hover card: month, n
 ### 5a. Biens
 Heading with the count. Table: Bien (name; the address under it in 12 `textTertiary` when
 there is one, row 48 px) · Nature `textSecondary` · Quote-part right `textSecondary` · Valeur
-détenue right. Row menu `ellipsis`: Modifier · Nouvelle estimation · Archiver. Under the
+détenue right. Row menu `more_horizontal`: Modifier · Nouvelle estimation · Archiver. Under the
 table: `archive` + « {n} biens archivés » when any. A row opens the property form.
 
 ### 5b. À savoir
 Heading, then Notes:
-- `chart-line` « Les placements comptent pour leur dernière valeur saisie. Entre deux
+- `data_trending` « Les placements comptent pour leur dernière valeur saisie. Entre deux
   saisies, la courbe reste plate. »
 - `flag` « Les objectifs réservent de l’argent déjà présent sur un compte. Ils ne sont pas
   comptés une seconde fois. »
-- `repeat` « Un abonnement est une dépense à venir, pas une dette due aujourd’hui. »
+- `arrow_repeat_all` « Un abonnement est une dépense à venir, pas une dette due aujourd’hui. »
 - `info` « Les biens sont maintenus à leur valeur déclarée (estimation la plus ancienne :
   {date}) et ne comptent qu’à partir de leur date d’acquisition, les crédits qu’à partir de
   leur déblocage. Les mois sans donnée sont absents. »

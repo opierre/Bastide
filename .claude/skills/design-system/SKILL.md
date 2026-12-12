@@ -35,7 +35,7 @@ Order of authority: `00-design-system.md`, then the panel spec, then the mockup
 - A panel opens on a summary line set in type; sections are separated by space and hairlines.
 - The repère: a thin bar with a labelled mark, for every value against a reference.
 - Charts on one frame; hatching for what is not yet a fact.
-- Lucide icons everywhere, weight 400 (`LucideIcons400`). Neutral monograms.
+- Fluent UI System Icons everywhere, regular style, 16 px drawing (`FluentIcons.<name>_16_regular`), never filled. Neutral monograms.
 - Plan mark; tomettes texture in five empty places only.
 
 ## Never

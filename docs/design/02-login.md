@@ -11,11 +11,11 @@ None. Auth screens have no sidebar and no title bar.
 - Children 14 px apart, top to bottom:
   1. Brand row: Plan mark 20 px + « Bastide » 16/600, 8 px below.
   2. Field « E-mail ou nom d’utilisateur » (en: "Email or username").
-  3. Field « Mot de passe », with a trailing `eye` / `eye-off` 14 px button that shows or hides it.
+  3. Field « Mot de passe », with a trailing `eye` / `eye_off` 14 px button that shows or hides it.
   4. Primary button, large, full width: « Se connecter ».
   5. A row, space-between, 12 px links: « Créer un compte » · « Mot de passe oublié ».
   6. Hairline, 8 px above.
-  7. Note: `lock` + « Vos données restent sur cet ordinateur. »
+  7. Note: `lock_closed` + « Vos données restent sur cet ordinateur. »
 
 ## States
 | State | What changes |

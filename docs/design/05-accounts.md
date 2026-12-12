@@ -4,7 +4,7 @@ Mockup: `#panel=accounts`. Ticket #206. Read `00-design-system.md` first.
 
 ## Title bar
 Title « Comptes ». Right: segmented « Par type · Par établissement », then primary
-« Ajouter un compte » (`plus`).
+« Ajouter un compte » (`add`).
 
 ## Layout
 Standard padding. Top to bottom, 24 px apart:
@@ -18,7 +18,7 @@ Standard padding. Top to bottom, 24 px apart:
 
 ### Section
 - **Header bar:** 1 px `line`, radius 8 (top corners only when the section is open), `rail`
-  ground, padding 10 12. Left to right: `chevron-down` (open) or `chevron-right` (closed)
+  ground, padding 10 12. Left to right: `chevron_down` (open) or `chevron_right` (closed)
   14 px `textTertiary` · type icon 14 px · name 13/600 · count `textTertiary` · spacer ·
   « {share} % du total » 12 `textTertiary` · subtotal 13/600, right-aligned in a 120 px slot.
   The whole bar is the toggle.
@@ -26,7 +26,7 @@ Standard padding. Top to bottom, 24 px apart:
 
 | Column | Content |
 |---|---|
-| Compte | Monogram + account name; when cards settle on the account, a neutral status text `credit-card` + « 1 carte » 8 px after the name (click opens the linked-cards menu) |
+| Compte | Monogram + account name; when cards settle on the account, a neutral status text `payment` + « 1 carte » 8 px after the name (click opens the linked-cards menu) |
 | Établissement | `textSecondary` |
 | Dernier import | date, `textSecondary`; « — » when none |
 | Variation en {mois} | right-aligned, sign-coloured; `0,00 €` in `textTertiary` |
@@ -36,8 +36,8 @@ A row opens the account detail (`16-account-detail.md`).
 
 ### Groups « Par type »
 In this order, each shown only when it has an account:
-« Comptes courants » (`landmark`) · « Épargne » (`piggy-bank`) · « Cartes à débit différé »
-(`credit-card`) · « Crédits » (credit-type accounts, `hand-coins`) · « Autres » (`wallet`).
+« Comptes courants » (`building_bank`) · « Épargne » (`savings`) · « Cartes à débit différé »
+(`payment`) · « Crédits » (credit-type accounts, `money_hand`) · « Autres » (`wallet`).
 The share is the group's part of the sum of positive subtotals; a group with a negative
 subtotal shows its share of the total in absolute value.
 

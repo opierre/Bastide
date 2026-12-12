@@ -4,8 +4,8 @@ Mockup: `#panel=dashboard&variant=D` (proposal v7; the other variants are not re
 Tickets #205, #381. Read `00-design-system.md` first.
 
 ## Title bar
-Title « Tableau de bord ». Right: month selector (a 28 px select-look: `chevron-left`, « Mai
-2026 », `chevron-right`), then the search field.
+Title « Tableau de bord ». Right: month selector (a 28 px select-look: `chevron_left`, « Mai
+2026 », `chevron_right`), then the search field.
 
 ## Layout
 Content region with standard padding. Five blocks, top to bottom, 24 px apart:
@@ -25,7 +25,7 @@ the current month (§5c).
 ### 1. Reading line
 | Item | Label | Figure | Under the figure |
 |---|---|---|---|
-| Lead, 300 px wide | « Taux d’épargne » | `22,3 %` at 40 px | The repère: scale 0 to twice the goal, mark at the goal labelled « objectif 20 % ». Then a status text: goal met → `check` `positive` « Objectif atteint » + « · +1,9 pt depuis avril » in `textSecondary`; not met → « Objectif 20 % en cours · −0,8 pt depuis avril » in `textSecondary`, no icon. |
+| Lead, 300 px wide | « Taux d’épargne » | `22,3 %` at 40 px | The repère: scale 0 to twice the goal, mark at the goal labelled « objectif 20 % ». Then a status text: goal met → `checkmark` `positive` « Objectif atteint » + « · +1,9 pt depuis avril » in `textSecondary`; not met → « Objectif 20 % en cours · −0,8 pt depuis avril » in `textSecondary`, no icon. |
 | 2 | « Revenus » | `+2 850,00 €` 28 px, neutral | Trend line « 2,1 % vs avril » (rise = good). |
 | 3 | « Dépenses » | `−2 214,35 €` 28 px, neutral | Trend line « 4,8 % vs avril » (rise = bad, `negative`). |
 | 4 | « Net » | `+635,65 €` 28 px, sign-coloured | Trend line « 6,1 % vs avril ». |
@@ -61,7 +61,7 @@ votre moyenne » at 0. The total is the sum of month − average over every row 
 average, the rows left out by the 8-row limit included.
 
 **Month in progress.** When the selected month is the current one, a Note sits between the
-heading and the table: `calendar-clock` « Mai n’est pas terminé : ces montants comparent 14
+heading and the table: `calendar_clock` « Mai n’est pas terminé : ces montants comparent 14
 jours à un mois entier. » The comparison itself does not change: the month's spending so far
 is read against the full-month average, so the bars and the gaps still grow until the month
 ends. An earlier month shows no Note.
@@ -73,7 +73,7 @@ ends. An earlier month shows no Note.
 | Category | 130 px | « Catégorie » | Category label (glyph + name), as in §3a |
 | Repère | rest | « moyenne sur 12 mois », 11 `textSecondary`, centred on the track | The repère, scale 0 to twice the average, mark at the average, without a label on the row: the header labels the marks of the whole column. Fill `over` when the month's spending reaches 120 % of the average, `accent` otherwise. |
 | Month | 90 px, right | The selected month, « Mai » | The month's spending in the category, unsigned |
-| Gap | 96 px, right | « Écart » | Status text with the unsigned gap: a rise is `trending-up` `negative`; a fall is `trending-down` `positive`; 0 is `minus` `textSecondary` |
+| Gap | 96 px, right | « Écart » | Status text with the unsigned gap: a rise is `arrow_trending` `negative`; a fall is `arrow_trending_down` `positive`; 0 is `subtract` `textSecondary` |
 
 - Rows are ordered by the size of the gap, largest first, rises and falls mixed. At most 8
   rows; the smallest gaps are left out.
@@ -116,8 +116,8 @@ label (the width the amount leaves, ellipsis only past it) over its date line ·
 | Charge | Date line | Amount |
 |---|---|---|
 | Expected, same amount as before | « 22 mai », 12 `textTertiary` | `text` |
-| Expected, amount risen (Abonnements « Hausse ») | Status text `trending-up` `warning` « 15 mai · hausse de 2,00 € » (new amount − previous) | the new amount, `text` |
-| Missed (Abonnements « Prélèvement manquant ») | Status text `clock-alert` `warning` « Attendu le 5 mai » | `textTertiary`, left out of the total |
+| Expected, amount risen (Abonnements « Hausse ») | Status text `arrow_trending` `warning` « 15 mai · hausse de 2,00 € » (new amount − previous) | the new amount, `text` |
+| Missed (Abonnements « Prélèvement manquant ») | Status text `clock_alarm` `warning` « Attendu le 5 mai » | `textTertiary`, left out of the total |
 
 - Rows come from the active recurring series of Abonnements (`10-subscriptions.md`): a cancelled
   or dismissed series never shows. « Hausse » and « Prélèvement manquant » follow the same rules
@@ -147,7 +147,7 @@ label (the width the amount leaves, ellipsis only past it) over its date line ·
 - Savings rate = (income − expense) / income for the month; the goal comes from Paramètres →
   Préférences. No rate when income is 0: the figure is « — » and the repère is not drawn.
 - « Net » is the only sign-coloured figure of the line; income and expenses stay neutral.
-- Trend percent is unsigned; the icon carries the direction. Flat = `minus`, `textSecondary`.
+- Trend percent is unsigned; the icon carries the direction. Flat = `subtract`, `textSecondary`.
 - Transfers do not count.
 - The income-versus-expense comparison of v1 (« Revenus vs dépenses », grouped bars) is no
   longer on the dashboard: the reading line states both figures and the savings chart shows

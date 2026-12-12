@@ -9,7 +9,7 @@ Title « Paramètres ». No control.
 ## Layout
 Flush panel, two panes:
 - **Section nav** (200 px, right hairline, padding 16 8): four nav items with an icon:
-  « Profil » (`user`), « Préférences » (`sliders-horizontal`), « Données » (`database`),
+  « Profil » (`person`), « Préférences » (`options`), « Données » (`database`),
   « À propos » (`info`). Selected item per the nav recipe.
 - **Section body** (padding 24 40, max width 900, scrolls on its own).
 
@@ -29,7 +29,7 @@ first). No card, no tinted callout, no coloured border.
 | | Adresse e-mail · « Sert uniquement à vous connecter. Bastide n’envoie aucun message. » | The address, `textSecondary` + secondary « Modifier » (modal 420 px). |
 | Sécurité | Mot de passe · « Au moins 12 caractères. Il protège l’accès à vos données sur cet ordinateur. » | Secondary « Changer le mot de passe » (modal 420 px: current, new, confirm). |
 | | Code de récupération · « Permet de réinitialiser votre mot de passe si vous l’oubliez. En générer un nouveau invalide l’ancien. » | Secondary « Générer un nouveau code » (modal 480 px: asks the password, then shows the code once, `00` §7 single way out: focus on « Copier », secondary « Enregistrer dans un fichier »). |
-| Session | Se déconnecter · « Vos données restent sur cet ordinateur, protégées par votre mot de passe. » | Secondary « Se déconnecter » (`log-out`). |
+| Session | Se déconnecter · « Vos données restent sur cet ordinateur, protégées par votre mot de passe. » | Secondary « Se déconnecter » (`door_arrow_right`). |
 
 Avatar picking opens the crop modal (420 px): the square crop with the avatar's circle drawn and the corners veiled (`00` §7).
 
@@ -66,7 +66,7 @@ session stays open and every other session of the user is signed out.
 | | Taille du texte · « Agrandit tout le texte de l’application. » | Segmented « Normal · Grand · Très grand ». Default « Normal ». Applies at once to every text of the app (`00` §3 « Text size »). |
 | | Langue · « S’applique immédiatement à toute l’interface. » | Segmented « Français · English ». |
 | | Formats · « Dates et montants suivent la langue choisie. » | Key/value list: Date « 14 mai 2026 · 14/05/2026 »; Montant « −1 234,56 € ». |
-| Argent | Devise · « Choisie à l’inscription et appliquée à tous vos comptes. Elle ne peut pas être modifiée dans cette version. » | Read-only value: `lock` + « EUR, euro (€) ». |
+| Argent | Devise · « Choisie à l’inscription et appliquée à tous vos comptes. Elle ne peut pas être modifiée dans cette version. » | Read-only value: `lock_closed` + « EUR, euro (€) ». |
 | | Objectif de taux d’épargne · « Le repère affiché sur le tableau de bord. » | Slider 1–50 %, step 1, value printed (« 20 % »). |
 | | Revenu déclaré · « Sert au taux d’endettement des panneaux Crédits et Simulateur. Sans lui, Bastide prend le revenu médian constaté. » | Amount field 140 px + « par mois »; empty means "not declared". |
 
@@ -84,11 +84,11 @@ Three rows change what exists today and need more than a restyle:
 | Group | Row | Right side |
 |---|---|---|
 | IA locale | Catégorisation par IA · « Les libellés de vos opérations sont envoyés à un modèle qui s’exécute sur cet ordinateur. Rien ne quitte votre machine. » | Toggle. The rows below are disabled when it is off. |
-| | Moteur · « Adresse locale uniquement : 127.0.0.1 ou localhost. » | One line: address field (Geist Mono, flex 1.3) · model select (Geist Mono, flex 1) · secondary « Tester ». Under it, status text: `check` `positive` « Connecté » + « · 3 modèles disponibles »; or `triangle-alert` `warning` « Aucun moteur détecté à cette adresse. » + link « En savoir plus ». Without an engine the model select is disabled with « Moteur injoignable : aucun modèle à proposer. » |
+| | Moteur · « Adresse locale uniquement : 127.0.0.1 ou localhost. » | One line: address field (Geist Mono, flex 1.3) · model select (Geist Mono, flex 1) · secondary « Tester ». Under it, status text: `checkmark` `positive` « Connecté » + « · 3 modèles disponibles »; or `warning` `warning` « Aucun moteur détecté à cette adresse. » + link « En savoir plus ». Without an engine the model select is disabled with « Moteur injoignable : aucun modèle à proposer. » |
 | | Seuil de confiance · « En dessous, l’opération vous est proposée pour vérification au lieu d’être classée. » | Slider 320 px, value printed (« 80 % »). |
-| Sauvegarde | Exporter toutes les données · « Un fichier .bastide, non chiffré, avec tout votre historique. Conservez-le en lieu sûr. » | Primary « Exporter » (`download`) + « Dernière sauvegarde le {date} à {heure} », long date (« Dernière sauvegarde le 11 mai 2026 à 14:32 ») or « Aucune sauvegarde. » |
-| | Restaurer une sauvegarde · « Remplace toutes les données actuelles, après confirmation. » | Secondary « Importer un fichier » (`upload`). |
-| Réinitialisation | Réinitialiser la base de données · « Supprime opérations, comptes, règles, catégories personnalisées, objectifs, abonnements, crédits, biens, placements et simulations de ce profil. Les sauvegardes exportées ne sont pas touchées. » | Danger button « Réinitialiser… » (`trash-2`). |
+| Sauvegarde | Exporter toutes les données · « Un fichier .bastide, non chiffré, avec tout votre historique. Conservez-le en lieu sûr. » | Primary « Exporter » (`arrow_download`) + « Dernière sauvegarde le {date} à {heure} », long date (« Dernière sauvegarde le 11 mai 2026 à 14:32 ») or « Aucune sauvegarde. » |
+| | Restaurer une sauvegarde · « Remplace toutes les données actuelles, après confirmation. » | Secondary « Importer un fichier » (`arrow_upload`). |
+| Réinitialisation | Réinitialiser la base de données · « Supprime opérations, comptes, règles, catégories personnalisées, objectifs, abonnements, crédits, biens, placements et simulations de ce profil. Les sauvegardes exportées ne sont pas touchées. » | Danger button « Réinitialiser… » (`delete`). |
 
 In Sauvegarde and Réinitialisation the controls sit against the row's right edge, the
 line « Dernière sauvegarde… » under « Exporter » included; banners keep the full width.
@@ -99,11 +99,11 @@ Modals (all 500 px):
   the file name in Geist Mono, then a comparison key/value list (`00` §7) with two columns
   « Sauvegarde · Actuel »: Version de l’application, Dernier import (long date), then one
   count per kind of data. When the backup was exported before the latest import, status text
-  `warning` `triangle-alert` under the list: « Cette sauvegarde est antérieure à votre dernier
-  import du {date}. »; nothing otherwise. Footer: ghost « Exporter d’abord » (`download`) on
+  `warning` `warning` under the list: « Cette sauvegarde est antérieure à votre dernier
+  import du {date}. »; nothing otherwise. Footer: ghost « Exporter d’abord » (`arrow_download`) on
   the left · « Annuler » · solid `negative` button « Remplacer mes données ». « Exporter
   d’abord » runs the export and its save dialog without closing the modal; once the file is
-  saved, status text `positive` `check` « Sauvegarde enregistrée » takes the button's place
+  saved, status text `positive` `checkmark` « Sauvegarde enregistrée » takes the button's place
   (`00` §7 « Modal », States).
 - **Restore refused:** a Banner with a `negative` icon inside the Sauvegarde group, under the
   restore row: « Restauration impossible. Ce fichier provient d’une version plus récente de
@@ -126,9 +126,9 @@ Modals (all 500 px):
 |---|---|
 | Mises à jour · « Une fois par jour au plus, Bastide demande à GitHub le numéro de la dernière version publiée. Rien d’autre n’est envoyé, et rien n’est installé sans vous. » | Toggle + « Me prévenir d’une nouvelle version »; status text (« Vous utilisez la dernière version. » / `warning` « Bastide {version} est disponible » + secondary « Télécharger » / « GitHub n’a pas pu être joint. »); secondary « Vérifier maintenant ». |
 | Confidentialité · « Ce que Bastide fait de vos données. » | The `settingsAboutPrivacy` sentence, 13 `text`. |
-| Emplacement des données · « Le fichier qui contient tout votre historique. » | The path in Geist Mono `textSecondary` + secondary « Ouvrir le dossier » (`folder-open`). |
-| Licence · « Bastide est un logiciel libre. Son nom et son logo ne sont pas couverts par la licence. » | « GNU Affero General Public License v3.0 » + secondary « Code source » (`external-link`), secondary « Guide d’installation ». |
-| Crédits · « Les composants tiers fournis avec l’application. » | Key/value: Icônes « Lucide, licence ISC »; Police « Geist, licence SIL OFL ». Link « Toutes les licences » (Flutter's licence page). |
+| Emplacement des données · « Le fichier qui contient tout votre historique. » | The path in Geist Mono `textSecondary` + secondary « Ouvrir le dossier » (`folder_open`). |
+| Licence · « Bastide est un logiciel libre. Son nom et son logo ne sont pas couverts par la licence. » | « GNU Affero General Public License v3.0 » + secondary « Code source » (`open`), secondary « Guide d’installation ». |
+| Crédits · « Les composants tiers fournis avec l’application. » | Key/value: Icônes « Fluent UI System Icons, licence MIT »; Police « Geist, licence SIL OFL ». Link « Toutes les licences » (Flutter's licence page). |
 
 ## States
 Each section: populated · loading (row silhouettes). Données: AI on/connected, AI on/no engine,

@@ -17,14 +17,14 @@ between children.
 3. Field « Adresse e-mail ».
 4. Field « Mot de passe » with the show/hide button. Helper line under it (11 px):
    - not yet valid: « 12 caractères minimum. » in `textTertiary`;
-   - valid: `check` 14 px `positive` + « {n} caractères. Le minimum est de 12. »
+   - valid: `checkmark` 14 px `positive` + « {n} caractères. Le minimum est de 12. »
 5. Two columns, 12 px apart: « Langue » as a segmented control (Français · English);
    « Devise » as a 28 px select showing « EUR, euro ».
 6. One 11 px `textTertiary` line: « La langue se change dans les paramètres. La devise est
    définitive et s’applique à tous vos comptes. »
 7. Primary button, large, full width: « Créer mon compte ».
 8. 12 px line: « Déjà un compte ? » + link « Se connecter ».
-9. Hairline, then the note `lock` + « Vos données restent sur cet ordinateur. »
+9. Hairline, then the note `lock_closed` + « Vos données restent sur cet ordinateur. »
 
 ## States
 | State | What changes |

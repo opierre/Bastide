@@ -36,11 +36,11 @@ the values the user declares**. It connects to no broker and downloads no price.
 | Autre | none | none |
 
 ## Navigation
-New sidebar item « Placements » (`chart-line`) in « Patrimoine », after Crédits. Route
+New sidebar item « Placements » (`data_trending`) in « Patrimoine », after Crédits. Route
 `/investments`.
 
 ## Title bar
-Title « Placements ». Right: primary « Nouveau placement » (`plus`).
+Title « Placements ». Right: primary « Nouveau placement » (`add`).
 
 ## Layout
 Flush panel, two panes: **list** (flexible, padding 24 32) · **inspector** (440 px).
@@ -60,24 +60,24 @@ Flush panel, two panes: **list** (flexible, padding 24 32) · **inspector** (440
 | Versements nets | right |
 | Valeur déclarée | right, 13/500 |
 | Plus-value | right: signed amount, then the percent in `textTertiary` |
-| Valeur au | right, date `textSecondary`; when older than the stale limit, a `warning` status text `clock-alert` + the date |
+| Valeur au | right, date `textSecondary`; when older than the stale limit, a `warning` status text `clock_alarm` + the date |
 
    The selected row takes `accentSoft` and fills the inspector; the first is selected on
    arrival. Closed placements are listed last, dimmed.
 3. **Stale-value Banner**, one per stale placement (at most three, then « et {n} autres »):
-   `clock-alert` `warning` icon · « {name} : la valeur date de plus de quatre mois. » ·
+   `clock_alarm` `warning` icon · « {name} : la valeur date de plus de quatre mois. » ·
    secondary « Mettre à jour la valeur ».
-4. At the bottom of the pane, a Note: `lock` + « Bastide ne se connecte à aucun courtier et ne
+4. At the bottom of the pane, a Note: `lock_closed` + « Bastide ne se connecte à aucun courtier et ne
    télécharge aucun cours. La valeur est celle que vous recopiez depuis votre relevé. La
    plus-value est calculée, jamais enregistrée. »
 
 ### Inspector pane, 16 px apart
 1. Header row: large monogram · name 16/600 over « {institution} · ouvert le {date} » 12
-   `textTertiary` · spacer · secondary icon button `ellipsis` (Modifier, Clôturer, Supprimer).
+   `textTertiary` · spacer · secondary icon button `more_horizontal` (Modifier, Clôturer, Supprimer).
 2. A row: value at 28 px · « au {date} » `textSecondary` · spacer · gain signed + percent
    `textTertiary`.
-3. Buttons: primary « Saisir la valeur » (`pencil`) · secondary « Versement ou retrait »
-   (`plus`).
+3. Buttons: primary « Saisir la valeur » (`edit`) · secondary « Versement ou retrait »
+   (`add`).
 4. Legend: « Valeur déclarée » (`accent`) · « Versements nets » (`textTertiary`).
 5. Chart, 170 px: the declared values as a line/area with one dot per declaration; net
    payments as the second series (step line). Between two declarations the value is held flat

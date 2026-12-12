@@ -32,7 +32,7 @@ Two panes: list (flexible) · inspector (440 px, `00` §7).
   Rows are grouped by day under a group row (« 14 mai 2026 »), newest first. The selected row
   takes `accentSoft`. Keyboard: `↑` `↓` move the selection, `C` opens the category picker.
 - **Pager,** padding 10 32, top hairline: « 1 – 50 sur 128 » 12 `textTertiary` · spacer ·
-  two secondary icon buttons `chevron-left`, `chevron-right`.
+  two secondary icon buttons `chevron_left`, `chevron_right`.
 
 ### Inspector pane (selected operation)
 1. Header row: large monogram + name 13/600 over the raw bank label in Geist Mono
@@ -41,7 +41,7 @@ Two panes: list (flexible) · inspector (440 px, `00` §7).
 3. Key/value list: Date · Compte · Catégorie (a 28 px select showing the full category label;
    changing it clears the review flag) · Classée par (« règle « {pattern} » », « IA locale,
    confiance 78 % », « vous », or « non classée ») · Import (file name, link to Imports).
-4. Hairline. Recurring row, when the operation belongs to a series: `repeat` 14 px · « Paiement
+4. Hairline. Recurring row, when the operation belongs to a series: `arrow_repeat_all` 14 px · « Paiement
    récurrent » over « {cadence} · prochain le {date} » 12 `textTertiary` · link « Voir la
    série ». Otherwise a ghost button « Marquer comme récurrent » (opens the existing dialog).
 5. Hairline. « Même marchand » heading + up to 5 previous operations: date `textSecondary` ·
@@ -53,7 +53,7 @@ Nothing selected: the pane shows the note « Sélectionnez une opération pour v
 
 ### Category picker (popover, 230 px)
 The picker search field of `00` §6 (32 px, leading `search`) « Changer de catégorie », then categories and subcategories as items
-(category label led by the category's glyph 14 px in its hue, `00` §7), a `check` on the current one. Choosing closes it and applies.
+(category label led by the category's glyph 14 px in its hue, `00` §7), a `checkmark` on the current one. Choosing closes it and applies.
 
 ### Period modal (420 px)
 Title « Période ». Two date fields « Du » · « Au » on the app's calendar picker. Both empty
@@ -64,9 +64,9 @@ Single pane.
 
 - **Progress row,** padding 16 32: left, 260 px: « {done} sur {total} » 13/600 + « classées »
   `textSecondary`, over a repère without mark. Right, when local AI is on, right-aligned
-  to the row's end: a Note (`cpu` icon) « L’IA locale propose une catégorie pour {n}
+  to the row's end: a Note (`developer_board` icon) « L’IA locale propose une catégorie pour {n}
   opérations. », then 12 px further secondary
-  « Catégoriser avec l’IA » (`cpu`). The Note stays on one line, its icon and text centred
+  « Catégoriser avec l’IA » (`developer_board`). The Note stays on one line, its icon and text centred
   on the button; when the row is too narrow it ends in an ellipsis rather than wrapping,
   and stays at least 12 px from the progress block.
   The free width sits before the Note, never after the button, so the Note always ends
@@ -78,7 +78,7 @@ Single pane.
 | Libellé du relevé | Raw bank label, Geist Mono |
 | Date | right, `textSecondary` |
 | Proposition | Category label + « confiance 78 % » 12 `textTertiary`; or « Aucune proposition » `textTertiary` |
-| (actions) | With a proposal: primary « Confirmer » (`check`) · secondary « Corriger » · ghost « Créer une règle » (`wand-sparkles`). Without: secondary « Choisir une catégorie » · ghost « Créer une règle ». Only the row under the pointer or with focus shows a primary button; the others show « Confirmer » as secondary, so one screen never carries six primaries. |
+| (actions) | With a proposal: primary « Confirmer » (`checkmark`) · secondary « Corriger » · ghost « Créer une règle » (`wand`). Without: secondary « Choisir une catégorie » · ghost « Créer une règle ». Only the row under the pointer or with focus shows a primary button; the others show « Confirmer » as secondary, so one screen never carries six primaries. |
 | Montant | right, signed and coloured |
 
 | State of the tab | What shows |

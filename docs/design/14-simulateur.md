@@ -31,7 +31,7 @@ block (items 2 and 3 below), the summary line and the yearly projection.
 5. Hairline.
 6. « Scénarios enregistrés » 13/600; right: secondary « Comparer ({n}/3) », disabled at 0.
 7. Scenario rows: checkbox · name over « taux · durée » 12 `textTertiary` · spacer · instalment
-   `textSecondary` · `ellipsis` on hover (Renommer, Supprimer). The live, unsaved simulation is
+   `textSecondary` · `more_horizontal` on hover (Renommer, Supprimer). The live, unsaved simulation is
    always first, with « en cours · » before its sub-line.
 
 ## Reading pane, top to bottom, 22 px apart
@@ -58,7 +58,7 @@ block (items 2 and 3 below), the summary line and the yearly projection.
    on the last. Hover card: the year, « Capital : {x} », « Intérêts : {y} ».
 
 ## Comparison (replaces the reading pane)
-Heading « Comparaison de {n} scénarios »; right: ghost « Fermer la comparaison » (`x`).
+Heading « Comparaison de {n} scénarios »; right: ghost « Fermer la comparaison » (`dismiss`).
 Table: first column the row label (190 px, `textSecondary`), then one right-aligned column per
 scenario, headed by its name (« en cours » in `textTertiary` under the live one). Rows, in
 order: Prix du bien · Apport · Frais · Montant emprunté · Taux nominal · Durée · Assurance par

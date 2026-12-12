@@ -92,7 +92,7 @@ surfaces. The tokens ticket adds a test that recomputes this.
   positive balances are neutral in tables and `positive` only in the account detail headline),
   the dashboard Net, allocation lines, month variations.
 - Figures always use tabular numerals and are right-aligned in columns.
-- Trend lines: an icon (`trending-up`, `trending-down`, `minus`) plus an unsigned percent, in
+- Trend lines: an icon (`arrow_trending`, `arrow_trending_down`, `subtract`) plus an unsigned percent, in
   `positive` when the news is good and `negative` when it is bad (a rise in expenses is bad).
 
 ### 2.4 Category palette
@@ -200,13 +200,13 @@ Mockup: any panel.
      Hover: `hover` ground. Active: `hover` ground, `text`, 13/500. No rail, no tint, no filled
      icon. Transactions carries the review count on the right, 11 `textTertiary`, hidden at 0.
   4. Flexible empty stretch: tomettes, faded top and bottom (§12).
-  5. Collapse button: an item, `panel-left-close` + « Replier », tooltip « Replier la barre
-     latérale (Ctrl+B) ». On the collapsed sidebar, `panel-left-open`, tooltip « Déplier la
+  5. Collapse button: an item, `panel_left_contract` + « Replier », tooltip « Replier la barre
+     latérale (Ctrl+B) ». On the collapsed sidebar, `panel_left_expand`, tooltip « Déplier la
      barre latérale (Ctrl+B) ».
   6. « Paramètres » item.
-  7. Foot, above a `line` hairline: user row (22 px avatar, display name, `chevrons-up-down`
+  7. Foot, above a `line` hairline: user row (22 px avatar, display name, `chevron_up_down`
      14 px) that opens the user menu (Se déconnecter only: Paramètres is item 6, not repeated
-     there); then the privacy line, `lock` 14 px + « Données locales » 12 `textTertiary`.
+     there); then the privacy line, `lock_closed` 14 px + « Données locales » 12 `textTertiary`.
 - **Collapsed sidebar**, 56 px: icons only, centred, tooltips with the label; brand row shows
   the mark; foot shows the avatar and the lock. Group labels become an 8 px gap. Toggled from
   the collapse button and with `Ctrl+B`; the choice is kept on this device.
@@ -216,8 +216,8 @@ Mockup: any panel.
 - **Window controls** (Windows and Linux): the app draws its own; there is no native title
   bar. Réduire, Agrandir / Restaurer, Fermer sit at the right end of the title bar, 8 px after
   the last contextual control; the bar then has no right padding, so Fermer meets the window
-  corner. Each control is 46 × 48, no border, no radius, a 16 px Lucide icon in
-  `textSecondary` (`minus`, `square`, `copy` for restore, `x`). Hover: `hover` ground, icon
+  corner. Each control is 46 × 48, no border, no radius, a 16 px Fluent icon in
+  `textSecondary` (`subtract`, `maximize`, `square_multiple` for restore, `dismiss`). Hover: `hover` ground, icon
   `text`. Pressed: `lineStrong` ground. Fermer on hover: `negative` ground, icon `bg`; pressed:
   `negative` at 85 % over `text` (lighter in dark, darker in light, as the primary's hover). While the window is inactive the title and the icons take
   `textTertiary`; hover and pressed keep their colours. Tooltips and accessible labels « Réduire », « Agrandir », « Restaurer »,
@@ -237,8 +237,8 @@ Mockup: any panel.
   and draws its own (tables and panes that run edge to edge).
 - No bottom bar. No texture or decoration on the window frame.
 
-Navigation icons (Lucide): `layout-dashboard`, `wallet`, `arrow-left-right`, `download`, `tags`,
-`repeat`, `flag`, `house`, `chart-line`, `calculator`, `chart-pie`, `settings`.
+Navigation icons (Fluent): `board`, `wallet`, `arrow_swap`, `arrow_download`, `tag_multiple`,
+`arrow_repeat_all`, `flag`, `home`, `data_trending`, `calculator`, `data_pie`, `settings`.
 
 ## 6. Controls
 
@@ -257,8 +257,8 @@ Disabled is 45 % opacity and not focusable.
 | **Button, danger** | Secondary with `negative` label and a `negative` 45 % border. The solid `negative` fill exists only inside a destructive confirmation modal. |
 | **Button, destructive** | Primary geometry, `negative` ground, `bg` label, no border. Hover as primary. Only as the confirm action of a destructive confirmation modal. |
 | **Button, large** | 36 px, padding 0 14, centred label. Auth screens and modal-wide actions. |
-| **Text field** | 32 px, padding 0 10, radius 6, `field`, 1 px `controlBorder`. Label above, 12 `textSecondary`, 5 px gap. Helper below, 11 `textTertiary`. Error: `negative` border, helper in `negative`. Amounts right-aligned, always in the one shared amount field (`MoneyField`): digits and the locale's separators only, thousands grouped as typed, the currency code as the unit. Read-only: no border, value in `textSecondary` with a leading `lock` 14 px. A unit (EUR, %) sits inside the field at its end, in `textSecondary`, always shown (empty or not, focused or not), 8 px after the value: the same gap on every field, editable or read-only. |
-| **Select** | Field look with a trailing `chevron-down` 14 px `textTertiary`. 28 px in a toolbar, 32 px in a form. Opens a popover as wide as the field. |
+| **Text field** | 32 px, padding 0 10, radius 6, `field`, 1 px `controlBorder`. Label above, 12 `textSecondary`, 5 px gap. Helper below, 11 `textTertiary`. Error: `negative` border, helper in `negative`. Amounts right-aligned, always in the one shared amount field (`MoneyField`): digits and the locale's separators only, thousands grouped as typed, the currency code as the unit. Read-only: no border, value in `textSecondary` with a leading `lock_closed` 14 px. A unit (EUR, %) sits inside the field at its end, in `textSecondary`, always shown (empty or not, focused or not), 8 px after the value: the same gap on every field, editable or read-only. |
+| **Select** | Field look with a trailing `chevron_down` 14 px `textTertiary`. 28 px in a toolbar, 32 px in a form. Opens a popover as wide as the field. |
 | **Search field** | 240 px × 28 px, `search` icon, placeholder « Rechercher », `Ctrl K` hint in a 1 px `lineStrong` box, radius 4, 11 px. Inside a modal or a popover, to filter a picker's list as you type: a full-width 32 px form field (the Text field size) with the leading `search` icon and no hint. Every such field has this one size. |
 | **Segmented** | 1 px `controlBorder`, radius 6, padding 2, gap 2, `field` ground; segment padding 2 10, radius 4, 13 `textSecondary`; selected: `hover` ground, `text`, 500. |
 | **Tabs** | Row on a `line` hairline; tab padding 10 0, 20 px apart, 13 `textSecondary`; selected: `text` 500 and a 2 px `text` underline. A count follows the label in `textTertiary`. |
@@ -273,15 +273,15 @@ Disabled is 45 % opacity and not focusable.
 |---|---|
 | **Section heading** | 13/600. Optional right side on the same line: a secondary figure, a link, or a segmented control. 8–12 px above its content. |
 | **Summary line** | A row, items bottom-aligned, 40 px apart, separated by vertical `line` hairlines. Each item: label 12 `textSecondary`, figure (40, 28 or 20), optional caption 12 `textTertiary` or a trend line. The first item holds the lead figure. |
-| **Table** | Header 12/400 `textTertiary`, no ground, 8 px below; rows 36 px with a top `line` hairline; cell padding-right 12; numeric columns right-aligned. Row hover `hover`. Selected row `accentSoft`. Dimmed row (cancelled, disabled, archived): all cells `textTertiary`. Sortable header: label + `chevron-up`/`chevron-down` 14 px on the sorted column. |
+| **Table** | Header 12/400 `textTertiary`, no ground, 8 px below; rows 36 px with a top `line` hairline; cell padding-right 12; numeric columns right-aligned. Row hover `hover`. Selected row `accentSoft`. Dimmed row (cancelled, disabled, archived): all cells `textTertiary`. Sortable header: label + `chevron_up`/`chevron_down` 14 px on the sorted column. |
 | **Group row** | 30 px, `rail` ground, 12 `textTertiary`, spans the table (a day, an account type). |
 | **Key/value list** | Two columns, label `textSecondary` left, value right-aligned, 8 px rows. A comparison adds one value column per source, 24 px apart, each headed 12 `textTertiary` right-aligned (« Sauvegarde · Actuel »); values stay `text`, a difference is not coloured. |
 | **Monogram** | 22 px (32 px "large"), radius 5 (7), `hover` ground, 1 px `line`, initials 10/600 (12/600) `textSecondary`. Always neutral. Unknown: « ? ». A user-supplied logo replaces it in the same box, cover-cropped. |
 | **Category label** | 8 px square dot (radius 2) in the category hue + name in `textSecondary`; subcategory after « › » in `textTertiary`. Uncategorised: « Non catégorisé » in `textTertiary` with a 1 px dashed `lineStrong` underline. An AI proposal is the same label followed by « confiance 78 % » 12 `textTertiary`; no gauge. In a category menu (the category picker, the category filter) and wherever an operation shows its category (the transactions list, inspector and review queue, the account detail's operations), the category's glyph 14 px in its top-level hue replaces the dot. |
-| **Status text** | Icon 13 px + text 12 px in one colour: `positive` (`check`), `warning` (`triangle-alert`, `trending-up`, `clock-alert`), `negative` (`circle-x`), neutral `textSecondary`. No pill, no dot badge. Nothing is shown for a healthy item. |
+| **Status text** | Icon 13 px + text 12 px in one colour: `positive` (`checkmark`), `warning` (`warning`, `arrow_trending`, `clock_alarm`), `negative` (`dismiss_circle`), neutral `textSecondary`. No pill, no dot badge. Nothing is shown for a healthy item. |
 | **Banner** | For something the user can act on. 1 px `lineStrong`, radius 8, padding 8 12, `surface`; leading 14 px icon, 13 px text, actions on the right, optional ghost close. Neutral by default; the icon alone takes `warning` or `negative`. |
 | **Note** | For something to know. 14 px `textTertiary` icon + 12 `textSecondary` text, no box. |
-| **Popover / menu** | `surface`, 1 px `lineStrong`, radius 8, `shadow`, padding 4; items 28 px, radius 4, hover `hover`; a `check` 14 px on the selected item. |
+| **Popover / menu** | `surface`, 1 px `lineStrong`, radius 8, `shadow`, padding 4; items 28 px, radius 4, hover `hover`; a `checkmark` 14 px on the selected item. |
 | **Modal** | `surface`, radius 12, `shadow`, on `scrim`; padding 24; title 16/600, optional lead 13 `textSecondary`; fields 14 px apart; footer right-aligned, secondary then primary, 8 px apart. Widths are given per panel. Only for a task that needs protected focus (a form, a confirmation). Full recipe under « Modal » below. |
 | **Toast** | Bottom-right, 24 px from the edges; `surface`, 1 px `lineStrong`, radius 8, `shadow`, padding 10 14; status icon + 13 px text, optional second line 12 `textSecondary`; leaves after 4 s. |
 | **Inspector pane** | Right pane, 440 px (`AppSizes.inspector`), `rail`, left hairline, padding 24; blocks separated by a hairline with 16 px on each side (16, 1, 16; `InspectorPane.blockGap`). Shows the row selected in the list on its left. Used by Transactions, Objectifs, Placements. |
@@ -340,8 +340,8 @@ Mockup: `proposal_v7/index.html#panel=m-frame`, then one page per feature.
     body carries the primary action, the footer has a single secondary « Fermer ».
   - Crop: the lead says what to do, then the body holds the window the picture shows through, centred, radius 8, 1 px `line`:
     320 × 320 for a square crop, the body's full width at the target ratio otherwise (44:19 for
-    a goal banner). Under it, as wide as the window, a « Zoom » slider (§6) between `zoom-out`
-    and `zoom-in` icons, 1 to 5 ×, value printed (« 2,2 × »). Drag moves, wheel, pinch or the
+    a goal banner). Under it, as wide as the window, a « Zoom » slider (§6) between `zoom_out`
+    and `zoom_in` icons, 1 to 5 ×, value printed (« 2,2 × »). Drag moves, wheel, pinch or the
     slider zooms; with the window focused, arrow keys move and + / − zoom. The avatar crop
     draws the round avatar's circle and veils the corners with `scrim`. The circle sits on the photo,
     not on the theme: 1 px white at 80 % with 1 px black at 30 % outside, in both themes.
@@ -353,7 +353,7 @@ Mockup: `proposal_v7/index.html#panel=m-frame`, then one page per feature.
   click does nothing (a confirmation's action behaves the same); a loading body shows its silhouette
   (as §7 « Loading »); a body that cannot load shows a Banner with a `warning` icon and a
   secondary « Réessayer ». An action that runs without closing the modal (« Exporter
-  d’abord ») gives way, once it succeeds, to status text in `positive` with `check` that
+  d’abord ») gives way, once it succeeds, to status text in `positive` with `checkmark` that
   names the result (« Sauvegarde enregistrée »), in the button's place, until the modal
   closes. It is announced to screen readers, stands in for the toast the action shows
   elsewhere, and focus moves to the modal's initial focus (« Annuler » in a destructive
@@ -366,7 +366,7 @@ Mockup: `proposal_v7/index.html#panel=m-frame`, then one page per feature.
   `CenteredStatePane.maxSentenceWidth`), one button. No icon plate.
 - **Loading:** the layout's own silhouette in `hover` blocks (radius 4), opacity pulsing 1 → .5
   over 1.6 s. No spinner for a whole panel.
-- **Error:** as empty, with a `warning` `triangle-alert` 16 px before the title and a secondary
+- **Error:** as empty, with a `warning` `warning` 16 px before the title and a secondary
   « Réessayer ». The sentence says what failed and that nothing was modified.
 
 ## 8. The repère (meter)
@@ -438,12 +438,15 @@ period changes, bars travel to their new height (§13, Measure).
 
 ## 10. Iconography
 
-Lucide only (`lucide_icons_flutter`, weight 400: a 2-unit stroke on Lucide's 24-unit grid,
-about 1.3 px at 16 px), navigation included. The lighter 1.5-unit weight drew a 1 px stroke at
-16 px that fell between pixels and read as blurry next to the text. 16 px by default, 14 px
-inside buttons, selects and notes, 13 px in status text. An icon sits on whole logical pixels:
-centre it in an even-sized box. A
-category stores its icon as a Lucide name. No emoji, no Unicode glyph standing in for an icon.
+Fluent UI System Icons only (`fluentui_system_icons`, MIT), navigation included, in the
+regular style: no filled variant, a selected item is carried by its ground and weight (§5).
+Fluent draws each size on its own grid, so every icon uses the 16 px drawing
+(`FluentIcons.<name>_16_regular`); a glyph scaled down from a 24-unit grid fell between pixels
+and read as blurry next to the text. 16 px by default, 14 px inside buttons, selects and notes,
+13 px in status text: the 16 px drawing scales down to the two smaller tokens, Fluent having no
+14 or 13 px drawing. An icon sits on whole logical pixels: centre it in an even-sized box. A
+category stores its icon as a Fluent name without size or style (`home`, `savings`). No emoji,
+no Unicode glyph standing in for an icon.
 Every system category, subcategories included, has a glyph of its own, picked in
 `backend/app/core/seed.py` and drawn from `frontend/lib/core/widgets/category_icons.dart`; the
 category form's picker offers a shorter curated set.
@@ -721,7 +724,7 @@ in both themes (like the crop circle, §7).
 | 52 px | `subcategoryIndent` | A subcategory's indent, past its parent's chevron, dot and icon |
 | 60 / 120 / 56 px | `orderColumn`, `matchesColumn`, `activeColumn` | Rules table columns |
 | 520 / 480 / 560 px | `ruleEditorWidth`, `categoryFormWidth`, `packModalWidth` | Modal widths |
-| 32 / 20 / 12 px | `iconCell`, `colorSquare`, `colorCheck` | The category form's icon cell, colour square and its `check` |
+| 32 / 20 / 12 px | `iconCell`, `colorSquare`, `colorCheck` | The category form's icon cell, colour square and its `checkmark` |
 
 ### Transactions: `AppTransactions` (`07-transactions.md`)
 

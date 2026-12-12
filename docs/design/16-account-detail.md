@@ -7,7 +7,7 @@ Opened from a row of Comptes. The sidebar keeps « Comptes » active.
 
 ## Title bar
 Crumb « Comptes / » (link back to the list), title = account name. Right: secondary
-« Modifier » with a `pencil` icon (opens the account form of `05-accounts.md`), then a secondary
+« Modifier » with a `edit` icon (opens the account form of `05-accounts.md`), then a secondary
 « Archiver » with an `archive` icon, side by side. No delete.
 
 ## Layout
@@ -46,7 +46,7 @@ depuis {n} mois. » Never a sentence about a decline.
 Heading « Cartes rattachées ». Table without header, rows 48 px: monogram + card name with the
 masked number under it (« •••• 4821 », `textTertiary`, omitted when unknown) · neutral text
 « Débit différé » · right: « En cours ce mois » amount (`negative`) over « Prélevé le
-{date} » 11 `textTertiary` · `chevron-right`. A row opens that card's detail.
+{date} » 11 `textTertiary` · `chevron_right`. A row opens that card's detail.
 - Settlement rule missing: a `warning` status text « Règle de règlement à configurer » that
   opens the settlement-rule dialog.
 - No card: the block is not drawn (a current account without cards has nothing to show).

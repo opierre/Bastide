@@ -4,7 +4,7 @@ Mockup: `#panel=categories`. Ticket #210. Read `00-design-system.md` first.
 
 ## Title bar
 Title « Catégories et règles ». Right: secondary « Exécuter les règles » (`play`), primary
-« Nouvelle règle » (`plus`).
+« Nouvelle règle » (`add`).
 
 ## Layout
 Flush panel, two panes: **category tree** (340 px, right hairline, padding 16 12) · **rules**
@@ -13,25 +13,25 @@ Flush panel, two panes: **category tree** (340 px, right hairline, padding 16 12
 ## Content
 
 ### Category tree
-- Header row, padding 0 8 8: « Catégories » 13/600 · spacer · ghost icon button `plus`
+- Header row, padding 0 8 8: « Catégories » 13/600 · spacer · ghost icon button `add`
   (new category).
 - First item: « Toutes les règles » with the total count; selected by default.
 - One item per top-level category, in the user's order (30 px, radius 6, the nav-item recipe):
-  `chevron-right` / `chevron-down` 14 px `textTertiary` · 8 px dot in the category hue ·
+  `chevron_right` / `chevron_down` 14 px `textTertiary` · 8 px dot in the category hue ·
   category icon 14 px in the category hue · name · on the right, 11 `textTertiary`: « 2 règles », or « aucune
   règle » in `warning`.
 - An open category lists its subcategories indented 52 px, each with its own icon 14 px in
-  its main category's hue and no dot, then a `textTertiary` item `plus` + « Sous-catégorie ».
+  its main category's hue and no dot, then a `textTertiary` item `add` + « Sous-catégorie ».
 - Selected item: `hover` ground, `text`.
-- A system category shows a `lock` 14 px `textTertiary` on hover in place of the menu; a
-  custom one shows `ellipsis` (menu: « Modifier », « Supprimer »). A custom subcategory opens
+- A system category shows a `lock_closed` 14 px `textTertiary` on hover in place of the menu; a
+  custom one shows `more_horizontal` (menu: « Modifier », « Supprimer »). A custom subcategory opens
   its form on click; a system subcategory is inert.
-- Foot of the pane, a Note: `lock` + « Les catégories fournies avec Bastide ne peuvent pas
+- Foot of the pane, a Note: `lock_closed` + « Les catégories fournies avec Bastide ne peuvent pas
   être supprimées. »
 
 ### Rules pane
 - Header row, padding 16 32 0: « Règles » 13/600 · when a category is selected, a 28 px
-  select-look holding its category label and an `x` that returns to « Toutes les règles » ·
+  select-look holding its category label and an `dismiss` that returns to « Toutes les règles » ·
   spacer · 12 `textTertiary`: « Appliquées dans cet ordre. Une catégorie choisie à la main
   n’est jamais remplacée. » · the pack actions (import a file, import the built-in pack,
   export), 8 px apart: secondary icon buttons, 28 px high with the button's 0 10 padding
@@ -40,7 +40,7 @@ Flush panel, two panes: **category tree** (340 px, right hairline, padding 16 12
 
 | Column | Content |
 |---|---|
-| Ordre | `grip-vertical` 14 px `textTertiary` + the rule's position |
+| Ordre | `re_order_dots_vertical` 14 px `textTertiary` + the rule's position |
 | Champ | « Description », « Montant »… `textSecondary` |
 | Condition | « contient », « égal à », « regex », « plage », `textSecondary` (plain text, no badge) |
 | Motif | Geist Mono |
@@ -61,10 +61,10 @@ confirmed) · « Annuler » · « Enregistrer ».
 
 ### Category form (modal, 480 px)
 Nom · Type (Dépense, Revenu, Transfert) · Parent (select, optional) · Icône (a grid of the
-curated Lucide set, 32 px cells, selected cell `hover` + `accent` outline; each cell is named in
-French, « Tirelire » for `piggy-bank`) · Couleur (the eleven category slots as 20 px squares, named
+curated Fluent set, 32 px cells, selected cell `hover` + `accent` outline; each cell is named in
+French, « Tirelire » for `savings`) · Couleur (the eleven category slots as 20 px squares, named
 Bleu, Orange, Vert, Ambre, Rose, Violet, Prune, Cyan, Olive, Brun, Gris; the selected one takes the `accent` outline and a
-12 px `check` in `bg` in dark and `text` in light, at least 3:1 on every slot). With a parent set, Type, Icône and Couleur are hidden and the
+12 px `checkmark` in `bg` in dark and `text` in light, at least 3:1 on every slot). With a parent set, Type, Icône and Couleur are hidden and the
 modal's lead repeats the parent's category label.
 
 ### Rule packs
@@ -72,7 +72,7 @@ The import and export sheets keep their content and become modals (560 px) built
 standard table, checkbox and note components. The built-in pack button hides once that pack is
 imported.
 
-The export modal opens on its privacy warning as a Banner (`00` §7) with a `triangle-alert`
+The export modal opens on its privacy warning as a Banner (`00` §7) with a `warning`
 icon in `warning`, not a Note: « Relisez avant d’enregistrer. Un motif peut contenir des
 informations personnelles, comme le nom de votre propriétaire : « VIR LOYER DUPONT ». » It has
 no action and no close. The JSON preview below it is unchanged.

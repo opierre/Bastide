@@ -11,7 +11,7 @@ never a tooltip. Above the reference the tone is `warning`, never `negative`, an
 moralised. With no known income, no ratio is drawn.
 
 ## Title bar
-Title « Crédits ». Right: primary « Nouveau crédit » (`plus`).
+Title « Crédits ». Right: primary « Nouveau crédit » (`add`).
 
 ## Layout (list)
 Standard padding. Three blocks, 24 px apart:
@@ -69,7 +69,7 @@ Title bar: crumb « Crédits / », title = loan name, right: secondary « Modifi
    verser ») · « Coût total du crédit » (« intérêts + assurance {x} + frais {y} »).
 3. Block « Tableau d’amortissement »: heading; under it 12 `textTertiary` « Année 4 sur 25 · 12
    échéances · l’assurance est comptée à part »; right: year switcher (secondary icon buttons
-   `chevron-left` `chevron-right` around the year, then a select listing every year). Table,
+   `chevron_left` `chevron_right` around the year, then a select listing every year). Table,
    dense rows 28 px: Échéance · Intérêts · Capital · Assurance · Total versé · Capital restant
    dû, all right-aligned. The current instalment's row takes `accentSoft`. Last row, 13/600 with
    a top `lineStrong` hairline: « Total 2026 » and the year's sums; last cell « au 31 déc.

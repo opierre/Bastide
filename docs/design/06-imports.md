@@ -15,21 +15,21 @@ Standard padding. Two blocks, 24 px apart:
 ## Content
 
 ### 1. New import
-- **Drop target** (`00` §7): `file-up` icon · « Déposez un relevé OFX ou QFX » (13 `text`)
+- **Drop target** (`00` §7): `document_arrow_up` icon · « Déposez un relevé OFX ou QFX » (13 `text`)
   over « Le relevé indique son compte. Rien n’est importé avant votre confirmation. » (12
   `textSecondary`) · spacer · secondary « Parcourir ». Clicking anywhere opens the file dialog.
 - **Selected-file line** (a Banner), one per statement found in the file:
-  `file-text` · file name (Geist Mono) · size `textTertiary` · vertical hairline · the
-  detection result · spacer · ghost « Retirer » (`x`) · primary « Importer ».
+  `document_text` · file name (Geist Mono) · size `textTertiary` · vertical hairline · the
+  detection result · spacer · ghost « Retirer » (`dismiss`) · primary « Importer ».
 
 | Detection | Shown in the line |
 |---|---|
-| Account recognised | `check` `positive` « Compte reconnu » + monogram + account name. « Importer » enabled. |
-| Several accounts match | `triangle-alert` `warning` « Plusieurs comptes correspondent » + a 28 px select limited to the candidates. « Importer » disabled until one is picked. |
-| File names no account | `triangle-alert` `warning` « Aucun compte indiqué » + a select listing every account. |
-| Account does not exist | `triangle-alert` `warning` « Compte inconnu : {label} » + secondary « Créer ce compte » (opens the account form prefilled). |
-| Two statements to one account | `circle-x` `negative` « Deux relevés vont vers le même compte. Choisissez une destination différente. » |
-| Unreadable file | `circle-x` `negative` « Fichier illisible. Rien n’a été modifié. » Only « Retirer ». |
+| Account recognised | `checkmark` `positive` « Compte reconnu » + monogram + account name. « Importer » enabled. |
+| Several accounts match | `warning` `warning` « Plusieurs comptes correspondent » + a 28 px select limited to the candidates. « Importer » disabled until one is picked. |
+| File names no account | `warning` `warning` « Aucun compte indiqué » + a select listing every account. |
+| Account does not exist | `warning` `warning` « Compte inconnu : {label} » + secondary « Créer ce compte » (opens the account form prefilled). |
+| Two statements to one account | `dismiss_circle` `negative` « Deux relevés vont vers le même compte. Choisissez une destination différente. » |
+| Unreadable file | `dismiss_circle` `negative` « Fichier illisible. Rien n’a été modifié. » Only « Retirer ». |
 
 - **Several statements:** 10 px under the last line, right-aligned, primary « Importer tout »
   imports, one after the other, every statement whose destination is settled. Each line's
@@ -51,7 +51,7 @@ Standard padding. Two blocks, 24 px apart:
 | Période couverte | « 1 – 30 avr. 2026 », `textSecondary` |
 | Nouvelles | right-aligned |
 | Doublons | right-aligned, `textSecondary` |
-| Résultat | right-aligned status text: « Réussi » neutral with `check`; « Partiel » `warning`; « Échec » `negative`. A balance mismatch adds « Écart de solde » in `warning`. |
+| Résultat | right-aligned status text: « Réussi » neutral with `checkmark`; « Partiel » `warning`; « Échec » `negative`. A balance mismatch adds « Écart de solde » in `warning`. |
 
 Newest first. A row opens Transactions filtered on that import.
 
