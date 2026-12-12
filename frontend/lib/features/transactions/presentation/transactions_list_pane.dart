@@ -21,7 +21,7 @@ import '../../categories/categories.dart';
 import '../application/transaction_selection.dart';
 import '../application/transactions_controller.dart';
 import '../domain/transaction.dart';
-import 'category_picker.dart';
+import 'transaction_category_picker.dart';
 import 'date_range_modal.dart';
 import 'transaction_labels.dart';
 
@@ -441,7 +441,7 @@ class _TransactionsTableState extends ConsumerState<_TransactionsTable> {
         final selected = ref.read(selectedTransactionOnPageProvider);
         final anchor = _selectedCategoryKey.currentContext;
         if (selected == null || anchor == null) return KeyEventResult.ignored;
-        showCategoryPicker(anchor, ref, transaction: selected);
+        showTransactionCategoryPicker(anchor, ref, transaction: selected);
         return KeyEventResult.handled;
       default:
         return KeyEventResult.ignored;
@@ -558,8 +558,11 @@ class _TransactionRow extends ConsumerWidget {
           builder: (cellContext) => TransactionCategoryLabel(
             key: const Key('transactionRowCategory'),
             category: transaction.category,
-            onTap: () =>
-                showCategoryPicker(cellContext, ref, transaction: transaction),
+            onTap: () => showTransactionCategoryPicker(
+              cellContext,
+              ref,
+              transaction: transaction,
+            ),
           ),
         ),
         AmountText(
