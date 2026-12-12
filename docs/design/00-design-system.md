@@ -210,7 +210,8 @@ Mockup: any panel.
   7. Foot, above a `line` hairline: user row (22 px avatar, display name, `chevrons-up-down`
      14 px) that opens the user menu (Se déconnecter only: Paramètres is item 6, not repeated
      there); then the privacy line, `lock` 14 px + « Données locales » 12 `textTertiary`.
-- **Collapsed sidebar**, 56 px: icons only, centred, tooltips with the label; brand row shows
+- **Collapsed sidebar**, 56 px: icons only, centred, tooltips with the label; the items and the
+  collapse toggle draw their icons at 20 px, the foot keeps its sizes; brand row shows
   the mark; foot shows the avatar and the lock. Group labels become an 8 px gap. Toggled from
   the collapse button and with `Ctrl+B`; the choice is kept on this device.
 - **Title bar**, 48 px, `bg`, bottom hairline, padding 0 24: optional parent crumb
@@ -443,8 +444,8 @@ period changes, bars travel to their new height (§13, Measure).
 
 Lucide only (`lucide_icons_flutter`, weight 400: a 2-unit stroke on Lucide's 24-unit grid,
 about 1.3 px at 16 px), navigation included. The lighter 1.5-unit weight drew a 1 px stroke at
-16 px that fell between pixels and read as blurry next to the text. 16 px by default, 14 px
-inside buttons, selects and notes, 13 px in status text. An icon sits on whole logical pixels:
+16 px that fell between pixels and read as blurry next to the text. 16 px by default, 20 px
+in the collapsed sidebar's items, 14 px inside buttons, selects and notes, 13 px in status text. An icon sits on whole logical pixels:
 centre it in an even-sized box. A
 category stores its icon as a Lucide name. No emoji, no Unicode glyph standing in for an icon.
 Every system category, subcategories included, has a glyph of its own, picked in
