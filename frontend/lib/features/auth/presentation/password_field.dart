@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons_300.dart';
+import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/labeled_field.dart';
@@ -131,7 +131,7 @@ class _PasswordFieldState extends State<PasswordField> {
         child: IconButton(
           key: const Key('passwordVisibilityToggle'),
           onPressed: () => setState(() => _obscured = !_obscured),
-          icon: Icon(_obscured ? LucideIcons300.eye : LucideIcons300.eyeOff),
+          icon: Icon(_obscured ? LucideIcons400.eye : LucideIcons400.eyeOff),
           iconSize: AppSizes.iconSmall,
           padding: EdgeInsets.zero,
           color: context.colors.textTertiary,

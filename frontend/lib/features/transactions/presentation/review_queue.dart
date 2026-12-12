@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lucide_icons_flutter/lucide_icons_300.dart';
+import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/l10n/date_display.dart';
 import '../../../core/router/routes.dart';
@@ -206,7 +206,7 @@ class _ProgressRow extends ConsumerWidget {
               alignment: AlignmentDirectional.centerEnd,
               child: NoteLine(
                 key: const Key('reviewAiNote'),
-                icon: LucideIcons300.cpu,
+                icon: LucideIcons400.cpu,
                 text: l10n.reviewAiNote(session.proposedCount),
                 singleLine: true,
               ),
@@ -216,7 +216,7 @@ class _ProgressRow extends ConsumerWidget {
           AppButton(
             key: const Key('reviewQueueRunButton'),
             label: l10n.reviewQueueRunAction,
-            icon: LucideIcons300.cpu,
+            icon: LucideIcons400.cpu,
             isLoading: isStarting,
             onPressed: isStarting
                 ? null
@@ -242,7 +242,7 @@ class _AiInvitation extends StatelessWidget {
       children: [
         Flexible(
           child: NoteLine(
-            icon: LucideIcons300.cpu,
+            icon: LucideIcons400.cpu,
             text: l10n.reviewAiInvitation,
           ),
         ),
@@ -373,7 +373,7 @@ class _ReviewRowState extends ConsumerState<_ReviewRow> {
                     AppButton(
                       key: const Key('reviewRowConfirmButton'),
                       label: l10n.reviewConfirm,
-                      icon: LucideIcons300.check,
+                      icon: LucideIcons400.check,
                       variant: hot
                           ? AppButtonVariant.primary
                           : AppButtonVariant.secondary,
@@ -412,7 +412,7 @@ class _ReviewRowState extends ConsumerState<_ReviewRow> {
                     child: AppButton(
                       key: const Key('reviewRowAlwaysButton'),
                       label: l10n.transactionCreateRule,
-                      icon: LucideIcons300.wandSparkles,
+                      icon: LucideIcons400.wandSparkles,
                       variant: AppButtonVariant.ghost,
                       onPressed: _createRule,
                     ),

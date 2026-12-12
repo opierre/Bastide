@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lucide_icons_flutter/lucide_icons_300.dart';
+import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/l10n/date_display.dart';
 import '../../../core/l10n/formats.dart';
@@ -252,7 +252,7 @@ class _MarkRecurringDialogState extends ConsumerState<MarkRecurringDialog>
       leadingAction: AppButton(
         key: const Key('seriesPickerBack'),
         label: l10n.seriesPickerBack,
-        icon: LucideIcons300.arrowLeft,
+        icon: LucideIcons400.arrowLeft,
         variant: AppButtonVariant.ghost,
         onPressed: () => _setPicking(false),
       ),
@@ -369,7 +369,7 @@ class _ProposalBody extends StatelessWidget {
           link: RecurringModalLink(
             key: const Key('markRecurringPickSeries'),
             label: l10n.markRecurringPickSeries,
-            icon: LucideIcons300.listPlus,
+            icon: LucideIcons400.listPlus,
             onTap: onPickSeries,
           ),
         ),
@@ -404,7 +404,7 @@ class _ExistingSeriesBody extends StatelessWidget {
           link: RecurringModalLink(
             key: const Key('markRecurringViewSeries'),
             label: l10n.markRecurringViewSeries(series.label),
-            icon: LucideIcons300.arrowUpRight,
+            icon: LucideIcons400.arrowUpRight,
             onTap: () => Navigator.of(context).pop(OpenExistingSeries(series)),
           ),
         ),
@@ -515,7 +515,7 @@ class _Confidence extends StatelessWidget {
       PreviewConfidence.high => StatusText(
         key: key,
         label: l10n.markRecurringConfidenceHigh,
-        icon: LucideIcons300.check,
+        icon: LucideIcons400.check,
       ),
       PreviewConfidence.medium => StatusText(
         key: key,

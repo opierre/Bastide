@@ -13,7 +13,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:lucide_icons_flutter/lucide_icons_300.dart';
+import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import 'support/auth_api.dart';
 import 'support/dashboard_fixtures.dart';
@@ -65,7 +65,7 @@ void _expectUserPillShowsNameOnly(WidgetTester tester) {
   expect(
     find.descendant(
       of: pill,
-      matching: find.byIcon(LucideIcons300.chevronsUpDown),
+      matching: find.byIcon(LucideIcons400.chevronsUpDown),
     ),
     findsOneWidget,
   );
@@ -105,8 +105,11 @@ void main() {
     // The label is gone but the destination itself is not — the collapsed rail
     // is icon-only, never a shorter menu.
     expect(find.text('Comptes'), findsNothing);
-    expect(find.byIcon(LucideIcons300.wallet), findsOneWidget);
-    expect(find.byIcon(LucideIcons300.lock), findsOneWidget);
+    expect(find.byIcon(LucideIcons400.wallet), findsOneWidget);
+    expect(find.byIcon(LucideIcons400.lock), findsOneWidget);
+    // The rail icons sit on whole pixels: a half-pixel offset blurs them.
+    final iconLeft = tester.getTopLeft(find.byIcon(LucideIcons400.wallet)).dx;
+    expect(iconLeft, iconLeft.roundToDouble());
     expect(store.writes, [true]);
   });
 

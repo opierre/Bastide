@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons_300.dart';
+import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_segmented.dart';
@@ -51,7 +51,7 @@ class AccountsTopBarActions extends ConsumerWidget {
         PrimaryButton(
           key: const Key('addAccountButton'),
           label: l10n.accountsAddButton,
-          icon: LucideIcons300.plus,
+          icon: LucideIcons400.plus,
           onPressed: () => showAccountForm(context),
         ),
       ],

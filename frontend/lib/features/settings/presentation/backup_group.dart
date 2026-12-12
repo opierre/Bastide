@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons_300.dart';
+import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/l10n/formats.dart';
 import '../../../core/theme/app_theme.dart';
@@ -93,7 +93,7 @@ class BackupGroup extends ConsumerWidget {
                 key: const Key('settingsBackupExportButton'),
                 label: l10n.settingsBackupExport,
                 loadingLabel: l10n.settingsBackupExportPreparing,
-                icon: LucideIcons300.download,
+                icon: LucideIcons400.download,
                 isLoading: state.isExporting,
                 onPressed: () => _export(context, ref),
               ),
@@ -134,7 +134,7 @@ class BackupGroup extends ConsumerWidget {
               child: AppButton(
                 key: const Key('settingsBackupRestoreButton'),
                 label: l10n.settingsBackupRestoreButton,
-                icon: LucideIcons300.upload,
+                icon: LucideIcons400.upload,
                 onPressed: state.isPicking
                     ? null
                     : () => _restore(context, ref),

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons_300.dart';
+import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/shell/app_shell.dart';
@@ -74,7 +74,7 @@ class _CategoriesTopBarActionsState
           key: const Key('applyRulesButton'),
           label: l10n.rulesApplyButton,
           loadingLabel: l10n.rulesApplyRunning,
-          icon: LucideIcons300.play,
+          icon: LucideIcons400.play,
           isLoading: _isApplying,
           onPressed: _apply,
         ),
@@ -82,7 +82,7 @@ class _CategoriesTopBarActionsState
         PrimaryButton(
           key: const Key('addRuleButton'),
           label: l10n.rulesAddButton,
-          icon: LucideIcons300.plus,
+          icon: LucideIcons400.plus,
           onPressed: () => showRuleEditor(
             context,
             initialCategoryId: ref.read(rulesCategoryFilterProvider),

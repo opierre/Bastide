@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons_300.dart';
+import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/l10n/formats.dart';
 import '../../../core/theme/app_theme.dart';
@@ -102,7 +102,7 @@ class PlacementsListPane extends ConsumerWidget {
                   InlineBanner(
                     key: Key('placementStaleBanner-${investment.id}'),
                     tone: BannerTone.warning,
-                    icon: LucideIcons300.clockAlert,
+                    icon: LucideIcons400.clockAlert,
                     message: l10n.placementsStaleBanner(investment.name),
                     actions: [
                       AppButton(
@@ -130,7 +130,7 @@ class PlacementsListPane extends ConsumerWidget {
           const SizedBox(height: AppPlacements.listGap),
           NoteLine(
             key: const Key('placementsNote'),
-            icon: LucideIcons300.lock,
+            icon: LucideIcons400.lock,
             text: l10n.placementsNote,
           ),
         ],
@@ -236,9 +236,9 @@ class _SummaryLine extends StatelessWidget {
                   : StatusText(
                       key: const Key('placementsSummaryGainShare'),
                       icon: switch (gainBps) {
-                        > 0 => LucideIcons300.trendingUp,
-                        < 0 => LucideIcons300.trendingDown,
-                        _ => LucideIcons300.minus,
+                        > 0 => LucideIcons400.trendingUp,
+                        < 0 => LucideIcons400.trendingDown,
+                        _ => LucideIcons400.minus,
                       },
                       label: l10n.placementsSummaryGainShare(
                         gainPercentLabel(gainBps, locale),
@@ -370,7 +370,7 @@ class _PlacementRow extends StatelessWidget {
           StatusText(
             key: Key('placementValuedOn-$id'),
             tone: StatusTone.warning,
-            icon: LucideIcons300.clockAlert,
+            icon: LucideIcons400.clockAlert,
             label: placementDateLabel(locale, valuedOn),
           )
         else

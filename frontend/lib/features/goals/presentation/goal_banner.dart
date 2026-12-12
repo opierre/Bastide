@@ -2,7 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons_300.dart';
+import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_button.dart';
@@ -226,7 +226,7 @@ class _EmptyBanner extends ConsumerWidget {
                 : AppButton(
                     key: const Key('goalImageAdd'),
                     label: l10n.goalImageAdd,
-                    icon: LucideIcons300.imagePlus,
+                    icon: LucideIcons400.imagePlus,
                     onPressed: () => pickGoalImage(context, ref, goal: goal),
                   ),
           ),
@@ -252,13 +252,13 @@ class _ChangeImageMenu extends ConsumerWidget {
         AppMenuItem(
           key: const Key('goalImageReplace'),
           label: l10n.goalImageReplace,
-          leading: const Icon(LucideIcons300.image),
+          leading: const Icon(LucideIcons400.image),
           onPressed: () => pickGoalImage(context, ref, goal: goal),
         ),
         AppMenuItem(
           key: const Key('goalImageRemove'),
           label: l10n.goalImageRemove,
-          leading: const Icon(LucideIcons300.imageOff),
+          leading: const Icon(LucideIcons400.imageOff),
           onPressed: () =>
               ref.read(goalsControllerProvider.notifier).removeImage(goal.id),
         ),
@@ -266,7 +266,7 @@ class _ChangeImageMenu extends ConsumerWidget {
       builder: (context, menu, _) => AppButton(
         key: const Key('goalImageChange'),
         label: l10n.goalImageChange,
-        icon: LucideIcons300.image,
+        icon: LucideIcons400.image,
         onPressed: () => menu.isOpen ? menu.close() : menu.open(),
       ),
     );

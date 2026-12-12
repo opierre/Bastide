@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:lucide_icons_flutter/lucide_icons_300.dart';
+import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/l10n/date_display.dart';
 import '../../../core/theme/app_theme.dart';
@@ -101,11 +101,11 @@ String accountGroupName(AppLocalizations l10n, AccountGroup group) =>
     };
 
 IconData _typeIcon(AccountTypeGroup group) => switch (group) {
-  AccountTypeGroup.checking => LucideIcons300.landmark,
-  AccountTypeGroup.savings => LucideIcons300.piggyBank,
-  AccountTypeGroup.deferredCard => LucideIcons300.creditCard,
-  AccountTypeGroup.credit => LucideIcons300.handCoins,
-  AccountTypeGroup.other => LucideIcons300.wallet,
+  AccountTypeGroup.checking => LucideIcons400.landmark,
+  AccountTypeGroup.savings => LucideIcons400.piggyBank,
+  AccountTypeGroup.deferredCard => LucideIcons400.creditCard,
+  AccountTypeGroup.credit => LucideIcons400.handCoins,
+  AccountTypeGroup.other => LucideIcons400.wallet,
 };
 
 /// The header bar: 1 px `line`, radius 8 (top corners only while open),
@@ -158,8 +158,8 @@ class _SectionHeaderState extends State<_SectionHeader> {
         children: [
           Icon(
             widget.open
-                ? LucideIcons300.chevronDown
-                : LucideIcons300.chevronRight,
+                ? LucideIcons400.chevronDown
+                : LucideIcons400.chevronRight,
             key: Key(
               widget.open
                   ? 'accountSectionOpen-${group.id}'

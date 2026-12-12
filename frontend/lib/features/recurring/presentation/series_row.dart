@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons_300.dart';
+import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/l10n/category_display.dart';
 import '../../../core/l10n/formats.dart';
@@ -257,7 +257,7 @@ class _StatusCell extends StatelessWidget {
         StatusText(
           key: const Key('seriesStatusIncrease'),
           tone: StatusTone.warning,
-          icon: LucideIcons300.trendingUp,
+          icon: LucideIcons400.trendingUp,
           // Both prices are unsigned for the reason the amount column is:
           // they are what the subscription costs.
           label: l10n.subscriptionSignalIncrease(
@@ -268,7 +268,7 @@ class _StatusCell extends StatelessWidget {
       MissedChargeSignal(:final daysLate) => StatusText(
         key: const Key('seriesStatusMissed'),
         tone: StatusTone.warning,
-        icon: LucideIcons300.clockAlert,
+        icon: LucideIcons400.clockAlert,
         label: l10n.subscriptionSignalMissed(daysLate),
       ),
       // Neutral text with no icon, in the dimmed row's `textTertiary`: a
@@ -349,7 +349,7 @@ class _SeriesMenuState extends State<_SeriesMenu> {
       child: AppButton(
         key: Key('seriesMenu-${series.id}'),
         label: l10n.subscriptionActionsTooltip,
-        icon: LucideIcons300.ellipsis,
+        icon: LucideIcons400.ellipsis,
         iconOnly: true,
         variant: AppButtonVariant.ghost,
         onPressed: () => _menu.isOpen ? _menu.close() : _menu.open(),

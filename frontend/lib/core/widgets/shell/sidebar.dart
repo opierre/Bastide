@@ -180,10 +180,14 @@ class _BrandRow extends StatelessWidget {
 class _RailSlot extends StatelessWidget {
   const _RailSlot({required this.child});
 
-  /// The collapsed sidebar's width inside its 8 px padding and its right
-  /// hairline.
+  /// The collapsed sidebar's width inside its 8 px padding, minus 2 px for
+  /// its right hairline rather than 1: an even width centres the even-sized
+  /// icons and mark on whole pixels, where 39 px put them on a half pixel and
+  /// blurred them.
   static final _width =
-      AppSizes.sidebarCollapsed - 2 * AppSpacing.sm - const BorderSide().width;
+      AppSizes.sidebarCollapsed -
+      2 * AppSpacing.sm -
+      2 * const BorderSide().width;
 
   final Widget child;
 
@@ -335,8 +339,8 @@ class _CollapseToggle extends ConsumerWidget {
         final foreground = hovered ? colors.text : colors.textSecondary;
         final icon = Icon(
           collapsed
-              ? LucideIcons300.panelLeftOpen
-              : LucideIcons300.panelLeftClose,
+              ? LucideIcons400.panelLeftOpen
+              : LucideIcons400.panelLeftClose,
           size: AppSizes.icon,
           color: foreground,
         );

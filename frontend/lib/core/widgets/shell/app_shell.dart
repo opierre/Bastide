@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
-import 'package:lucide_icons_flutter/lucide_icons_300.dart';
+import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../../navigation/sidebar_controller.dart';
@@ -146,17 +146,17 @@ class AppShell extends ConsumerWidget {
       destinations: [
         NavDestinationSpec(
           path: AppRoutes.dashboard,
-          icon: LucideIcons300.layoutDashboard,
+          icon: LucideIcons400.layoutDashboard,
           label: l10n.navDashboard,
         ),
         NavDestinationSpec(
           path: AppRoutes.accounts,
-          icon: LucideIcons300.wallet,
+          icon: LucideIcons400.wallet,
           label: l10n.navAccounts,
         ),
         NavDestinationSpec(
           path: AppRoutes.transactions,
-          icon: LucideIcons300.arrowLeftRight,
+          icon: LucideIcons400.arrowLeftRight,
           label: l10n.navTransactions,
         ),
       ],
@@ -166,22 +166,22 @@ class AppShell extends ConsumerWidget {
       destinations: [
         NavDestinationSpec(
           path: AppRoutes.imports,
-          icon: LucideIcons300.download,
+          icon: LucideIcons400.download,
           label: l10n.navImports,
         ),
         NavDestinationSpec(
           path: AppRoutes.categories,
-          icon: LucideIcons300.tags,
+          icon: LucideIcons400.tags,
           label: l10n.navCategories,
         ),
         NavDestinationSpec(
           path: AppRoutes.subscriptions,
-          icon: LucideIcons300.repeat,
+          icon: LucideIcons400.repeat,
           label: l10n.navSubscriptions,
         ),
         NavDestinationSpec(
           path: AppRoutes.goals,
-          icon: LucideIcons300.flag,
+          icon: LucideIcons400.flag,
           label: l10n.navGoals,
         ),
       ],
@@ -191,22 +191,22 @@ class AppShell extends ConsumerWidget {
       destinations: [
         NavDestinationSpec(
           path: AppRoutes.mortgages,
-          icon: LucideIcons300.house,
+          icon: LucideIcons400.house,
           label: l10n.navMortgages,
         ),
         NavDestinationSpec(
           path: AppRoutes.investments,
-          icon: LucideIcons300.chartLine,
+          icon: LucideIcons400.chartLine,
           label: l10n.navPlacements,
         ),
         NavDestinationSpec(
           path: AppRoutes.simulations,
-          icon: LucideIcons300.calculator,
+          icon: LucideIcons400.calculator,
           label: l10n.navSimulator,
         ),
         NavDestinationSpec(
           path: AppRoutes.networth,
-          icon: LucideIcons300.chartPie,
+          icon: LucideIcons400.chartPie,
           label: l10n.navNetworth,
         ),
       ],
@@ -218,7 +218,7 @@ class AppShell extends ConsumerWidget {
   static NavDestinationSpec settings(AppLocalizations l10n) =>
       NavDestinationSpec(
         path: AppRoutes.settings,
-        icon: LucideIcons300.settings,
+        icon: LucideIcons400.settings,
         label: l10n.navSettings,
       );
 

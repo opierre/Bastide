@@ -2,7 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons_300.dart';
+import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_modal.dart';
@@ -288,7 +288,7 @@ class _ImageField extends ConsumerWidget {
         AppButton(
           key: const Key('goalFormImagePick'),
           label: l10n.goalFormImagePick,
-          icon: LucideIcons300.image,
+          icon: LucideIcons400.image,
           onPressed: onPick,
         ),
         if (hasImage) ...[

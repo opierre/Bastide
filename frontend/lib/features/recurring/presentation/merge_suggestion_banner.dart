@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons_300.dart';
+import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_button.dart';
@@ -71,7 +71,7 @@ class _MergeSuggestionBannerState extends ConsumerState<MergeSuggestionBanner> {
 
     return InlineBanner.custom(
       key: const Key('subscriptionsMergeBanner'),
-      icon: LucideIcons300.merge,
+      icon: LucideIcons400.merge,
       content: Text(
         l10n.subscriptionsMergeSuggestion(
           widget.suggestion.source.label,

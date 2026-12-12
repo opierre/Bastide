@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons_300.dart';
+import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/clock/clock_provider.dart';
 import '../../../core/l10n/formats.dart';
@@ -100,7 +100,7 @@ class MortgagesTopBarActions extends ConsumerWidget {
     return PrimaryButton(
       key: const Key('addMortgageButton'),
       label: l10n.mortgagesAdd,
-      icon: LucideIcons300.plus,
+      icon: LucideIcons400.plus,
       onPressed: () => showMortgageForm(context),
     );
   }
@@ -125,7 +125,7 @@ class _MortgagesList extends ConsumerWidget {
           action: PrimaryButton(
             key: const Key('mortgagesEmptyCta'),
             label: l10n.mortgagesAdd,
-            icon: LucideIcons300.plus,
+            icon: LucideIcons400.plus,
             onPressed: () => showMortgageForm(context),
           ),
         ),

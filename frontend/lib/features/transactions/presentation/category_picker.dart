@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons_300.dart';
+import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/l10n/category_display.dart';
 import '../../../core/theme/tokens.dart';
@@ -262,7 +262,7 @@ class _PickerItemState extends State<_PickerItem> {
                 if (widget.selected) ...[
                   const SizedBox(width: AppSpacing.sm),
                   Icon(
-                    LucideIcons300.check,
+                    LucideIcons400.check,
                     key: const Key('categoryPickerCheck'),
                     size: AppSizes.iconSmall,
                     color: colors.text,
