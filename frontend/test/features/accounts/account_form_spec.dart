@@ -151,6 +151,25 @@ void main() {
     },
   );
 
+  testWidgets(
+    'the balance unit ends 10 px before the field edge, editable or not',
+    (tester) async {
+      for (final prefill in [
+        null,
+        const AccountPrefill(name: 'Courant', balanceMinor: 123456),
+      ]) {
+        await tester.pumpWidget(
+          _wrap(backend: AccountsApi(FakeApi()), prefill: prefill),
+        );
+        await tester.pumpAndSettle();
+
+        final field = find.byKey(const Key('accountOpeningBalanceField'));
+        final unit = find.descendant(of: field, matching: find.text('EUR'));
+        expect(tester.getRect(field).right - tester.getRect(unit).right, 10);
+      }
+    },
+  );
+
   group('proposal v6 (m-accounts)', () {
     testWidgets('typed input asks before it is dropped', (tester) async {
       await tester.pumpWidget(_wrap(backend: AccountsApi(FakeApi())));
