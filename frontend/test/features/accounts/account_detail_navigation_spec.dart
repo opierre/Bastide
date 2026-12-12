@@ -153,17 +153,11 @@ void main() {
       return accounts;
     }
 
-    Future<void> openMenu(WidgetTester tester) async {
-      await tester.tap(find.byKey(const Key('accountDetailMore')));
-      await tester.pumpAndSettle();
-    }
-
     testWidgets('archiving asks first, then leaves for the list', (
       tester,
     ) async {
       final accounts = await openDetail(tester, accountId: 'acc-1');
 
-      await openMenu(tester);
       await tester.tap(find.byKey(const Key('accountDetailArchive')));
       await tester.pumpAndSettle();
 

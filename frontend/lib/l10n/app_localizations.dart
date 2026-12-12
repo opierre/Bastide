@@ -8024,12 +8024,6 @@ abstract class AppLocalizations {
   /// **'Utiliser Ollama'**
   String get settingsAiOllamaUse;
 
-  /// Tooltip of the account detail top bar's overflow button.
-  ///
-  /// In fr, this message translates to:
-  /// **'Plus d’actions'**
-  String get accountDetailMoreActions;
-
   /// Section label above a deferred card's headline: what its open cycle has charged so far.
   ///
   /// In fr, this message translates to:
