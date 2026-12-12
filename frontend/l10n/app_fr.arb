@@ -6617,10 +6617,6 @@
   "@settingsAiOllamaUse": {
     "description": "Button pointing the engine address at the detected Ollama."
   },
-  "accountDetailMoreActions": "Plus d’actions",
-  "@accountDetailMoreActions": {
-    "description": "Tooltip of the account detail top bar's overflow button."
-  },
   "accountDetailCycleLabel": "Encours du cycle",
   "@accountDetailCycleLabel": {
     "description": "Section label above a deferred card's headline: what its open cycle has charged so far."
