@@ -138,6 +138,33 @@ void main() {
     });
   }
 
+  testWidgets('an empty field shows its unit before it is clicked', (
+    tester,
+  ) async {
+    _useDesktopSurface(tester);
+    await tester.pumpWidget(_wrap(api));
+    await _load(tester);
+
+    // A unit faded out until the field is focused is in the tree but unseen.
+    void expectUnitShown(String key, String unit) {
+      final text = find.descendant(
+        of: find.byKey(Key(key)),
+        matching: find.text(unit),
+      );
+      expect(text, findsOneWidget);
+      final faded = find.ancestor(
+        of: text,
+        matching: find.byWidgetPredicate(
+          (widget) => widget is AnimatedOpacity && widget.opacity == 0,
+        ),
+      );
+      expect(faded, findsNothing);
+    }
+
+    expectUnitShown('simulatorDownPayment', 'EUR');
+    expectUnitShown('simulatorRate', '%');
+  });
+
   testWidgets('typing updates the live result and saves nothing', (
     tester,
   ) async {

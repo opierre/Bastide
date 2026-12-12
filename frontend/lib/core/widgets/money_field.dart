@@ -74,10 +74,10 @@ class MoneyField extends StatelessWidget {
       // A form value is a neutral figure, not a movement, so it keeps the
       // primary ink rather than a sign color.
       style: tabularNumberStyle(Theme.of(context).textTheme.bodyLarge!),
-      decoration: InputDecoration(
+      decoration: suffixedFieldDecoration(
+        context,
+        currency.isEmpty ? null : currency,
         hintText: hintText,
-        suffixText: currency.isEmpty ? null : currency,
-        suffixStyle: fieldSuffixStyle(context),
       ),
       validator: validator,
       // The decorator would set the message with the field's [textAlign] and

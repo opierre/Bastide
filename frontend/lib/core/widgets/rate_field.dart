@@ -30,12 +30,8 @@ class RateField extends StatelessWidget {
       inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
       textAlign: TextAlign.right,
       style: tabularNumberStyle(Theme.of(context).textTheme.bodyLarge!),
-      decoration: InputDecoration(
-        // The dash is a placeholder glyph, not copy (`14` §States, Empty).
-        hintText: '—',
-        suffixText: '%',
-        suffixStyle: fieldSuffixStyle(context),
-      ),
+      // The dash is a placeholder glyph, not copy (`14` §States, Empty).
+      decoration: suffixedFieldDecoration(context, '%', hintText: '—'),
       onChanged: onChanged,
       validator: validator,
     );

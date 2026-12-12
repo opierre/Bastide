@@ -110,11 +110,35 @@ InputDecoration errorFieldDecoration(BuildContext context) {
 /// amount, chiefly. Secondary rather than primary so the figure keeps the
 /// weight: the code labels the number, it isn't part of it.
 ///
-/// Shared by [ReadOnlyField.suffix] and the `suffixText` of an editable field,
-/// so an amount reads the same whether or not the user can change it.
+/// Shared by [ReadOnlyField.suffix] and [suffixedFieldDecoration], so an
+/// amount reads the same whether or not the user can change it.
 TextStyle fieldSuffixStyle(BuildContext context) => Theme.of(
   context,
 ).textTheme.bodyMedium!.copyWith(color: context.colors.textSecondary);
+
+/// The decoration of an editable field with a unit at its end, « EUR » or
+/// « % » (`00` §6). A null [suffix] prints none.
+///
+/// The unit is a suffix icon rather than `suffixText`, which Flutter hides
+/// until the field has focus or a value: the unit is always shown. The
+/// decorator already leaves 4 px before a suffix icon; the padding brings the
+/// gap to [AppSpacing.sm], the one [ReadOnlyField] leaves.
+InputDecoration suffixedFieldDecoration(
+  BuildContext context,
+  String? suffix, {
+  String? hintText,
+}) => InputDecoration(
+  hintText: hintText,
+  suffixIcon: suffix == null
+      ? null
+      : Padding(
+          padding: const EdgeInsetsDirectional.only(
+            start: AppSpacing.sm - AppSpacing.xs,
+          ),
+          child: Text(suffix, style: fieldSuffixStyle(context)),
+        ),
+  suffixIconConstraints: const BoxConstraints(),
+);
 
 /// A value the user is shown but cannot change (`00` §6): no border, the
 /// value in `textSecondary` after a 14 px `lock`. The permanence itself is
