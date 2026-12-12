@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:window_manager/window_manager.dart';
 
+import '../theme/tokens.dart';
 import 'window_chrome.dart';
 
 /// The native window through `package:window_manager`.
@@ -27,6 +28,7 @@ class WindowManagerChrome with WindowListener implements WindowChrome {
     await windowManager.waitUntilReadyToShow(
       const WindowOptions(
         titleBarStyle: TitleBarStyle.hidden,
+        minimumSize: AppSizes.windowMin,
         // macOS keeps its own three buttons (`00` §5).
         windowButtonVisibility: true,
       ),
