@@ -12,6 +12,7 @@ import '../../../../core/theme/tokens.dart';
 import '../../../../core/widgets/amount_text.dart';
 import '../../../../core/widgets/app_link.dart';
 import '../../../../core/widgets/app_table.dart';
+import '../../../../core/widgets/category_glyph.dart';
 import '../../../../core/widgets/category_label.dart';
 import '../../../../core/widgets/institution_avatar.dart';
 import '../../../../core/widgets/note_line.dart';
@@ -133,6 +134,11 @@ class _OperationRow extends StatelessWidget {
         ? transaction.merchant!
         : transaction.descriptionClean;
     final category = transaction.category;
+    final slot = category == null
+        ? null
+        : CategoryColors.slotForSlug(
+            categorySlugFor(name: category.name, kind: category.kind),
+          );
     final card = this.card;
 
     return AppTableRow(
@@ -182,9 +188,17 @@ class _OperationRow extends StatelessWidget {
         if (category == null)
           CategoryLabel.uncategorized(label: l10n.categoryUncategorized)
         else
-          CategoryLabel(
+          CategoryLabel.slotted(
             label: localizedCategoryName(l10n, category.name),
-            slug: categorySlugFor(name: category.name, kind: category.kind),
+            slot: slot!,
+            // The glyph replaces the dot here, as in the category picker.
+            glyph: CategoryGlyph(
+              key: const Key('operationCategoryGlyph'),
+              icon: category.icon,
+              name: category.name,
+              kind: category.kind,
+              slot: slot,
+            ),
           ),
         Text(
           DayMonthFormat.MMMd(

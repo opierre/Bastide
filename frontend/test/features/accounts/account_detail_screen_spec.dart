@@ -47,6 +47,7 @@ Transaction _transaction(
   String id,
   int amountMinor, {
   String accountId = 'acc-1',
+  TransactionCategory? category,
 }) => Transaction(
   id: id,
   accountId: accountId,
@@ -58,7 +59,7 @@ Transaction _transaction(
   descriptionClean: 'Box Internet',
   memo: null,
   merchant: null,
-  category: null,
+  category: category,
   categorizationSource: CategorizationSource.uncategorized,
   categorizationConfidence: null,
   needsReview: true,
@@ -167,6 +168,49 @@ void main() {
     expect(
       probedLocation(tester.widget(find.byKey(const Key('routeProbe')))),
       '/transactions?operation=t1',
+    );
+  });
+
+  testWidgets('each operation shows its category glyph; an uncategorized '
+      'one keeps its label', (tester) async {
+    await _pump(
+      tester,
+      _wrap(
+        accountId: 'acc-1',
+        overview: () => checkingOverviewJson(),
+        transactions: [
+          _transaction(
+            't1',
+            -2999,
+            category: const TransactionCategory(
+              id: 'c-groceries',
+              name: 'category.food.groceries',
+              kind: 'expense',
+              icon: 'shopping-cart',
+              color: 'cat1',
+            ),
+          ),
+          _transaction('t2', -1500),
+        ],
+      ),
+    );
+
+    Finder inRow(String id, Finder matching) => find.descendant(
+      of: find.byKey(Key('transactionRow-$id')),
+      matching: matching,
+    );
+    expect(
+      inRow('t1', find.byKey(const Key('operationCategoryGlyph'))),
+      findsOneWidget,
+    );
+    expect(
+      inRow('t1', find.byKey(const Key('categoryLabelDot'))),
+      findsNothing,
+    );
+    expect(inRow('t2', find.text('Non catégorisé')), findsOneWidget);
+    expect(
+      inRow('t2', find.byKey(const Key('operationCategoryGlyph'))),
+      findsNothing,
     );
   });
 

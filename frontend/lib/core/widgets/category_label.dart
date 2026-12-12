@@ -9,7 +9,8 @@ export 'category_icons.dart';
 /// The category label of `docs/design/00-design-system.md` §7: an 8 px
 /// square dot (radius 2) in the category hue, then the name in
 /// `textSecondary`; a subcategory follows after « › » in `textTertiary`.
-/// In a category menu a [glyph] takes the dot's place.
+/// In a category menu and the account detail's operations a [glyph] takes
+/// the dot's place.
 ///
 /// Two other states share the shape:
 /// - [CategoryLabel.uncategorized]: « Non catégorisé » in `textTertiary`
