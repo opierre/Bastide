@@ -241,6 +241,36 @@ void main() {
       );
     });
 
+    testWidgets('a categorized row leads its category with its glyph', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        items: [
+          _transaction(id: 't1'),
+          _transaction(id: 't2', category: null),
+        ],
+      );
+
+      Finder inRow(String id, Finder matching) => find.descendant(
+        of: find.byKey(Key('transactionRow-$id')),
+        matching: matching,
+      );
+      expect(
+        inRow('t1', find.byKey(const Key('transactionCategoryGlyph'))),
+        findsOneWidget,
+      );
+      expect(
+        inRow('t1', find.byKey(const Key('categoryLabelDot'))),
+        findsNothing,
+      );
+      expect(inRow('t2', find.text('Non catégorisé')), findsOneWidget);
+      expect(
+        inRow('t2', find.byKey(const Key('transactionCategoryGlyph'))),
+        findsNothing,
+      );
+    });
+
     testWidgets('the filter row ends on the count and the signed net', (
       tester,
     ) async {
