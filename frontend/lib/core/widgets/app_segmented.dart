@@ -13,7 +13,7 @@ class AppSegment<T> {
 }
 
 /// The segmented control of `docs/design/00-design-system.md` §6: a `field`
-/// well with a 1 px `lineStrong` border, radius 6, padding 2, gap 2; each
+/// well with a 1 px `controlBorder` border, radius 6, padding 2, gap 2; each
 /// segment padding 2 10, radius 4, 13 `textSecondary`; the selected one on
 /// `hover`, in `text` 500.
 ///
@@ -81,7 +81,7 @@ class AppSegmented<T> extends StatelessWidget {
         decoration: BoxDecoration(
           color: context.colors.field,
           borderRadius: BorderRadius.circular(AppRadii.control),
-          border: Border.all(color: context.colors.lineStrong),
+          border: Border.all(color: context.colors.controlBorder),
         ),
         child: SlidingIndicator(
           selected: selected < 0 ? null : selected,

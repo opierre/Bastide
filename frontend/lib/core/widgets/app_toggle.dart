@@ -6,7 +6,7 @@ import 'focus_ring.dart';
 import 'motion/sliding_indicator.dart';
 
 /// The toggle of `docs/design/00-design-system.md` §6: 28 × 16, radius 8,
-/// `lineStrong` off and `accent` on, with a 12 px knob in `bg`.
+/// `controlBorder` off and `accent` on, with a 12 px knob in `bg`.
 ///
 /// The knob slides over `toggle` and the track's colour changes with it
 /// (`00` §13); both land at once under reduced motion.
@@ -78,7 +78,7 @@ class _AppToggleState extends State<AppToggle> {
               // same duration, same curve, started on the same frame.
               child: TweenAnimationBuilder<Color?>(
                 tween: ColorTween(
-                  end: widget.value ? colors.accent : colors.lineStrong,
+                  end: widget.value ? colors.accent : colors.controlBorder,
                 ),
                 duration: motion.duration(MotionKind.toggle),
                 curve: motion.curve,
