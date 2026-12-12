@@ -9,6 +9,7 @@ import '../../../core/widgets/app_select.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../core/widgets/app_tooltip.dart';
 import '../../../core/widgets/dashed_border.dart';
+import '../../../core/widgets/focus_tap.dart';
 import '../../../core/widgets/inline_banner.dart';
 import '../../../core/widgets/monogram_avatar.dart';
 import '../../../core/widgets/primary_button.dart';
@@ -208,9 +209,9 @@ class _DropTargetState extends State<_DropTarget> {
       onDragDone: _onDrop,
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
-        child: GestureDetector(
+        child: FocusTap(
           key: const Key('importDropZone'),
-          behavior: HitTestBehavior.opaque,
+          radius: AppRadii.container,
           onTap: widget.onPickFile,
           child: DashedBorder(
             key: const Key('importDropZoneBorder'),

@@ -5,6 +5,7 @@ import '../../l10n/app_localizations.dart';
 import '../theme/tokens.dart';
 import 'app_button.dart';
 import 'app_modal.dart';
+import 'focus_tap.dart';
 import 'inline_banner.dart';
 import 'labeled_field.dart';
 import 'state_views.dart';
@@ -206,11 +207,7 @@ class _ModalListRowState extends State<ModalListRow> {
         cursor: SystemMouseCursors.click,
         onEnter: (_) => setState(() => _hovered = true),
         onExit: (_) => setState(() => _hovered = false),
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: widget.onTap,
-          child: row,
-        ),
+        child: FocusTap(radius: AppRadii.item, onTap: widget.onTap, child: row),
       ),
     );
   }

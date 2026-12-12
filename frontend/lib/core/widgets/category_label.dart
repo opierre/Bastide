@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/tokens.dart';
 import 'app_table.dart';
+import 'focus_tap.dart';
 
 export 'category_icons.dart';
 
@@ -91,11 +92,7 @@ class CategoryLabel extends StatelessWidget {
       button: true,
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: onTap,
-          child: label,
-        ),
+        child: FocusTap(onTap: onTap, radius: AppRadii.item, child: label),
       ),
     );
   }

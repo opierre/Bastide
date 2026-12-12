@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
 import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
+import 'focus_tap.dart';
 
 /// One column of a table: its header label and how it takes width.
 @immutable
@@ -173,7 +174,7 @@ class _HeaderLabel extends StatelessWidget {
       button: true,
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
-        child: GestureDetector(onTap: onTap, child: label),
+        child: FocusTap(onTap: onTap, radius: AppRadii.item, child: label),
       ),
     );
   }
@@ -263,11 +264,8 @@ class _AppTableRowState extends State<AppTableRow> {
             : SystemMouseCursors.click,
         onEnter: (_) => setState(() => _hovered = true),
         onExit: (_) => setState(() => _hovered = false),
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: widget.onTap,
-          child: row,
-        ),
+        // Square ring: a table row has no corners (`00` §7).
+        child: FocusTap(onTap: widget.onTap, radius: 0, child: row),
       ),
     );
   }

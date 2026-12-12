@@ -10,6 +10,7 @@ import '../../../core/widgets/app_popover.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../core/widgets/app_tooltip.dart';
 import '../../../core/widgets/category_label.dart';
+import '../../../core/widgets/focus_tap.dart';
 import '../../../core/widgets/inline_banner.dart';
 import '../../../core/widgets/note_line.dart';
 import '../../../core/widgets/state_views.dart';
@@ -287,9 +288,9 @@ class _CategoryItemState extends State<_CategoryItem> {
           Semantics(
             button: true,
             expanded: widget.open,
-            child: GestureDetector(
+            child: FocusTap(
               key: Key('categoryTreeToggle-${category.id}'),
-              behavior: HitTestBehavior.opaque,
+              radius: AppRadii.item,
               onTap: widget.onToggle,
               child: Icon(
                 widget.open
@@ -443,9 +444,9 @@ class _TreeItemState extends State<_TreeItem> {
         cursor: SystemMouseCursors.click,
         onEnter: (_) => setState(() => _hovered = true),
         onExit: (_) => setState(() => _hovered = false),
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
+        child: FocusTap(
           onTap: widget.onTap,
+          radius: AppRadii.control,
           child: item,
         ),
       ),
