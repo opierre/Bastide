@@ -26,7 +26,7 @@ Two panes: list (flexible) · inspector (440 px, `00` §7).
 | Column | Content |
 |---|---|
 | Opération | Monogram + label. A raw bank label that no rule has named is set in Geist Mono with the « ? » monogram. |
-| Catégorie | Category label (top level only in this pane). Clicking it opens the category picker under it. |
+| Catégorie | Category label (top level only in this pane), led by the operation's own category glyph 14 px (its subcategory's when it has one) in the top-level hue in place of the dot, `00` §7; the inspector's Catégorie field and the review queue's proposals show it the same way. Clicking it opens the category picker under it. |
 | Montant | Right-aligned, signed and coloured. |
 
   Rows are grouped by day under a group row (« 14 mai 2026 »), newest first. The selected row
