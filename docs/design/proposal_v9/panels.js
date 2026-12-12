@@ -3,7 +3,9 @@ const I = (n, c = '') => `<i data-lucide="${n}" class="${c}"></i>`;
 let MARK = '';
 const CATS = { Logement: ['c1', 'house'], Alimentation: ['c2', 'soup'], Transport: ['c3', 'car'], Abonnements: ['c4', 'refresh-cw'], Loisirs: ['c5', 'star'], Santé: ['c6', 'cross'], Autres: ['c0', 'coins'], Revenus: ['pos', 'arrow-up'] };
 const cat = (n, sub) => n ? `<span class="cat"><span class="dot" style="--c:var(--${CATS[n][0]})"></span>${n}${sub ? ` <span class="t3">› ${sub}</span>` : ''}</span>` : `<span class="cat none">Non catégorisé</span>`;
-const catG = (n, sub) => n ? `<span class="cat" style="--c:var(--${CATS[n][0]})">${I(CATS[n][1], 'cg')}${n}${sub ? ` <span class="t3">› ${sub}</span>` : ''}</span>` : cat(null);
+/* a subcategory draws its own glyph (the catalog's, backend/app/core/seed.py) in its main category's hue */
+const SUBG = { Loyer: 'key-round', 'Loyer / Prêt': 'key-round', Charges: 'zap', Assurance: 'umbrella', 'Assurance habitation': 'umbrella', Courses: 'shopping-cart', 'Transports en commun': 'bus', Salaire: 'briefcase' };
+const catG = (n, sub) => n ? `<span class="cat" style="--c:var(--${CATS[n][0]})">${I(SUBG[sub] || CATS[n][1], 'cg')}${n}${sub ? ` <span class="t3">› ${sub}</span>` : ''}</span>` : cat(null);
 const mg = (t, c = '') => `<span class="mg ${c}">${t}</span>`;
 const amt = s => `<span class="${s.startsWith('+') ? 'pos' : s.startsWith('−') ? 'neg' : ''}">${s}</span>`;
 const meter = (v, m, l = '', c = '') => `<div class="meter ${c}" style="--v:${v}%${m != null ? `;--m:${m}%` : ''}"><i></i>${m != null ? `<b data-l="${l}"></b>` : ''}</div>`;
