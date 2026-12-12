@@ -341,7 +341,7 @@ class _CollapseToggle extends ConsumerWidget {
           collapsed
               ? LucideIcons400.panelLeftOpen
               : LucideIcons400.panelLeftClose,
-          size: AppSizes.icon,
+          size: collapsed ? AppSizes.iconLarge : AppSizes.icon,
           color: foreground,
         );
         if (collapsed) return icon;
@@ -401,7 +401,7 @@ class _NavItem extends ConsumerWidget {
             : colors.textSecondary;
         final icon = Icon(
           destination.icon,
-          size: AppSizes.icon,
+          size: collapsed ? AppSizes.iconLarge : AppSizes.icon,
           color: foreground,
         );
         if (collapsed) return icon;

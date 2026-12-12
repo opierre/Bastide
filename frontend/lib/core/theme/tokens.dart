@@ -608,6 +608,7 @@ abstract final class AppSizes {
   /// text (`00` §10).
   static const icon = 16.0;
   static const iconSmall = 14.0;
+  static const iconLarge = 20.0;
   static const iconStatus = 13.0;
 
   /// The user's avatar in the sidebar foot (`00` §5).
