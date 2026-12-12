@@ -17,7 +17,7 @@ class AuthUser {
     required this.currency,
     this.avatar = const MonogramChoice(),
     this.theme = ThemePreference.dark,
-    this.textSize = TextSizePreference.normal,
+    this.textSize = TextSizePreference.large,
   });
 
   final String id;

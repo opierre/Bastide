@@ -345,7 +345,7 @@ def test_theme_and_text_size_are_saved_per_user(client: TestClient) -> None:
     def user(headers: dict[str, str]) -> dict:
         return client.get("/api/v1/auth/me", headers=headers).json()["user"]
 
-    assert (user(amelie)["theme"], user(amelie)["text_size"]) == ("dark", "normal")
+    assert (user(amelie)["theme"], user(amelie)["text_size"]) == ("dark", "large")
 
     theme = client.put("/api/v1/auth/me/theme", headers=amelie, json={"theme": "light"})
     size = client.put("/api/v1/auth/me/text-size", headers=amelie, json={"text_size": "xlarge"})
@@ -353,7 +353,7 @@ def test_theme_and_text_size_are_saved_per_user(client: TestClient) -> None:
     assert theme.json()["user"]["theme"] == "light"
     assert size.json()["user"]["text_size"] == "xlarge"
     assert (user(amelie)["theme"], user(amelie)["text_size"]) == ("light", "xlarge")
-    assert (user(bruno)["theme"], user(bruno)["text_size"]) == ("dark", "normal")
+    assert (user(bruno)["theme"], user(bruno)["text_size"]) == ("dark", "large")
 
 
 @pytest.mark.parametrize(
@@ -362,6 +362,7 @@ def test_theme_and_text_size_are_saved_per_user(client: TestClient) -> None:
         ("/api/v1/auth/me/theme", {"theme": "sepia"}),
         ("/api/v1/auth/me/theme", {"theme": "DARK"}),
         ("/api/v1/auth/me/text-size", {"text_size": "small"}),
+        ("/api/v1/auth/me/text-size", {"text_size": "normal"}),
         ("/api/v1/auth/me/text-size", {"text_size": 2}),
     ],
 )

@@ -1,5 +1,6 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 
+import 'app_theme.dart';
 import 'tokens.dart';
 
 /// Scales [child]'s text by [factor] on top of the system's own text scale,
@@ -17,15 +18,41 @@ class AppTextScaleScope extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Only tests and the reference scale ask for × 1.0; users pick « Grand » or more.
     if (factor == AppTextScale.normal) return child;
     final media = MediaQuery.of(context);
+    final scaler = _ScaledTextScaler(media.textScaler, factor);
+    final theme = Theme.of(context);
+    final fieldText = theme.textTheme.bodyMedium!;
+    final growth =
+        _lineHeight(fieldText, scaler) -
+        _lineHeight(fieldText, media.textScaler);
     return MediaQuery(
-      data: media.copyWith(
-        textScaler: _ScaledTextScaler(media.textScaler, factor),
+      data: media.copyWith(textScaler: scaler),
+      // Fields keep their height while their text grows (`00` §3).
+      child: Theme(
+        data: theme.copyWith(
+          inputDecorationTheme: theme.inputDecorationTheme.copyWith(
+            contentPadding: AppTheme.fieldPadding(textGrowth: growth),
+          ),
+        ),
+        child: child,
       ),
-      child: child,
     );
   }
+}
+
+/// A line of [style]'s height once [scaler] applies: it moves in whole
+/// pixels with some fonts, so it is measured rather than multiplied.
+double _lineHeight(TextStyle style, TextScaler scaler) {
+  final painter = TextPainter(
+    text: TextSpan(style: style),
+    textDirection: TextDirection.ltr,
+    textScaler: scaler,
+  );
+  final height = painter.preferredLineHeight;
+  painter.dispose();
+  return height;
 }
 
 /// [base], then multiplied by [factor]: the user's choice composes with the

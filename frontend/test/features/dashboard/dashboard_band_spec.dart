@@ -132,6 +132,22 @@ void main() {
     expect(find.text('/goals'), findsOneWidget);
   });
 
+  testWidgets('beside « À venir », a goal reads to the unit and fits', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      goals: [testGoal(id: 'g1', progressMinor: 1280050, targetMinor: 3000049)],
+      upcoming: _upcoming(),
+    );
+
+    // Rounded half away from zero; the pump fails on any overflow.
+    expect(
+      find.text('12\u202F801\u00A0€ / 30\u202F000\u00A0€', findRichText: true),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('« Tous les objectifs » opens Objectifs', (tester) async {
     await _pump(tester, goals: specGoals(), upcoming: null);
 

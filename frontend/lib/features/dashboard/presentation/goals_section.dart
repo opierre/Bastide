@@ -15,7 +15,7 @@ import '../../goals/goals.dart';
 ///
 /// [compact] when it shares the right half with « À venir »: 48 px rows of
 /// two lines, 2 px apart, the name and the percent over the repère and
-/// « saved / target ». Otherwise it holds the whole right half in 36 px
+/// « saved / target » to the unit. Otherwise it holds the whole right half in 36 px
 /// one-line rows: name 150 px · repère · « saved / target » 190 px · percent
 /// 44 px. The repère is `done` once the goal is reached.
 ///
@@ -107,17 +107,15 @@ class _GoalCells {
   );
 
   /// « saved / target » in `textSecondary`, the « / target » in
-  /// `textTertiary`.
-  Widget amounts(TextStyle base) => Text.rich(
+  /// `textTertiary`; to the unit when [whole], for the compact row.
+  Widget amounts(TextStyle base, {bool whole = false}) => Text.rich(
     key: Key('dashboardGoalAmounts-${goal.id}'),
     TextSpan(
       children: [
-        TextSpan(
-          text: _formats.money(goal.progressMinor, currency: goal.currency),
-        ),
+        TextSpan(text: _money(goal.progressMinor, whole)),
         TextSpan(
           text:
-              ' ${_l10n.dashboardGoalsTarget(_formats.money(goal.targetMinor, currency: goal.currency))}',
+              ' ${_l10n.dashboardGoalsTarget(_money(goal.targetMinor, whole))}',
           style: TextStyle(color: _colors.textTertiary),
         ),
       ],
@@ -126,6 +124,10 @@ class _GoalCells {
     overflow: TextOverflow.ellipsis,
     style: tabularNumberStyle(base).copyWith(color: _colors.textSecondary),
   );
+
+  String _money(int minor, bool whole) => whole
+      ? _formats.wholeMoney(minor, currency: goal.currency)
+      : _formats.money(minor, currency: goal.currency);
 
   Widget percentText() =>
       Text(percent, key: Key('dashboardGoalPercent-${goal.id}'), maxLines: 1);
@@ -185,7 +187,10 @@ class _CompactGoalRow extends StatelessWidget {
               children: [
                 Expanded(child: cells.meter()),
                 const SizedBox(width: AppSpacing.smPlus),
-                cells.amounts(Theme.of(context).textTheme.bodySmall!),
+                cells.amounts(
+                  Theme.of(context).textTheme.bodySmall!,
+                  whole: true,
+                ),
               ],
             ),
           ],

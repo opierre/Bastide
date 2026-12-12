@@ -84,6 +84,17 @@ class AppFormats {
     };
   }
 
+  /// « 2 850 € »: [money] rounded to the unit, half away from zero, where a
+  /// narrow row has no room for the cents.
+  String wholeMoney(int minor, {required String currency}) {
+    final format = _moneyFormat(currency);
+    final units = (minor.abs() + 50) ~/ 100;
+    final magnitude = format
+        .format(units)
+        .replaceFirst('${format.symbols.DECIMAL_SEP}00', '');
+    return minor < 0 && units > 0 ? '$minusSign$magnitude' : magnitude;
+  }
+
   /// « € »: the currency's glyph, or its code where `intl` has none.
   String currencySymbol(String currency) =>
       _moneyFormat(currency).currencySymbol;

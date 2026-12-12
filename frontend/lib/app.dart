@@ -68,8 +68,8 @@ class BastideMaterialApp extends ConsumerWidget {
       duration: motion.duration(MotionKind.appear),
       curve: motion.curve,
     );
-    // The user's text size scales every text below the router, chrome
-    // included; the startup screen above keeps the reference scale.
+    // The user's text size scales every text, chrome included; before
+    // anyone signs in (startup, login, register) it is « Grand ».
     Widget builder(BuildContext context, Widget? child) => AppTextScaleScope(
       factor: textScale,
       child: child ?? const SizedBox.shrink(),

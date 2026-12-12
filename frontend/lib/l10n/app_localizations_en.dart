@@ -287,9 +287,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsTextSizeNote => 'Makes all the app’s text larger.';
 
   @override
-  String get settingsTextSizeNormal => 'Normal';
-
-  @override
   String get settingsTextSizeLarge => 'Large';
 
   @override
