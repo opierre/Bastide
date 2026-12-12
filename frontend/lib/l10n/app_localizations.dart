@@ -5069,6 +5069,12 @@ abstract class AppLocalizations {
   /// **'Plus d’actions'**
   String get subscriptionDetailMoreActions;
 
+  /// Accessible name of the « Non catégorisé » label in the series detail, which opens the category picker.
+  ///
+  /// In fr, this message translates to:
+  /// **'Non catégorisé, choisir une catégorie'**
+  String get subscriptionDetailChooseCategory;
+
   /// Title of the modal when editing an existing series.
   ///
   /// In fr, this message translates to:

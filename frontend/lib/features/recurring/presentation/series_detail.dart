@@ -350,7 +350,7 @@ class _DetailSummaryLine extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 if (category == null)
-                  CategoryLabel.uncategorized(label: l10n.categoryUncategorized)
+                  _UncategorizedLabel(series: series)
                 else
                   CategoryLabel(
                     label: localizedCategoryName(l10n, category.name),
@@ -382,6 +382,39 @@ class _DetailSummaryLine extends ConsumerWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// « Non catégorisé », which opens the category picker: the category chosen
+/// is saved on the series only, its charges and the rules stay as they are.
+/// A category already set is changed through « Modifier », since the API
+/// cannot clear one; an archived series, like « Modifier », takes no edit.
+class _UncategorizedLabel extends ConsumerWidget {
+  const _UncategorizedLabel({required this.series});
+
+  final RecurringSeries series;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context)!;
+    return CategoryLabel.uncategorized(
+      key: const Key('seriesDetailCategory'),
+      label: l10n.categoryUncategorized,
+      semanticLabel: l10n.subscriptionDetailChooseCategory,
+      onTap: series.isArchived
+          ? null
+          : () => showCategoryPicker(
+              context,
+              currentCategoryId: null,
+              onSelect: (categoryId) async {
+                await ref
+                    .read(subscriptionsControllerProvider.notifier)
+                    .updateSeries(series.id, categoryId: categoryId);
+                ref.invalidate(seriesDetailProvider(series.id));
+              },
+              describeError: (error) => localizeRecurringError(l10n, error),
+            ),
     );
   }
 }

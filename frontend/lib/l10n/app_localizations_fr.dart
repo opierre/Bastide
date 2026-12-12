@@ -3280,6 +3280,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get subscriptionDetailMoreActions => 'Plus d’actions';
 
   @override
+  String get subscriptionDetailChooseCategory =>
+      'Non catégorisé, choisir une catégorie';
+
+  @override
   String get subscriptionFormEditTitle => 'Modifier le paiement récurrent';
 
   @override
