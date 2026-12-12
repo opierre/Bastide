@@ -302,10 +302,7 @@ class _PropertyFormModalState extends ConsumerState<PropertyFormModal>
                   style: tabularNumberStyle(
                     Theme.of(context).textTheme.bodyLarge!,
                   ),
-                  decoration: InputDecoration(
-                    suffixText: '%',
-                    suffixStyle: fieldSuffixStyle(context),
-                  ),
+                  decoration: suffixedFieldDecoration(context, '%'),
                   validator: (value) => parseOwnershipBps(value ?? '') == null
                       ? l10n.propertyFormOwnershipInvalid
                       : null,
