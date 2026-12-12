@@ -54,7 +54,8 @@ a widget.
 | `field` | Input and select wells | `#17181B` | `#FFFFFF` |
 | `hover` | Row and item hover, active nav item, segmented "on", monogram ground | `#1F2125` | `#F0F1F2` |
 | `line` | Hairline between sections and rows | `#25272B` | `#E6E7E9` |
-| `lineStrong` | Control borders, meter and slider track, dashed outlines | `#35383E` | `#D0D2D6` |
+| `lineStrong` | Button, banner, popover and toast borders, meter and slider track, dashed outlines | `#35383E` | `#D0D2D6` |
+| `controlBorder` | The boundary that identifies an input control: text field, select, segmented, checkbox, toggle off track. At least 3:1 against `bg`, `rail`, `surface`, `field` and `hover` (WCAG 1.4.11) | `#686C74` | `#878B92` |
 | `text` | Primary text and figures | `#ECEDEF` | `#17181A` |
 | `textSecondary` | Labels, captions, secondary cells | `#A3A7AE` | `#5A5E65` |
 | `textTertiary` | Column headers, notes, axis labels, placeholders, disabled | `#8A8E96` | `#666A71` |
@@ -254,13 +255,13 @@ Disabled is 45 % opacity and not focusable.
 | **Button, danger** | Secondary with `negative` label and a `negative` 45 % border. The solid `negative` fill exists only inside a destructive confirmation modal. |
 | **Button, destructive** | Primary geometry, `negative` ground, `bg` label, no border. Hover as primary. Only as the confirm action of a destructive confirmation modal. |
 | **Button, large** | 36 px, padding 0 14, centred label. Auth screens and modal-wide actions. |
-| **Text field** | 32 px, padding 0 10, radius 6, `field`, 1 px `lineStrong`. Label above, 12 `textSecondary`, 5 px gap. Helper below, 11 `textTertiary`. Error: `negative` border, helper in `negative`. Amounts right-aligned, always in the one shared amount field (`MoneyField`): digits and the locale's separators only, thousands grouped as typed, the currency code as the unit. Read-only: no border, value in `textSecondary` with a leading `lock` 14 px. A unit (€, %) sits inside the field. |
+| **Text field** | 32 px, padding 0 10, radius 6, `field`, 1 px `controlBorder`. Label above, 12 `textSecondary`, 5 px gap. Helper below, 11 `textTertiary`. Error: `negative` border, helper in `negative`. Amounts right-aligned, always in the one shared amount field (`MoneyField`): digits and the locale's separators only, thousands grouped as typed, the currency code as the unit. Read-only: no border, value in `textSecondary` with a leading `lock` 14 px. A unit (€, %) sits inside the field. |
 | **Select** | Field look with a trailing `chevron-down` 14 px `textTertiary`. 28 px in a toolbar, 32 px in a form. Opens a popover as wide as the field. |
 | **Search field** | 240 px × 28 px, `search` icon, placeholder « Rechercher », `Ctrl K` hint in a 1 px `lineStrong` box, radius 4, 11 px. Inside a modal or a popover, to filter a picker's list as you type: a full-width 32 px form field (the Text field size) with the leading `search` icon and no hint. Every such field has this one size. |
-| **Segmented** | 1 px `lineStrong`, radius 6, padding 2, gap 2, `field` ground; segment padding 2 10, radius 4, 13 `textSecondary`; selected: `hover` ground, `text`, 500. |
+| **Segmented** | 1 px `controlBorder`, radius 6, padding 2, gap 2, `field` ground; segment padding 2 10, radius 4, 13 `textSecondary`; selected: `hover` ground, `text`, 500. |
 | **Tabs** | Row on a `line` hairline; tab padding 10 0, 20 px apart, 13 `textSecondary`; selected: `text` 500 and a 2 px `text` underline. A count follows the label in `textTertiary`. |
-| **Toggle** | 28 × 16, radius 8, `lineStrong` off, `accent` on; 12 px knob in `bg`. |
-| **Checkbox** | 14 px, radius 4, 1 px `lineStrong`; checked: `accent` fill, `onAccent` check. |
+| **Toggle** | 28 × 16, radius 8, `controlBorder` off, `accent` on; 12 px knob in `bg`. |
+| **Checkbox** | 14 px, radius 4, 1 px `controlBorder`; checked: `accent` fill, `onAccent` check. |
 | **Slider** | 4 px `lineStrong` track, `accent` fill, 14 px `text` thumb with a 2 px `bg` ring. The value is printed beside it. |
 | **Link** | `accent`, 13 or 12 px, underline on hover. Never an arrow glyph typed in the string. |
 

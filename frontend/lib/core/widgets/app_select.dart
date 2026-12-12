@@ -186,7 +186,7 @@ class _AnchorState extends State<_Anchor> {
         color: _hovered && enabled ? colors.hover : colors.field,
         borderRadius: BorderRadius.circular(AppRadii.control),
         border: Border.all(
-          color: widget.isOpen ? colors.accent : colors.lineStrong,
+          color: widget.isOpen ? colors.accent : colors.controlBorder,
         ),
       ),
       child: Row(

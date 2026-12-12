@@ -255,9 +255,9 @@ InputDecorationTheme _inputDecorationTheme(
     errorStyle: textStyles.helper.copyWith(color: c.negative),
     prefixIconColor: c.textTertiary,
     suffixIconColor: c.textTertiary,
-    border: border(c.lineStrong),
-    enabledBorder: border(c.lineStrong),
-    disabledBorder: border(c.lineStrong.withValues(alpha: 0.45)),
+    border: border(c.controlBorder),
+    enabledBorder: border(c.controlBorder),
+    disabledBorder: border(c.controlBorder.withValues(alpha: 0.45)),
     // The 3 px `accentSoft` ring around a focused field is painted by
     // FocusGlow, since InputBorder can only draw the border itself.
     focusedBorder: border(c.accent),

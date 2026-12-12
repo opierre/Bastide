@@ -5,7 +5,7 @@ import '../theme/tokens.dart';
 import 'focus_ring.dart';
 
 /// The checkbox of `docs/design/00-design-system.md` §6: 14 px, radius 4,
-/// 1 px `lineStrong`; checked, an `accent` fill with an `onAccent` check.
+/// 1 px `controlBorder`; checked, an `accent` fill with an `onAccent` check.
 class AppCheckbox extends StatefulWidget {
   const AppCheckbox({
     super.key,
@@ -72,7 +72,7 @@ class _AppCheckboxState extends State<AppCheckbox> {
                   borderRadius: BorderRadius.circular(AppRadii.item),
                   border: widget.value
                       ? null
-                      : Border.all(color: colors.lineStrong),
+                      : Border.all(color: colors.controlBorder),
                 ),
                 child: widget.value
                     ? Icon(

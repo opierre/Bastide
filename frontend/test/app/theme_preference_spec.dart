@@ -105,4 +105,19 @@ void main() {
       await tester.pumpAndSettle();
     });
   });
+
+  // WCAG 1.4.11: an unchecked checkbox, an off toggle and a field border
+  // stay visible on every ground a control sits on, in both themes.
+  test('control borders keep 3:1 against their grounds in both themes', () {
+    double ratio(Color a, Color b) {
+      final (la, lb) = (a.computeLuminance(), b.computeLuminance());
+      return la > lb ? (la + 0.05) / (lb + 0.05) : (lb + 0.05) / (la + 0.05);
+    }
+
+    for (final c in [AppColors.dark, AppColors.light]) {
+      for (final ground in [c.bg, c.rail, c.surface, c.field, c.hover]) {
+        expect(ratio(c.controlBorder, ground), greaterThanOrEqualTo(3));
+      }
+    }
+  });
 }

@@ -24,6 +24,7 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.hover,
     required this.line,
     required this.lineStrong,
+    required this.controlBorder,
     required this.text,
     required this.textSecondary,
     required this.textTertiary,
@@ -58,8 +59,14 @@ class AppColors extends ThemeExtension<AppColors> {
   /// Hairline between sections and rows.
   final Color line;
 
-  /// Control borders, meter and slider track, dashed outlines.
+  /// Button, banner, popover and toast borders, meter and slider track,
+  /// dashed outlines.
   final Color lineStrong;
+
+  /// The boundary of an input control: text field, select, segmented,
+  /// checkbox, toggle off track. At least 3:1 against every ground it sits on
+  /// (WCAG 1.4.11).
+  final Color controlBorder;
 
   /// Primary text and figures.
   final Color text;
@@ -114,6 +121,7 @@ class AppColors extends ThemeExtension<AppColors> {
     hover: Color(0xFF1F2125),
     line: Color(0xFF25272B),
     lineStrong: Color(0xFF35383E),
+    controlBorder: Color(0xFF686C74),
     text: Color(0xFFECEDEF),
     textSecondary: Color(0xFFA3A7AE),
     textTertiary: Color(0xFF8A8E96),
@@ -146,6 +154,7 @@ class AppColors extends ThemeExtension<AppColors> {
     hover: Color(0xFFF0F1F2),
     line: Color(0xFFE6E7E9),
     lineStrong: Color(0xFFD0D2D6),
+    controlBorder: Color(0xFF878B92),
     text: Color(0xFF17181A),
     textSecondary: Color(0xFF5A5E65),
     textTertiary: Color(0xFF666A71),
@@ -182,6 +191,7 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? hover,
     Color? line,
     Color? lineStrong,
+    Color? controlBorder,
     Color? text,
     Color? textSecondary,
     Color? textTertiary,
@@ -204,6 +214,7 @@ class AppColors extends ThemeExtension<AppColors> {
     hover: hover ?? this.hover,
     line: line ?? this.line,
     lineStrong: lineStrong ?? this.lineStrong,
+    controlBorder: controlBorder ?? this.controlBorder,
     text: text ?? this.text,
     textSecondary: textSecondary ?? this.textSecondary,
     textTertiary: textTertiary ?? this.textTertiary,
@@ -233,6 +244,7 @@ class AppColors extends ThemeExtension<AppColors> {
       hover: Color.lerp(hover, other.hover, t)!,
       line: Color.lerp(line, other.line, t)!,
       lineStrong: Color.lerp(lineStrong, other.lineStrong, t)!,
+      controlBorder: Color.lerp(controlBorder, other.controlBorder, t)!,
       text: Color.lerp(text, other.text, t)!,
       textSecondary: Color.lerp(textSecondary, other.textSecondary, t)!,
       textTertiary: Color.lerp(textTertiary, other.textTertiary, t)!,

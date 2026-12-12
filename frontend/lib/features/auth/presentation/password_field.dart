@@ -7,7 +7,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../../core/widgets/app_tooltip.dart';
 
 /// A text field of the signed-out column (`00` §6, Text field): 32 px,
-/// `field` well, `lineStrong` border; focus takes the `accent` border and the
+/// `field` well, `controlBorder` border; focus takes the `accent` border and the
 /// `accentSoft` ring; [hasError] takes the `negative` border. The label and
 /// the helper belong to the surrounding [LabeledField].
 class AuthTextField extends StatelessWidget {
