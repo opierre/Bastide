@@ -36,7 +36,7 @@ enum AppButtonSize {
 /// A button of the design system: rest, hover, focus, pressed and disabled.
 ///
 /// Hover and pressed change at once (no ripple, `00` §13). Disabled is 45 %
-/// opacity and leaves the focus order. Loading swaps the icon for a 14 px
+/// opacity and leaves the focus order. Loading swaps the icon for a 16 px
 /// spinner and keeps the label, so the button never changes width mid-submit.
 class AppButton extends StatefulWidget {
   const AppButton({
@@ -61,7 +61,7 @@ class AppButton extends StatefulWidget {
   final AppButtonVariant variant;
   final AppButtonSize size;
 
-  /// Optional 14 px leading icon.
+  /// Optional 16 px leading icon.
   final IconData? icon;
 
   /// Not pressable while loading, but not disabled either: the button keeps
@@ -81,7 +81,7 @@ class AppButton extends StatefulWidget {
 
   /// With [iconOnly]: keeps the §6 horizontal padding around the icon instead
   /// of squaring the button, so it is the toolbar icon button of the mockup,
-  /// 36 × 28: the geometry of a labelled toolbar button around a 14 px icon.
+  /// 36 × 28: the geometry of a labelled toolbar button around a 16 px icon.
   /// The square stays the default, as the row menus' columns are cut to it.
   final bool padded;
 

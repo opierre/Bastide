@@ -4,7 +4,7 @@ import '../l10n/category_display.dart';
 import '../theme/tokens.dart';
 import 'category_icons.dart';
 
-/// A category's glyph in its hue, 14 px: what leads each entry of a category
+/// A category's glyph in its hue, 16 px: what leads each entry of a category
 /// menu (`docs/design/00-design-system.md` §7 Category label).
 ///
 /// Draws the stored [icon] key; a key the app doesn't know falls back to the

@@ -90,7 +90,7 @@ class StartupScreen extends ConsumerWidget {
   }
 }
 
-/// The status line: a 14 px spinner, then « Démarrage du moteur local… ».
+/// The status line: a 16 px spinner, then « Démarrage du moteur local… ».
 class _Starting extends StatelessWidget {
   const _Starting();
 
@@ -103,7 +103,7 @@ class _Starting extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         SizedBox.square(
-          dimension: 14,
+          dimension: AppSizes.iconSmall,
           child: CircularProgressIndicator(
             strokeWidth: 1.5,
             color: context.colors.textTertiary,

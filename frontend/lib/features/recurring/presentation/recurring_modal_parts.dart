@@ -99,7 +99,7 @@ class ChargeRow extends StatelessWidget {
 
 /// A link in a modal body (`00` §6 « Link », §7: a navigation is not a
 /// footer action): `accent`, 12 px, underlined on hover, focusable, with an
-/// optional 14 px icon before it. « Ajouter à une série existante… »,
+/// optional 16 px icon before it. « Ajouter à une série existante… »,
 /// « Voir la série « … » », « Afficher plus ». Sized to its label: a body
 /// column sets it in a [RecurringModalLinkLine].
 class RecurringModalLink extends StatefulWidget {
