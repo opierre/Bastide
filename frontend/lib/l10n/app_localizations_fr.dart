@@ -5133,9 +5133,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get settingsAiOllamaUse => 'Utiliser Ollama';
 
   @override
-  String get accountDetailMoreActions => 'Plus d’actions';
-
-  @override
   String get accountDetailCycleLabel => 'Encours du cycle';
 
   @override

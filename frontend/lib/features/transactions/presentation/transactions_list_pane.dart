@@ -12,7 +12,7 @@ import '../../../core/widgets/app_link.dart';
 import '../../../core/widgets/app_select.dart';
 import '../../../core/widgets/app_table.dart';
 import '../../../core/widgets/app_tooltip.dart';
-import '../../../core/widgets/category_label.dart';
+import '../../../core/widgets/category_glyph.dart';
 import '../../../core/widgets/focus_ring.dart';
 import '../../../core/widgets/institution_avatar.dart';
 import '../../../l10n/app_localizations.dart';
@@ -124,7 +124,12 @@ class _FilterRow extends ConsumerWidget {
                         AppSelectItem(
                           value: category.id,
                           label: localizedCategoryName(l10n, category.name),
-                          leading: _CategoryGlyph(category: category),
+                          leading: CategoryGlyph(
+                            icon: category.icon,
+                            name: category.name,
+                            kind: category.kind,
+                            slot: categorySlot(category),
+                          ),
                         ),
                     ],
                   ),
@@ -200,30 +205,6 @@ class _FilterSlot extends StatelessWidget {
       child: child,
     ),
   );
-}
-
-/// A main category's glyph in its hue, before its name in the filter menu.
-class _CategoryGlyph extends StatelessWidget {
-  const _CategoryGlyph({required this.category});
-
-  final AppCategory category;
-
-  @override
-  Widget build(BuildContext context) {
-    final key =
-        CategoryIcons.resolveKey(category.icon) ??
-        CategoryIcons.slugKeys[categorySlugFor(
-          name: category.name,
-          kind: category.kind,
-        )];
-    return Icon(
-      CategoryIcons.forKey(key),
-      size: AppSizes.iconSmall,
-      color: context.categoryColors.forSlot(
-        CategorySlot.fromWire(category.color),
-      ),
-    );
-  }
 }
 
 /// The select look with a leading `calendar` (`07` §List pane): it opens the

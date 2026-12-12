@@ -18,7 +18,7 @@ Flush panel, two panes: **category tree** (340 px, right hairline, padding 16 12
 - First item: « Toutes les règles » with the total count; selected by default.
 - One item per top-level category, in the user's order (30 px, radius 6, the nav-item recipe):
   `chevron-right` / `chevron-down` 14 px `textTertiary` · 8 px dot in the category hue ·
-  category icon 14 px · name · on the right, 11 `textTertiary`: « 2 règles », or « aucune
+  category icon 14 px in the category hue · name · on the right, 11 `textTertiary`: « 2 règles », or « aucune
   règle » in `warning`.
 - An open category lists its subcategories indented 52 px, each with its own icon 14 px in
   its main category's hue and no dot, then a `textTertiary` item `plus` + « Sous-catégorie ».

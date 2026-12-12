@@ -5,8 +5,6 @@ import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_button.dart';
-import '../../../core/widgets/app_menu.dart';
-import '../../../core/widgets/app_popover.dart';
 import '../../../core/widgets/shell/app_shell.dart';
 import '../../../l10n/app_localizations.dart';
 import '../application/account_detail_controller.dart';
@@ -38,8 +36,8 @@ class AccountDetailTitle extends ConsumerWidget {
 }
 
 /// The account detail's contextual controls (`16` § Title bar): a secondary
-/// « Modifier » opening the account form, then an `ellipsis` button whose
-/// menu holds « Archiver ». No delete.
+/// « Modifier » opening the account form, then a secondary « Archiver ».
+/// No delete.
 class AccountDetailTopBarActions extends ConsumerStatefulWidget {
   const AccountDetailTopBarActions({super.key, required this.accountId});
 
@@ -52,8 +50,6 @@ class AccountDetailTopBarActions extends ConsumerStatefulWidget {
 
 class _AccountDetailTopBarActionsState
     extends ConsumerState<AccountDetailTopBarActions> {
-  final _menu = MenuController();
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -66,29 +62,17 @@ class _AccountDetailTopBarActionsState
         AppButton(
           key: const Key('accountDetailEdit'),
           label: l10n.accountEdit,
+          icon: LucideIcons400.pencil,
           onPressed: () async {
             await showAccountForm(context, initial: account);
           },
         ),
         const SizedBox(width: AppSpacing.sm),
-        AppMenuAnchor(
-          controller: _menu,
-          alignmentOffset: const Offset(0, AppSpacing.xs),
-          menuChildren: [
-            AppMenuItem(
-              key: const Key('accountDetailArchive'),
-              label: l10n.accountArchive,
-              leading: const Icon(LucideIcons400.archive),
-              onPressed: () => _archive(account),
-            ),
-          ],
-          child: AppButton(
-            key: const Key('accountDetailMore'),
-            label: l10n.accountDetailMoreActions,
-            icon: LucideIcons400.ellipsis,
-            iconOnly: true,
-            onPressed: () => _menu.isOpen ? _menu.close() : _menu.open(),
-          ),
+        AppButton(
+          key: const Key('accountDetailArchive'),
+          label: l10n.accountArchive,
+          icon: LucideIcons400.archive,
+          onPressed: () => _archive(account),
         ),
       ],
     );

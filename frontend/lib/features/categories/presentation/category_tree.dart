@@ -309,7 +309,11 @@ class _CategoryItemState extends State<_CategoryItem> {
               borderRadius: BorderRadius.circular(AppRadii.bar),
             ),
           ),
-          Icon(categoryIcon(category), key: Key('categoryIcon-${category.id}')),
+          Icon(
+            categoryIcon(category),
+            key: Key('categoryIcon-${category.id}'),
+            color: categoryColor(context, category),
+          ),
         ],
         label: localizedCategoryName(l10n, category.name),
         trailing: Row(
