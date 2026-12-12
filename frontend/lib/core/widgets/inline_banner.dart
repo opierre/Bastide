@@ -28,7 +28,7 @@ enum BannerTone {
 
 /// The banner of `docs/design/00-design-system.md` §7, for something the
 /// user can act on: `surface`, 1 px `lineStrong`, radius 8, padding 8 12; a
-/// leading 14 px icon, 13 px text, [actions] on the right and an optional
+/// leading 16 px icon, 13 px text, [actions] on the right and an optional
 /// ghost close. The banner itself stays neutral; only the icon takes the
 /// tone's colour. Something to know rather than act on is a `NoteLine`.
 class InlineBanner extends StatelessWidget {

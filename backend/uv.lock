@@ -100,7 +100,7 @@ wheels = [
 
 [[package]]
 name = "bastide-backend"
-version = "0.2.0.dev162"
+version = "0.2.0.dev163"
 source = { editable = "." }
 dependencies = [
     { name = "alembic" },

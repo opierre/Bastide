@@ -12,7 +12,7 @@ import '../../categorization/categorization.dart';
 
 /// The banner that replaces the review tab's progress row while a run is
 /// classifying (`07-transactions.md` §Tab « À vérifier »): the banner recipe
-/// of `00` §7 with a 14 px spinner, « Catégorisation en cours : 84 sur 213
+/// of `00` §7 with a 16 px spinner, « Catégorisation en cours : 84 sur 213
 /// opérations », the counts in `textSecondary`, a secondary « Annuler », and
 /// a repère under the text.
 ///

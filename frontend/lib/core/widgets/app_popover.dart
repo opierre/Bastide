@@ -137,7 +137,7 @@ class AppMenuItem extends StatelessWidget {
   /// Draws the trailing `check`.
   final bool selected;
 
-  /// A 14 px icon or a small monogram before the label.
+  /// A 16 px icon or a small monogram before the label.
   final Widget? leading;
 
   /// A second line, for a choice that needs one (a property's address).

@@ -356,7 +356,7 @@ class _CountText extends StatelessWidget {
 }
 
 /// One item of the tree, on the nav-item recipe (`00` §5): 30 px, radius 6,
-/// padding 0 8, 14 px icons 9 px apart, 13/400 `textSecondary`. Hover and
+/// padding 0 8, 16 px icons 9 px apart, 13/400 `textSecondary`. Hover and
 /// selected take the `hover` ground; selected also takes `text` at 500.
 class _TreeItem extends StatefulWidget {
   const _TreeItem({

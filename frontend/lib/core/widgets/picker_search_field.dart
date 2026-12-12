@@ -6,7 +6,7 @@ import 'labeled_field.dart';
 
 /// The one field a picker filters its list with, in a modal or a popover
 /// (`00` §6 « Search field », inside a modal): a full-width 32 px text field
-/// (the Text field size) with a leading 14 px `search` icon, a placeholder
+/// (the Text field size) with a leading 16 px `search` icon, a placeholder
 /// and no hint. Every type-to-filter field of the app is this widget, so they
 /// all share one size (#330).
 class PickerSearchField extends StatelessWidget {

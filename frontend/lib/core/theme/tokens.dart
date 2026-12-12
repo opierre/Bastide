@@ -604,11 +604,14 @@ abstract final class AppSizes {
   /// The single form column of the auth screens (`02-login.md`).
   static const authColumn = 320.0;
 
-  /// Icons: 16 by default, 14 inside buttons, selects and notes, 13 in status
-  /// text (`00` §10).
-  static const icon = 16.0;
-  static const iconSmall = 14.0;
-  static const iconStatus = 13.0;
+  /// Icons: 20 by default, 16 inside buttons, selects, banners, notes and
+  /// category menus, 14 in status text (`00` §10).
+  static const icon = 20.0;
+  static const iconSmall = 16.0;
+  static const iconStatus = 14.0;
+
+  /// The window controls' glyphs keep the 16 px the system draws (`00` §5).
+  static const windowControlIcon = 16.0;
 
   /// The user's avatar in the sidebar foot (`00` §5).
   static const avatarSmall = 22.0;
