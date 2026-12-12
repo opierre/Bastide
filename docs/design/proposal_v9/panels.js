@@ -731,6 +731,9 @@ MD.seriesEdit = () => modal(480, 'Modifier le paiement récurrent', '', `
   ${F('Compte', roF('BNP Compte courant'))}
   <div class="g2m">${F('Montant', inp('15,49<span class="u">EUR</span>', 'r'))}${F('Cadence', selF('Mensuel'))}</div>
   ${F('Catégorie', selF(cat('Loisirs')))}`, CANCEL + B('Enregistrer', 'pri'));
+// The detail's « Non catégorisé », focused, with the category picker of the transactions panel open under it.
+MD.seriesCategory = () => `<div class="col" style="position:relative;align-items:flex-end;gap:4px;width:420px;height:300px;padding:8px"><span class="cat none" role="button" tabindex="0" aria-label="Non catégorisé, choisir une catégorie" style="cursor:pointer;outline:2px solid var(--ac);outline-offset:1px;border-radius:4px">Non catégorisé</span><span class="sm t2">BNP Compte courant · détecté depuis décembre 2025</span>
+  <div class="pop pick" style="top:32px;right:8px;width:230px"><span class="inp">${I('search', 's14 t3')}<span class="t3">Changer de catégorie</span></span>${[['Loisirs'], ['Loisirs', 'Streaming'], ['Abonnements'], ['Logement'], ['Alimentation'], ['Transport']].map(([n, s]) => `<div>${catG(n, s)}</div>`).join('')}</div></div>`;
 const CHARGES = [[1, '12 mai 2026', 'PRLV SEPA STREAMCO', 'BNP Compte courant', '−15,49 €'], [1, '28 avr. 2026', 'CB STREAMCO PARIS', 'Revolut', '−15,49 €'], [0, '25 avr. 2026', 'CB LE PETIT BOUCHON LYON', 'Revolut', '−42,50 €'], [0, '19 avr. 2026', 'CB SNCF CONNECT', 'Revolut', '−86,40 €'], [0, '14 avr. 2026', 'CB CARREFOUR LYON 3', 'BNP Compte courant', '−63,18 €']];
 const chargeRows = rows => `<table class="mtable pick">${rows.map(r => `<tr class="${r[3] ? 'two' : ''}"><td style="width:34px"><span class="chk ${r[0] ? 'on' : ''}">${r[0] ? I('check') : ''}</span></td><td class="t2" style="width:96px">${r[1]}</td><td><div class="col"><span class="mono">${r[2]}</span>${r[3] ? `<span class="xs t3">${r[3]}</span>` : ''}</div></td><td class="n">${amt(r[4])}</td></tr>`).join('')}</table>`;
 MD.addCharges = () => modal(560, 'Ajouter à « Netflix »', 'Les opérations qui ne font partie d’aucune série, les plus proches en premier.', `
@@ -902,6 +905,7 @@ P['m-transactions'] = galleryM('Transactions', 'Ticket #272 · spécification 07
 ]);
 P['m-subscriptions'] = galleryM('Abonnements', 'Ticket #273 · spécifications 10-subscriptions.md et 07-transactions.md.', () => [
   itemM('Modifier le paiement récurrent', `480 · ${SRC}recurring/presentation/series_form_modal.dart`, MD.seriesEdit()),
+  itemM('Choisir la catégorie depuis « Non catégorisé »', `230 · ${SRC}recurring/presentation/series_detail.dart, ${SRC}categories/presentation/category_picker.dart`, MD.seriesCategory(), 'Dans le détail d’une série sans catégorie, « Non catégorisé » ouvre le sélecteur des transactions. Le choix est enregistré sur la série seule : ses opérations, les règles et « À vérifier » ne changent pas. Une catégorie déjà choisie se modifie par « Modifier ».'),
   itemM('Ajouter à une série', `560 · ${SRC}recurring/presentation/add_charges_dialog.dart`, MD.addCharges()),
   itemM('Marquer comme récurrent, aperçu', `520 · ${SRC}recurring/presentation/mark_recurring_dialog.dart`, MD.markRecurring(), 'La confiance est un texte d’état, sans pastille ; les raisons suivent sur une ligne 12 textSecondary.'),
   itemM('Marquer comme récurrent, confiance faible', '520', MD.markRecurringLow()),

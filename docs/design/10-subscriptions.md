@@ -58,6 +58,11 @@ the note of item 4 closes the history block.
 1. Summary line: lead « Montant attendu » 40 px · « Cadence » 20 px · « Prochain
    prélèvement » 20 px, a vertical hairline between each item (`00` §7) · right-aligned 12
    `textSecondary`: category label, then « {account} · détecté depuis {mois} ».
+   When the series has no category, « Non catégorisé » opens the category picker of
+   `07-transactions.md` (pointer cursor, focus ring, `Enter` or `Space`; read as « Non
+   catégorisé, choisir une catégorie »). The choice is saved on the series alone: its charges,
+   the rules and « À vérifier » stay as they are. A refusal is a toast. A category already set,
+   and an archived series, are changed through « Modifier » only.
 2. When the price changed: a Banner with a `warning` `trending-up` icon: « Hausse : 13,49 € →
    15,49 € le 15 avr. 2026, soit +24,00 € par an. »
 3. Block « Historique des prélèvements »: the step-line chart (`00` §9), 184 px tall. Value
