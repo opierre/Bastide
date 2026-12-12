@@ -32,7 +32,7 @@ enum StatusTone {
   };
 }
 
-/// A status: a 13 px icon and 12 px text in one colour. No pill, no dot
+/// A status: a 14 px icon and 12 px text in one colour. No pill, no dot
 /// badge, and nothing at all for a healthy item: the caller shows no
 /// [StatusText] there.
 ///

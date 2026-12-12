@@ -13,7 +13,7 @@ import 'rule_pack_import_sheet.dart';
 
 /// The pack actions at the right of the rules pane's header, one secondary
 /// icon button each, 8 px apart: 28 px high with the §6 0 10 padding around
-/// its 14 px icon (36 × 28), the geometry of every labelled toolbar button
+/// its 16 px icon (36 × 28), the geometry of every labelled toolbar button
 /// (`00` §6).
 ///
 /// Buttons rather than a menu: behind a single icon, users did not find them.

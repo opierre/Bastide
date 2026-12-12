@@ -26,7 +26,7 @@ Two panes: list (flexible) · inspector (440 px, `00` §7).
 | Column | Content |
 |---|---|
 | Opération | Monogram + label. A raw bank label that no rule has named is set in Geist Mono with the « ? » monogram. |
-| Catégorie | Category label (top level only in this pane), led by the operation's own category glyph 14 px (its subcategory's when it has one) in the top-level hue in place of the dot, `00` §7; the inspector's Catégorie field and the review queue's proposals show it the same way. Clicking it opens the category picker under it. |
+| Catégorie | Category label (top level only in this pane), led by the operation's own category glyph 16 px (its subcategory's when it has one) in the top-level hue in place of the dot, `00` §7; the inspector's Catégorie field and the review queue's proposals show it the same way. Clicking it opens the category picker under it. |
 | Montant | Right-aligned, signed and coloured. |
 
   Rows are grouped by day under a group row (« 14 mai 2026 »), newest first. The selected row
@@ -53,7 +53,7 @@ Nothing selected: the pane shows the note « Sélectionnez une opération pour v
 
 ### Category picker (popover, 230 px)
 The picker search field of `00` §6 (32 px, leading `search`) « Changer de catégorie », then categories and subcategories as items
-(category label led by the category's glyph 14 px in its hue, `00` §7), a `check` on the current one. Choosing closes it and applies.
+(category label led by the category's glyph 16 px in its hue, `00` §7), a `check` on the current one. Choosing closes it and applies.
 
 ### Period modal (420 px)
 Title « Période ». Two date fields « Du » · « Au » on the app's calendar picker. Both empty
@@ -83,7 +83,7 @@ Single pane.
 
 | State of the tab | What shows |
 |---|---|
-| Classification running | The progress row is replaced by a Banner: 14 px spinner · « Catégorisation en cours : 84 sur 213 opérations » · « 61 classées · 23 à vérifier » `textSecondary` · secondary « Annuler » · a repère under the text. The table stays usable. |
+| Classification running | The progress row is replaced by a Banner: 16 px spinner · « Catégorisation en cours : 84 sur 213 opérations » · « 61 classées · 23 à vérifier » `textSecondary` · secondary « Annuler » · a repère under the text. The table stays usable. |
 | Finished with failures | Banner, `warning` icon, dismissible: « Catégorisation terminée. 12 opérations n’ont pas pu être analysées. » + link « Voir ». |
 | AI not configured | Rows show « Aucune proposition »; under the table a Note: « Activez l’IA locale pour classer les opérations que vos règles n’ont pas reconnues. » + link « Paramètres ». Shown nowhere else. |
 | Queue empty | Empty state: « Rien à vérifier » · « Toutes vos opérations ont une catégorie. » No button. |

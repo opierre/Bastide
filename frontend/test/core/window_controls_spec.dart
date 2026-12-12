@@ -106,6 +106,30 @@ void main() {
       expect(chrome.calls, ['minimize', 'toggleMaximize', 'close']);
     });
 
+    testWidgets(
+      'nav icons are 20 px; the window controls stay 16 px, minimize low',
+      (tester) async {
+        _useFrame(tester);
+        await tester.pumpWidget(_shell(chrome: FakeWindowChrome()));
+        await tester.pumpAndSettle();
+
+        Finder iconOf(Key key) =>
+            find.descendant(of: find.byKey(key), matching: find.byType(Icon));
+        expect(
+          tester.widget<Icon>(iconOf(const Key('nav/dashboard'))).size,
+          20,
+        );
+        for (final key in [_minimize, _maximize, _close]) {
+          expect(tester.getSize(iconOf(key)), const Size.square(16));
+        }
+        // The minus rests on the bottom edge of the other glyphs.
+        expect(
+          tester.getCenter(iconOf(_minimize)).dy,
+          tester.getCenter(iconOf(_close)).dy + 6,
+        );
+      },
+    );
+
     testWidgets('a maximized window offers « Restaurer »', (tester) async {
       _useFrame(tester);
       final chrome = FakeWindowChrome();

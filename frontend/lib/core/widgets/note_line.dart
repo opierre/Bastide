@@ -4,7 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 import '../theme/tokens.dart';
 
 /// A note: something to know, not to act on
-/// (`docs/design/00-design-system.md` §7). A 14 px `textTertiary` icon and
+/// (`docs/design/00-design-system.md` §7). A 16 px `textTertiary` icon and
 /// 12 `textSecondary` text, no box. Something the user can act on is an
 /// [InlineBanner] instead.
 ///
