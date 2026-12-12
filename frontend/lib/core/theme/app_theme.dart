@@ -19,6 +19,15 @@ abstract final class AppTheme {
     CategoryColors.light,
     Brightness.light,
   );
+
+  /// The field padding that keeps a dense text field on [AppSizes.formField]
+  /// once a line of its text is [textGrowth] px taller than at the reference
+  /// size: heights do not scale (`00` §3), so the padding gives it back.
+  static EdgeInsets fieldPadding({double textGrowth = 0}) =>
+      EdgeInsets.symmetric(
+        horizontal: AppSpacing.sm + AppSpacing.xxs,
+        vertical: _fieldPaddingY - textGrowth / 2,
+      );
 }
 
 ThemeData _build(
@@ -243,10 +252,7 @@ InputDecorationTheme _inputDecorationTheme(
     // 32 px with the 13 px value (`00` §4), padded 0 10. The dense decorator
     // lays the text out on the font's own metrics rather than the 1.45 line
     // height, hence the uneven vertical padding.
-    contentPadding: const EdgeInsets.symmetric(
-      horizontal: AppSpacing.sm + AppSpacing.xxs,
-      vertical: _fieldPaddingY,
-    ),
+    contentPadding: AppTheme.fieldPadding(),
     // Labels sit above the field rather than floating inside it: French labels
     // run longer than English and clip when squeezed into a notch.
     floatingLabelBehavior: FloatingLabelBehavior.never,
