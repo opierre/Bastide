@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
+import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 
 import '../theme/motion.dart';
 import '../theme/tokens.dart';
@@ -256,7 +256,7 @@ class AppMenuItem extends StatelessWidget {
             if (selected) ...[
               const SizedBox(width: AppSpacing.sm),
               Icon(
-                LucideIcons400.check,
+                FluentIcons.checkmark_16_regular,
                 key: const Key('appMenuItemCheck'),
                 size: AppSizes.iconSmall,
                 color: colors.text,
@@ -265,7 +265,7 @@ class AppMenuItem extends StatelessWidget {
             if (submenu) ...[
               const SizedBox(width: AppSpacing.sm),
               Icon(
-                LucideIcons400.chevronRight,
+                FluentIcons.chevron_right_16_regular,
                 size: AppSizes.iconSmall,
                 color: colors.textTertiary,
               ),

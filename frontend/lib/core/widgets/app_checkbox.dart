@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
+import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 
 import '../theme/tokens.dart';
 import 'focus_ring.dart';
@@ -76,7 +76,7 @@ class _AppCheckboxState extends State<AppCheckbox> {
                 ),
                 child: widget.value
                     ? Icon(
-                        LucideIcons400.check,
+                        FluentIcons.checkmark_16_regular,
                         size: AppCheckbox.size - 2,
                         color: colors.onAccent,
                       )

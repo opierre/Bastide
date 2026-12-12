@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
+import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_button.dart';
@@ -66,7 +66,7 @@ class SimulatorTopBarActions extends ConsumerWidget {
     return AppButton(
       key: const Key('simulatorSaveButton'),
       label: AppLocalizations.of(context)!.simulatorSaveScenario,
-      icon: LucideIcons400.bookmark,
+      icon: FluentIcons.bookmark_16_regular,
       onPressed: canSave ? () => showSaveScenarioModal(context) : null,
     );
   }

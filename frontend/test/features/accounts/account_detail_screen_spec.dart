@@ -186,7 +186,7 @@ void main() {
               id: 'c-groceries',
               name: 'category.food.groceries',
               kind: 'expense',
-              icon: 'shopping-cart',
+              icon: 'cart',
               color: 'cat1',
             ),
           ),

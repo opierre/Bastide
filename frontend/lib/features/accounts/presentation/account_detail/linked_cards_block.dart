@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
+import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 
 import '../../../../core/l10n/date_display.dart';
 import '../../../../core/router/routes.dart';
@@ -174,7 +174,7 @@ class _LinkedCardRow extends ConsumerWidget {
           ],
         ),
         Icon(
-          LucideIcons400.chevronRight,
+          FluentIcons.chevron_right_16_regular,
           size: AppSizes.icon,
           color: colors.textTertiary,
           semanticLabel: l10n.accountDetailOpenAccount(card.name),

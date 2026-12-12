@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
+import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_modal.dart';
@@ -39,7 +39,7 @@ class ResetGroup extends ConsumerWidget {
               child: AppButton(
                 key: const Key('settingsResetButton'),
                 label: l10n.settingsResetButton,
-                icon: LucideIcons400.trash2,
+                icon: FluentIcons.delete_16_regular,
                 variant: AppButtonVariant.danger,
                 onPressed: () => showAppModal<void>(
                   context: context,

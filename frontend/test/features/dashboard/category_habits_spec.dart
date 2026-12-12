@@ -149,7 +149,7 @@ void main() {
                   .first,
             )
             .icon!;
-        expect(glyph('c2'), CategoryIcons.forKey('utensils'));
+        expect(glyph('c2'), CategoryIcons.forKey('food'));
         expect(glyph('gifts'), CategoryIcons.forKey('gift'));
         expect(_byKey('categoryLabelDot'), findsNothing);
         // The names start on one line, the repères on another.

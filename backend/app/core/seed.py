@@ -12,8 +12,8 @@ spec gives it its own slot distinct from Loisirs. It also stays childless: the c
 prompt only offers leaves, and the built-in rule pack files every streaming and telecom merchant
 under it.
 
-``icon`` is a Lucide icon name (§10), one fitting glyph per entry; the app draws it from the
-curated set in ``frontend/lib/core/widgets/category_icons.dart``.
+``icon`` is a Fluent UI System Icons name without size or style (§10), one fitting glyph per
+entry; the app draws it from the curated set in ``frontend/lib/core/widgets/category_icons.dart``.
 
 System rows are read-only to users, so the seed owns their icon and slot: a boot rewrites both
 on a row whose values differ from the catalog's, which is how a restyle reaches every install.
@@ -69,29 +69,27 @@ SYSTEM_CATEGORIES: tuple[CategorySeed, ...] = (
         "Logement",
         "Housing",
         "expense",
-        "house",
+        "home",
         _LOGEMENT,
         children=(
-            CategorySeed(
-                "category.housing.rent", "Loyer", "Rent", "expense", "key-round", _LOGEMENT
-            ),
+            CategorySeed("category.housing.rent", "Loyer", "Rent", "expense", "key", _LOGEMENT),
             CategorySeed(
                 "category.housing.mortgage",
                 "Prêt immobilier",
                 "Mortgage",
                 "expense",
-                "landmark",
+                "building_bank",
                 _LOGEMENT,
             ),
             CategorySeed(
-                "category.housing.utilities", "Charges", "Utilities", "expense", "zap", _LOGEMENT
+                "category.housing.utilities", "Charges", "Utilities", "expense", "flash", _LOGEMENT
             ),
             CategorySeed(
                 "category.housing.home_insurance",
                 "Assurance habitation",
                 "Home insurance",
                 "expense",
-                "umbrella",
+                "shield",
                 _LOGEMENT,
             ),
             CategorySeed(
@@ -99,7 +97,7 @@ SYSTEM_CATEGORIES: tuple[CategorySeed, ...] = (
                 "Charges de copropriété",
                 "Condo fees",
                 "expense",
-                "building-2",
+                "building_skyscraper",
                 _LOGEMENT,
             ),
             CategorySeed(
@@ -107,7 +105,7 @@ SYSTEM_CATEGORIES: tuple[CategorySeed, ...] = (
                 "Travaux et entretien",
                 "Repairs and maintenance",
                 "expense",
-                "hammer",
+                "toolbox",
                 _LOGEMENT,
             ),
             CategorySeed(
@@ -115,7 +113,7 @@ SYSTEM_CATEGORIES: tuple[CategorySeed, ...] = (
                 "Services à domicile",
                 "Home services",
                 "expense",
-                "spray-can",
+                "broom",
                 _LOGEMENT,
             ),
         ),
@@ -125,7 +123,7 @@ SYSTEM_CATEGORIES: tuple[CategorySeed, ...] = (
         "Alimentation",
         "Food",
         "expense",
-        "utensils",
+        "food",
         _ALIMENTATION,
         children=(
             CategorySeed(
@@ -133,7 +131,7 @@ SYSTEM_CATEGORIES: tuple[CategorySeed, ...] = (
                 "Courses",
                 "Groceries",
                 "expense",
-                "shopping-cart",
+                "cart",
                 _ALIMENTATION,
             ),
             CategorySeed(
@@ -141,18 +139,18 @@ SYSTEM_CATEGORIES: tuple[CategorySeed, ...] = (
                 "Restaurants",
                 "Restaurants",
                 "expense",
-                "utensils-crossed",
+                "bowl_chopsticks",
                 _ALIMENTATION,
             ),
             CategorySeed(
-                "category.food.coffee", "Café", "Coffee", "expense", "coffee", _ALIMENTATION
+                "category.food.coffee", "Café", "Coffee", "expense", "drink_coffee", _ALIMENTATION
             ),
             CategorySeed(
                 "category.food.takeaway",
                 "Livraison et à emporter",
                 "Takeaway and delivery",
                 "expense",
-                "pizza",
+                "box",
                 _ALIMENTATION,
             ),
             CategorySeed(
@@ -160,7 +158,7 @@ SYSTEM_CATEGORIES: tuple[CategorySeed, ...] = (
                 "Cantine",
                 "Canteen",
                 "expense",
-                "sandwich",
+                "food_toast",
                 _ALIMENTATION,
             ),
         ),
@@ -170,7 +168,7 @@ SYSTEM_CATEGORIES: tuple[CategorySeed, ...] = (
         "Transport",
         "Transport",
         "expense",
-        "car",
+        "vehicle_car",
         _TRANSPORT,
         children=(
             CategorySeed(
@@ -178,7 +176,7 @@ SYSTEM_CATEGORIES: tuple[CategorySeed, ...] = (
                 "Carburant",
                 "Fuel",
                 "expense",
-                "fuel",
+                "drop",
                 _TRANSPORT,
             ),
             CategorySeed(
@@ -186,7 +184,7 @@ SYSTEM_CATEGORIES: tuple[CategorySeed, ...] = (
                 "Transports en commun",
                 "Public transit",
                 "expense",
-                "bus",
+                "vehicle_bus",
                 _TRANSPORT,
             ),
             CategorySeed(
@@ -194,7 +192,7 @@ SYSTEM_CATEGORIES: tuple[CategorySeed, ...] = (
                 "Stationnement",
                 "Parking",
                 "expense",
-                "square-parking",
+                "vehicle_car_parking",
                 _TRANSPORT,
             ),
             CategorySeed(
@@ -210,7 +208,7 @@ SYSTEM_CATEGORIES: tuple[CategorySeed, ...] = (
                 "Assurance auto",
                 "Car insurance",
                 "expense",
-                "shield-check",
+                "shield_checkmark",
                 _TRANSPORT,
             ),
             CategorySeed(
@@ -218,7 +216,7 @@ SYSTEM_CATEGORIES: tuple[CategorySeed, ...] = (
                 "Péages",
                 "Tolls",
                 "expense",
-                "route",
+                "map",
                 _TRANSPORT,
             ),
             CategorySeed(
@@ -226,7 +224,7 @@ SYSTEM_CATEGORIES: tuple[CategorySeed, ...] = (
                 "Taxi et VTC",
                 "Taxi and ride-hailing",
                 "expense",
-                "car-taxi-front",
+                "vehicle_cab",
                 _TRANSPORT,
             ),
             CategorySeed(
@@ -234,7 +232,7 @@ SYSTEM_CATEGORIES: tuple[CategorySeed, ...] = (
                 "Location de véhicule",
                 "Vehicle rental",
                 "expense",
-                "car-front",
+                "vehicle_car_profile",
                 _TRANSPORT,
             ),
         ),
@@ -244,7 +242,7 @@ SYSTEM_CATEGORIES: tuple[CategorySeed, ...] = (
         "Santé",
         "Health",
         "expense",
-        "heart-pulse",
+        "briefcase_medical",
         _SANTE,
         children=(
             CategorySeed(
@@ -252,7 +250,7 @@ SYSTEM_CATEGORIES: tuple[CategorySeed, ...] = (
                 "Médecin",
                 "Doctor",
                 "expense",
-                "stethoscope",
+                "doctor",
                 _SANTE,
             ),
             CategorySeed(
@@ -268,7 +266,7 @@ SYSTEM_CATEGORIES: tuple[CategorySeed, ...] = (
                 "Mutuelle",
                 "Health insurance",
                 "expense",
-                "shield-plus",
+                "shield_add",
                 _SANTE,
             ),
             CategorySeed(
@@ -276,7 +274,7 @@ SYSTEM_CATEGORIES: tuple[CategorySeed, ...] = (
                 "Dentiste",
                 "Dentist",
                 "expense",
-                "smile",
+                "emoji",
                 _SANTE,
             ),
             CategorySeed(
@@ -294,7 +292,7 @@ SYSTEM_CATEGORIES: tuple[CategorySeed, ...] = (
         "Loisirs",
         "Leisure",
         "expense",
-        "ferris-wheel",
+        "tent",
         _LOISIRS,
         children=(
             CategorySeed(
@@ -302,18 +300,18 @@ SYSTEM_CATEGORIES: tuple[CategorySeed, ...] = (
                 "Sorties",
                 "Outings",
                 "expense",
-                "ticket",
+                "ticket_diagonal",
                 _LOISIRS,
             ),
             CategorySeed(
-                "category.leisure.travel", "Voyages", "Travel", "expense", "plane", _LOISIRS
+                "category.leisure.travel", "Voyages", "Travel", "expense", "airplane", _LOISIRS
             ),
             CategorySeed(
                 "category.leisure.accommodation",
                 "Hébergement",
                 "Accommodation",
                 "expense",
-                "bed-double",
+                "bed",
                 _LOISIRS,
             ),
             CategorySeed(
@@ -329,7 +327,7 @@ SYSTEM_CATEGORIES: tuple[CategorySeed, ...] = (
                 "Culture",
                 "Culture",
                 "expense",
-                "book-open",
+                "book_open",
                 _LOISIRS,
             ),
         ),
@@ -339,7 +337,7 @@ SYSTEM_CATEGORIES: tuple[CategorySeed, ...] = (
         "Abonnements",
         "Subscriptions",
         "expense",
-        "refresh-cw",
+        "arrow_sync",
         _ABONNEMENTS,
     ),
     CategorySeed(
@@ -347,7 +345,7 @@ SYSTEM_CATEGORIES: tuple[CategorySeed, ...] = (
         "Achats",
         "Shopping",
         "expense",
-        "shopping-bag",
+        "shopping_bag",
         _ACHATS,
         children=(
             CategorySeed(
@@ -355,7 +353,7 @@ SYSTEM_CATEGORIES: tuple[CategorySeed, ...] = (
                 "Vêtements",
                 "Clothing",
                 "expense",
-                "shirt",
+                "clothes_hanger",
                 _ACHATS,
             ),
             CategorySeed(
@@ -363,7 +361,7 @@ SYSTEM_CATEGORIES: tuple[CategorySeed, ...] = (
                 "Électronique",
                 "Electronics",
                 "expense",
-                "monitor-smartphone",
+                "phone_laptop",
                 _ACHATS,
             ),
             CategorySeed(
@@ -371,7 +369,7 @@ SYSTEM_CATEGORIES: tuple[CategorySeed, ...] = (
                 "Maison",
                 "Home",
                 "expense",
-                "sofa",
+                "seat",
                 _ACHATS,
             ),
             CategorySeed(
@@ -379,7 +377,7 @@ SYSTEM_CATEGORIES: tuple[CategorySeed, ...] = (
                 "Beauté et soins",
                 "Personal care",
                 "expense",
-                "scissors",
+                "cut",
                 _ACHATS,
             ),
             CategorySeed(
@@ -413,7 +411,7 @@ SYSTEM_CATEGORIES: tuple[CategorySeed, ...] = (
                 "Impôts",
                 "Taxes",
                 "expense",
-                "scroll-text",
+                "building_government",
                 _FINANCES,
             ),
             CategorySeed(
@@ -421,7 +419,7 @@ SYSTEM_CATEGORIES: tuple[CategorySeed, ...] = (
                 "Épargne",
                 "Savings",
                 "transfer",
-                "piggy-bank",
+                "savings",
                 _FINANCES,
             ),
             # The one debit a deferred-debit card makes on the current account each month. A
@@ -432,7 +430,7 @@ SYSTEM_CATEGORIES: tuple[CategorySeed, ...] = (
                 "Règlement carte différée",
                 "Deferred card settlement",
                 "transfer",
-                "credit-card",
+                "payment",
                 _FINANCES,
             ),
             CategorySeed(
@@ -440,7 +438,7 @@ SYSTEM_CATEGORIES: tuple[CategorySeed, ...] = (
                 "Intérêts",
                 "Interest",
                 "income",
-                "badge-percent",
+                "calculator",
                 _FINANCES,
             ),
             # A transfer, like savings: money moved to a brokerage or life-insurance contract
@@ -450,7 +448,7 @@ SYSTEM_CATEGORIES: tuple[CategorySeed, ...] = (
                 "Investissements",
                 "Investments",
                 "transfer",
-                "chart-line",
+                "data_trending",
                 _FINANCES,
             ),
             CategorySeed(
@@ -458,7 +456,7 @@ SYSTEM_CATEGORIES: tuple[CategorySeed, ...] = (
                 "Remboursement de crédit",
                 "Loan repayment",
                 "expense",
-                "hand-coins",
+                "money_hand",
                 _FINANCES,
             ),
         ),
@@ -468,7 +466,7 @@ SYSTEM_CATEGORIES: tuple[CategorySeed, ...] = (
         "Revenus",
         "Income",
         "income",
-        "banknote-arrow-up",
+        "money",
         _REVENUS,
         children=(
             CategorySeed(
@@ -480,7 +478,7 @@ SYSTEM_CATEGORIES: tuple[CategorySeed, ...] = (
                 "Retraite",
                 "Pension",
                 "income",
-                "armchair",
+                "beach",
                 _REVENUS,
             ),
             CategorySeed(
@@ -488,7 +486,7 @@ SYSTEM_CATEGORIES: tuple[CategorySeed, ...] = (
                 "Dividendes",
                 "Dividends",
                 "income",
-                "coins",
+                "coin_multiple",
                 _REVENUS,
             ),
             CategorySeed(
@@ -496,7 +494,7 @@ SYSTEM_CATEGORIES: tuple[CategorySeed, ...] = (
                 "Remboursements",
                 "Refunds",
                 "income",
-                "rotate-ccw",
+                "arrow_counterclockwise",
                 _REVENUS,
             ),
             CategorySeed(
@@ -504,7 +502,7 @@ SYSTEM_CATEGORIES: tuple[CategorySeed, ...] = (
                 "Allocations et aides",
                 "Benefits",
                 "income",
-                "hand-helping",
+                "people_community",
                 _REVENUS,
             ),
             CategorySeed(
@@ -528,7 +526,7 @@ SYSTEM_CATEGORIES: tuple[CategorySeed, ...] = (
                 "Autres revenus",
                 "Other income",
                 "income",
-                "circle-plus",
+                "add_circle",
                 _REVENUS,
             ),
         ),
@@ -546,7 +544,7 @@ SYSTEM_CATEGORIES: tuple[CategorySeed, ...] = (
                 "Non catégorisé",
                 "Uncategorized",
                 "expense",
-                "circle-help",
+                "question_circle",
                 _DIVERS,
             ),
             # Cash leaves the account for an unknowable purpose, so a withdrawal is a category
@@ -560,7 +558,7 @@ SYSTEM_CATEGORIES: tuple[CategorySeed, ...] = (
                 "Retraits espèces",
                 "Cash withdrawals",
                 "expense",
-                "banknote",
+                "currency_dollar_euro",
                 _DIVERS,
             ),
             CategorySeed(
@@ -568,7 +566,7 @@ SYSTEM_CATEGORIES: tuple[CategorySeed, ...] = (
                 "Dons",
                 "Donations",
                 "expense",
-                "hand-heart",
+                "heart",
                 _DIVERS,
             ),
         ),
@@ -578,7 +576,7 @@ SYSTEM_CATEGORIES: tuple[CategorySeed, ...] = (
         "Enfants",
         "Children",
         "expense",
-        "baby",
+        "balloon",
         _ENFANTS,
         children=(
             CategorySeed(
@@ -586,7 +584,7 @@ SYSTEM_CATEGORIES: tuple[CategorySeed, ...] = (
                 "Garde d’enfants",
                 "Childcare",
                 "expense",
-                "heart-handshake",
+                "home_heart",
                 _ENFANTS,
             ),
             CategorySeed(
@@ -594,7 +592,7 @@ SYSTEM_CATEGORIES: tuple[CategorySeed, ...] = (
                 "Scolarité",
                 "Schooling",
                 "expense",
-                "school",
+                "backpack",
                 _ENFANTS,
             ),
             CategorySeed(
@@ -602,7 +600,7 @@ SYSTEM_CATEGORIES: tuple[CategorySeed, ...] = (
                 "Activités enfants",
                 "Kids’ activities",
                 "expense",
-                "puzzle",
+                "puzzle_piece",
                 _ENFANTS,
             ),
         ),
@@ -612,7 +610,7 @@ SYSTEM_CATEGORIES: tuple[CategorySeed, ...] = (
         "Animaux",
         "Pets",
         "expense",
-        "paw-print",
+        "animal_paw_print",
         _ANIMAUX,
         children=(
             CategorySeed(
@@ -620,7 +618,7 @@ SYSTEM_CATEGORIES: tuple[CategorySeed, ...] = (
                 "Alimentation animaux",
                 "Pet food",
                 "expense",
-                "bone",
+                "food_chicken_leg",
                 _ANIMAUX,
             ),
             CategorySeed(
@@ -628,7 +626,7 @@ SYSTEM_CATEGORIES: tuple[CategorySeed, ...] = (
                 "Vétérinaire",
                 "Vet",
                 "expense",
-                "syringe",
+                "animal_dog",
                 _ANIMAUX,
             ),
         ),

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
+import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 
 import '../../../core/l10n/formats.dart';
 import '../../../core/theme/app_theme.dart';
@@ -170,26 +170,26 @@ class _GoalTools extends ConsumerWidget {
           _ToolButton(
             key: const Key('goalEdit'),
             label: l10n.goalEdit,
-            icon: LucideIcons400.pencil,
+            icon: FluentIcons.edit_16_regular,
             onPressed: () => showGoalForm(context, initial: goal),
           ),
         goal.isArchived
             ? _ToolButton(
                 key: const Key('goalUnarchive'),
                 label: l10n.goalUnarchive,
-                icon: LucideIcons400.archiveRestore,
+                icon: FluentIcons.archive_arrow_back_16_regular,
                 onPressed: () => controller.restore(goal.id),
               )
             : _ToolButton(
                 key: const Key('goalArchive'),
                 label: l10n.goalArchive,
-                icon: LucideIcons400.archive,
+                icon: FluentIcons.archive_16_regular,
                 onPressed: () => controller.archive(goal.id),
               ),
         _ToolButton(
           key: const Key('goalDelete'),
           label: l10n.goalDelete,
-          icon: LucideIcons400.trash2,
+          icon: FluentIcons.delete_16_regular,
           // `11-goals.md` §Modals: the lead says the allocations and the
           // image go, that archiving keeps them, and that the accounts stay.
           // A refusal lands in the panel's banner, so the modal closes
@@ -276,7 +276,7 @@ class _Allocations extends ConsumerWidget {
               : AppButton(
                   key: const Key('goalAllocate'),
                   label: l10n.goalAllocate,
-                  icon: LucideIcons400.plus,
+                  icon: FluentIcons.add_16_regular,
                   onPressed: () => showAllocationModal(context, goal: goal),
                 ),
         ),
@@ -433,7 +433,7 @@ class _AllocationRowState extends State<_AllocationRow> {
               child: AppButton(
                 key: Key('goalAllocationDelete-${allocation.id}'),
                 label: l10n.goalAllocationDelete,
-                icon: LucideIcons400.trash2,
+                icon: FluentIcons.delete_16_regular,
                 iconOnly: true,
                 variant: AppButtonVariant.ghost,
                 onPressed: onDelete,

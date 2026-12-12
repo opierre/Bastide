@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
+import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/theme/tokens.dart';
@@ -195,7 +195,9 @@ class _CodeShownState extends ConsumerState<_CodeShown> {
                 label: _copied
                     ? l10n.authRecoveryCodeCopied
                     : l10n.authRecoveryCodeCopy,
-                icon: _copied ? LucideIcons400.check : LucideIcons400.copy,
+                icon: _copied
+                    ? FluentIcons.checkmark_16_regular
+                    : FluentIcons.copy_16_regular,
                 onPressed: _copy,
               ),
               AppButton(
@@ -203,7 +205,9 @@ class _CodeShownState extends ConsumerState<_CodeShown> {
                 label: _saved
                     ? l10n.settingsRecoveryModalSaved
                     : l10n.settingsRecoveryModalSaveFile,
-                icon: _saved ? LucideIcons400.check : LucideIcons400.download,
+                icon: _saved
+                    ? FluentIcons.checkmark_16_regular
+                    : FluentIcons.arrow_download_16_regular,
                 onPressed: _save,
               ),
             ],

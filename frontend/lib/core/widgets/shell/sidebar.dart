@@ -339,8 +339,8 @@ class _CollapseToggle extends ConsumerWidget {
         final foreground = hovered ? colors.text : colors.textSecondary;
         final icon = Icon(
           collapsed
-              ? LucideIcons400.panelLeftOpen
-              : LucideIcons400.panelLeftClose,
+              ? FluentIcons.panel_left_expand_16_regular
+              : FluentIcons.panel_left_contract_16_regular,
           size: AppSizes.icon,
           color: foreground,
         );

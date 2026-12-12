@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
+import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/tokens.dart';
@@ -136,7 +136,7 @@ class YearSwitcher extends StatelessWidget {
         AppButton(
           key: const Key('yearSwitcherPrevious'),
           label: l10n.mortgageScheduleYearPrevious,
-          icon: LucideIcons400.chevronLeft,
+          icon: FluentIcons.chevron_left_16_regular,
           iconOnly: true,
           onPressed: selected > years.firstYear ? () => onStep(-1) : null,
         ),
@@ -151,7 +151,7 @@ class YearSwitcher extends StatelessWidget {
         AppButton(
           key: const Key('yearSwitcherNext'),
           label: l10n.mortgageScheduleYearNext,
-          icon: LucideIcons400.chevronRight,
+          icon: FluentIcons.chevron_right_16_regular,
           iconOnly: true,
           onPressed: selected < years.lastYear ? () => onStep(1) : null,
         ),

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
+import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 
 import '../../../core/l10n/category_display.dart';
 import '../../../core/theme/tokens.dart';
@@ -59,7 +59,7 @@ class CategoryTree extends ConsumerWidget {
               AppButton(
                 key: const Key('addCategoryButton'),
                 label: l10n.categoriesAddButton,
-                icon: LucideIcons400.plus,
+                icon: FluentIcons.add_16_regular,
                 iconOnly: true,
                 variant: AppButtonVariant.ghost,
                 onPressed: () => showCategoryForm(context),
@@ -94,7 +94,7 @@ class CategoryTree extends ConsumerWidget {
           padding: const EdgeInsets.all(AppSpacing.sm),
           child: NoteLine(
             key: const Key('categoriesSystemNote'),
-            icon: LucideIcons400.lock,
+            icon: FluentIcons.lock_closed_16_regular,
             text: l10n.categoriesSystemNote,
           ),
         ),
@@ -179,7 +179,7 @@ class _TreeList extends ConsumerWidget {
           key: Key('addSubcategory-${category.id}'),
           indent: AppCategoriesPanel.subcategoryIndent,
           muted: true,
-          leading: const [Icon(LucideIcons400.plus)],
+          leading: const [Icon(FluentIcons.add_16_regular)],
           label: l10n.categoryAddSubcategory,
           onTap: () => showCategoryForm(context, parent: category),
         ),
@@ -244,7 +244,7 @@ class _CategoryItemState extends State<_CategoryItem> {
         ? AppTooltip(
             message: l10n.categorySystemLockedTooltip,
             child: Icon(
-              LucideIcons400.lock,
+              FluentIcons.lock_closed_16_regular,
               key: Key('categoryLock-${category.id}'),
               size: AppSizes.iconSmall,
               color: colors.textTertiary,
@@ -271,7 +271,7 @@ class _CategoryItemState extends State<_CategoryItem> {
             child: AppButton(
               key: Key('categoryMenu-${category.id}'),
               label: l10n.categoryActionsTooltip,
-              icon: LucideIcons400.ellipsis,
+              icon: FluentIcons.more_horizontal_16_regular,
               iconOnly: true,
               variant: AppButtonVariant.ghost,
               onPressed: () => _menu.isOpen ? _menu.close() : _menu.open(),
@@ -294,8 +294,8 @@ class _CategoryItemState extends State<_CategoryItem> {
               onTap: widget.onToggle,
               child: Icon(
                 widget.open
-                    ? LucideIcons400.chevronDown
-                    : LucideIcons400.chevronRight,
+                    ? FluentIcons.chevron_down_16_regular
+                    : FluentIcons.chevron_right_16_regular,
                 color: colors.textTertiary,
               ),
             ),

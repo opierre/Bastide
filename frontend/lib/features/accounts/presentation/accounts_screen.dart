@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
+import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 
 import '../../../core/clock/clock_provider.dart';
 import '../../../core/router/routes.dart';
@@ -230,7 +230,7 @@ class _EmptyState extends StatelessWidget {
           PrimaryButton(
             key: const Key('emptyStateAddAccountButton'),
             label: l10n.accountsAddButton,
-            icon: LucideIcons400.plus,
+            icon: FluentIcons.add_16_regular,
             onPressed: () => showAccountForm(context),
           ),
           AppButton(

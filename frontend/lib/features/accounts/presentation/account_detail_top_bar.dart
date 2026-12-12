@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
+import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_button.dart';
@@ -62,7 +62,7 @@ class _AccountDetailTopBarActionsState
         AppButton(
           key: const Key('accountDetailEdit'),
           label: l10n.accountEdit,
-          icon: LucideIcons400.pencil,
+          icon: FluentIcons.edit_16_regular,
           onPressed: () async {
             await showAccountForm(context, initial: account);
           },
@@ -71,7 +71,7 @@ class _AccountDetailTopBarActionsState
         AppButton(
           key: const Key('accountDetailArchive'),
           label: l10n.accountArchive,
-          icon: LucideIcons400.archive,
+          icon: FluentIcons.archive_16_regular,
           onPressed: () => _archive(account),
         ),
       ],

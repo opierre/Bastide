@@ -214,7 +214,7 @@ void main() {
         of: _byKey('dashboardSpendingRow-c1'),
         matching: find.byType(Icon),
       );
-      expect(tester.widget<Icon>(housing).icon, CategoryIcons.forKey('house'));
+      expect(tester.widget<Icon>(housing).icon, CategoryIcons.forKey('home'));
       expect(
         find.descendant(
           of: _byKey('dashboardCategorySpending'),

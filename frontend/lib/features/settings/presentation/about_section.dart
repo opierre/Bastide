@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
+import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 
 import '../../../core/app_info.dart';
 import '../../../core/theme/app_theme.dart';
@@ -157,7 +157,7 @@ class _DataLocationRow extends ConsumerWidget {
         AppButton(
           key: const Key('settingsAboutDataOpen'),
           label: l10n.settingsAboutDataOpen,
-          icon: LucideIcons400.folderOpen,
+          icon: FluentIcons.folder_open_16_regular,
           onPressed: location == null ? null : () => open(location.dataDir),
         ),
       ],
@@ -190,7 +190,7 @@ class _LicenseRow extends ConsumerWidget {
             AppButton(
               key: const Key('settingsAboutSourceCode'),
               label: l10n.settingsAboutSourceCode,
-              icon: LucideIcons400.externalLink,
+              icon: FluentIcons.open_16_regular,
               onPressed: () => open(sourceCodeUrl),
             ),
             AppButton(

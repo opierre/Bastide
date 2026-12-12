@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
+import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_button.dart';
@@ -133,7 +133,7 @@ class ProfileSection extends ConsumerWidget {
             AppButton(
               key: const Key('settingsLogoutButton'),
               label: l10n.userMenuLogout,
-              icon: LucideIcons400.logOut,
+              icon: FluentIcons.door_arrow_right_16_regular,
               onPressed: () =>
                   ref.read(authControllerProvider.notifier).logout(),
             ),

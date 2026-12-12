@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
+import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../theme/tokens.dart';
@@ -31,7 +31,7 @@ class WindowControls extends ConsumerWidget {
         children: [
           _WindowButton(
             key: const Key('windowMinimize'),
-            icon: LucideIcons400.minus,
+            icon: FluentIcons.subtract_16_regular,
             label: l10n.windowMinimize,
             inactive: !status.focused,
             onPressed: chrome.minimize,
@@ -39,15 +39,15 @@ class WindowControls extends ConsumerWidget {
           _WindowButton(
             key: const Key('windowMaximize'),
             icon: status.maximized
-                ? LucideIcons400.copy
-                : LucideIcons400.square,
+                ? FluentIcons.square_multiple_16_regular
+                : FluentIcons.maximize_16_regular,
             label: status.maximized ? l10n.windowRestore : l10n.windowMaximize,
             inactive: !status.focused,
             onPressed: chrome.toggleMaximize,
           ),
           _WindowButton(
             key: const Key('windowClose'),
-            icon: LucideIcons400.x,
+            icon: FluentIcons.dismiss_16_regular,
             label: l10n.windowClose,
             inactive: !status.focused,
             destructive: true,

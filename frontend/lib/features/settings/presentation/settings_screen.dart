@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
+import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/focus_ring.dart';
@@ -87,16 +87,24 @@ class _SectionNav extends StatelessWidget {
     final items = [
       (
         SettingsSection.profile,
-        LucideIcons400.user,
+        FluentIcons.person_16_regular,
         l10n.settingsSectionProfile,
       ),
       (
         SettingsSection.preferences,
-        LucideIcons400.slidersHorizontal,
+        FluentIcons.options_16_regular,
         l10n.settingsSectionPreferences,
       ),
-      (SettingsSection.data, LucideIcons400.database, l10n.settingsSectionData),
-      (SettingsSection.about, LucideIcons400.info, l10n.settingsSectionAbout),
+      (
+        SettingsSection.data,
+        FluentIcons.database_16_regular,
+        l10n.settingsSectionData,
+      ),
+      (
+        SettingsSection.about,
+        FluentIcons.info_16_regular,
+        l10n.settingsSectionAbout,
+      ),
     ];
 
     return Container(

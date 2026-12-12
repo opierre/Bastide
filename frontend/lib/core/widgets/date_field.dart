@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
+import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../clock/clock_provider.dart';
@@ -218,7 +218,10 @@ InputDecoration _calendarDecoration(
         iconSize: AppSizes.iconSmall,
         visualDensity: VisualDensity.compact,
         padding: EdgeInsets.zero,
-        icon: Icon(LucideIcons400.calendar, color: context.colors.textTertiary),
+        icon: Icon(
+          FluentIcons.calendar_16_regular,
+          color: context.colors.textTertiary,
+        ),
       ),
     ),
     // The 32 px field height is measured without an icon in it; left at

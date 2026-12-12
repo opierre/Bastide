@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
+import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 
 import '../../../core/l10n/formats.dart';
 import '../../../core/theme/app_theme.dart';
@@ -118,9 +118,9 @@ class NetworthEquation extends StatelessWidget {
     return StatusText(
       key: const Key('networthDelta'),
       icon: switch (delta) {
-        > 0 => LucideIcons400.trendingUp,
-        < 0 => LucideIcons400.trendingDown,
-        _ => LucideIcons400.minus,
+        > 0 => FluentIcons.arrow_trending_16_regular,
+        < 0 => FluentIcons.arrow_trending_down_16_regular,
+        _ => FluentIcons.subtract_16_regular,
       },
       label: l10n.networthDeltaCaption(
         AppFormats.forLocale(

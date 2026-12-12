@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
+import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 
 import '../../../core/l10n/category_display.dart';
 import '../../../core/theme/tokens.dart';
@@ -120,7 +120,7 @@ class RuleRow extends StatelessWidget {
                   child: GestureDetector(
                     onTap: () {},
                     child: Icon(
-                      LucideIcons400.gripVertical,
+                      FluentIcons.re_order_dots_vertical_16_regular,
                       size: AppSizes.iconSmall,
                       color: colors.textTertiary,
                     ),

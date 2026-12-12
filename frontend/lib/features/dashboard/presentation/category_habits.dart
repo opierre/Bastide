@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
+import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 
 import '../../../core/l10n/category_display.dart';
 import '../../../core/l10n/formats.dart';
@@ -121,7 +121,7 @@ class CategoryHabits extends StatelessWidget {
         if (habits.daysElapsed case final days?) ...[
           NoteLine(
             key: const Key('dashboardHabitsInProgress'),
-            icon: LucideIcons400.calendarClock,
+            icon: FluentIcons.calendar_clock_16_regular,
             text: l10n.dashboardHabitsInProgress(monthName, days),
           ),
           const SizedBox(height: AppSpacing.sm),
@@ -342,9 +342,9 @@ class _HabitRow extends ConsumerWidget {
               HabitTrend.flat => StatusTone.neutral,
             },
             icon: switch (row.trend) {
-              HabitTrend.rise => LucideIcons400.trendingUp,
-              HabitTrend.fall => LucideIcons400.trendingDown,
-              HabitTrend.flat => LucideIcons400.minus,
+              HabitTrend.rise => FluentIcons.arrow_trending_16_regular,
+              HabitTrend.fall => FluentIcons.arrow_trending_down_16_regular,
+              HabitTrend.flat => FluentIcons.subtract_16_regular,
             },
           ),
       ],

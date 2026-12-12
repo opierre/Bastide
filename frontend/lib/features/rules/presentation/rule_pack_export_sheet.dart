@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
+import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_modal.dart';
@@ -165,7 +165,7 @@ class _RulePackExportSheetState extends ConsumerState<RulePackExportSheet>
             else
               NoteLine(
                 key: const Key('rulePackExportLogoCount'),
-                icon: LucideIcons400.image,
+                icon: FluentIcons.image_16_regular,
                 text: l10n.rulePackExportLogoCount(_export.logoCount),
               ),
           ],
@@ -208,7 +208,7 @@ class _RulePackExportSheetState extends ConsumerState<RulePackExportSheet>
               if (i > 0) const SizedBox(height: AppSpacing.xsPlus),
               NoteLine(
                 key: Key('rulePackOmitted-${rule.ruleId}'),
-                icon: LucideIcons400.circleMinus,
+                icon: FluentIcons.subtract_circle_16_regular,
                 text: switch (rule.reason) {
                   RuleOmissionReason.regex => l10n.rulePackOmittedRegex(
                     rule.pattern,

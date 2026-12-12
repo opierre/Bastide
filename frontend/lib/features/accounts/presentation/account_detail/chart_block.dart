@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
+import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 
 import '../../../../core/clock/clock_provider.dart';
 import '../../../../core/l10n/date_display.dart';
@@ -245,7 +245,7 @@ class _ChartEmpty extends StatelessWidget {
         AppButton(
           key: const Key('accountDetailImportCta'),
           label: l10n.accountDetailImportCta,
-          icon: LucideIcons400.download,
+          icon: FluentIcons.arrow_download_16_regular,
           onPressed: () => context.go(AppRoutes.imports),
         ),
       ],

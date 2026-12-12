@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
+import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 
 import '../../../core/l10n/formats.dart';
 import '../../../core/theme/tokens.dart';
@@ -32,20 +32,20 @@ class NetworthNotes extends StatelessWidget {
         if (summary.investmentsMinor != 0) ...[
           NoteLine(
             key: const Key('networthNoteInvestments'),
-            icon: LucideIcons400.chartLine,
+            icon: FluentIcons.data_trending_16_regular,
             text: l10n.networthNoteInvestments,
           ),
           gap,
         ],
         NoteLine(
           key: const Key('networthNoteGoals'),
-          icon: LucideIcons400.flag,
+          icon: FluentIcons.flag_16_regular,
           text: l10n.networthExclusionGoalsBody,
         ),
         gap,
         NoteLine(
           key: const Key('networthNoteSubscriptions'),
-          icon: LucideIcons400.repeat,
+          icon: FluentIcons.arrow_repeat_all_16_regular,
           text: l10n.networthExclusionSubscriptionsBody,
         ),
         // It names the oldest current estimate, so it needs a property.

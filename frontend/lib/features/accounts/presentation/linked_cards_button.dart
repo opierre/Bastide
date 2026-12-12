@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
+import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_menu.dart';
@@ -42,25 +42,25 @@ class LinkedCardsButton extends ConsumerWidget {
           AppSubmenuItem(
             key: Key('linkedCard-${card.id}'),
             label: card.name,
-            leading: const Icon(LucideIcons400.creditCard),
+            leading: const Icon(FluentIcons.payment_16_regular),
             menuChildren: [
               _CardAction(
                 key: Key('linkedCardEdit-${card.id}'),
-                icon: LucideIcons400.pencil,
+                icon: FluentIcons.edit_16_regular,
                 label: l10n.accountEdit,
                 onPressed: () => onEditCard(card),
               ),
               if (card.type == AccountType.deferredCard)
                 _CardAction(
                   key: Key('linkedCardSettlementRule-${card.id}'),
-                  icon: LucideIcons400.listChecks,
+                  icon: FluentIcons.task_list_square_ltr_16_regular,
                   label: l10n.accountSettlementRule,
                   onPressed: () => showSettlementRuleDialog(context, card),
                 ),
               // Archive, never delete: a card's transactions are history.
               _CardAction(
                 key: Key('linkedCardArchive-${card.id}'),
-                icon: LucideIcons400.archive,
+                icon: FluentIcons.archive_16_regular,
                 label: l10n.accountArchive,
                 onPressed: () => onArchiveCard(card),
               ),
@@ -79,7 +79,10 @@ class LinkedCardsButton extends ConsumerWidget {
             // The row under it opens the account; this opens the cards only.
             onTap: () =>
                 controller.isOpen ? controller.close() : controller.open(),
-            child: StatusText(label: label, icon: LucideIcons400.creditCard),
+            child: StatusText(
+              label: label,
+              icon: FluentIcons.payment_16_regular,
+            ),
           ),
         ),
       ),

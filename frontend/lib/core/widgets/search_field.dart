@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
+import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../theme/tokens.dart';
@@ -132,7 +132,7 @@ class _AppSearchFieldState extends State<AppSearchField> {
               height: AppSizes.toolbarSelect,
             ),
             prefixIcon: Icon(
-              LucideIcons400.search,
+              FluentIcons.search_16_regular,
               size: AppSizes.iconSmall,
               color: colors.textTertiary,
             ),
@@ -147,7 +147,7 @@ class _AppSearchFieldState extends State<AppSearchField> {
                     ).deleteButtonTooltip,
                     child: IconButton(
                       key: const Key('searchFieldClear'),
-                      icon: const Icon(LucideIcons400.x),
+                      icon: const Icon(FluentIcons.dismiss_16_regular),
                       iconSize: AppSizes.iconSmall,
                       padding: EdgeInsets.zero,
                       onPressed: _clear,

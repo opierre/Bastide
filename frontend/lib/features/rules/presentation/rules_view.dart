@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
+import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_link.dart';
@@ -201,7 +201,7 @@ class _CategoryFilterSelect extends ConsumerWidget {
                         .read(rulesCategoryFilterProvider.notifier)
                         .set(null),
                     child: Icon(
-                      LucideIcons400.x,
+                      FluentIcons.dismiss_16_regular,
                       size: AppSizes.iconSmall,
                       color: colors.textTertiary,
                     ),
@@ -369,7 +369,7 @@ class RulesEmptyState extends StatelessWidget {
           PrimaryButton(
             key: const Key('emptyStateAddRuleButton'),
             label: l10n.rulesAddButton,
-            icon: LucideIcons400.plus,
+            icon: FluentIcons.add_16_regular,
             onPressed: () => showRuleEditor(context),
           ),
           if (extraAction != null) ...[

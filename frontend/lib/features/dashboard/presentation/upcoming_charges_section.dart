@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
+import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 
 import '../../../core/l10n/date_display.dart';
 import '../../../core/theme/app_theme.dart';
@@ -119,7 +119,7 @@ class _UpcomingRow extends StatelessWidget {
       UpcomingDue(:final dueOn, priceIncreaseMinor: final rise?) => StatusText(
         key: Key('dashboardUpcomingRise-$key'),
         tone: StatusTone.warning,
-        icon: LucideIcons400.trendingUp,
+        icon: FluentIcons.arrow_trending_16_regular,
         label: l10n.dashboardUpcomingPriceRise(
           dates.format(dueOn),
           // The wire step is signed (negative on an outflow that grew); the
@@ -136,7 +136,7 @@ class _UpcomingRow extends StatelessWidget {
       UpcomingMissed(:final expectedOn) => StatusText(
         key: Key('dashboardUpcomingMissed-$key'),
         tone: StatusTone.warning,
-        icon: LucideIcons400.clockAlert,
+        icon: FluentIcons.clock_alarm_16_regular,
         label: l10n.dashboardUpcomingExpected(dates.format(expectedOn)),
       ),
     };

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
+import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/primary_button.dart';
@@ -39,7 +39,7 @@ class PlacementsScreen extends ConsumerWidget {
             action: PrimaryButton(
               key: const Key('placementsEmptyAddButton'),
               label: l10n.placementsAdd,
-              icon: LucideIcons400.plus,
+              icon: FluentIcons.add_16_regular,
               onPressed: () => showPlacementForm(context),
             ),
           ),
@@ -86,7 +86,7 @@ class PlacementsTopBarActions extends StatelessWidget {
     return PrimaryButton(
       key: const Key('addPlacementButton'),
       label: l10n.placementsAdd,
-      icon: LucideIcons400.plus,
+      icon: FluentIcons.add_16_regular,
       onPressed: () => showPlacementForm(context),
     );
   }

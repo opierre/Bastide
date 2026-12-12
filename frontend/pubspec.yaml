@@ -37,7 +37,8 @@ dependencies:
   # Native memory for the Windows job object that ends the backend with the
   # app (core/backend/windows_job.dart).
   ffi: ^2.2.0
-  lucide_icons_flutter: ^4.0.3
+  # The app's icons: regular style, 16 px drawing (docs/design/00 §10).
+  fluentui_system_icons: ^1.1.273
   # Device-local UI preferences that are not the user's data and so do not
   # belong in the backend: the collapsed sidebar (core/storage/ui_preferences).
   shared_preferences: ^2.5.6

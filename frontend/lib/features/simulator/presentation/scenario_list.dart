@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
+import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 
 import '../../../core/l10n/loan_display.dart';
 import '../../../core/theme/app_theme.dart';
@@ -298,14 +298,18 @@ class _ScenarioRowState extends ConsumerState<_ScenarioRow> {
                                 AppMenuItem(
                                   key: Key('scenarioRename-$id'),
                                   label: l10n.simulatorScenarioRename,
-                                  leading: const Icon(LucideIcons400.pencil),
+                                  leading: const Icon(
+                                    FluentIcons.edit_16_regular,
+                                  ),
                                   onPressed: rename,
                                 ),
                               if (widget.onDelete case final delete?)
                                 AppMenuItem(
                                   key: Key('scenarioDelete-$id'),
                                   label: l10n.simulatorScenarioDelete,
-                                  leading: const Icon(LucideIcons400.trash2),
+                                  leading: const Icon(
+                                    FluentIcons.delete_16_regular,
+                                  ),
                                   destructive: true,
                                   onPressed: delete,
                                 ),
@@ -313,7 +317,7 @@ class _ScenarioRowState extends ConsumerState<_ScenarioRow> {
                             child: AppButton(
                               key: Key('scenarioMenu-$id'),
                               label: l10n.simulatorScenarioActions,
-                              icon: LucideIcons400.ellipsis,
+                              icon: FluentIcons.more_horizontal_16_regular,
                               iconOnly: true,
                               variant: AppButtonVariant.ghost,
                               onPressed: () =>

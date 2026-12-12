@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
+import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/tokens.dart';
@@ -109,7 +109,7 @@ class GoalsListPane extends ConsumerWidget {
           const SizedBox(height: AppSpacing.md),
           NoteLine(
             key: const Key('goalsNote'),
-            icon: LucideIcons400.lock,
+            icon: FluentIcons.lock_closed_16_regular,
             text: l10n.goalsNote,
           ),
         ],

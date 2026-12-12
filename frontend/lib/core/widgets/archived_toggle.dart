@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
+import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 
 import '../theme/tokens.dart';
 import 'focus_tap.dart';
@@ -40,7 +40,7 @@ class ArchivedToggle extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
-                LucideIcons400.archive,
+                FluentIcons.archive_16_regular,
                 size: AppSizes.iconSmall,
                 color: colors.textSecondary,
               ),

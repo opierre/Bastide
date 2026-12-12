@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
+import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 
 import '../../../core/l10n/category_display.dart';
 import '../../../core/theme/tokens.dart';
@@ -40,7 +40,7 @@ Future<AppCategory?> showCategoryForm(
 
 /// Create/edit modal for a user category, 480 px (`docs/design/08` §Category
 /// form, proposal v6 `m-categories`): Nom · Type (a segmented control) ·
-/// Catégorie parente · Icône (a grid of the curated Lucide set) · Couleur
+/// Catégorie parente · Icône (a grid of the curated Fluent set) · Couleur
 /// (the seven category slots). With a parent set, Type, Icône and Couleur are
 /// hidden and the lead repeats the parent's category label.
 ///
@@ -302,7 +302,7 @@ class _ParentLine extends StatelessWidget {
   }
 }
 
-/// The curated Lucide set as a grid of 32 px cells, 2 px apart; the selected
+/// The curated Fluent set as a grid of 32 px cells, 2 px apart; the selected
 /// cell takes the `hover` ground and a 2 px `accent` outline inside its edge. Each cell names its glyph in a
 /// tooltip, which is also its semantic label.
 class _IconGrid extends StatelessWidget {
@@ -414,7 +414,7 @@ class _ColorPicker extends StatelessWidget {
                       ),
                       child: slot == selected
                           ? Icon(
-                              LucideIcons400.check,
+                              FluentIcons.checkmark_16_regular,
                               key: const Key('categoryFormColorCheck'),
                               size: AppCategoriesPanel.colorCheck,
                               color: check,

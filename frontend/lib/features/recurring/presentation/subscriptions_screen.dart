@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
+import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 
 import '../../../core/clock/clock_provider.dart';
 import '../../../core/l10n/formats.dart';
@@ -67,7 +67,7 @@ class SubscriptionsTopBarActions extends ConsumerWidget {
     return AppButton(
       key: const Key('subscriptionsDetectButton'),
       label: l10n.subscriptionsDetect,
-      icon: LucideIcons400.scanSearch,
+      icon: FluentIcons.scan_16_regular,
       isLoading: detecting,
       onPressed: () => runRecurringDetection(context, ref),
     );
@@ -398,7 +398,7 @@ class _SeriesTable extends ConsumerWidget {
             child: AppButton(
               key: const Key('subscriptionsArchivedToggle'),
               variant: AppButtonVariant.ghost,
-              icon: LucideIcons400.archive,
+              icon: FluentIcons.archive_16_regular,
               onPressed: controller.toggleArchived,
               label: state.showArchived
                   ? l10n.subscriptionsHideArchived(state.archived.length)

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
+import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 
 import '../../../core/l10n/category_display.dart';
 import '../../../core/l10n/date_display.dart';
@@ -111,7 +111,7 @@ class _SeriesDetailTopBarActionsState
               AppMenuItem(
                 key: const Key('seriesDetailAddCharge'),
                 label: l10n.chargePickerAction,
-                leading: const Icon(LucideIcons400.plus),
+                leading: const Icon(FluentIcons.add_16_regular),
                 onPressed: () => showAddChargesDialog(context, series),
               ),
             AppMenuItem(
@@ -121,8 +121,8 @@ class _SeriesDetailTopBarActionsState
                   : l10n.subscriptionActionArchive,
               leading: Icon(
                 series.isArchived
-                    ? LucideIcons400.archiveRestore
-                    : LucideIcons400.archive,
+                    ? FluentIcons.archive_arrow_back_16_regular
+                    : FluentIcons.archive_16_regular,
               ),
               onPressed: () => _toggleArchive(series),
             ),
@@ -130,7 +130,7 @@ class _SeriesDetailTopBarActionsState
           child: AppButton(
             key: const Key('seriesDetailMore'),
             label: l10n.subscriptionDetailMoreActions,
-            icon: LucideIcons400.ellipsis,
+            icon: FluentIcons.more_horizontal_16_regular,
             iconOnly: true,
             onPressed: () => _menu.isOpen ? _menu.close() : _menu.open(),
           ),
@@ -198,7 +198,7 @@ class _DetailBody extends ConsumerWidget {
           InlineBanner(
             key: const Key('seriesIncreaseBanner'),
             tone: BannerTone.warning,
-            icon: LucideIcons400.trendingUp,
+            icon: FluentIcons.arrow_trending_16_regular,
             message: l10n.subscriptionDetailIncrease(
               // Both prices unsigned: what the subscription costs, not a
               // movement on the ledger.
