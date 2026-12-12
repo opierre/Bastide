@@ -1,6 +1,7 @@
 import 'package:bastide/core/l10n/formats.dart';
 import 'package:bastide/core/theme/tokens.dart';
 import 'package:bastide/core/widgets/amount_text.dart';
+import 'package:bastide/core/widgets/category_icons.dart';
 import 'package:bastide/core/widgets/state_views.dart';
 import 'package:bastide/features/dashboard/application/dashboard_controller.dart';
 import 'package:bastide/features/dashboard/domain/dashboard_habits.dart';
@@ -8,6 +9,7 @@ import 'package:bastide/features/dashboard/presentation/category_habits.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/categories_fixtures.dart';
 import '../../support/dashboard_api.dart';
 import '../../support/dashboard_fixtures.dart';
 import '../../support/fake_api.dart';
@@ -45,6 +47,17 @@ FakeApi _api(DashboardHabits habits, {bool fails = false}) {
       hasTransactions: true,
     ),
     habits: habits,
+    // « Cadeaux » is the user's own, on the glyph they picked.
+    categories: [
+      testCategory(),
+      testCategory(
+        id: 'gifts',
+        name: 'Cadeaux',
+        icon: 'gift',
+        color: 'cat7',
+        isSystem: false,
+      ),
+    ],
   );
   if (fails) api.fail('GET', '/dashboard/habits');
   return api;
@@ -120,6 +133,36 @@ void main() {
       expect(amount.colorize, isFalse);
       expect(find.text(_money(48620)), findsOneWidget);
     });
+
+    testWidgets(
+      'each category leads with its glyph, a custom one with its own',
+      (tester) async {
+        await _pump(tester, specHabits());
+
+        IconData glyph(String id) => tester
+            .widget<Icon>(
+              find
+                  .descendant(
+                    of: _byKey('dashboardHabitRow-$id'),
+                    matching: find.byType(Icon),
+                  )
+                  .first,
+            )
+            .icon!;
+        expect(glyph('c2'), CategoryIcons.forKey('utensils'));
+        expect(glyph('gifts'), CategoryIcons.forKey('gift'));
+        expect(_byKey('categoryLabelDot'), findsNothing);
+        // The names start on one line, the repères on another.
+        expect(
+          tester.getTopLeft(find.text('Cadeaux')).dx,
+          tester.getTopLeft(find.text('Alimentation')).dx,
+        );
+        expect(
+          tester.getTopLeft(_byKey('dashboardHabitMeter-c2')).dx,
+          tester.getTopLeft(_byKey('dashboardHabitMeter-c5')).dx,
+        );
+      },
+    );
 
     testWidgets('a tap names the row\'s category', (tester) async {
       final taps = <String?>[];

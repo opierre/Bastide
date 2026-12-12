@@ -1,5 +1,6 @@
 import 'package:bastide/core/l10n/formats.dart';
 import 'package:bastide/core/widgets/amount_text.dart';
+import 'package:bastide/core/widgets/category_icons.dart';
 import 'package:bastide/core/widgets/primary_button.dart';
 import 'package:bastide/core/widgets/state_views.dart';
 import 'package:bastide/features/dashboard/application/dashboard_controller.dart';
@@ -202,6 +203,30 @@ void main() {
       final second = tester.getSize(bars.at(1)).width;
       expect(second / first, closeTo(48620 / 95000, 0.01));
       expect(tester.getSize(bars.at(0)).height, 6);
+    });
+
+    testWidgets('each row leads with its category glyph, the bars aligned', (
+      tester,
+    ) async {
+      await _pump(tester, _state());
+
+      final housing = find.descendant(
+        of: _byKey('dashboardSpendingRow-c1'),
+        matching: find.byType(Icon),
+      );
+      expect(tester.widget<Icon>(housing).icon, CategoryIcons.forKey('house'));
+      expect(
+        find.descendant(
+          of: _byKey('dashboardCategorySpending'),
+          matching: _byKey('categoryLabelDot'),
+        ),
+        findsNothing,
+      );
+      final bars = find.byKey(const Key('dashboardSpendingBar'));
+      expect(
+        tester.getTopLeft(bars.at(0)).dx,
+        tester.getTopLeft(bars.at(6)).dx,
+      );
     });
   });
 

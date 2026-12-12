@@ -8,6 +8,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/amount_text.dart';
 import '../../../core/widgets/app_table.dart';
+import '../../../core/widgets/category_glyph.dart';
 import '../../../core/widgets/category_label.dart';
 import '../../../core/widgets/note_line.dart';
 import '../../../core/widgets/repere_meter.dart';
@@ -15,6 +16,7 @@ import '../../../core/widgets/section_heading.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../core/widgets/status_text.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../categories/categories.dart';
 import '../application/dashboard_habits_provider.dart';
 import '../domain/dashboard_habits.dart';
 
@@ -249,7 +251,7 @@ class _HeaderRow extends StatelessWidget {
   }
 }
 
-class _HabitRow extends StatelessWidget {
+class _HabitRow extends ConsumerWidget {
   const _HabitRow({
     required this.row,
     required this.currency,
@@ -263,18 +265,27 @@ class _HabitRow extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final locale = Localizations.localeOf(context).toString();
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
     final id = row.categoryId ?? 'uncategorized';
+    final slot = CategorySlot.fromWire(row.hue);
     final name = localizedCategoryName(l10n, row.name);
     final label = row.categoryId == null
         ? CategoryLabel.uncategorized(label: name)
         : CategoryLabel.slotted(
             label: name,
-            slot: CategorySlot.fromWire(row.hue),
+            slot: slot,
+            // The habits carry no icon: the catalog has it.
+            glyph: CategoryGlyph(
+              icon:
+                  ref.watch(categoriesByIdProvider)[row.categoryId]?.icon ?? '',
+              name: row.name,
+              kind: 'expense',
+              slot: slot,
+            ),
           );
     final gap = row.gapMinor;
 

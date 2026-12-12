@@ -1,24 +1,27 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/l10n/category_display.dart';
 import '../../../core/l10n/formats.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/amount_text.dart';
+import '../../../core/widgets/category_glyph.dart';
 import '../../../core/widgets/category_label.dart';
 import '../../../core/widgets/focus_tap.dart';
 import '../../../core/widgets/motion/measure_tween.dart';
 import '../../../core/widgets/note_line.dart';
 import '../../../core/widgets/section_heading.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../categories/categories.dart';
 import '../domain/dashboard_summary.dart';
 
 /// « Dépenses par catégorie » (`docs/design/04-dashboard.md` §3a): the
 /// month's total on the heading line, then ranked bars, one 30 px row per
-/// top-level category, largest first, each in the hue slot the API returns
-/// for it. No row borders. A month without spending shows the note « Aucune
+/// top-level category, largest first, each led by its glyph in the hue slot
+/// the API returns for it. No row borders. A month without spending shows the note « Aucune
 /// dépense ce mois. ».
-class CategorySpending extends StatelessWidget {
+class CategorySpending extends ConsumerWidget {
   const CategorySpending({
     super.key,
     required this.summary,
@@ -37,9 +40,11 @@ class CategorySpending extends StatelessWidget {
   static const shareWidth = 56.0;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final rows = summary.rankedSpending;
+    // The breakdown carries no icon: the catalog has it.
+    final categories = ref.watch(categoriesByIdProvider);
 
     return Column(
       key: const Key('dashboardCategorySpending'),
@@ -76,6 +81,7 @@ class CategorySpending extends StatelessWidget {
                 final category => category.categoryId ?? 'uncategorized',
               }),
               row: row,
+              icon: categories[row.category?.categoryId]?.icon ?? '',
               currency: summary.currency,
               onTap: () => onCategoryTap(row.category?.categoryId),
             ),
@@ -88,11 +94,16 @@ class _SpendingRowView extends StatefulWidget {
   const _SpendingRowView({
     super.key,
     required this.row,
+    required this.icon,
     required this.currency,
     required this.onTap,
   });
 
   final SpendingRow row;
+
+  /// The category's stored icon key, empty while the catalog loads or for
+  /// « Autres », whose glyph is the bucket's.
+  final String icon;
   final String currency;
   final VoidCallback onTap;
 
@@ -120,6 +131,7 @@ class _SpendingRowViewState extends State<_SpendingRowView> {
       null => CategoryLabel.slotted(
         label: l10n.dashboardCategoryOthers,
         slot: slot,
+        glyph: CategoryGlyph(icon: '', name: '', kind: 'expense', slot: slot),
       ),
       CategoryBreakdown(categoryId: null) => CategoryLabel.uncategorized(
         label: localizedCategoryName(l10n, category.name),
@@ -127,6 +139,12 @@ class _SpendingRowViewState extends State<_SpendingRowView> {
       _ => CategoryLabel.slotted(
         label: localizedCategoryName(l10n, category.name),
         slot: slot,
+        glyph: CategoryGlyph(
+          icon: widget.icon,
+          name: category.name,
+          kind: 'expense',
+          slot: slot,
+        ),
       ),
     };
 
