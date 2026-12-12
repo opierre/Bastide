@@ -1401,7 +1401,6 @@
   "startupContinueAnyway": "Continue anyway",
   "settingsAiOllamaFound": "Ollama found on this computer · {count, plural, =0{no model installed} =1{1 model installed} other{{count} models installed}}",
   "settingsAiOllamaUse": "Use Ollama",
-  "accountDetailMoreActions": "More actions",
   "accountDetailCycleLabel": "Current cycle",
   "accountDetailBalanceOn": "Balance on {date}",
   "accountDetailMonthInflow": "Money in, {month}",
