@@ -165,14 +165,14 @@ class _SectionHeaderState extends State<_SectionHeader> {
                   ? 'accountSectionOpen-${group.id}'
                   : 'accountSectionClosed-${group.id}',
             ),
-            size: AppSizes.iconSmall,
+            size: AppSizes.iconLarge,
             color: colors.textTertiary,
           ),
           const SizedBox(width: AppSpacing.sm),
           if (typeGroup != null)
             Icon(
               _typeIcon(typeGroup),
-              size: AppSizes.iconSmall,
+              size: AppSizes.iconLarge,
               color: colors.textSecondary,
             )
           else

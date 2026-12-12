@@ -121,7 +121,7 @@ class RuleRow extends StatelessWidget {
                     onTap: () {},
                     child: Icon(
                       LucideIcons400.gripVertical,
-                      size: AppSizes.iconSmall,
+                      size: AppSizes.iconLarge,
                       color: colors.textTertiary,
                     ),
                   ),
@@ -130,7 +130,7 @@ class RuleRow extends StatelessWidget {
             else
               // The grip is hidden while filtered; its room stays, so the
               // positions line up with the column's header either way.
-              const SizedBox(width: AppSizes.iconSmall),
+              const SizedBox(width: AppSizes.iconLarge),
             const SizedBox(width: AppSpacing.xsPlus),
             Text(
               '$position',

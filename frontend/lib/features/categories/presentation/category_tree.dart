@@ -60,6 +60,7 @@ class CategoryTree extends ConsumerWidget {
                 key: const Key('addCategoryButton'),
                 label: l10n.categoriesAddButton,
                 icon: LucideIcons400.plus,
+                iconSize: AppSizes.iconLarge,
                 iconOnly: true,
                 variant: AppButtonVariant.ghost,
                 onPressed: () => showCategoryForm(context),
@@ -246,7 +247,7 @@ class _CategoryItemState extends State<_CategoryItem> {
             child: Icon(
               LucideIcons400.lock,
               key: Key('categoryLock-${category.id}'),
-              size: AppSizes.iconSmall,
+              size: AppSizes.iconLarge,
               color: colors.textTertiary,
             ),
           )
@@ -272,6 +273,7 @@ class _CategoryItemState extends State<_CategoryItem> {
               key: Key('categoryMenu-${category.id}'),
               label: l10n.categoryActionsTooltip,
               icon: LucideIcons400.ellipsis,
+              iconSize: AppSizes.iconLarge,
               iconOnly: true,
               variant: AppButtonVariant.ghost,
               onPressed: () => _menu.isOpen ? _menu.close() : _menu.open(),
@@ -416,7 +418,7 @@ class _TreeItemState extends State<_TreeItem> {
         borderRadius: BorderRadius.circular(AppRadii.control),
       ),
       child: IconTheme.merge(
-        data: IconThemeData(size: AppSizes.iconSmall, color: foreground),
+        data: IconThemeData(size: AppSizes.iconLarge, color: foreground),
         child: Row(
           children: [
             for (final glyph in widget.leading) ...[

@@ -202,7 +202,7 @@ class _CategoryFilterSelect extends ConsumerWidget {
                         .set(null),
                     child: Icon(
                       LucideIcons400.x,
-                      size: AppSizes.iconSmall,
+                      size: AppSizes.iconLarge,
                       color: colors.textTertiary,
                     ),
                   ),

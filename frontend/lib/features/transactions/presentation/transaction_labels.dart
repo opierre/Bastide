@@ -123,6 +123,7 @@ class TransactionCategoryLabel extends ConsumerWidget {
         name: category.name,
         kind: category.kind,
         slot: slot,
+        size: AppSizes.iconLarge,
       ),
       onTap: confidence == null ? onTap : null,
     );

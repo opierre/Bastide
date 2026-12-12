@@ -217,6 +217,7 @@ class _ProgressRow extends ConsumerWidget {
             key: const Key('reviewQueueRunButton'),
             label: l10n.reviewQueueRunAction,
             icon: LucideIcons400.cpu,
+            iconSize: AppSizes.iconLarge,
             isLoading: isStarting,
             onPressed: isStarting
                 ? null
@@ -374,6 +375,7 @@ class _ReviewRowState extends ConsumerState<_ReviewRow> {
                       key: const Key('reviewRowConfirmButton'),
                       label: l10n.reviewConfirm,
                       icon: LucideIcons400.check,
+                      iconSize: AppSizes.iconLarge,
                       variant: hot
                           ? AppButtonVariant.primary
                           : AppButtonVariant.secondary,
@@ -413,6 +415,7 @@ class _ReviewRowState extends ConsumerState<_ReviewRow> {
                       key: const Key('reviewRowAlwaysButton'),
                       label: l10n.transactionCreateRule,
                       icon: LucideIcons400.wandSparkles,
+                      iconSize: AppSizes.iconLarge,
                       variant: AppButtonVariant.ghost,
                       onPressed: _createRule,
                     ),

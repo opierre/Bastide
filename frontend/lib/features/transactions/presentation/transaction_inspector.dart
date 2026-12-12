@@ -266,7 +266,7 @@ class _CategorySelectState extends ConsumerState<_CategorySelect> {
                 const SizedBox(width: AppSpacing.xsPlus),
                 Icon(
                   LucideIcons400.chevronDown,
-                  size: AppSizes.iconSmall,
+                  size: AppSizes.iconLarge,
                   color: colors.textTertiary,
                 ),
               ],
@@ -297,7 +297,7 @@ class _RecurringRow extends ConsumerWidget {
       children: [
         Icon(
           LucideIcons400.repeat,
-          size: AppSizes.iconSmall,
+          size: AppSizes.iconLarge,
           color: colors.textTertiary,
         ),
         const SizedBox(width: AppSpacing.sm),
@@ -345,6 +345,7 @@ class _MarkRecurring extends ConsumerWidget {
         key: const Key('transactionInspectorMarkRecurring'),
         label: l10n.markRecurringAction,
         icon: LucideIcons400.repeat,
+        iconSize: AppSizes.iconLarge,
         variant: AppButtonVariant.ghost,
         onPressed: () => showMarkRecurringDialog(
           context,

@@ -80,6 +80,7 @@ class _PackActionButton extends StatelessWidget {
       child: AppButton(
         label: tooltip,
         icon: icon,
+        iconSize: AppSizes.iconLarge,
         iconOnly: true,
         padded: true,
         onPressed: onPressed,

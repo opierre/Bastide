@@ -277,7 +277,7 @@ class _PeriodSelectState extends State<_PeriodSelect> {
               children: [
                 Icon(
                   LucideIcons400.calendar,
-                  size: AppSizes.iconSmall,
+                  size: AppSizes.iconLarge,
                   color: colors.textTertiary,
                 ),
                 const SizedBox(width: AppSpacing.xsPlus),
@@ -337,7 +337,7 @@ class _FilterChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: AppSizes.iconSmall, color: colors.textTertiary),
+          Icon(icon, size: AppSizes.iconLarge, color: colors.textTertiary),
           const SizedBox(width: AppSpacing.xsPlus),
           Flexible(
             child: Text(
@@ -353,8 +353,12 @@ class _FilterChip extends StatelessWidget {
             child: IconButton(
               key: removeKey,
               onPressed: onRemove,
-              iconSize: AppSizes.iconSmall,
+              iconSize: AppSizes.iconLarge,
               padding: EdgeInsets.zero,
+              // The 22 px box of a desktop build, on every platform.
+              style: IconButton.styleFrom(
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
               constraints: const BoxConstraints.tightFor(
                 width: AppSizes.iconSmall + AppSpacing.sm,
                 height: AppSizes.iconSmall + AppSpacing.sm,
@@ -607,6 +611,7 @@ class _Pager extends ConsumerWidget {
             key: const Key('transactionsPagerPrev'),
             label: l10n.transactionsPagerPrevious,
             icon: LucideIcons400.chevronLeft,
+            iconSize: AppSizes.iconLarge,
             iconOnly: true,
             onPressed: page.page > 1
                 ? () => notifier.setPage(page.page - 1)
@@ -617,6 +622,7 @@ class _Pager extends ConsumerWidget {
             key: const Key('transactionsPagerNext'),
             label: l10n.transactionsPagerNext,
             icon: LucideIcons400.chevronRight,
+            iconSize: AppSizes.iconLarge,
             iconOnly: true,
             onPressed: page.page < page.totalPages
                 ? () => notifier.setPage(page.page + 1)
