@@ -6,6 +6,7 @@ import '../../../core/l10n/category_display.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_popover.dart';
 import '../../../core/widgets/app_toast.dart';
+import '../../../core/widgets/category_glyph.dart';
 import '../../../core/widgets/category_label.dart';
 import '../../../core/widgets/focus_ring.dart';
 import '../../../core/widgets/form_session.dart';
@@ -212,6 +213,7 @@ class _PickerItemState extends State<_PickerItem> {
     final colors = context.colors;
     final top = widget.lineage.top;
     final sub = widget.lineage.sub;
+    final slot = CategorySlot.fromWire(top.color);
 
     return FocusableActionDetector(
       enabled: widget.onTap != null,
@@ -244,7 +246,14 @@ class _PickerItemState extends State<_PickerItem> {
                 Expanded(
                   child: CategoryLabel.slotted(
                     label: localizedCategoryName(l10n, top.name),
-                    slot: CategorySlot.fromWire(top.color),
+                    slot: slot,
+                    glyph: CategoryGlyph(
+                      key: const Key('categoryPickerGlyph'),
+                      icon: (sub ?? top).icon,
+                      name: (sub ?? top).name,
+                      kind: (sub ?? top).kind,
+                      slot: slot,
+                    ),
                     subcategory: sub == null
                         ? null
                         : localizedCategoryName(l10n, sub.name),

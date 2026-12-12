@@ -9,6 +9,7 @@ export 'category_icons.dart';
 /// The category label of `docs/design/00-design-system.md` §7: an 8 px
 /// square dot (radius 2) in the category hue, then the name in
 /// `textSecondary`; a subcategory follows after « › » in `textTertiary`.
+/// In a category menu a [glyph] takes the dot's place.
 ///
 /// Two other states share the shape:
 /// - [CategoryLabel.uncategorized]: « Non catégorisé » in `textTertiary`
@@ -27,6 +28,7 @@ class CategoryLabel extends StatelessWidget {
     this.subcategory,
     this.onTap,
   }) : slot = null,
+       glyph = null,
        confidence = null;
 
   /// A category whose hue is its stored [slot] rather than the one its system
@@ -36,6 +38,7 @@ class CategoryLabel extends StatelessWidget {
     required this.label,
     required CategorySlot this.slot,
     this.subcategory,
+    this.glyph,
     this.onTap,
   }) : slug = null,
        confidence = null;
@@ -49,6 +52,7 @@ class CategoryLabel extends StatelessWidget {
   }) : slug = null,
        slot = null,
        subcategory = null,
+       glyph = null,
        confidence = null;
 
   /// A category the model proposed but did not assign, with its localized
@@ -60,7 +64,8 @@ class CategoryLabel extends StatelessWidget {
     required String this.confidence,
     this.subcategory,
     this.onTap,
-  }) : slot = null;
+  }) : slot = null,
+       glyph = null;
 
   final String label;
 
@@ -73,6 +78,10 @@ class CategoryLabel extends StatelessWidget {
 
   /// The subcategory's localized name, shown after « › ».
   final String? subcategory;
+
+  /// The category's glyph in its hue (`CategoryGlyph`), drawn in place of
+  /// the dot in a category menu.
+  final Widget? glyph;
 
   /// The proposal's confidence caption.
   final String? confidence;
@@ -105,17 +114,18 @@ class CategoryLabel extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          key: const Key('categoryLabelDot'),
-          width: dotSize,
-          height: dotSize,
-          decoration: BoxDecoration(
-            color: context.categoryColors.forSlot(
-              slot ?? CategoryColors.slotForSlug(slug),
+        glyph ??
+            Container(
+              key: const Key('categoryLabelDot'),
+              width: dotSize,
+              height: dotSize,
+              decoration: BoxDecoration(
+                color: context.categoryColors.forSlot(
+                  slot ?? CategoryColors.slotForSlug(slug),
+                ),
+                borderRadius: BorderRadius.circular(AppRadii.bar),
+              ),
             ),
-            borderRadius: BorderRadius.circular(AppRadii.bar),
-          ),
-        ),
         const SizedBox(width: AppSpacing.xsPlus),
         Flexible(
           child: Text.rich(
