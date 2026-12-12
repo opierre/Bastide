@@ -8,6 +8,7 @@ import 'package:bastide/features/goals/domain/goal.dart';
 import 'package:bastide/features/recurring/application/subscriptions_controller.dart';
 import 'package:bastide/features/recurring/presentation/subscriptions_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:bastide/features/dashboard/domain/dashboard_habits.dart';
@@ -128,8 +129,9 @@ Future<void> _pump(
   required UpcomingCharges? upcoming,
   List<Goal> goals = const [],
   Locale locale = const Locale('fr'),
+  Size size = const Size(1440, 900),
 }) async {
-  tester.view.physicalSize = const Size(1440, 900);
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
@@ -262,5 +264,57 @@ void main() {
 
     expect(container.read(selectedSeriesProvider), 's2');
     expect(find.text('/subscriptions'), findsOneWidget);
+  });
+
+  testWidgets('a long name takes the room the row has and is cut off only '
+      'when it would overflow', (tester) async {
+    UpcomingCharges named(String label) => _upcoming(
+      due: [
+        UpcomingDue(
+          seriesId: 's1',
+          label: label,
+          amountMinor: -1549,
+          logo: null,
+          dueOn: DateTime(2026, 5, 15),
+        ),
+      ],
+      missed: const [],
+    );
+    RenderParagraph label() => tester.renderObject<RenderParagraph>(
+      find.descendant(
+        of: _byKey('dashboardUpcomingLabel-s1'),
+        matching: find.byType(RichText),
+      ),
+    );
+    double rightOf(String key) => tester.getTopRight(_byKey(key)).dx;
+
+    for (final locale in const [Locale('fr'), Locale('en')]) {
+      for (final size in const [Size(1320, 640), Size(1440, 900)]) {
+        // Wider than the 150 px the label used to be held to.
+        await _pump(
+          tester,
+          upcoming: named('Assurance habitation'),
+          locale: locale,
+          size: size,
+        );
+        expect(label().didExceedMaxLines, isFalse, reason: '$locale $size');
+        expect(
+          tester.getSize(_byKey('dashboardUpcomingLabel-s1')).width,
+          greaterThan(150),
+        );
+        final amountRight = rightOf('dashboardUpcomingAmount-s1');
+
+        await _pump(
+          tester,
+          upcoming: named('Assurance habitation ' * 10),
+          locale: locale,
+          size: size,
+        );
+        expect(label().didExceedMaxLines, isTrue, reason: '$locale $size');
+        expect(tester.takeException(), isNull);
+        // The amount keeps its right edge whatever the name's length.
+        expect(rightOf('dashboardUpcomingAmount-s1'), amountRight);
+      }
+    }
   });
 }

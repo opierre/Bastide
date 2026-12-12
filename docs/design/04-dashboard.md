@@ -107,7 +107,7 @@ the current month can.
 `textSecondary`: the total still due, signed, « −33,48 € ». A missed charge is not in the total.
 
 **Table** without header, up to 4 rows of 48 px. Each row: monogram (22 px) · two lines,
-label (ellipsis, at most 150 px) over its date line · signed amount, right, `text`.
+label (the width the amount leaves, ellipsis only past it) over its date line · signed amount, right, `text`.
 
 | Charge | Date line | Amount |
 |---|---|---|
