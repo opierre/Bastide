@@ -287,10 +287,23 @@ void main() {
             .height,
         AppSizes.formField,
       );
-      // Categories and their subcategories, each a category label.
+      // Categories and their subcategories, each a category label led by
+      // its glyph rather than the square dot (#709).
+      final insurance = find.byKey(const Key('categoryPickerItem-c-insurance'));
+      expect(insurance, findsOneWidget);
       expect(
-        find.byKey(const Key('categoryPickerItem-c-insurance')),
+        find.descendant(
+          of: insurance,
+          matching: find.byKey(const Key('categoryPickerGlyph')),
+        ),
         findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('categoryPickerList')),
+          matching: find.byKey(const Key('categoryLabelDot')),
+        ),
+        findsNothing,
       );
       await tester.tap(find.byKey(const Key('categoryPickerItem-c-insurance')));
       await tester.pumpAndSettle();
