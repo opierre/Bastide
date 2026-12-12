@@ -53,7 +53,7 @@ Nothing selected: the pane shows the note « Sélectionnez une opération pour v
 
 ### Category picker (popover, 230 px)
 The picker search field of `00` §6 (32 px, leading `search`) « Changer de catégorie », then categories and subcategories as items
-(category label), a `check` on the current one. Choosing closes it and applies.
+(category label led by the category's glyph 14 px in its hue, `00` §7), a `check` on the current one. Choosing closes it and applies.
 
 ### Period modal (420 px)
 Title « Période ». Two date fields « Du » · « Au » on the app's calendar picker. Both empty
