@@ -177,16 +177,41 @@ class _SegmentState extends State<_Segment> {
               // the width its Flexible offers (an Expanded still fills).
               child: Center(
                 widthFactor: 1,
-                child: Text(
-                  widget.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: widget.selected ? colors.text : colors.textSecondary,
-                    fontWeight: widget.selected
-                        ? FontWeight.w500
-                        : FontWeight.w400,
-                  ),
+                // The hidden 500-weight copy reserves the selected width, so
+                // the control keeps its size whichever segment is selected.
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    // A RichText rather than a Text, so the ghost is not a
+                    // second copy of the label to `find.text`.
+                    ExcludeSemantics(
+                      child: Visibility.maintain(
+                        visible: false,
+                        child: RichText(
+                          maxLines: 1,
+                          textScaler: MediaQuery.textScalerOf(context),
+                          text: TextSpan(
+                            text: widget.label,
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(fontWeight: FontWeight.w500),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Text(
+                      widget.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: widget.selected
+                            ? colors.text
+                            : colors.textSecondary,
+                        fontWeight: widget.selected
+                            ? FontWeight.w500
+                            : FontWeight.w400,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
