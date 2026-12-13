@@ -7,3 +7,5 @@ export 'application/recent_account_transactions_provider.dart'
 export 'application/transactions_controller.dart'
     show ImportBatchFilter, transactionFiltersProvider;
 export 'domain/transaction.dart' show Transaction;
+export 'presentation/operations_table.dart'
+    show OperationCard, OperationsTable, operationAmountColumn;
