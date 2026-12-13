@@ -362,6 +362,12 @@ class _ChartFrameState extends State<ChartFrame> {
     final tooltips = widget.readouts?.map((r) => r.span(context)).toList();
     final count = widget.axis.count;
     final hovered = _hovered;
+    // A line's guide comes and goes with its hover card.
+    final guided =
+        widget.line != ChartLine.none &&
+        hovered != null &&
+        hovered < count &&
+        hovered < (tooltips?.length ?? 0);
 
     return Stack(
       fit: StackFit.expand,
@@ -375,6 +381,7 @@ class _ChartFrameState extends State<ChartFrame> {
               levels: levels,
               labelStyle: painted,
               hovered: hovered,
+              guide: guided ? hovered : null,
               paintSeries: widget.paintSeries,
             ),
           ),
@@ -800,6 +807,7 @@ class _FramePainter extends CustomPainter {
     required this.levels,
     required this.labelStyle,
     required this.hovered,
+    required this.guide,
     required this.paintSeries,
   });
 
@@ -808,6 +816,9 @@ class _FramePainter extends CustomPainter {
   final List<String> levels;
   final TextStyle labelStyle;
   final int? hovered;
+
+  /// The hovered point of a line, which takes a vertical guide.
+  final int? guide;
   final ChartSeriesPainter paintSeries;
 
   @override
@@ -836,6 +847,15 @@ class _FramePainter extends CustomPainter {
       );
     }
     layout.paintTicks(canvas, size, geometry);
+    if (guide case final index?) {
+      final x = geometry.x(index);
+      ChartPaints.hoverGuide(
+        colors,
+        canvas,
+        Offset(x, plot.top),
+        Offset(x, size.height - layout.band(size)),
+      );
+    }
     paintSeries(canvas, geometry, colors, hovered);
   }
 

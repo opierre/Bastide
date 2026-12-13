@@ -36,8 +36,8 @@ enum RepereTone {
 /// beside or above the meter, never inside it.
 ///
 /// When [fraction] changes the fill travels on the `measure` clock, through
-/// [MeasureTween]; nothing moves on first paint, and nothing at all under
-/// the OS « reduce motion » setting (`00` §13).
+/// [MeasureTween]; nothing moves on first paint unless [grow] is set, and
+/// nothing at all under the OS « reduce motion » setting (`00` §13).
 class RepereMeter extends StatelessWidget {
   const RepereMeter({
     super.key,
@@ -47,6 +47,7 @@ class RepereMeter extends StatelessWidget {
     this.markLabel,
     this.semanticLabel,
     this.reserveLabelSpace = true,
+    this.grow = false,
   });
 
   /// The value's position on the track; clamped to 0–1 for drawing.
@@ -67,6 +68,10 @@ class RepereMeter extends StatelessWidget {
   /// label. Off for a column of meters whose marks a table header labels
   /// once: each row then draws only the 12 px band, centred in its row.
   final bool reserveLabelSpace;
+
+  /// Whether the first paint grows the fill from 0 (the dashboard, `00`
+  /// §13 « First paint »).
+  final bool grow;
 
   static const trackHeight = 4.0;
   static const markWidth = 2.0;
@@ -91,6 +96,7 @@ class RepereMeter extends StatelessWidget {
 
     final track = MeasureTween<double>(
       value: fraction.clamp(0.0, 1.0),
+      from: grow ? 0.0 : null,
       builder: (context, value, _) => CustomPaint(
         key: const Key('repereTrack'),
         size: Size(0, mark == null ? trackHeight : markHeight),

@@ -177,10 +177,12 @@ class _SpendingRowViewState extends State<_SpendingRowView> {
                 Expanded(
                   child: Align(
                     alignment: AlignmentDirectional.centerStart,
-                    // The bar travels on a month change while the amount
-                    // and the share beside it change at once (`00` §13).
+                    // The bar grows when the panel opens and travels on a
+                    // month change while the amount and the share beside it
+                    // change at once (`00` §13).
                     child: MeasureTween<double>(
                       value: row.barFraction,
+                      from: 0,
                       child: Container(
                         key: const Key('dashboardSpendingBar'),
                         height: _barHeight,
