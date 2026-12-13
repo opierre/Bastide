@@ -70,20 +70,18 @@ String classifiedByLabel(
 }
 
 /// An operation's category as a category label (`00` §7): the top-level
-/// category in its hue, and, when [full], the subcategory after « › ». Tapping
-/// it calls [onTap]. Uncategorised: « Non catégorisé » on its dashed
+/// category in its hue, then its subcategory after « › » in `textTertiary`.
+/// Tapping it calls [onTap]. Uncategorised: « Non catégorisé » on its dashed
 /// underline.
 class TransactionCategoryLabel extends ConsumerWidget {
   const TransactionCategoryLabel({
     super.key,
     required this.category,
-    this.full = false,
     this.onTap,
     this.confidence,
   });
 
   final TransactionCategory? category;
-  final bool full;
   final VoidCallback? onTap;
 
   /// A proposal's caption (« confiance 78 % »), for the review table.
@@ -104,7 +102,7 @@ class TransactionCategoryLabel extends ConsumerWidget {
         ? null
         : categoryLineage(catalog, category.id);
     final topName = lineage?.top.name ?? category.name;
-    final sub = full ? lineage?.sub : null;
+    final sub = lineage?.sub;
     final slot = lineage == null
         ? CategoryColors.slotForSlug(
             categorySlugFor(name: category.name, kind: category.kind),
