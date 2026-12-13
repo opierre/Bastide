@@ -3255,6 +3255,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get subscriptionDetailOperationsTitle => 'Transactions';
+
+  @override
   String get subscriptionDetailFootnote =>
       'The series is deduced from these charges. Check them before confirming a change.';
 

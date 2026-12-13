@@ -3266,6 +3266,9 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get subscriptionDetailOperationsTitle => 'Opérations';
+
+  @override
   String get subscriptionDetailFootnote =>
       'La série est déduite de ces prélèvements. Vérifiez-les avant de confirmer un changement.';
 

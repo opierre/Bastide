@@ -2,6 +2,7 @@ import 'package:bastide/core/l10n/formats.dart';
 import 'package:bastide/features/recurring/application/subscriptions_controller.dart';
 import 'package:bastide/features/recurring/domain/recurring_series.dart';
 import 'package:bastide/features/recurring/presentation/series_detail.dart';
+import 'package:bastide/features/transactions/domain/transaction.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -14,6 +15,8 @@ import '../../support/keyboard.dart';
 import '../../support/recurring_api.dart';
 import '../../support/recurring_fixtures.dart';
 import '../../support/pump_panel.dart';
+import '../../support/route_probe.dart';
+import '../../support/transactions_api.dart';
 
 /// Pumps the detail of `s1`. With [detail], the server answers exactly it;
 /// without, the detail follows [controller]'s series through every write.
@@ -236,6 +239,91 @@ void main() {
     expect(find.byKey(const Key('seriesDetailRetryButton')), findsOneWidget);
   });
 
+  testWidgets('the detail lists the series\' charges, newest first, and a '
+      'row opens the operation', (tester) async {
+    _useDesktopSurface(tester);
+    final series = testSeries();
+    Transaction charge(String id, DateTime date) => Transaction(
+      id: id,
+      accountId: 'a1',
+      bookedDate: date,
+      valueDate: null,
+      amountMinor: -1349,
+      currency: 'EUR',
+      descriptionRaw: 'PRLV STREAMCO',
+      descriptionClean: 'Streamco',
+      memo: null,
+      merchant: null,
+      category: null,
+      categorizationSource: CategorizationSource.uncategorized,
+      categorizationConfidence: null,
+      needsReview: true,
+      fitid: null,
+      dedupHash: 'h-$id',
+      createdAt: DateTime.utc(2026, 3, 1),
+      updatedAt: DateTime.utc(2026, 3, 1),
+    );
+    final backend = RecurringApi(FakeApi(), series: [series]);
+    backend.api
+      ..on(
+        'GET',
+        '/recurring/${series.id}',
+        (_) => seriesDetailJson(
+          SeriesDetail(
+            series: series,
+            occurrences: [
+              for (final (id, month) in [('t2', 2), ('t1', 1)])
+                SeriesOccurrence(
+                  id: 'o$id',
+                  transactionId: id,
+                  bookedDate: DateTime(2026, month, 15),
+                  amountMinor: -1349,
+                  currency: 'EUR',
+                ),
+            ],
+          ),
+        ),
+      )
+      ..reply('GET', '/accounts', const <Object>[]);
+    // The server sorts them; the detail keeps its order.
+    serveTransactions(backend.api, [
+      charge('t2', DateTime(2026, 2, 15)),
+      charge('t1', DateTime(2026, 1, 15)),
+    ]);
+    await tester.pumpWidget(
+      routedPanelApp(
+        probeRouter(SeriesDetailView(seriesId: series.id)),
+        api: backend.api,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(backend.api.callsTo('GET', '/transactions').single.query, {
+      'page': '1',
+      'limit': '200',
+      'series_id': series.id,
+    });
+    final rows = find.descendant(
+      of: find.byKey(const Key('seriesDetailOperations')),
+      matching: find.byWidgetPredicate(
+        (widget) => '${widget.key}'.contains('transactionRow-'),
+      ),
+    );
+    expect(
+      [for (final row in tester.widgetList(rows)) '${row.key}'],
+      ["[<'transactionRow-t2'>]", "[<'transactionRow-t1'>]"],
+    );
+
+    await tester.ensureVisible(find.byKey(const Key('transactionRow-t1')));
+    await tester.tap(find.byKey(const Key('transactionRow-t1')));
+    await tester.pumpAndSettle();
+
+    expect(
+      probedLocation(tester.widget(find.byKey(const Key('routeProbe')))),
+      '/transactions?operation=t1',
+    );
+  });
+
   testWidgets(
     'hovering a charge names its date and amount, and the step its change',
     (tester) async {
@@ -331,12 +419,14 @@ void main() {
         expect(controller.api.lastBody('PATCH', '/recurring/s1'), {
           'category_id': 'c1',
         });
-        // The subscription only: no operation and no rule is touched.
+        // The subscription only: no operation and no rule is touched (the
+        // operations block reads its charges, it writes none).
         expect(
           controller.api.calls.where(
             (call) =>
-                call.path.startsWith('/transactions') ||
-                call.path.startsWith('/rules'),
+                call.method != 'GET' &&
+                (call.path.startsWith('/transactions') ||
+                    call.path.startsWith('/rules')),
           ),
           isEmpty,
         );

@@ -51,8 +51,8 @@ Montant and Prochain are sortable. A row opens the series detail.
 Title bar: crumb « Abonnements / », title = series name, right: secondary « Modifier »,
 `ellipsis` menu.
 
-Blocks separated by 24 px, a hairline, 24 px (`00` §1.2): the summary line, then the history
-block. The banner of item 2 sits 24 px above the history block, with no hairline of its own;
+Blocks separated by 24 px, a hairline, 24 px (`00` §1.2): the summary line, the history
+block, then the operations block. The banner of item 2 sits 24 px above the history block, with no hairline of its own;
 the note of item 4 closes the history block.
 
 1. Summary line: lead « Montant attendu » 40 px · « Cadence » 20 px · « Prochain
@@ -72,6 +72,10 @@ the note of item 4 closes the history block.
    in `negative`, and « 13,49 € → 15,49 € » in `warning` on the charge that stepped.
 4. Note: « La série est déduite de ces prélèvements. Vérifiez-les avant de confirmer un
    changement. »
+5. Block « Opérations »: the series' charges, newest first, as the account detail's operations
+   table (`16-account-detail.md`): operation, category, date, amount. A row opens the operation in
+   the transactions panel. Loading: row silhouettes; empty: « Aucune opération »; error: a note
+   with the `triangle-alert` icon.
 
 ## Edit modal (480 px)
 Title « Modifier le paiement récurrent ». Nom · Compte (read-only: a series cannot move

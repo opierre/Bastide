@@ -27,3 +27,18 @@ final recentAccountTransactionsProvider = FutureProvider.autoDispose
           );
       return page.items;
     });
+
+/// A recurring series' charges, newest first, for the series detail. Re-read
+/// when rows are imported or relabelled (a charge added to the series is a
+/// relabel).
+///
+/// shortcut: one page of the API's largest size, 200 charges (16 years of a
+/// monthly series); page through if a series ever outgrows it.
+final seriesTransactionsProvider = FutureProvider.autoDispose
+    .family<List<Transaction>, String>((ref, seriesId) async {
+      ref.reloadOn(const {DataChange.ledger, DataChange.labels});
+      final page = await ref
+          .read(transactionsRepositoryProvider)
+          .list(seriesId: seriesId, limit: 200);
+      return page.items;
+    });
