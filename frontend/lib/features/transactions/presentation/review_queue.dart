@@ -352,7 +352,6 @@ class _ReviewRowState extends ConsumerState<_ReviewRow> {
               TransactionCategoryLabel(
                 key: const Key('reviewRowProposal'),
                 category: transaction.category,
-                full: true,
                 confidence: l10n.reviewConfidence(confidence),
               )
             else

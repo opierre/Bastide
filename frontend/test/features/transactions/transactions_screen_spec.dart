@@ -271,6 +271,36 @@ void main() {
       );
     });
 
+    for (final (locale, parent) in const [
+      (Locale('fr'), 'Logement'),
+      (Locale('en'), 'Housing'),
+    ]) {
+      testWidgets('a subcategory reads « parent › subcategory » in the row '
+          'and the inspector (${locale.languageCode})', (tester) async {
+        await _pump(tester, locale: locale);
+        await _select(tester, 't1');
+
+        final label = find.text(
+          '$parent › Assurance habitation',
+          findRichText: true,
+        );
+        expect(
+          find.descendant(
+            of: find.byKey(const Key('transactionRow-t1')),
+            matching: label,
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: find.byKey(const Key('transactionInspector')),
+            matching: label,
+          ),
+          findsOneWidget,
+        );
+      });
+    }
+
     testWidgets('the filter row ends on the count and the signed net', (
       tester,
     ) async {
