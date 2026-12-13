@@ -439,6 +439,9 @@ period changes, bars travel to their new height (§13, Measure).
   §2.3. The hit area is the full column of the period. Its text, on every chart: the period
   11 `textSecondary`, each value 12 `text` (or its §2.3 colour), a note under them 11
   `textSecondary` (or the note's own tone, such as `warning` for a price change).
+- **Hover guide** (line and step line): a 1 px `lineStrong` vertical from the top of the plot
+  to the category axis at the hovered point, under the series and its hovered dot. It comes
+  and goes with the hover card and jumps from point to point with no travel.
 - Text in a chart uses text tokens, never the series colour.
 - No donut, no pie, no sparkline, no dual axis.
 
