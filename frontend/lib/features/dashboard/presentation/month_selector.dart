@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/clock/clock_provider.dart';
 import '../../../core/l10n/formats.dart';
@@ -10,6 +9,7 @@ import '../../../core/widgets/app_menu.dart';
 import '../../../l10n/app_localizations.dart';
 import '../application/dashboard_controller.dart';
 import '../../../core/widgets/app_tooltip.dart';
+import '../../../core/widgets/app_icon.dart';
 
 /// The dashboard's title-bar control (`docs/design/04-dashboard.md` §Title bar): a 28 px
 /// select-look « ‹ Mai 2026 › » (`00` §6, Select) stepping one month at a time.
@@ -40,7 +40,7 @@ class DashboardTopBarActions extends ConsumerWidget {
         children: [
           _StepButton(
             key: const Key('dashboardMonthPrev'),
-            icon: LucideIcons400.chevronLeft,
+            icon: AppIcons.chevronLeft,
             tooltip: l10n.dashboardPreviousMonth,
             onPressed: month == null
                 ? null
@@ -53,7 +53,7 @@ class DashboardTopBarActions extends ConsumerWidget {
           ),
           _StepButton(
             key: const Key('dashboardMonthNext'),
-            icon: LucideIcons400.chevronRight,
+            icon: AppIcons.chevronRight,
             tooltip: l10n.dashboardNextMonth,
             onPressed: month == null
                 ? null
@@ -202,7 +202,7 @@ class _PickerPanel extends StatelessWidget {
               children: [
                 _StepButton(
                   key: const Key('dashboardYearPrev'),
-                  icon: LucideIcons400.chevronLeft,
+                  icon: AppIcons.chevronLeft,
                   tooltip: l10n.dashboardPreviousYear,
                   onPressed: () => onYearChanged(year - 1),
                 ),
@@ -218,7 +218,7 @@ class _PickerPanel extends StatelessWidget {
                 ),
                 _StepButton(
                   key: const Key('dashboardYearNext'),
-                  icon: LucideIcons400.chevronRight,
+                  icon: AppIcons.chevronRight,
                   tooltip: l10n.dashboardNextYear,
                   onPressed: () => onYearChanged(year + 1),
                 ),
@@ -313,7 +313,7 @@ class _StepButton extends StatelessWidget {
     return AppTooltip(
       message: tooltip,
       child: IconButton(
-        icon: Icon(icon, size: AppSizes.iconSmall),
+        icon: AppIcon(icon, size: AppSizes.iconSmall),
         onPressed: onPressed,
         visualDensity: VisualDensity.compact,
         padding: EdgeInsets.zero,

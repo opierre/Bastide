@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/focus_ring.dart';
@@ -8,6 +7,7 @@ import 'about_section.dart';
 import 'data_section.dart';
 import 'preferences_section.dart';
 import 'profile_section.dart';
+import '../../../core/widgets/app_icon.dart';
 
 /// Which section the body is showing.
 enum SettingsSection { profile, preferences, data, about }
@@ -85,18 +85,14 @@ class _SectionNav extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final items = [
-      (
-        SettingsSection.profile,
-        LucideIcons400.user,
-        l10n.settingsSectionProfile,
-      ),
+      (SettingsSection.profile, AppIcons.user, l10n.settingsSectionProfile),
       (
         SettingsSection.preferences,
-        LucideIcons400.slidersHorizontal,
+        AppIcons.slidersHorizontal,
         l10n.settingsSectionPreferences,
       ),
-      (SettingsSection.data, LucideIcons400.database, l10n.settingsSectionData),
-      (SettingsSection.about, LucideIcons400.info, l10n.settingsSectionAbout),
+      (SettingsSection.data, AppIcons.database, l10n.settingsSectionData),
+      (SettingsSection.about, AppIcons.info, l10n.settingsSectionAbout),
     ];
 
     return Container(
@@ -190,7 +186,7 @@ class _SectionNavItemState extends State<_SectionNavItem> {
               ),
               child: Row(
                 children: [
-                  Icon(widget.icon, size: AppSizes.icon, color: foreground),
+                  AppIcon(widget.icon, size: AppSizes.icon, color: foreground),
                   const SizedBox(width: AppSpacing.navIconGap),
                   Expanded(
                     child: Text(

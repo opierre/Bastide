@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/l10n/date_display.dart';
 import '../../../core/theme/app_theme.dart';
@@ -12,6 +11,7 @@ import '../../../core/widgets/section_heading.dart';
 import '../../../core/widgets/status_text.dart';
 import '../../../l10n/app_localizations.dart';
 import '../domain/upcoming_charges.dart';
+import '../../../core/widgets/app_icon.dart';
 
 /// « À venir d’ici le {date} » (`docs/design/04-dashboard.md` §5c): the
 /// recurring charges still due before the end of the current month, whatever
@@ -119,7 +119,7 @@ class _UpcomingRow extends StatelessWidget {
       UpcomingDue(:final dueOn, priceIncreaseMinor: final rise?) => StatusText(
         key: Key('dashboardUpcomingRise-$key'),
         tone: StatusTone.warning,
-        icon: LucideIcons400.trendingUp,
+        icon: AppIcons.trendingUp,
         label: l10n.dashboardUpcomingPriceRise(
           dates.format(dueOn),
           // The wire step is signed (negative on an outflow that grew); the
@@ -136,7 +136,7 @@ class _UpcomingRow extends StatelessWidget {
       UpcomingMissed(:final expectedOn) => StatusText(
         key: Key('dashboardUpcomingMissed-$key'),
         tone: StatusTone.warning,
-        icon: LucideIcons400.clockAlert,
+        icon: AppIcons.clockAlert,
         label: l10n.dashboardUpcomingExpected(dates.format(expectedOn)),
       ),
     };

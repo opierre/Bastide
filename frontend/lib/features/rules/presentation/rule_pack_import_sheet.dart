@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_checkbox.dart';
@@ -21,6 +20,7 @@ import 'rule_error_localizer.dart';
 import 'rule_pack_logo_chip.dart';
 import 'rule_pack_report.dart';
 import 'rule_row.dart';
+import '../../../core/widgets/app_icon.dart';
 
 /// Runs the import flow end to end: choose a source, read what it would do,
 /// and only then offer to write it.
@@ -227,7 +227,7 @@ class _RulePackImportSheetState extends ConsumerState<RulePackImportSheet> {
         // The headline the whole confirmation step exists for.
         NoteLine(
           key: const Key('rulePackHeadline'),
-          icon: LucideIcons400.listChecks,
+          icon: AppIcons.listChecks,
           text: l10n.rulePackWouldMatch(_preview.wouldMatchCount),
         ),
         gap,
@@ -450,7 +450,7 @@ class RulePackLogoFailuresModal extends StatelessWidget {
             if (i > 0) const SizedBox(height: AppSpacing.xsPlus),
             NoteLine(
               key: Key('rulePackLogoFailure-${failure.index}'),
-              icon: LucideIcons400.circleX,
+              icon: AppIcons.circleX,
               text: switch (failure.reason) {
                 RulePackLogoFailureReason.invalidImage =>
                   l10n.rulePackLogoFailureInvalidImage(failure.pattern),

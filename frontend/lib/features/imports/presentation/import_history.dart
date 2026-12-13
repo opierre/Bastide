@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/l10n/date_display.dart';
 import '../../../core/l10n/formats.dart';
@@ -20,6 +19,7 @@ import '../../transactions/transactions.dart';
 import '../application/imports_controller.dart';
 import '../domain/import_batch.dart';
 import 'import_error_localizer.dart';
+import '../../../core/widgets/app_icon.dart';
 
 /// « Historique » (`docs/design/06-imports.md` §2): every import run, newest
 /// first, in a table that takes the remaining height and scrolls inside it.
@@ -285,7 +285,7 @@ class _Result extends StatelessWidget {
     final outcome = switch (batch.status) {
       ImportStatus.success => StatusText(
         label: l10n.importStatusSuccess,
-        icon: LucideIcons400.check,
+        icon: AppIcons.check,
       ),
       ImportStatus.partial => StatusText(
         label: l10n.importStatusPartial,

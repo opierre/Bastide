@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../theme/motion.dart';
 import '../theme/tokens.dart';
 import 'tomettes.dart';
+import 'app_icon.dart';
 
 /// The empty state of a panel (`docs/design/00-design-system.md` §7, States
 /// of a panel): centred in the content region, a title that states the fact
@@ -136,8 +136,8 @@ class ErrorStateView extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final colors = context.colors;
-    final icon = Icon(
-      LucideIcons400.triangleAlert,
+    final icon = AppIcon(
+      AppIcons.triangleAlert,
       key: const Key('errorStateIcon'),
       size: AppSizes.icon,
       color: colors.warning,

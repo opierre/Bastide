@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_segmented.dart';
@@ -9,6 +8,7 @@ import '../../../l10n/app_localizations.dart';
 import '../application/accounts_layout.dart';
 import '../domain/account_group.dart';
 import 'account_form.dart';
+import '../../../core/widgets/app_icon.dart';
 
 /// The accounts panel's title-bar controls (`docs/design/05-accounts.md`
 /// §Title bar): the « Par type · Par établissement » segmented, then the
@@ -51,7 +51,7 @@ class AccountsTopBarActions extends ConsumerWidget {
         PrimaryButton(
           key: const Key('addAccountButton'),
           label: l10n.accountsAddButton,
-          icon: LucideIcons400.plus,
+          icon: AppIcons.plus,
           onPressed: () => showAccountForm(context),
         ),
       ],

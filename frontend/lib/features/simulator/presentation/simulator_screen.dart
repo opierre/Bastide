@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_button.dart';
@@ -15,6 +14,7 @@ import 'scenario_list.dart';
 import 'simulation_result.dart';
 import 'simulator_form.dart';
 import 'simulator_labels.dart';
+import '../../../core/widgets/app_icon.dart';
 
 /// The Simulateur panel (`docs/design/14-simulateur.md`), flush: the inputs
 /// pane on the left (380 px, right hairline) and the reading pane on the
@@ -66,7 +66,7 @@ class SimulatorTopBarActions extends ConsumerWidget {
     return AppButton(
       key: const Key('simulatorSaveButton'),
       label: AppLocalizations.of(context)!.simulatorSaveScenario,
-      icon: LucideIcons400.bookmark,
+      icon: AppIcons.bookmark,
       onPressed: canSave ? () => showSaveScenarioModal(context) : null,
     );
   }

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/l10n/category_display.dart';
 import '../../../core/theme/tokens.dart';
@@ -22,6 +21,7 @@ import 'category_color.dart';
 import 'category_delete.dart';
 import 'category_error_localizer.dart';
 import 'category_form_modal.dart';
+import '../../../core/widgets/app_icon.dart';
 
 /// The left pane of the categories panel (`docs/design/08` §Category tree):
 /// « Catégories » and its `plus`, « Toutes les règles », one item per
@@ -59,7 +59,7 @@ class CategoryTree extends ConsumerWidget {
               AppButton(
                 key: const Key('addCategoryButton'),
                 label: l10n.categoriesAddButton,
-                icon: LucideIcons400.plus,
+                icon: AppIcons.plus,
                 iconOnly: true,
                 variant: AppButtonVariant.ghost,
                 onPressed: () => showCategoryForm(context),
@@ -94,7 +94,7 @@ class CategoryTree extends ConsumerWidget {
           padding: const EdgeInsets.all(AppSpacing.sm),
           child: NoteLine(
             key: const Key('categoriesSystemNote'),
-            icon: LucideIcons400.lock,
+            icon: AppIcons.lock,
             text: l10n.categoriesSystemNote,
           ),
         ),
@@ -160,7 +160,7 @@ class _TreeList extends ConsumerWidget {
             // Its own glyph in its main category's hue: the subcategory reads
             // as a member of that family without a dot of its own.
             leading: [
-              Icon(
+              AppIcon(
                 categoryIcon(child),
                 key: Key('categoryIcon-${child.id}'),
                 color: parentHue,
@@ -179,7 +179,7 @@ class _TreeList extends ConsumerWidget {
           key: Key('addSubcategory-${category.id}'),
           indent: AppCategoriesPanel.subcategoryIndent,
           muted: true,
-          leading: const [Icon(LucideIcons400.plus)],
+          leading: const [AppIcon(AppIcons.plus)],
           label: l10n.categoryAddSubcategory,
           onTap: () => showCategoryForm(context, parent: category),
         ),
@@ -243,8 +243,8 @@ class _CategoryItemState extends State<_CategoryItem> {
     final control = category.isSystem
         ? AppTooltip(
             message: l10n.categorySystemLockedTooltip,
-            child: Icon(
-              LucideIcons400.lock,
+            child: AppIcon(
+              AppIcons.lock,
               key: Key('categoryLock-${category.id}'),
               size: AppSizes.iconSmall,
               color: colors.textTertiary,
@@ -271,7 +271,7 @@ class _CategoryItemState extends State<_CategoryItem> {
             child: AppButton(
               key: Key('categoryMenu-${category.id}'),
               label: l10n.categoryActionsTooltip,
-              icon: LucideIcons400.ellipsis,
+              icon: AppIcons.ellipsis,
               iconOnly: true,
               variant: AppButtonVariant.ghost,
               onPressed: () => _menu.isOpen ? _menu.close() : _menu.open(),
@@ -292,10 +292,8 @@ class _CategoryItemState extends State<_CategoryItem> {
               key: Key('categoryTreeToggle-${category.id}'),
               radius: AppRadii.item,
               onTap: widget.onToggle,
-              child: Icon(
-                widget.open
-                    ? LucideIcons400.chevronDown
-                    : LucideIcons400.chevronRight,
+              child: AppIcon(
+                widget.open ? AppIcons.chevronDown : AppIcons.chevronRight,
                 color: colors.textTertiary,
               ),
             ),
@@ -309,7 +307,7 @@ class _CategoryItemState extends State<_CategoryItem> {
               borderRadius: BorderRadius.circular(AppRadii.bar),
             ),
           ),
-          Icon(
+          AppIcon(
             categoryIcon(category),
             key: Key('categoryIcon-${category.id}'),
             color: categoryColor(context, category),

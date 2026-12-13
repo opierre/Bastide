@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/l10n/category_display.dart';
 import '../../../core/l10n/formats.dart';
@@ -19,6 +18,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../categories/categories.dart';
 import '../application/dashboard_habits_provider.dart';
 import '../domain/dashboard_habits.dart';
+import '../../../core/widgets/app_icon.dart';
 
 /// « Par rapport à vos habitudes » as the dashboard mounts it: the block once
 /// its data is in, its own silhouette while it loads, its own error state if
@@ -121,7 +121,7 @@ class CategoryHabits extends StatelessWidget {
         if (habits.daysElapsed case final days?) ...[
           NoteLine(
             key: const Key('dashboardHabitsInProgress'),
-            icon: LucideIcons400.calendarClock,
+            icon: AppIcons.calendarClock,
             text: l10n.dashboardHabitsInProgress(monthName, days),
           ),
           const SizedBox(height: AppSpacing.sm),
@@ -343,9 +343,9 @@ class _HabitRow extends ConsumerWidget {
               HabitTrend.flat => StatusTone.neutral,
             },
             icon: switch (row.trend) {
-              HabitTrend.rise => LucideIcons400.trendingUp,
-              HabitTrend.fall => LucideIcons400.trendingDown,
-              HabitTrend.flat => LucideIcons400.minus,
+              HabitTrend.rise => AppIcons.trendingUp,
+              HabitTrend.fall => AppIcons.trendingDown,
+              HabitTrend.flat => AppIcons.minus,
             },
           ),
       ],

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/l10n/loan_display.dart';
 import '../../../core/theme/app_theme.dart';
@@ -13,6 +12,7 @@ import '../../../l10n/app_localizations.dart';
 import '../application/simulator_controller.dart';
 import '../domain/simulation.dart';
 import 'scenario_list.dart';
+import '../../../core/widgets/app_icon.dart';
 
 /// One row of the comparison: a label and how each column fills it. `null`
 /// is a figure that does not apply to that scenario: printed as a dash,
@@ -66,7 +66,7 @@ class ScenarioComparison extends ConsumerWidget {
               AppButton(
                 key: const Key('compareClose'),
                 label: l10n.simulatorCompareClose,
-                icon: LucideIcons400.x,
+                icon: AppIcons.x,
                 variant: AppButtonVariant.ghost,
                 onPressed: ref
                     .read(simulatorControllerProvider.notifier)
@@ -84,7 +84,7 @@ class ScenarioComparison extends ConsumerWidget {
                 alignment: AlignmentDirectional.topStart,
                 child: NoteLine(
                   key: const Key('compareFailed'),
-                  icon: LucideIcons400.triangleAlert,
+                  icon: AppIcons.triangleAlert,
                   text: l10n.simulatorCompareFailed,
                 ),
               ),

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_button.dart';
@@ -9,6 +8,7 @@ import '../../../core/widgets/inline_banner.dart';
 import '../../../l10n/app_localizations.dart';
 import '../application/subscriptions_controller.dart';
 import '../domain/recurring_series.dart';
+import '../../../core/widgets/app_icon.dart';
 
 /// Offers to merge two series the bank split by renaming the merchant
 /// (« STREAMCO » becoming « STREAMCO - STREAMCO TV »), as a Banner
@@ -71,7 +71,7 @@ class _MergeSuggestionBannerState extends ConsumerState<MergeSuggestionBanner> {
 
     return InlineBanner.custom(
       key: const Key('subscriptionsMergeBanner'),
-      icon: LucideIcons400.merge,
+      icon: AppIcons.merge,
       content: Text(
         l10n.subscriptionsMergeSuggestion(
           widget.suggestion.source.label,

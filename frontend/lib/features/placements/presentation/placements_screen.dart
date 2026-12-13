@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/primary_button.dart';
@@ -10,6 +9,7 @@ import '../application/placements_controller.dart';
 import 'placement_form_modal.dart';
 import 'placement_inspector.dart';
 import 'placements_list_pane.dart';
+import '../../../core/widgets/app_icon.dart';
 
 /// The Placements panel (`docs/design/17-placements.md`): a flush panel of
 /// two panes, the placements list and the inspector of the selected one.
@@ -39,7 +39,7 @@ class PlacementsScreen extends ConsumerWidget {
             action: PrimaryButton(
               key: const Key('placementsEmptyAddButton'),
               label: l10n.placementsAdd,
-              icon: LucideIcons400.plus,
+              icon: AppIcons.plus,
               onPressed: () => showPlacementForm(context),
             ),
           ),
@@ -86,7 +86,7 @@ class PlacementsTopBarActions extends StatelessWidget {
     return PrimaryButton(
       key: const Key('addPlacementButton'),
       label: l10n.placementsAdd,
-      icon: LucideIcons400.plus,
+      icon: AppIcons.plus,
       onPressed: () => showPlacementForm(context),
     );
   }

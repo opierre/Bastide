@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../theme/motion.dart';
 import '../theme/tokens.dart';
 import 'app_menu.dart';
 import 'motion/appear_route.dart';
+import 'app_icon.dart';
 
 /// The popover and menu of `docs/design/00-design-system.md` §7: `surface`,
 /// 1 px `lineStrong`, radius 8, `shadow`, padding 4; items 28 px, radius 4,
@@ -255,8 +255,8 @@ class AppMenuItem extends StatelessWidget {
             ),
             if (selected) ...[
               const SizedBox(width: AppSpacing.sm),
-              Icon(
-                LucideIcons400.check,
+              AppIcon(
+                AppIcons.check,
                 key: const Key('appMenuItemCheck'),
                 size: AppSizes.iconSmall,
                 color: colors.text,
@@ -264,8 +264,8 @@ class AppMenuItem extends StatelessWidget {
             ],
             if (submenu) ...[
               const SizedBox(width: AppSpacing.sm),
-              Icon(
-                LucideIcons400.chevronRight,
+              AppIcon(
+                AppIcons.chevronRight,
                 size: AppSizes.iconSmall,
                 color: colors.textTertiary,
               ),

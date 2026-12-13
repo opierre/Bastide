@@ -1,71 +1,67 @@
 import 'package:flutter/widgets.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
-/// Category glyphs, drawn from Lucide (ISC — see
-/// `frontend/assets/licenses/lucide/LICENSE`).
-///
-/// Every glyph comes from the package's weight-300 font: its stroke is 1.5 px
-/// on Lucide's 24-unit grid with round caps and joins, the line style
-/// `docs/design/00` §Iconography pins. The default Lucide font draws 2 px,
-/// which reads heavier than the rest of the UI.
+import 'app_icon.dart';
+
+/// Category glyphs, from the Bastide icon set (`docs/design/00` §10); draw
+/// them with `AppIcon`, which picks the master for the size.
 ///
 /// Stored icons are **keys**, never codepoints: a codepoint turns into a blank
 /// square the day the font changes, a key can always be resolved. A key is the
-/// Lucide icon name (`house`, `piggy-bank`). The system catalog
+/// icon's name (`house`, `piggy-bank`). The system catalog
 /// (`backend/app/core/seed.py`) stores one per entry and rewrites its rows at
 /// boot when the catalog changes, so every key a row carries is one of
 /// [glyphs] or [catalogGlyphs].
 abstract final class CategoryIcons {
-  /// The curated set the category form offers, by Lucide name. Grouped by
+  /// The curated set the category form offers, by icon name. Grouped by
   /// theme so the picker reads in the order a user scans for a category.
   static const glyphs = <String, IconData>{
     // Housing
-    'house': LucideIcons400.house,
-    'key-round': LucideIcons400.keyRound,
-    'zap': LucideIcons400.zap,
-    'wrench': LucideIcons400.wrench,
-    'sofa': LucideIcons400.sofa,
+    'house': AppIcons.house,
+    'key-round': AppIcons.keyRound,
+    'zap': AppIcons.zap,
+    'wrench': AppIcons.wrench,
+    'sofa': AppIcons.sofa,
     // Food
-    'soup': LucideIcons400.soup,
-    'shopping-cart': LucideIcons400.shoppingCart,
-    'utensils': LucideIcons400.utensils,
-    'coffee': LucideIcons400.coffee,
+    'soup': AppIcons.soup,
+    'shopping-cart': AppIcons.shoppingCart,
+    'utensils': AppIcons.utensils,
+    'coffee': AppIcons.coffee,
     // Transport
-    'car': LucideIcons400.car,
-    'bus': LucideIcons400.bus,
-    'fuel': LucideIcons400.fuel,
-    'plane': LucideIcons400.plane,
+    'car': AppIcons.car,
+    'bus': AppIcons.bus,
+    'fuel': AppIcons.fuel,
+    'plane': AppIcons.plane,
     // Leisure
-    'star': LucideIcons400.star,
-    'ticket': LucideIcons400.ticket,
-    'gamepad-2': LucideIcons400.gamepad2,
-    'book-open': LucideIcons400.bookOpen,
-    'dumbbell': LucideIcons400.dumbbell,
+    'star': AppIcons.star,
+    'ticket': AppIcons.ticket,
+    'gamepad-2': AppIcons.gamepad2,
+    'book-open': AppIcons.bookOpen,
+    'dumbbell': AppIcons.dumbbell,
     // Subscriptions
-    'refresh-cw': LucideIcons400.refreshCw,
-    'smartphone': LucideIcons400.smartphone,
-    'wifi': LucideIcons400.wifi,
+    'refresh-cw': AppIcons.refreshCw,
+    'smartphone': AppIcons.smartphone,
+    'wifi': AppIcons.wifi,
     // Health
-    'cross': LucideIcons400.cross,
-    'pill': LucideIcons400.pill,
+    'cross': AppIcons.cross,
+    'pill': AppIcons.pill,
     // Money
-    'coins': LucideIcons400.coins,
-    'piggy-bank': LucideIcons400.piggyBank,
-    'credit-card': LucideIcons400.creditCard,
-    'landmark': LucideIcons400.landmark,
-    'trending-up': LucideIcons400.trendingUp,
-    'receipt': LucideIcons400.receipt,
+    'coins': AppIcons.coins,
+    'piggy-bank': AppIcons.piggyBank,
+    'credit-card': AppIcons.creditCard,
+    'landmark': AppIcons.landmark,
+    'trending-up': AppIcons.trendingUp,
+    'receipt': AppIcons.receipt,
     // Income
-    'arrow-up': LucideIcons400.arrowUp,
-    'briefcase': LucideIcons400.briefcase,
-    'gift': LucideIcons400.gift,
+    'arrow-up': AppIcons.arrowUp,
+    'briefcase': AppIcons.briefcase,
+    'gift': AppIcons.gift,
     // Everyday life
-    'shirt': LucideIcons400.shirt,
-    'shopping-bag': LucideIcons400.shoppingBag,
-    'graduation-cap': LucideIcons400.graduationCap,
-    'baby': LucideIcons400.baby,
-    'paw-print': LucideIcons400.pawPrint,
-    'hand-heart': LucideIcons400.handHeart,
+    'shirt': AppIcons.shirt,
+    'shopping-bag': AppIcons.shoppingBag,
+    'graduation-cap': AppIcons.graduationCap,
+    'baby': AppIcons.baby,
+    'paw-print': AppIcons.pawPrint,
+    'hand-heart': AppIcons.handHeart,
   };
 
   /// The glyphs the system catalog draws its categories with beyond
@@ -74,60 +70,60 @@ abstract final class CategoryIcons {
   /// scan.
   static const catalogGlyphs = <String, IconData>{
     // Logement
-    'umbrella': LucideIcons400.umbrella,
-    'building-2': LucideIcons400.building2,
-    'hammer': LucideIcons400.hammer,
-    'spray-can': LucideIcons400.sprayCan,
+    'umbrella': AppIcons.umbrella,
+    'building-2': AppIcons.building2,
+    'hammer': AppIcons.hammer,
+    'spray-can': AppIcons.sprayCan,
     // Alimentation
-    'utensils-crossed': LucideIcons400.utensilsCrossed,
-    'pizza': LucideIcons400.pizza,
-    'sandwich': LucideIcons400.sandwich,
+    'utensils-crossed': AppIcons.utensilsCrossed,
+    'pizza': AppIcons.pizza,
+    'sandwich': AppIcons.sandwich,
     // Transport
-    'square-parking': LucideIcons400.squareParking,
-    'shield-check': LucideIcons400.shieldCheck,
-    'route': LucideIcons400.route,
-    'car-taxi-front': LucideIcons400.carTaxiFront,
-    'car-front': LucideIcons400.carFront,
+    'square-parking': AppIcons.squareParking,
+    'shield-check': AppIcons.shieldCheck,
+    'route': AppIcons.route,
+    'car-taxi-front': AppIcons.carTaxiFront,
+    'car-front': AppIcons.carFront,
     // Santé
-    'heart-pulse': LucideIcons400.heartPulse,
-    'stethoscope': LucideIcons400.stethoscope,
-    'shield-plus': LucideIcons400.shieldPlus,
-    'smile': LucideIcons400.smile,
-    'glasses': LucideIcons400.glasses,
+    'heart-pulse': AppIcons.heartPulse,
+    'stethoscope': AppIcons.stethoscope,
+    'shield-plus': AppIcons.shieldPlus,
+    'smile': AppIcons.smile,
+    'glasses': AppIcons.glasses,
     // Loisirs
-    'ferris-wheel': LucideIcons400.ferrisWheel,
-    'bed-double': LucideIcons400.bedDouble,
+    'ferris-wheel': AppIcons.ferrisWheel,
+    'bed-double': AppIcons.bedDouble,
     // Achats
-    'monitor-smartphone': LucideIcons400.monitorSmartphone,
-    'scissors': LucideIcons400.scissors,
+    'monitor-smartphone': AppIcons.monitorSmartphone,
+    'scissors': AppIcons.scissors,
     // Finances
-    'wallet': LucideIcons400.wallet,
-    'scroll-text': LucideIcons400.scrollText,
-    'badge-percent': LucideIcons400.badgePercent,
-    'chart-line': LucideIcons400.chartLine,
-    'hand-coins': LucideIcons400.handCoins,
+    'wallet': AppIcons.wallet,
+    'scroll-text': AppIcons.scrollText,
+    'badge-percent': AppIcons.badgePercent,
+    'chart-line': AppIcons.chartLine,
+    'hand-coins': AppIcons.handCoins,
     // Revenus
-    'banknote-arrow-up': LucideIcons400.banknoteArrowUp,
-    'armchair': LucideIcons400.armchair,
-    'rotate-ccw': LucideIcons400.rotateCcw,
-    'hand-helping': LucideIcons400.handHelping,
-    'building': LucideIcons400.building,
-    'tag': LucideIcons400.tag,
-    'circle-plus': LucideIcons400.circlePlus,
+    'banknote-arrow-up': AppIcons.banknoteArrowUp,
+    'armchair': AppIcons.armchair,
+    'rotate-ccw': AppIcons.rotateCcw,
+    'hand-helping': AppIcons.handHelping,
+    'building': AppIcons.building,
+    'tag': AppIcons.tag,
+    'circle-plus': AppIcons.circlePlus,
     // Divers
-    'shapes': LucideIcons400.shapes,
-    'circle-help': LucideIcons400.circleHelp,
-    'banknote': LucideIcons400.banknote,
+    'shapes': AppIcons.shapes,
+    'circle-help': AppIcons.circleHelp,
+    'banknote': AppIcons.banknote,
     // Enfants
-    'heart-handshake': LucideIcons400.heartHandshake,
-    'school': LucideIcons400.school,
-    'puzzle': LucideIcons400.puzzle,
+    'heart-handshake': AppIcons.heartHandshake,
+    'school': AppIcons.school,
+    'puzzle': AppIcons.puzzle,
     // Animaux
-    'bone': LucideIcons400.bone,
-    'syringe': LucideIcons400.syringe,
+    'bone': AppIcons.bone,
+    'syringe': AppIcons.syringe,
   };
 
-  /// The Lucide key each category slug is drawn with when a row's own key is
+  /// The icon key each category slug is drawn with when a row's own key is
   /// unknown: its top-level bucket's glyph, the one the system catalog stores
   /// for it. Paired with the slug's hue, so a category carries its identity
   /// twice over: meaning is never on color alone.
@@ -151,12 +147,12 @@ abstract final class CategoryIcons {
   /// so the picker shows it selected.
   static const defaultKey = 'coins';
 
-  /// The glyph for a key nothing resolves: Lucide's tag, the categories
+  /// The glyph for a key nothing resolves: the tag, the categories
   /// destination's own glyph.
-  static const fallback = LucideIcons400.tag;
+  static const fallback = AppIcons.tag;
 
   /// The « Non catégorisé » glyph.
-  static const uncategorized = LucideIcons400.circleHelp;
+  static const uncategorized = AppIcons.circleHelp;
 
   /// The stored icon key itself when this set draws it, `null` otherwise.
   static String? resolveKey(String? key) =>

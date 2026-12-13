@@ -125,7 +125,7 @@ void main() {
         // The minus rests on the bottom edge of the other glyphs.
         expect(
           tester.getCenter(iconOf(_minimize)).dy,
-          tester.getCenter(iconOf(_close)).dy + 6,
+          tester.getCenter(iconOf(_close)).dy + 6.5,
         );
       },
     );

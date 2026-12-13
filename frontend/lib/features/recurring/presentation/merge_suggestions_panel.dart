@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../l10n/app_localizations.dart';
 import '../domain/recurring_series.dart';
 import 'merge_suggestion_banner.dart';
+import '../../../core/widgets/app_icon.dart';
 
 /// Every pair the server proposes to merge, one Banner each, 8 px apart
 /// (`docs/design/10` §2).
@@ -47,8 +47,8 @@ class _MergeSuggestionsPanelState extends State<MergeSuggestionsPanel> {
       children: [
         Row(
           children: [
-            Icon(
-              LucideIcons400.merge,
+            AppIcon(
+              AppIcons.merge,
               size: AppSizes.iconSmall,
               color: colors.textSecondary,
             ),
@@ -67,9 +67,7 @@ class _MergeSuggestionsPanelState extends State<MergeSuggestionsPanel> {
               label: _collapsed
                   ? l10n.subscriptionsMergeSuggestionsShow
                   : l10n.subscriptionsMergeSuggestionsHide,
-              icon: _collapsed
-                  ? LucideIcons400.chevronDown
-                  : LucideIcons400.chevronUp,
+              icon: _collapsed ? AppIcons.chevronDown : AppIcons.chevronUp,
               iconOnly: true,
               variant: AppButtonVariant.ghost,
               onPressed: () => setState(() => _collapsed = !_collapsed),

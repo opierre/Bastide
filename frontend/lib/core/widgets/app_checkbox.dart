@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../theme/tokens.dart';
 import 'focus_ring.dart';
+import 'app_icon.dart';
 
 /// The checkbox of `docs/design/00-design-system.md` §6: 14 px, radius 4,
 /// 1 px `controlBorder`; checked, an `accent` fill with an `onAccent` check.
@@ -75,8 +75,8 @@ class _AppCheckboxState extends State<AppCheckbox> {
                       : Border.all(color: colors.controlBorder),
                 ),
                 child: widget.value
-                    ? Icon(
-                        LucideIcons400.check,
+                    ? AppIcon(
+                        AppIcons.check,
                         size: AppCheckbox.size - 2,
                         color: colors.onAccent,
                       )

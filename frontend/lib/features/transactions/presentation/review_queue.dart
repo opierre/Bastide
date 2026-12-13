@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/l10n/date_display.dart';
 import '../../../core/router/routes.dart';
@@ -26,6 +25,7 @@ import 'ai_run_banner.dart';
 import 'transaction_category_picker.dart';
 import 'transaction_error_localizer.dart';
 import 'transaction_labels.dart';
+import '../../../core/widgets/app_icon.dart';
 
 /// The « À vérifier » tab (`07-transactions.md` §Tab « À vérifier »): the
 /// progress row (or the run's banner), then the queue as a table whose rows
@@ -206,7 +206,7 @@ class _ProgressRow extends ConsumerWidget {
               alignment: AlignmentDirectional.centerEnd,
               child: NoteLine(
                 key: const Key('reviewAiNote'),
-                icon: LucideIcons400.cpu,
+                icon: AppIcons.cpu,
                 text: l10n.reviewAiNote(session.proposedCount),
                 singleLine: true,
               ),
@@ -216,7 +216,7 @@ class _ProgressRow extends ConsumerWidget {
           AppButton(
             key: const Key('reviewQueueRunButton'),
             label: l10n.reviewQueueRunAction,
-            icon: LucideIcons400.cpu,
+            icon: AppIcons.cpu,
             isLoading: isStarting,
             onPressed: isStarting
                 ? null
@@ -241,10 +241,7 @@ class _AiInvitation extends StatelessWidget {
       key: const Key('reviewAiInvitation'),
       children: [
         Flexible(
-          child: NoteLine(
-            icon: LucideIcons400.cpu,
-            text: l10n.reviewAiInvitation,
-          ),
+          child: NoteLine(icon: AppIcons.cpu, text: l10n.reviewAiInvitation),
         ),
         const SizedBox(width: AppSpacing.sm),
         AppLink(
@@ -372,7 +369,7 @@ class _ReviewRowState extends ConsumerState<_ReviewRow> {
                     AppButton(
                       key: const Key('reviewRowConfirmButton'),
                       label: l10n.reviewConfirm,
-                      icon: LucideIcons400.check,
+                      icon: AppIcons.check,
                       variant: hot
                           ? AppButtonVariant.primary
                           : AppButtonVariant.secondary,
@@ -411,7 +408,7 @@ class _ReviewRowState extends ConsumerState<_ReviewRow> {
                     child: AppButton(
                       key: const Key('reviewRowAlwaysButton'),
                       label: l10n.transactionCreateRule,
-                      icon: LucideIcons400.wandSparkles,
+                      icon: AppIcons.wandSparkles,
                       variant: AppButtonVariant.ghost,
                       onPressed: _createRule,
                     ),

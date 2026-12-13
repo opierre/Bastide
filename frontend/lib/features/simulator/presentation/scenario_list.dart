@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/l10n/loan_display.dart';
 import '../../../core/theme/app_theme.dart';
@@ -19,6 +18,7 @@ import '../../../l10n/app_localizations.dart';
 import '../application/simulator_controller.dart';
 import '../domain/simulation.dart';
 import 'simulator_labels.dart';
+import '../../../core/widgets/app_icon.dart';
 
 /// A property price in thousands, as scenario names read it: « 320 k€ ».
 String scenarioPriceLabel(AppLocalizations l10n, String locale, int minor) =>
@@ -298,14 +298,14 @@ class _ScenarioRowState extends ConsumerState<_ScenarioRow> {
                                 AppMenuItem(
                                   key: Key('scenarioRename-$id'),
                                   label: l10n.simulatorScenarioRename,
-                                  leading: const Icon(LucideIcons400.pencil),
+                                  leading: const AppIcon(AppIcons.pencil),
                                   onPressed: rename,
                                 ),
                               if (widget.onDelete case final delete?)
                                 AppMenuItem(
                                   key: Key('scenarioDelete-$id'),
                                   label: l10n.simulatorScenarioDelete,
-                                  leading: const Icon(LucideIcons400.trash2),
+                                  leading: const AppIcon(AppIcons.trash2),
                                   destructive: true,
                                   onPressed: delete,
                                 ),
@@ -313,7 +313,7 @@ class _ScenarioRowState extends ConsumerState<_ScenarioRow> {
                             child: AppButton(
                               key: Key('scenarioMenu-$id'),
                               label: l10n.simulatorScenarioActions,
-                              icon: LucideIcons400.ellipsis,
+                              icon: AppIcons.ellipsis,
                               iconOnly: true,
                               variant: AppButtonVariant.ghost,
                               onPressed: () =>

@@ -7,6 +7,7 @@ import '../../../core/widgets/focus_ring.dart';
 import '../../../core/widgets/modal_parts.dart';
 import '../../../core/widgets/state_views.dart';
 import '../domain/series_preview.dart';
+import '../../../core/widgets/app_icon.dart';
 
 /// One checkable charge of « Ajouter à « … » » and « Marquer comme
 /// récurrent » (`proposal_v6` `m-subscriptions`, #293): the checkbox, the
@@ -156,7 +157,7 @@ class _RecurringModalLinkState extends State<RecurringModalLink> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (icon != null) ...[
-                  Icon(icon, size: AppSizes.iconSmall, color: colors.accent),
+                  AppIcon(icon, size: AppSizes.iconSmall, color: colors.accent),
                   const SizedBox(width: AppSpacing.sm),
                 ],
                 Flexible(

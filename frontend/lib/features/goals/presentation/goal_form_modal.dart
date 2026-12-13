@@ -2,7 +2,6 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_modal.dart';
@@ -21,6 +20,7 @@ import '../data/goals_repository.dart';
 import '../domain/goal.dart';
 import 'goal_image_crop_modal.dart';
 import 'goal_labels.dart';
+import '../../../core/widgets/app_icon.dart';
 
 /// Opens the create/edit goal modal. Resolves to the saved goal, or `null` when
 /// the user cancelled.
@@ -288,7 +288,7 @@ class _ImageField extends ConsumerWidget {
         AppButton(
           key: const Key('goalFormImagePick'),
           label: l10n.goalFormImagePick,
-          icon: LucideIcons400.image,
+          icon: AppIcons.image,
           onPressed: onPick,
         ),
         if (hasImage) ...[

@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../theme/tokens.dart';
 import 'app_menu.dart';
 import 'app_popover.dart';
 import 'focus_ring.dart';
+import 'app_icon.dart';
 
 /// One choice offered by an [AppSelect].
 @immutable
@@ -203,8 +203,8 @@ class _AnchorState extends State<_Anchor> {
             ),
           ),
           const SizedBox(width: AppSpacing.xsPlus),
-          Icon(
-            LucideIcons400.chevronDown,
+          AppIcon(
+            AppIcons.chevronDown,
             size: AppSizes.iconSmall,
             color: colors.textTertiary,
           ),

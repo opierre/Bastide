@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../../core/clock/clock_provider.dart';
 import '../../../../core/l10n/date_display.dart';
@@ -19,6 +18,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../../application/account_detail_controller.dart';
 import '../../domain/account_overview.dart';
 import 'layout.dart';
+import '../../../../core/widgets/app_icon.dart';
 
 // ── 2. Balance chart, or a card's cycles ────────────────────────────────────
 
@@ -245,7 +245,7 @@ class _ChartEmpty extends StatelessWidget {
         AppButton(
           key: const Key('accountDetailImportCta'),
           label: l10n.accountDetailImportCta,
-          icon: LucideIcons400.download,
+          icon: AppIcons.download,
           onPressed: () => context.go(AppRoutes.imports),
         ),
       ],

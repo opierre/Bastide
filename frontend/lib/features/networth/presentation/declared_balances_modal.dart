@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' show DateFormat;
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/theme/tokens.dart';
@@ -17,6 +16,7 @@ import '../../../core/widgets/state_views.dart';
 import '../../../l10n/app_localizations.dart';
 import '../application/networth_controller.dart';
 import '../domain/networth_summary.dart';
+import '../../../core/widgets/app_icon.dart';
 
 /// Opens « Historique déclaré »: the month-end totals the user keeps for the
 /// time before their imports. [currency] is the user's, for the amount field.
@@ -417,7 +417,7 @@ class _DeclaredRow extends StatelessWidget {
                   AppButton(
                     key: Key('declaredEdit-$key'),
                     label: l10n.networthDeclaredEdit,
-                    icon: LucideIcons400.pencil,
+                    icon: AppIcons.pencil,
                     iconOnly: true,
                     variant: AppButtonVariant.ghost,
                     onPressed: onEdit,
@@ -427,7 +427,7 @@ class _DeclaredRow extends StatelessWidget {
                 AppButton(
                   key: Key('declaredDelete-$key'),
                   label: l10n.networthDeclaredDelete,
-                  icon: LucideIcons400.trash2,
+                  icon: AppIcons.trash2,
                   iconOnly: true,
                   variant: AppButtonVariant.ghost,
                   onPressed: onDelete,

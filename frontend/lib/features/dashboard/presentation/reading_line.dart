@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/l10n/formats.dart';
 import '../../../core/theme/app_theme.dart';
@@ -12,6 +11,7 @@ import '../../../core/widgets/status_text.dart';
 import '../../../core/widgets/summary_line.dart';
 import '../../../l10n/app_localizations.dart';
 import '../domain/dashboard_summary.dart';
+import '../../../core/widgets/app_icon.dart';
 
 /// The dashboard's reading line (`docs/design/04-dashboard.md` §1), the panel's
 /// summary line (`00` §7): the savings rate leads at 40 px with its repère,
@@ -182,7 +182,7 @@ class _SavingsItem extends StatelessWidget {
                   key: const Key('dashboardSavingsGoalReached'),
                   label: l10n.dashboardSavingsGoalReached,
                   tone: StatusTone.positive,
-                  icon: LucideIcons400.check,
+                  icon: AppIcons.check,
                 ),
                 if (delta.isNotEmpty)
                   Flexible(
@@ -297,11 +297,11 @@ class _Trend extends StatelessWidget {
       key: Key('dashboardReadingTrend-$id'),
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(
+        AppIcon(
           switch (deltaPct) {
-            > 0 => LucideIcons400.trendingUp,
-            < 0 => LucideIcons400.trendingDown,
-            _ => LucideIcons400.minus,
+            > 0 => AppIcons.trendingUp,
+            < 0 => AppIcons.trendingDown,
+            _ => AppIcons.minus,
           },
           size: AppSizes.iconStatus,
           color: color,

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../../core/l10n/date_display.dart';
 import '../../../../core/router/routes.dart';
@@ -21,6 +20,7 @@ import '../../domain/account_overview.dart';
 import '../link_card_dialog.dart';
 import '../settlement_rule_dialog.dart';
 import 'layout.dart';
+import '../../../../core/widgets/app_icon.dart';
 
 // ── 3. Linked cards ─────────────────────────────────────────────────────────
 
@@ -173,8 +173,8 @@ class _LinkedCardRow extends ConsumerWidget {
             ),
           ],
         ),
-        Icon(
-          LucideIcons400.chevronRight,
+        AppIcon(
+          AppIcons.chevronRight,
           size: AppSizes.icon,
           color: colors.textTertiary,
           semanticLabel: l10n.accountDetailOpenAccount(card.name),

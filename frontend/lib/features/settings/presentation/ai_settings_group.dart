@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/l10n/formats.dart';
@@ -20,6 +19,7 @@ import '../../../l10n/app_localizations.dart';
 import '../application/settings_controller.dart';
 import '../../../core/widgets/app_tooltip.dart';
 import 'setting_row.dart';
+import '../../../core/widgets/app_icon.dart';
 
 /// Where « En savoir plus » sends a user with no engine: the download page of
 /// Ollama, the default runtime.
@@ -386,8 +386,8 @@ class _ModelMenuButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final chevron = Icon(
-      LucideIcons400.chevronDown,
+    final chevron = AppIcon(
+      AppIcons.chevronDown,
       size: AppSizes.iconSmall,
       color: context.colors.textTertiary,
     );

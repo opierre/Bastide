@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../theme/tokens.dart';
 import 'focus_tap.dart';
+import 'app_icon.dart';
 
 /// The link under a list that shows or hides its archived rows: `archive`
 /// 14 px + [label] (« 2 objectifs archivés »), 12 `textSecondary`.
@@ -39,8 +39,8 @@ class ArchivedToggle extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                LucideIcons400.archive,
+              AppIcon(
+                AppIcons.archive,
                 size: AppSizes.iconSmall,
                 color: colors.textSecondary,
               ),

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/l10n/formats.dart';
 import '../../../core/theme/app_theme.dart';
@@ -17,6 +16,7 @@ import '../application/placements_controller.dart';
 import '../domain/investment.dart';
 import 'placement_labels.dart';
 import 'valuation_modal.dart';
+import '../../../core/widgets/app_icon.dart';
 
 /// The list pane of the Placements panel (`17-placements.md` §List pane),
 /// top to bottom 20 px apart: the summary line, the table, the stale-value
@@ -102,7 +102,7 @@ class PlacementsListPane extends ConsumerWidget {
                   InlineBanner(
                     key: Key('placementStaleBanner-${investment.id}'),
                     tone: BannerTone.warning,
-                    icon: LucideIcons400.clockAlert,
+                    icon: AppIcons.clockAlert,
                     message: l10n.placementsStaleBanner(investment.name),
                     actions: [
                       AppButton(
@@ -130,7 +130,7 @@ class PlacementsListPane extends ConsumerWidget {
           const SizedBox(height: AppPlacements.listGap),
           NoteLine(
             key: const Key('placementsNote'),
-            icon: LucideIcons400.lock,
+            icon: AppIcons.lock,
             text: l10n.placementsNote,
           ),
         ],
@@ -236,9 +236,9 @@ class _SummaryLine extends StatelessWidget {
                   : StatusText(
                       key: const Key('placementsSummaryGainShare'),
                       icon: switch (gainBps) {
-                        > 0 => LucideIcons400.trendingUp,
-                        < 0 => LucideIcons400.trendingDown,
-                        _ => LucideIcons400.minus,
+                        > 0 => AppIcons.trendingUp,
+                        < 0 => AppIcons.trendingDown,
+                        _ => AppIcons.minus,
                       },
                       label: l10n.placementsSummaryGainShare(
                         gainPercentLabel(gainBps, locale),
@@ -370,7 +370,7 @@ class _PlacementRow extends StatelessWidget {
           StatusText(
             key: Key('placementValuedOn-$id'),
             tone: StatusTone.warning,
-            icon: LucideIcons400.clockAlert,
+            icon: AppIcons.clockAlert,
             label: placementDateLabel(locale, valuedOn),
           )
         else

@@ -337,10 +337,8 @@ class _CollapseToggle extends ConsumerWidget {
       tooltipWhenExpanded: true,
       builder: (context, hovered) {
         final foreground = hovered ? colors.text : colors.textSecondary;
-        final icon = Icon(
-          collapsed
-              ? LucideIcons400.panelLeftOpen
-              : LucideIcons400.panelLeftClose,
+        final icon = AppIcon(
+          collapsed ? AppIcons.panelLeftOpen : AppIcons.panelLeftClose,
           size: AppSizes.icon,
           color: foreground,
         );
@@ -399,7 +397,7 @@ class _NavItem extends ConsumerWidget {
         final foreground = selected || hovered
             ? colors.text
             : colors.textSecondary;
-        final icon = Icon(
+        final icon = AppIcon(
           destination.icon,
           size: AppSizes.icon,
           color: foreground,

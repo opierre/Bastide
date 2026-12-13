@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../theme/tokens.dart';
 import '../window/window_providers.dart';
 import 'app_tooltip.dart';
+import 'app_icon.dart';
 
 /// Réduire, Agrandir / Restaurer and Fermer, drawn by the app on Windows and
 /// Linux (`docs/design/00-design-system.md` §5, proposal v6 `window`).
@@ -31,7 +31,7 @@ class WindowControls extends ConsumerWidget {
         children: [
           _WindowButton(
             key: const Key('windowMinimize'),
-            icon: LucideIcons400.minus,
+            icon: AppIcons.minus,
             label: l10n.windowMinimize,
             bottomAligned: true,
             inactive: !status.focused,
@@ -39,16 +39,14 @@ class WindowControls extends ConsumerWidget {
           ),
           _WindowButton(
             key: const Key('windowMaximize'),
-            icon: status.maximized
-                ? LucideIcons400.copy
-                : LucideIcons400.square,
+            icon: status.maximized ? AppIcons.copy : AppIcons.square,
             label: status.maximized ? l10n.windowRestore : l10n.windowMaximize,
             inactive: !status.focused,
             onPressed: chrome.toggleMaximize,
           ),
           _WindowButton(
             key: const Key('windowClose'),
-            icon: LucideIcons400.x,
+            icon: AppIcons.x,
             label: l10n.windowClose,
             inactive: !status.focused,
             destructive: true,
@@ -141,15 +139,15 @@ class _WindowButtonState extends State<_WindowButton> {
               color: ground,
               alignment: Alignment.center,
               child: Transform.translate(
-                // Lucide draws `minus` at y 12 of 24 and the `square`'s
-                // bottom edge at y 21: drop the stroke by those 9 units.
+                // The 16 px `minus` runs at y 7.75 and the `square`'s
+                // bottom edge at y 14.25: drop the stroke by those 6.5 px.
                 offset: Offset(
                   0,
                   widget.bottomAligned
-                      ? AppSizes.windowControlIcon * 9 / 24
+                      ? AppSizes.windowControlIcon * 13 / 32
                       : 0,
                 ),
-                child: Icon(
+                child: AppIcon(
                   widget.icon,
                   size: AppSizes.windowControlIcon,
                   color: icon,

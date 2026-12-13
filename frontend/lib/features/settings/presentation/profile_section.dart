@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_button.dart';
@@ -8,6 +7,7 @@ import '../../../core/widgets/app_modal.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../auth/auth.dart';
 import 'setting_row.dart';
+import '../../../core/widgets/app_icon.dart';
 
 /// Profil: the avatar, the username and the email, then the password and the
 /// recovery code, then signing out.
@@ -133,7 +133,7 @@ class ProfileSection extends ConsumerWidget {
             AppButton(
               key: const Key('settingsLogoutButton'),
               label: l10n.userMenuLogout,
-              icon: LucideIcons400.logOut,
+              icon: AppIcons.logOut,
               onPressed: () =>
                   ref.read(authControllerProvider.notifier).logout(),
             ),

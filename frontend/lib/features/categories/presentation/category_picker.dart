@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/l10n/category_display.dart';
 import '../../../core/theme/tokens.dart';
@@ -15,6 +14,7 @@ import '../../../core/widgets/picker_search_field.dart';
 import '../../../l10n/app_localizations.dart';
 import '../application/categories_controller.dart';
 import '../domain/category_lineage.dart';
+import '../../../core/widgets/app_icon.dart';
 
 /// Opens the category picker under [anchorContext]'s widget
 /// (`docs/design/07-transactions.md` §Category picker): a 230 px popover with
@@ -271,8 +271,8 @@ class _PickerItemState extends State<_PickerItem> {
                 ),
                 if (widget.selected) ...[
                   const SizedBox(width: AppSpacing.sm),
-                  Icon(
-                    LucideIcons400.check,
+                  AppIcon(
+                    AppIcons.check,
                     key: const Key('categoryPickerCheck'),
                     size: AppSizes.iconSmall,
                     color: colors.text,

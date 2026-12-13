@@ -12,8 +12,8 @@ spec gives it its own slot distinct from Loisirs. It also stays childless: the c
 prompt only offers leaves, and the built-in rule pack files every streaming and telecom merchant
 under it.
 
-``icon`` is a Lucide icon name (§10), one fitting glyph per entry; the app draws it from the
-curated set in ``frontend/lib/core/widgets/category_icons.dart``.
+``icon`` is the name of an icon of the Bastide set (§10), one fitting glyph per entry; the app
+draws it from the curated set in ``frontend/lib/core/widgets/category_icons.dart``.
 
 System rows are read-only to users, so the seed owns their icon and slot: a boot rewrites both
 on a row whose values differ from the catalog's, which is how a restyle reaches every install.

@@ -15,7 +15,7 @@ String categoryKindLabel(AppLocalizations l10n, String kind) => switch (kind) {
 
 /// The localized name of a glyph in the form's icon picker.
 ///
-/// The picker offers a curated Lucide set by key (see `CategoryIcons` in
+/// The picker offers a curated icon set by key (see `CategoryIcons` in
 /// `core/widgets/category_icons.dart`), so what is stored is a key the app can
 /// always render — never a raw icon codepoint that a later icon-set change
 /// would turn into a blank square. A key outside the set reads « Autre ».

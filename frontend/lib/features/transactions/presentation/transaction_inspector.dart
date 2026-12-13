@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/l10n/date_display.dart';
 import '../../../core/router/routes.dart';
@@ -26,6 +25,7 @@ import '../application/transaction_selection.dart';
 import '../domain/transaction.dart';
 import 'transaction_category_picker.dart';
 import 'transaction_labels.dart';
+import '../../../core/widgets/app_icon.dart';
 
 /// The inspector pane of the « Toutes » tab (`07-transactions.md` §Inspector
 /// pane) for the selected operation: its header, amount and key/value list,
@@ -50,7 +50,7 @@ class TransactionInspector extends ConsumerWidget {
         if (contextAsync.hasError && details == null)
           NoteLine(
             key: const Key('transactionInspectorError'),
-            icon: LucideIcons400.triangleAlert,
+            icon: AppIcons.triangleAlert,
             text: l10n.transactionInspectorLoadError,
           )
         else ...[
@@ -266,8 +266,8 @@ class _CategorySelectState extends ConsumerState<_CategorySelect> {
                   ),
                 ),
                 const SizedBox(width: AppSpacing.xsPlus),
-                Icon(
-                  LucideIcons400.chevronDown,
+                AppIcon(
+                  AppIcons.chevronDown,
                   size: AppSizes.iconSmall,
                   color: colors.textTertiary,
                 ),
@@ -297,8 +297,8 @@ class _RecurringRow extends ConsumerWidget {
     return Row(
       key: const Key('transactionInspectorRecurring'),
       children: [
-        Icon(
-          LucideIcons400.repeat,
+        AppIcon(
+          AppIcons.repeat,
           size: AppSizes.iconSmall,
           color: colors.textTertiary,
         ),
@@ -346,7 +346,7 @@ class _MarkRecurring extends ConsumerWidget {
       child: AppButton(
         key: const Key('transactionInspectorMarkRecurring'),
         label: l10n.markRecurringAction,
-        icon: LucideIcons400.repeat,
+        icon: AppIcons.repeat,
         variant: AppButtonVariant.ghost,
         onPressed: () => showMarkRecurringDialog(
           context,

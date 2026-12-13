@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/clock/clock_provider.dart';
 import '../../../core/router/routes.dart';
@@ -20,6 +19,7 @@ import 'account_error_localizer.dart';
 import 'account_form.dart';
 import 'account_section.dart';
 import 'card_settlement_warnings.dart';
+import '../../../core/widgets/app_icon.dart';
 
 /// The Comptes panel (`docs/design/05-accounts.md`): the total line, then one
 /// collapsible section per account type, or per institution.
@@ -230,7 +230,7 @@ class _EmptyState extends StatelessWidget {
           PrimaryButton(
             key: const Key('emptyStateAddAccountButton'),
             label: l10n.accountsAddButton,
-            icon: LucideIcons400.plus,
+            icon: AppIcons.plus,
             onPressed: () => showAccountForm(context),
           ),
           AppButton(

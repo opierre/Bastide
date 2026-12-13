@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/l10n/date_display.dart';
 import '../../../core/theme/app_theme.dart';
@@ -13,6 +12,7 @@ import '../../../l10n/app_localizations.dart';
 import '../domain/account.dart';
 import '../domain/account_group.dart';
 import 'linked_cards_button.dart';
+import '../../../core/widgets/app_icon.dart';
 
 /// One section of the accounts panel (`docs/design/05-accounts.md`
 /// §Section): the header bar, which is the toggle, and the group's table
@@ -101,11 +101,11 @@ String accountGroupName(AppLocalizations l10n, AccountGroup group) =>
     };
 
 IconData _typeIcon(AccountTypeGroup group) => switch (group) {
-  AccountTypeGroup.checking => LucideIcons400.landmark,
-  AccountTypeGroup.savings => LucideIcons400.piggyBank,
-  AccountTypeGroup.deferredCard => LucideIcons400.creditCard,
-  AccountTypeGroup.credit => LucideIcons400.handCoins,
-  AccountTypeGroup.other => LucideIcons400.wallet,
+  AccountTypeGroup.checking => AppIcons.landmark,
+  AccountTypeGroup.savings => AppIcons.piggyBank,
+  AccountTypeGroup.deferredCard => AppIcons.creditCard,
+  AccountTypeGroup.credit => AppIcons.handCoins,
+  AccountTypeGroup.other => AppIcons.wallet,
 };
 
 /// The header bar: 1 px `line`, radius 8 (top corners only while open),
@@ -156,10 +156,8 @@ class _SectionHeaderState extends State<_SectionHeader> {
       ),
       child: Row(
         children: [
-          Icon(
-            widget.open
-                ? LucideIcons400.chevronDown
-                : LucideIcons400.chevronRight,
+          AppIcon(
+            widget.open ? AppIcons.chevronDown : AppIcons.chevronRight,
             key: Key(
               widget.open
                   ? 'accountSectionOpen-${group.id}'
@@ -170,7 +168,7 @@ class _SectionHeaderState extends State<_SectionHeader> {
           ),
           const SizedBox(width: AppSpacing.sm),
           if (typeGroup != null)
-            Icon(
+            AppIcon(
               _typeIcon(typeGroup),
               size: AppSizes.iconSmall,
               color: colors.textSecondary,

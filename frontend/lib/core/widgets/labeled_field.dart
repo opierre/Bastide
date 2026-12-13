@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
-
 import '../theme/tokens.dart';
+import 'app_icon.dart';
 
 /// A form control with its label set *above* it rather than floating inside
 /// (`docs/design/00-design-system.md` §6): label 12 `textSecondary`, 5 px
@@ -172,8 +171,8 @@ class ReadOnlyField extends StatelessWidget {
       height: height,
       child: Row(
         children: [
-          Icon(
-            LucideIcons400.lock,
+          AppIcon(
+            AppIcons.lock,
             size: AppSizes.iconSmall,
             color: colors.textTertiary,
           ),

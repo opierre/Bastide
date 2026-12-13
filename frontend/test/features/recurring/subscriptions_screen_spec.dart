@@ -8,12 +8,12 @@ import 'package:bastide/features/recurring/domain/recurring_summary.dart';
 import 'package:bastide/features/recurring/presentation/subscriptions_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../support/fake_api.dart';
 import '../../support/recurring_api.dart';
 import '../../support/recurring_fixtures.dart';
 import '../../support/pump_panel.dart';
+import 'package:bastide/core/widgets/app_icon.dart';
 
 /// The panel's own money formatting, so the expectations can't drift from the
 /// locale's separators (French uses a narrow no-break space before « € »).
@@ -382,7 +382,7 @@ void main() {
       final banner = tester.widget<InlineBanner>(
         find.byKey(const Key('subscriptionsMergeBanner')),
       );
-      expect(banner.icon, LucideIcons400.merge);
+      expect(banner.icon, AppIcons.merge);
       expect(banner.tone, BannerTone.info);
 
       await tester.tap(find.byKey(const Key('subscriptionsMergeAction')));

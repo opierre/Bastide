@@ -2,7 +2,6 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_button.dart';
@@ -15,6 +14,7 @@ import '../data/goals_repository.dart';
 import '../domain/goal.dart';
 import 'goal_image_crop_modal.dart';
 import 'goal_labels.dart';
+import '../../../core/widgets/app_icon.dart';
 
 /// The banner at the top of the goal inspector (`11-goals.md` §Inspector
 /// pane), edge to edge.
@@ -226,7 +226,7 @@ class _EmptyBanner extends ConsumerWidget {
                 : AppButton(
                     key: const Key('goalImageAdd'),
                     label: l10n.goalImageAdd,
-                    icon: LucideIcons400.imagePlus,
+                    icon: AppIcons.imagePlus,
                     onPressed: () => pickGoalImage(context, ref, goal: goal),
                   ),
           ),
@@ -252,13 +252,13 @@ class _ChangeImageMenu extends ConsumerWidget {
         AppMenuItem(
           key: const Key('goalImageReplace'),
           label: l10n.goalImageReplace,
-          leading: const Icon(LucideIcons400.image),
+          leading: const AppIcon(AppIcons.image),
           onPressed: () => pickGoalImage(context, ref, goal: goal),
         ),
         AppMenuItem(
           key: const Key('goalImageRemove'),
           label: l10n.goalImageRemove,
-          leading: const Icon(LucideIcons400.imageOff),
+          leading: const AppIcon(AppIcons.imageOff),
           onPressed: () =>
               ref.read(goalsControllerProvider.notifier).removeImage(goal.id),
         ),
@@ -266,7 +266,7 @@ class _ChangeImageMenu extends ConsumerWidget {
       builder: (context, menu, _) => AppButton(
         key: const Key('goalImageChange'),
         label: l10n.goalImageChange,
-        icon: LucideIcons400.image,
+        icon: AppIcons.image,
         onPressed: () => menu.isOpen ? menu.close() : menu.open(),
       ),
     );

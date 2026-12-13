@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/brand_mark.dart';
@@ -8,6 +7,7 @@ import '../../../core/widgets/note_line.dart';
 import '../../../core/widgets/tomettes.dart';
 import '../../../core/widgets/window_controls.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../core/widgets/app_icon.dart';
 
 /// The signed-out column (`docs/design/02-login.md`, `03-register.md`):
 /// tomettes over the full frame, faded to nothing behind the form
@@ -65,7 +65,7 @@ class AuthScaffold extends StatelessWidget {
                       const SizedBox(height: AppSpacing.fieldGap),
                       NoteLine(
                         key: const Key('authPrivacyLine'),
-                        icon: LucideIcons400.lock,
+                        icon: AppIcons.lock,
                         text: l10n.authPrivacyLine,
                       ),
                     ],

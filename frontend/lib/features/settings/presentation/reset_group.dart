@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_modal.dart';
@@ -10,6 +9,7 @@ import '../application/reset_controller.dart';
 import 'reset_confirm_modal.dart';
 import 'reset_format.dart';
 import 'setting_row.dart';
+import '../../../core/widgets/app_icon.dart';
 
 /// « Réinitialisation » in Settings › Données, last: the way out (export)
 /// is read before the way through.
@@ -39,7 +39,7 @@ class ResetGroup extends ConsumerWidget {
               child: AppButton(
                 key: const Key('settingsResetButton'),
                 label: l10n.settingsResetButton,
-                icon: LucideIcons400.trash2,
+                icon: AppIcons.trash2,
                 variant: AppButtonVariant.danger,
                 onPressed: () => showAppModal<void>(
                   context: context,

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_menu.dart';
@@ -10,6 +9,7 @@ import '../../../l10n/app_localizations.dart';
 import '../application/linked_cards.dart';
 import '../domain/account.dart';
 import 'settlement_rule_dialog.dart';
+import '../../../core/widgets/app_icon.dart';
 
 /// The status after an account's name in the accounts table
 /// (`docs/design/05-accounts.md` §Section): `credit-card` and « 1 carte »,
@@ -42,25 +42,25 @@ class LinkedCardsButton extends ConsumerWidget {
           AppSubmenuItem(
             key: Key('linkedCard-${card.id}'),
             label: card.name,
-            leading: const Icon(LucideIcons400.creditCard),
+            leading: const AppIcon(AppIcons.creditCard),
             menuChildren: [
               _CardAction(
                 key: Key('linkedCardEdit-${card.id}'),
-                icon: LucideIcons400.pencil,
+                icon: AppIcons.pencil,
                 label: l10n.accountEdit,
                 onPressed: () => onEditCard(card),
               ),
               if (card.type == AccountType.deferredCard)
                 _CardAction(
                   key: Key('linkedCardSettlementRule-${card.id}'),
-                  icon: LucideIcons400.listChecks,
+                  icon: AppIcons.listChecks,
                   label: l10n.accountSettlementRule,
                   onPressed: () => showSettlementRuleDialog(context, card),
                 ),
               // Archive, never delete: a card's transactions are history.
               _CardAction(
                 key: Key('linkedCardArchive-${card.id}'),
-                icon: LucideIcons400.archive,
+                icon: AppIcons.archive,
                 label: l10n.accountArchive,
                 onPressed: () => onArchiveCard(card),
               ),
@@ -79,7 +79,7 @@ class LinkedCardsButton extends ConsumerWidget {
             // The row under it opens the account; this opens the cards only.
             onTap: () =>
                 controller.isOpen ? controller.close() : controller.open(),
-            child: StatusText(label: label, icon: LucideIcons400.creditCard),
+            child: StatusText(label: label, icon: AppIcons.creditCard),
           ),
         ),
       ),
@@ -101,6 +101,10 @@ class _CardAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AppMenuItem(label: label, leading: Icon(icon), onPressed: onPressed);
+    return AppMenuItem(
+      label: label,
+      leading: AppIcon(icon),
+      onPressed: onPressed,
+    );
   }
 }
