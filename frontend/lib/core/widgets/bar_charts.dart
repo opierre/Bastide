@@ -16,7 +16,8 @@ import 'motion/measure_tween.dart';
 /// hatched rather than filled. The value axis fits the bars' own range
 /// ([ChartScale.signedBars]), so they fill the plot.
 ///
-/// The first paint draws the bars where they are. When [values] change
+/// The first paint draws the bars where they are, or grows them from the
+/// baseline when [grow] is set (the dashboard, `00` §13). When [values] change
 /// later (the period changes), each bar travels from its height to its new
 /// one on the `measure` clock (`00` §13), through [MeasureTween]; the axis,
 /// the labels and the hover read the new values at once. Under reduced
@@ -30,6 +31,7 @@ class SignedBarChart extends StatelessWidget {
     this.valueLabel,
     this.readouts,
     this.minStep = 1,
+    this.grow = false,
   });
 
   /// One value per period, oldest first.
@@ -39,6 +41,9 @@ class SignedBarChart extends StatelessWidget {
   final String Function(num value)? valueLabel;
   final List<ChartReadout>? readouts;
   final num minStep;
+
+  /// Whether the first paint grows the bars from 0, negatives downwards.
+  final bool grow;
 
   /// About how many gaps the gridlines leave, as on every chart frame.
   static const gridlines = 4;
@@ -70,6 +75,7 @@ class SignedBarChart extends StatelessWidget {
     return MeasureTween<BarHeights>(
       value: BarHeights.of(values),
       tween: BarHeightsTween.new,
+      from: grow ? BarHeights.of(List.filled(values.length, 0)) : null,
       builder: (context, shown, _) => ChartFrame(
         scaleValues: values,
         scale: scale,

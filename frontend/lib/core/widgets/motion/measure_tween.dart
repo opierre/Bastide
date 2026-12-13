@@ -5,8 +5,9 @@ import '../../theme/motion.dart';
 /// A value that travels from its old value to its new one on the `measure`
 /// clock (`00` §13): the one building block for figures, meters and bars.
 ///
-/// The first build draws [value] where it is, without animating; a later
-/// change travels from what is drawn now, so a change that interrupts
+/// The first build draws [value] where it is, without animating, unless
+/// [from] is given: then it grows from [from] (the dashboard's bars, `00`
+/// §13 « First paint »). A later change travels from what is drawn now, so a change that interrupts
 /// another lands on the newest value. Under reduced motion every change
 /// lands at once.
 class MeasureTween<T> extends StatelessWidget {
@@ -15,6 +16,7 @@ class MeasureTween<T> extends StatelessWidget {
     required this.value,
     required this.builder,
     this.tween,
+    this.from,
     this.child,
     this.onEnd,
   });
@@ -31,6 +33,9 @@ class MeasureTween<T> extends StatelessWidget {
   /// an [int] needs [IntTween].
   final Tween<T> Function()? tween;
 
+  /// Where the first paint grows from; null draws [value] where it is.
+  final T? from;
+
   /// Passed to [builder] unchanged: a subtree that does not depend on the
   /// value.
   final Widget? child;
@@ -42,10 +47,12 @@ class MeasureTween<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     final spec = MotionSpec.of(context);
     return TweenAnimationBuilder<T>(
-      // `end` alone, and a fresh tween each build: on first build the tween
-      // starts where it ends, so the value is drawn, not grown; later values
-      // travel from the one on screen.
-      tween: (tween?.call() ?? Tween<T>())..end = value,
+      // A fresh tween each build: on first build it starts at [from], or
+      // where it ends when there is none, so the value is drawn, not grown;
+      // later builds only read `end`, so values travel from the one on screen.
+      tween: (tween?.call() ?? Tween<T>())
+        ..begin = from
+        ..end = value,
       duration: spec.duration(MotionKind.measure),
       curve: spec.curve,
       onEnd: onEnd,
