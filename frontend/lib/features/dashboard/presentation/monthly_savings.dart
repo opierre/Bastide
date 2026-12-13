@@ -86,6 +86,7 @@ class MonthlySavings extends StatelessWidget {
             valueLabel: valueLabel,
             readouts: readouts,
             minStep: 100,
+            grow: true,
           ),
         ),
       ],

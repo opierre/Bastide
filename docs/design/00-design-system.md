@@ -521,7 +521,10 @@ proposal B · Repère).
   clock. Only the figure that heads a block counts; amounts in rows change at once while their
   bars travel. A counting figure uses tabular numerals and nothing beside it on its line moves.
 - **First paint.** Nothing animates when a panel or a chart first appears: values are drawn
-  where they are. Measure only plays on a later change.
+  where they are. Measure only plays on a later change. One exception, the dashboard: each
+  time its panel opens, its bars grow from 0 over `measure`, horizontal bars from their start,
+  vertical bars from the baseline (negatives downwards). Its figures are still drawn where
+  they are (#743).
 - **Panels.** Changing panel has no transition. The sidebar and the title bar never move,
   except the sidebar collapsing and expanding, whose width travels over `move`.
 - **Inspector.** Selecting another row replaces the content at once; the pane never blanks.

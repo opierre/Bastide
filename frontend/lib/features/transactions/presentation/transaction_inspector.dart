@@ -263,7 +263,6 @@ class _CategorySelectState extends ConsumerState<_CategorySelect> {
                 Flexible(
                   child: TransactionCategoryLabel(
                     category: widget.transaction.category,
-                    full: true,
                   ),
                 ),
                 const SizedBox(width: AppSpacing.xsPlus),

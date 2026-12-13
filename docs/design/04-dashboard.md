@@ -153,6 +153,9 @@ label (the width the amount leaves, ellipsis only past it) over its date line ·
 - The income-versus-expense comparison of v1 (« Revenus vs dépenses », grouped bars) is no
   longer on the dashboard: the reading line states both figures and the savings chart shows
   their difference over time.
+- Opening the panel grows the bars of §3a, §3b and §5a from 0 over `measure`: the exception to
+  `00` §13 « First paint ». A month change keeps the travel from old to new values; under
+  reduced motion the bars land at once.
 
 ## Copy
 Delete `navDashboardSubtitle`. Empty state strings per `00` §14. Kept: « en moyenne sur 12
