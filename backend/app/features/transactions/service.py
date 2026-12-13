@@ -60,6 +60,7 @@ class TransactionService:
         page: int,
         include_linked_cards: bool = False,
         import_batch_id: str | None = None,
+        series_id: str | None = None,
         limit: int = PAGE_SIZE,
     ) -> TransactionPage:
         """A filtered, paginated page of the user's transactions, the match count and the net.
@@ -67,7 +68,8 @@ class TransactionService:
         `limit` sets the page size, 1 to `MAX_PAGE_SIZE`. The net sums every matching row.
 
         `include_linked_cards` adds, to an account filter, the rows of the deferred cards
-        settled on that account. `import_batch_id` keeps only the rows that import added.
+        settled on that account. `import_batch_id` keeps only the rows that import added,
+        `series_id` only the occurrences of that recurring series.
 
         Raises:
             TransactionLimitInvalidError: `limit` is out of range.
@@ -86,6 +88,7 @@ class TransactionService:
             page_size=limit,
             include_linked_cards=include_linked_cards,
             import_batch_id=import_batch_id,
+            series_id=series_id,
         )
         return TransactionPage(
             items=ReadPresenter.for_user(self._db, user_id).transactions(items),

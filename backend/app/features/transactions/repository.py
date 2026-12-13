@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session, selectinload
 from app.features.accounts.linked_cards import in_account
 from app.features.accounts.models import Account
 from app.features.categories.models import Category
+from app.features.recurring.models import RecurringOccurrence
 from app.features.transactions.models import Transaction
 
 
@@ -32,6 +33,7 @@ class TransactionRepository:
         page_size: int,
         include_linked_cards: bool = False,
         import_batch_id: str | None = None,
+        series_id: str | None = None,
     ) -> tuple[list[Transaction], int, int]:
         """Filtered, paginated transactions for a user, newest first, with the count and the net.
 
@@ -44,6 +46,7 @@ class TransactionRepository:
 
         An `import_batch_id` filter keeps the rows that import added. A batch of another
         user matches nothing, since the account join already scopes rows to `user_id`.
+        A `series_id` filter keeps the occurrences of that recurring series, scoped the same way.
 
         The net is the signed sum of every row the filters match, across all pages.
 
@@ -60,6 +63,7 @@ class TransactionRepository:
             q=q,
             include_linked_cards=include_linked_cards,
             import_batch_id=import_batch_id,
+            series_id=series_id,
         )
 
         matched = query.subquery()
@@ -89,6 +93,7 @@ class TransactionRepository:
         q: str | None,
         include_linked_cards: bool,
         import_batch_id: str | None,
+        series_id: str | None,
     ) -> Select[tuple[Transaction]]:
         """The user's transactions narrowed by the list's filters, unordered and unpaged."""
         query = (
@@ -116,6 +121,11 @@ class TransactionRepository:
             query = query.where(Transaction.needs_review == needs_review)
         if import_batch_id is not None:
             query = query.where(Transaction.import_batch_id == import_batch_id)
+        if series_id is not None:
+            occurrences = select(RecurringOccurrence.transaction_id).where(
+                RecurringOccurrence.series_id == series_id
+            )
+            query = query.where(Transaction.id.in_(occurrences))
         if q:
             pattern = f"%{q}%"
             query = query.where(
