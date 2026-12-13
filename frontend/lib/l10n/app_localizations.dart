@@ -5045,6 +5045,12 @@ abstract class AppLocalizations {
   /// **'{from} → {to}'**
   String subscriptionDetailChange(String from, String to);
 
+  /// Heading of the series detail's block listing the charges of the series.
+  ///
+  /// In fr, this message translates to:
+  /// **'Opérations'**
+  String get subscriptionDetailOperationsTitle;
+
   /// Foot note under the history: the user is being asked to trust a deduction, so the evidence is part of the screen.
   ///
   /// In fr, this message translates to:

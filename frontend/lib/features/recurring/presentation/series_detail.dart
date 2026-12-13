@@ -21,6 +21,7 @@ import '../../../core/widgets/state_views.dart';
 import '../../../core/widgets/summary_line.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../categories/categories.dart';
+import '../../transactions/transactions.dart';
 import '../application/subscriptions_controller.dart';
 import '../domain/recurring_series.dart';
 import 'add_charges_dialog.dart';
@@ -31,7 +32,8 @@ import 'series_form_modal.dart';
 
 /// One series in full (`docs/design/10` § Series detail): the summary line,
 /// the price-rise banner with its yearly cost, the charge history drawn as a
-/// step line, and the note that the series is deduced from those charges.
+/// step line, the note that the series is deduced from those charges, and the
+/// charges themselves as operations.
 ///
 /// A state of the panel rather than a route: the title bar's crumb
 /// « Abonnements / » leads back to the list.
@@ -247,6 +249,14 @@ class _DetailBody extends ConsumerWidget {
         NoteLine(
           key: const Key('seriesDetailFootnote'),
           text: l10n.subscriptionDetailFootnote,
+        ),
+        const SectionBreak(),
+        SectionHeading(title: l10n.subscriptionDetailOperationsTitle),
+        OperationsTable(
+          key: const Key('seriesDetailOperations'),
+          transactions: ref.watch(seriesTransactionsProvider(series.id)),
+          emptyKey: const Key('seriesDetailNoOperations'),
+          errorText: (error) => localizeRecurringError(l10n, error),
         ),
       ],
     );

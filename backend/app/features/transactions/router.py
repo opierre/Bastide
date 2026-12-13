@@ -44,6 +44,7 @@ async def list_transactions(
     needs_review: bool | None = None,
     q: str | None = None,
     import_batch_id: str | None = None,
+    series_id: str | None = None,
     page: Annotated[int, Query(ge=1)] = 1,
     include_linked_cards: bool = False,
     limit: int = PAGE_SIZE,
@@ -54,6 +55,7 @@ async def list_transactions(
     account. Each row keeps its own `account_id`, so a client can tell the card's apart.
     `category_id` matches that category and its sub-categories.
     `import_batch_id` keeps only the rows that import added.
+    `series_id` keeps only the occurrences of that recurring series.
     `limit` sets the page size, 1 to 200 (default 50).
     `net_minor` sums every matching row across all pages.
     """
@@ -66,6 +68,7 @@ async def list_transactions(
         needs_review=needs_review,
         q=q,
         import_batch_id=import_batch_id,
+        series_id=series_id,
         page=page,
         include_linked_cards=include_linked_cards,
         limit=limit,

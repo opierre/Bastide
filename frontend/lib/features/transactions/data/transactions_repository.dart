@@ -21,6 +21,7 @@ class TransactionsRepository {
     String? categoryId,
     bool? needsReview,
     String? importBatchId,
+    String? seriesId,
     String? q,
     int page = 1,
     bool includeLinkedCards = false,
@@ -38,6 +39,7 @@ class TransactionsRepository {
       'category_id': ?categoryId,
       if (needsReview != null) 'needs_review': '$needsReview',
       'import_batch_id': ?importBatchId,
+      'series_id': ?seriesId,
       if (q != null && q.trim().isNotEmpty) 'q': q.trim(),
     };
     final json =

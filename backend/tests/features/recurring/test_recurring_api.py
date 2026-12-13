@@ -570,3 +570,31 @@ def test_a_series_occurrences_carry_its_id(client: TestClient, tmp_path: Path) -
     assert response.status_code == 200
     [occurrence] = response.json()["occurrences"]
     assert occurrence["transaction"]["recurring_series_id"] == series_id
+
+
+def test_the_transactions_list_filters_to_a_series_newest_first(
+    client: TestClient, tmp_path: Path
+) -> None:
+    owner = register(client)
+    other = register(client, email="bruno@example.com")
+    account_id = create_account(client, owner)
+    series_id = insert_series(
+        tmp_path, owner, account_id, label="STREAMCO", next_expected_date=TODAY
+    )
+    charges = [
+        insert_transaction(
+            tmp_path, account_id, booked_date=date(2026, month, 5), description_clean="STREAMCO"
+        )
+        for month in (1, 2, 3)
+    ]
+    for charge in charges:
+        link_occurrence(tmp_path, series_id, charge)
+    insert_transaction(tmp_path, account_id, description_clean="CAFE DU PORT")
+    url = "/api/v1/transactions"
+
+    response = client.get(url, params={"series_id": series_id}, headers=owner.headers)
+    hidden = client.get(url, params={"series_id": series_id}, headers=other.headers)
+
+    assert response.status_code == 200
+    assert [row["id"] for row in response.json()["items"]] == charges[::-1]
+    assert hidden.json()["items"] == []

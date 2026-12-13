@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/changes/data_change.dart';
+import '../../transactions/transactions.dart';
 import '../data/accounts_repository.dart';
 import '../domain/account.dart';
 import '../domain/account_overview.dart';
@@ -27,11 +28,11 @@ final accountOverviewProvider = FutureProvider.autoDispose
 /// in the Transactions panel filtered to the account — can name its card. Empty while the overview loads, or for an account without
 /// cards.
 final linkedCardsByIdProvider = Provider.autoDispose
-    .family<Map<String, LinkedCard>, String>((ref, accountId) {
+    .family<Map<String, OperationCard>, String>((ref, accountId) {
       final overview = ref.watch(accountOverviewProvider(accountId)).value;
       return {
         for (final card in overview?.linkedCards ?? const <LinkedCard>[])
-          card.accountId: card,
+          card.accountId: (name: card.name, lastDigits: card.cardLastDigits),
       };
     });
 

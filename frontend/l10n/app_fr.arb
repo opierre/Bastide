@@ -4080,6 +4080,10 @@
       }
     }
   },
+  "subscriptionDetailOperationsTitle": "Opérations",
+  "@subscriptionDetailOperationsTitle": {
+    "description": "Heading of the series detail's block listing the charges of the series."
+  },
   "subscriptionDetailFootnote": "La série est déduite de ces prélèvements. Vérifiez-les avant de confirmer un changement.",
   "@subscriptionDetailFootnote": {
     "description": "Foot note under the history: the user is being asked to trust a deduction, so the evidence is part of the screen."
