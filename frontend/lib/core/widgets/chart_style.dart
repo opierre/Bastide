@@ -121,6 +121,15 @@ abstract final class ChartPaints {
     );
   }
 
+  /// The hovered point's vertical guide on a line, 1 px `lineStrong`, from
+  /// the top of the plot to the axis band (`00` §9).
+  static void hoverGuide(
+    AppColors colors,
+    Canvas canvas,
+    Offset from,
+    Offset to,
+  ) => zeroLine(colors, canvas, from, to);
+
   /// Hatches [region]: what is not yet a fact (the month in progress, a
   /// projected value, a value held flat between two declarations). 45°
   /// lines, 1.5 px on a 5 px pitch, in the mark's own [color], inside a 1 px

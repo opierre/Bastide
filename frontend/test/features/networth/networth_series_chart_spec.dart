@@ -40,6 +40,25 @@ void _useDesktopSurface(WidgetTester tester) {
   addTearDown(tester.view.reset);
 }
 
+/// A vertical line on the plot: the hovered point's guide, the only one a
+/// line chart draws.
+final _verticalGuide = paints
+  ..something(
+    (method, args) =>
+        method == #drawLine &&
+        (args[0] as Offset).dx == (args[1] as Offset).dx &&
+        (args[0] as Offset).dy != (args[1] as Offset).dy,
+  );
+
+RenderObject _plotPaint(WidgetTester tester) => tester.renderObject(
+  find
+      .descendant(
+        of: find.byKey(const Key('networthSeriesPlot')),
+        matching: find.byType(CustomPaint),
+      )
+      .first,
+);
+
 String? _text(WidgetTester tester, String key) =>
     tester.widget<Text>(find.byKey(Key(key))).data;
 
@@ -59,7 +78,9 @@ void main() {
     expect(_text(tester, 'networthSeriesRange'), 'juin 2025 – mai 2026');
   });
 
-  testWidgets('hovering near a month names its net worth', (tester) async {
+  testWidgets('hovering near a month names its net worth under a guide', (
+    tester,
+  ) async {
     _useDesktopSurface(tester);
     await tester.pumpWidget(_wrap(testNetworthSummary()));
     await tester.pumpAndSettle();
@@ -67,6 +88,7 @@ void main() {
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
     await mouse.addPointer(location: Offset.zero);
     addTearDown(mouse.removePointer);
+    expect(_plotPaint(tester), isNot(_verticalGuide));
     // Past the last point, over the plot's top: the nearest month answers.
     final last = tester.getRect(find.byKey(const Key('networthSeriesSlot-11')));
     await mouse.moveTo(last.topRight + const Offset(-1, 4));
@@ -86,10 +108,12 @@ void main() {
       card,
       contains(AppFormats.forLocale('fr').money(28267079, currency: 'EUR')),
     );
+    expect(_plotPaint(tester), _verticalGuide);
 
     await mouse.moveTo(Offset.zero);
     await tester.pump();
     expect(find.byKey(const Key('networthSeriesTooltip')), findsNothing);
+    expect(_plotPaint(tester), isNot(_verticalGuide));
   });
 
   group('declared history', () {
