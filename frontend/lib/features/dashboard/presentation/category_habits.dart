@@ -302,6 +302,7 @@ class _HabitRow extends ConsumerWidget {
             tone: row.isOver ? RepereTone.over : RepereTone.normal,
             markFraction: CategoryHabit.averageMarkFraction,
             reserveLabelSpace: false,
+            grow: true,
             semanticLabel: AppFormats.forLocale(
               locale,
             ).money(row.averageMinor!, currency: currency),

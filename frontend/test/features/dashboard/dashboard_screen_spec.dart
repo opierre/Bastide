@@ -98,6 +98,14 @@ Future<void> _pump(
 
 Finder _byKey(String key) => find.byKey(Key(key));
 
+List<double> _barWidths(WidgetTester tester) {
+  final bars = _byKey('dashboardSpendingBar');
+  return [
+    for (var i = 0; i < bars.evaluate().length; i++)
+      tester.getSize(bars.at(i)).width,
+  ];
+}
+
 Text _figure(WidgetTester tester, String key) => tester.widget<Text>(
   find.descendant(
     of: _byKey(key),
@@ -227,6 +235,40 @@ void main() {
         tester.getTopLeft(bars.at(0)).dx,
         tester.getTopLeft(bars.at(6)).dx,
       );
+    });
+  });
+
+  group('opening the panel', () {
+    /// The first frame the spending bars are drawn on, and their widths.
+    Future<List<double>> firstBarWidths(WidgetTester tester) async {
+      _useDesktopSurface(tester);
+      await tester.pumpWidget(_wrap(state: _state()));
+      final bars = find.byKey(const Key('dashboardSpendingBar'));
+      for (var i = 0; i < 20 && bars.evaluate().isEmpty; i++) {
+        await tester.pump();
+      }
+      return _barWidths(tester);
+    }
+
+    testWidgets('the bars grow from 0 to their length', (tester) async {
+      final first = await firstBarWidths(tester);
+      await tester.pumpAndSettle();
+      expect(first.first, lessThan(_barWidths(tester).first));
+    });
+
+    testWidgets('with reduce motion, the bars are drawn at full length', (
+      tester,
+    ) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+
+      final first = await firstBarWidths(tester);
+      await tester.pumpAndSettle();
+      expect(first, isNotEmpty);
+      expect(first, _barWidths(tester));
     });
   });
 
