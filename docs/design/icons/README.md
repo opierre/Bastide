@@ -12,7 +12,8 @@ at 1× (a 96 DPI display) each line renders as two grey columns instead of one s
 Every glyph the app uses (146) was extracted from the bundled `LucideVariable-w400.ttf`,
 rasterised at 14, 16 and 20 px at 1×, and scored. The glyphs below are the ones where a redraw on
 the target size's own pixel grid is clearly sharper. Open `index.html` to compare them at 1× and
-enlarged ×6 without smoothing, in both themes.
+enlarged ×6 without smoothing, in both themes. `../vB_icons/index.html` shows them in the mockup
+(toolbar « Icônes » : Grille / Lucide), at the app sizes 20, 16 and 14 px.
 
 ## Family rules
 
