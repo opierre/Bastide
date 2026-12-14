@@ -167,11 +167,16 @@ class _SectionHeaderState extends State<_SectionHeader> {
             color: colors.textTertiary,
           ),
           const SizedBox(width: AppSpacing.sm),
+          // The type icon takes the monogram's height, so the bar keeps one
+          // height under either grouping.
           if (typeGroup != null)
-            AppIcon(
-              _typeIcon(typeGroup),
-              size: AppSizes.iconSmall,
-              color: colors.textSecondary,
+            SizedBox(
+              height: MonogramAvatar.small,
+              child: AppIcon(
+                _typeIcon(typeGroup),
+                size: AppSizes.iconSmall,
+                color: colors.textSecondary,
+              ),
             )
           else
             MonogramAvatar(
