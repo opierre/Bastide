@@ -255,11 +255,21 @@ void main() {
     ) async {
       final store = _MemoryLayoutStore();
       await _pump(tester, _wrap(backend: _backend(_mixed()), store: store));
+      final typeHeader = tester.getSize(
+        find.byKey(const Key('accountSectionHeader-type:checking')),
+      );
 
       await tester.tap(find.byKey(const Key('accountsGroupingByInstitution')));
       await tester.pumpAndSettle();
 
       expect(store.groupings['u1'], 'institution');
+      // The header keeps its height, so the layout does not jump.
+      expect(
+        tester
+            .getSize(find.byKey(const Key('accountSectionHeader-institution:')))
+            .height,
+        typeHeader.height,
+      );
       // By descending subtotal, « Sans établissement » last.
       final ids = [
         'institution:Caisse Locale',
