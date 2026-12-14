@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../theme/tokens.dart';
+import 'app_icon.dart';
 
 /// A note: something to know, not to act on
 /// (`docs/design/00-design-system.md` §7). A 16 px `textTertiary` icon and
@@ -15,7 +15,7 @@ class NoteLine extends StatelessWidget {
   const NoteLine({
     super.key,
     required this.text,
-    this.icon = LucideIcons400.info,
+    this.icon = AppIcons.info,
     this.singleLine = false,
   });
 
@@ -41,7 +41,7 @@ class NoteLine extends StatelessWidget {
           padding: singleLine
               ? EdgeInsets.zero
               : const EdgeInsets.only(top: AppSpacing.xxs),
-          child: Icon(
+          child: AppIcon(
             icon,
             size: AppSizes.iconSmall,
             color: colors.textTertiary,

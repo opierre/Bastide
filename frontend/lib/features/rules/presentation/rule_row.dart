@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/l10n/category_display.dart';
 import '../../../core/theme/tokens.dart';
@@ -12,6 +11,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../categories/categories.dart';
 import '../domain/rule.dart';
 import 'rule_labels.dart';
+import '../../../core/widgets/app_icon.dart';
 
 /// The columns of the rules table (`docs/design/08` §Rules pane). The table
 /// runs edge to edge, so its first and last cells sit 32 px in: an empty
@@ -119,8 +119,8 @@ class RuleRow extends StatelessWidget {
                   cursor: SystemMouseCursors.click,
                   child: GestureDetector(
                     onTap: () {},
-                    child: Icon(
-                      LucideIcons400.gripVertical,
+                    child: AppIcon(
+                      AppIcons.gripVertical,
                       size: AppSizes.iconSmall,
                       color: colors.textTertiary,
                     ),

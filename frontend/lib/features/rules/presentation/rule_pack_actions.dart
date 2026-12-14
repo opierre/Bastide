@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_button.dart';
@@ -10,6 +9,7 @@ import '../domain/rule_pack.dart';
 import '../../../core/widgets/app_tooltip.dart';
 import 'rule_pack_export_sheet.dart';
 import 'rule_pack_import_sheet.dart';
+import '../../../core/widgets/app_icon.dart';
 
 /// The pack actions at the right of the rules pane's header, one secondary
 /// icon button each, 8 px apart: 28 px high with the §6 0 10 padding around
@@ -36,7 +36,7 @@ class RulePackActions extends ConsumerWidget {
       children: [
         _PackActionButton(
           key: const Key('rulePackImportButton'),
-          icon: LucideIcons400.fileUp,
+          icon: AppIcons.fileUp,
           tooltip: l10n.rulePackImportFile,
           onPressed: () => startRulePackImport(context, ref),
         ),
@@ -45,14 +45,14 @@ class RulePackActions extends ConsumerWidget {
         if (firstBuiltin != null)
           _PackActionButton(
             key: const Key('rulePackImportBuiltinButton'),
-            icon: LucideIcons400.packagePlus,
+            icon: AppIcons.packagePlus,
             tooltip: l10n.rulePackImportBuiltin(firstBuiltin.name),
             onPressed: () =>
                 startRulePackImport(context, ref, builtinId: firstBuiltin.id),
           ),
         _PackActionButton(
           key: const Key('rulePackExportButton'),
-          icon: LucideIcons400.fileDown,
+          icon: AppIcons.fileDown,
           tooltip: l10n.rulePackExportAction,
           onPressed: () => startRulePackExport(context, ref),
         ),
@@ -120,7 +120,7 @@ class BuiltinPackOffer extends ConsumerWidget {
         AppButton(
           key: const Key('emptyStateBuiltinPackButton'),
           label: l10n.rulePackStartWith(pack.name, pack.ruleCount),
-          icon: LucideIcons400.packagePlus,
+          icon: AppIcons.packagePlus,
           onPressed: () =>
               startRulePackImport(context, ref, builtinId: pack.id),
         ),

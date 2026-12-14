@@ -220,7 +220,7 @@ Mockup: any panel.
 - **Window controls** (Windows and Linux): the app draws its own; there is no native title
   bar. Réduire, Agrandir / Restaurer, Fermer sit at the right end of the title bar, 8 px after
   the last contextual control; the bar then has no right padding, so Fermer meets the window
-  corner. Each control is 46 × 48, no border, no radius, a 16 px Lucide icon in
+  corner. Each control is 46 × 48, no border, no radius, a 16 px icon in
   `textSecondary` (`minus`, `square`, `copy` for restore, `x`): 16 px is what the system draws,
   so these keep it while other icons are 20 px (`windowControlIcon`). The `minus` sits at the
   bottom of its box, as on Windows: its stroke rests on the bottom edge of the other glyphs. Hover: `hover` ground, icon
@@ -243,7 +243,7 @@ Mockup: any panel.
   and draws its own (tables and panes that run edge to edge).
 - No bottom bar. No texture or decoration on the window frame.
 
-Navigation icons (Lucide): `layout-dashboard`, `wallet`, `arrow-left-right`, `download`, `tags`,
+Navigation icons: `layout-dashboard`, `wallet`, `arrow-left-right`, `download`, `tags`,
 `repeat`, `flag`, `house`, `chart-line`, `calculator`, `chart-pie`, `settings`.
 
 ## 6. Controls
@@ -447,13 +447,24 @@ period changes, bars travel to their new height (§13, Measure).
 
 ## 10. Iconography
 
-Lucide only (`lucide_icons_flutter`, weight 400: a 2-unit stroke on Lucide's 24-unit grid,
-about 1.3 px at 16 px), navigation included. The lighter 1.5-unit weight drew a 1 px stroke at
-16 px that fell between pixels and read as blurry next to the text. 20 px by default, 16 px
-inside buttons, selects, banners, notes and category menus, 14 px in status text; the window
-controls keep 16 px (§5). An icon sits on whole logical pixels:
-centre it in an even-sized box. A
-category stores its icon as a Lucide name. No emoji, no Unicode glyph standing in for an icon.
+The Bastide set only, navigation included: `docs/design/icons/`, drawn from Lucide's shapes
+and named as Lucide names them. 20 px by default, 16 px inside buttons, selects, banners, notes
+and category menus, 14 px in status text; the window controls keep 16 px (§5). Each icon is
+drawn once per size, on that size's own pixel grid, because Lucide's 24-unit grid divides none
+of them and its strokes fell between pixels:
+
+| Size | Stroke | Placement |
+|---|---|---|
+| 20 px | 2 px | Centred on whole pixels: both edges solid |
+| 16 px, 14 px | 1.5 px | Centred on .25 or .75: the outer edge solid |
+
+Round caps and joins; a dot is a solid square of the stroke's width (2 px for Lucide's larger
+dots). The app draws them from fonts built by `tools/build_icon_font.py`, one family per size,
+through `AppIcon`, which picks the master for the size it renders at; another size takes the
+nearest master. No Material icon ships: Material's font is off, and a font of the same name
+holds our drawings of the few icons Material widgets draw themselves (the date picker's
+arrows). An icon sits on whole logical pixels: centre it in an even-sized box. A
+category stores its icon as the icon's name. No emoji, no Unicode glyph standing in for an icon.
 Every system category, subcategories included, has a glyph of its own, picked in
 `backend/app/core/seed.py` and drawn from `frontend/lib/core/widgets/category_icons.dart`; the
 category form's picker offers a shorter curated set.

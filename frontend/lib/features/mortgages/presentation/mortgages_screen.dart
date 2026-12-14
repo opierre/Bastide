@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/clock/clock_provider.dart';
 import '../../../core/l10n/formats.dart';
@@ -20,6 +19,7 @@ import 'mortgage_detail.dart';
 import 'mortgage_form_modal.dart';
 import 'mortgage_labels.dart';
 import 'trajectory_chart.dart';
+import '../../../core/widgets/app_icon.dart';
 
 /// The Crédits panel (`docs/design/12-credits.md`): the summary line with the
 /// debt ratio, the loans table and the trajectory chart; or one loan's detail.
@@ -100,7 +100,7 @@ class MortgagesTopBarActions extends ConsumerWidget {
     return PrimaryButton(
       key: const Key('addMortgageButton'),
       label: l10n.mortgagesAdd,
-      icon: LucideIcons400.plus,
+      icon: AppIcons.plus,
       onPressed: () => showMortgageForm(context),
     );
   }
@@ -125,7 +125,7 @@ class _MortgagesList extends ConsumerWidget {
           action: PrimaryButton(
             key: const Key('mortgagesEmptyCta'),
             label: l10n.mortgagesAdd,
-            icon: LucideIcons400.plus,
+            icon: AppIcons.plus,
             onPressed: () => showMortgageForm(context),
           ),
         ),

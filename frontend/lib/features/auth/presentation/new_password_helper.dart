@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/labeled_field.dart';
 import '../../../l10n/app_localizations.dart';
 import '../domain/password_rule.dart';
+import '../../../core/widgets/app_icon.dart';
 
 /// The 11 px line under a new password (`03-register.md`). It states the
 /// length rule rather than scoring the password's strength:
@@ -44,8 +44,8 @@ class NewPasswordHelper extends StatelessWidget {
         padding: const EdgeInsets.only(top: AppSpacing.xs),
         child: Row(
           children: [
-            Icon(
-              LucideIcons400.check,
+            AppIcon(
+              AppIcons.check,
               size: AppSizes.iconSmall,
               color: context.colors.positive,
             ),

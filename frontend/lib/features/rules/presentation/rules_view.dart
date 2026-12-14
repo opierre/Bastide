@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_link.dart';
@@ -22,6 +21,7 @@ import 'rule_editor_modal.dart';
 import 'rule_error_localizer.dart';
 import 'rule_pack_actions.dart';
 import 'rule_row.dart';
+import '../../../core/widgets/app_icon.dart';
 
 /// The rules pane of the categories panel (`docs/design/08` §Rules pane):
 /// « Règles », the category it is filtered on, the priority note and the
@@ -200,8 +200,8 @@ class _CategoryFilterSelect extends ConsumerWidget {
                     onTap: () => ref
                         .read(rulesCategoryFilterProvider.notifier)
                         .set(null),
-                    child: Icon(
-                      LucideIcons400.x,
+                    child: AppIcon(
+                      AppIcons.x,
                       size: AppSizes.iconSmall,
                       color: colors.textTertiary,
                     ),
@@ -369,7 +369,7 @@ class RulesEmptyState extends StatelessWidget {
           PrimaryButton(
             key: const Key('emptyStateAddRuleButton'),
             label: l10n.rulesAddButton,
-            icon: LucideIcons400.plus,
+            icon: AppIcons.plus,
             onPressed: () => showRuleEditor(context),
           ),
           if (extraAction != null) ...[

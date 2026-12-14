@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../clock/clock_provider.dart';
@@ -11,6 +10,7 @@ import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
 import 'app_modal.dart';
 import 'app_tooltip.dart';
+import 'app_icon.dart';
 
 /// The shape the field parses: the one [AppFormats.numericDate] prints.
 DateFormat _inputFormat(String locale) => DateFormat.yMd(locale);
@@ -32,12 +32,27 @@ Future<DateTime?> _showCalendar(
     builder: (context) => Localizations.override(
       context: context,
       locale: locale,
-      child: SafeArea(
-        child: DatePickerDialog(
-          initialDate: initialDate,
-          firstDate: firstDate,
-          lastDate: lastDate,
-          initialCalendarMode: initialCalendarMode,
+      // The dialog's own arrows and switches (our drawings under Material's
+      // font name, see pubspec.yaml) at the 20 px their master is drawn for,
+      // not Material's 24, so they stay on the pixel grid.
+      child: IconButtonTheme(
+        data: IconButtonThemeData(
+          style:
+              (Theme.of(context).iconButtonTheme.style ?? const ButtonStyle())
+                  .copyWith(
+                    iconSize: const WidgetStatePropertyAll(AppSizes.icon),
+                  ),
+        ),
+        child: IconTheme.merge(
+          data: const IconThemeData(size: AppSizes.icon),
+          child: SafeArea(
+            child: DatePickerDialog(
+              initialDate: initialDate,
+              firstDate: firstDate,
+              lastDate: lastDate,
+              initialCalendarMode: initialCalendarMode,
+            ),
+          ),
         ),
       ),
     ),
@@ -218,7 +233,7 @@ InputDecoration _calendarDecoration(
         iconSize: AppSizes.iconSmall,
         visualDensity: VisualDensity.compact,
         padding: EdgeInsets.zero,
-        icon: Icon(LucideIcons400.calendar, color: context.colors.textTertiary),
+        icon: AppIcon(AppIcons.calendar, color: context.colors.textTertiary),
       ),
     ),
     // The 32 px field height is measured without an icon in it; left at

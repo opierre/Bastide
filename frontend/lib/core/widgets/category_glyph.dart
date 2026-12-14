@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../l10n/category_display.dart';
 import '../theme/tokens.dart';
 import 'category_icons.dart';
+import 'app_icon.dart';
 
 /// A category's glyph in its hue, 16 px: what leads each entry of a category
 /// menu (`docs/design/00-design-system.md` §7 Category label).
@@ -28,7 +29,7 @@ class CategoryGlyph extends StatelessWidget {
     final key =
         CategoryIcons.resolveKey(icon) ??
         CategoryIcons.slugKeys[categorySlugFor(name: name, kind: kind)];
-    return Icon(
+    return AppIcon(
       CategoryIcons.forKey(key),
       size: AppSizes.iconSmall,
       color: context.categoryColors.forSlot(slot),

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_modal.dart';
@@ -14,6 +13,7 @@ import '../../../l10n/app_localizations.dart';
 import '../application/rule_packs_controller.dart';
 import '../domain/rule_pack.dart';
 import 'rule_error_localizer.dart';
+import '../../../core/widgets/app_icon.dart';
 
 /// Builds the export and opens the review sheet.
 ///
@@ -165,7 +165,7 @@ class _RulePackExportSheetState extends ConsumerState<RulePackExportSheet>
             else
               NoteLine(
                 key: const Key('rulePackExportLogoCount'),
-                icon: LucideIcons400.image,
+                icon: AppIcons.image,
                 text: l10n.rulePackExportLogoCount(_export.logoCount),
               ),
           ],
@@ -208,7 +208,7 @@ class _RulePackExportSheetState extends ConsumerState<RulePackExportSheet>
               if (i > 0) const SizedBox(height: AppSpacing.xsPlus),
               NoteLine(
                 key: Key('rulePackOmitted-${rule.ruleId}'),
-                icon: LucideIcons400.circleMinus,
+                icon: AppIcons.circleMinus,
                 text: switch (rule.reason) {
                   RuleOmissionReason.regex => l10n.rulePackOmittedRegex(
                     rule.pattern,

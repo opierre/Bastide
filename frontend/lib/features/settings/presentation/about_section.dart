@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/app_info.dart';
 import '../../../core/theme/app_theme.dart';
@@ -13,6 +12,7 @@ import '../../../l10n/app_localizations.dart';
 import '../application/about_info.dart';
 import 'setting_row.dart';
 import 'update_check_row.dart';
+import '../../../core/widgets/app_icon.dart';
 
 /// The Plan mark in the header row (`09-settings.md` §À propos).
 const _markSize = 44.0;
@@ -157,7 +157,7 @@ class _DataLocationRow extends ConsumerWidget {
         AppButton(
           key: const Key('settingsAboutDataOpen'),
           label: l10n.settingsAboutDataOpen,
-          icon: LucideIcons400.folderOpen,
+          icon: AppIcons.folderOpen,
           onPressed: location == null ? null : () => open(location.dataDir),
         ),
       ],
@@ -190,7 +190,7 @@ class _LicenseRow extends ConsumerWidget {
             AppButton(
               key: const Key('settingsAboutSourceCode'),
               label: l10n.settingsAboutSourceCode,
-              icon: LucideIcons400.externalLink,
+              icon: AppIcons.externalLink,
               onPressed: () => open(sourceCodeUrl),
             ),
             AppButton(

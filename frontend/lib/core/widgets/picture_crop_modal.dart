@@ -4,7 +4,6 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../pictures/pictures.dart';
@@ -13,6 +12,7 @@ import 'app_modal.dart';
 import 'app_slider.dart';
 import 'focus_ring.dart';
 import 'primary_button.dart';
+import 'app_icon.dart';
 
 // Scroll distance per e-fold of zoom. Flutter's default (200) zooms ~1.6× per
 // wheel notch; 1000 gives ~1.1× steps, fine enough to frame a face precisely.
@@ -253,11 +253,7 @@ class _PictureCropModalState extends State<PictureCropModal> {
       width: viewport.width,
       child: Row(
         children: [
-          Icon(
-            LucideIcons400.zoomOut,
-            size: AppSizes.iconSmall,
-            color: iconColor,
-          ),
+          AppIcon(AppIcons.zoomOut, size: AppSizes.iconSmall, color: iconColor),
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: LayoutBuilder(
@@ -274,11 +270,7 @@ class _PictureCropModalState extends State<PictureCropModal> {
             ),
           ),
           const SizedBox(width: AppSpacing.sm),
-          Icon(
-            LucideIcons400.zoomIn,
-            size: AppSizes.iconSmall,
-            color: iconColor,
-          ),
+          AppIcon(AppIcons.zoomIn, size: AppSizes.iconSmall, color: iconColor),
           const SizedBox(width: AppSpacing.sm),
           // Sized to the widest value, so the slider never shifts as the
           // printed figure changes.

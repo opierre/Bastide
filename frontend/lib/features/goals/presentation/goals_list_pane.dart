@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/tokens.dart';
@@ -18,6 +17,7 @@ import '../data/goals_repository.dart';
 import '../domain/goal.dart';
 import 'goal_inspector.dart';
 import 'goal_labels.dart';
+import '../../../core/widgets/app_icon.dart';
 
 /// The list pane of the Objectifs panel (`11-goals.md` §List pane), top to
 /// bottom 16 px apart: the summary line, the over-allocation banner, the
@@ -109,7 +109,7 @@ class GoalsListPane extends ConsumerWidget {
           const SizedBox(height: AppSpacing.md),
           NoteLine(
             key: const Key('goalsNote'),
-            icon: LucideIcons400.lock,
+            icon: AppIcons.lock,
             text: l10n.goalsNote,
           ),
         ],

@@ -1,20 +1,20 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../theme/tokens.dart';
+import 'app_icon.dart';
 
 /// What a [StatusText] reports, and its default icon
 /// (`docs/design/00-design-system.md` §7).
 enum StatusTone {
   /// Success, done: `positive`, `check`.
-  positive(LucideIcons400.check),
+  positive(AppIcons.check),
 
   /// Worth a look: `warning`, `triangle-alert`. Pass `trending-up` for a price
   /// rise or `clock-alert` for a late charge.
-  warning(LucideIcons400.triangleAlert),
+  warning(AppIcons.triangleAlert),
 
   /// Failure: `negative`, `circle-x`.
-  negative(LucideIcons400.circleX),
+  negative(AppIcons.circleX),
 
   /// A settled or descriptive state (an account type, « Système »):
   /// `textSecondary`, no icon unless one is given.
@@ -60,7 +60,7 @@ class StatusText extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (icon != null) ...[
-          Icon(icon, size: AppSizes.iconStatus, color: color),
+          AppIcon(icon, size: AppSizes.iconStatus, color: color),
           const SizedBox(width: AppSpacing.xs),
         ],
         Flexible(

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/inspector_pane.dart';
@@ -11,6 +10,7 @@ import '../application/goals_controller.dart';
 import 'goal_form_modal.dart';
 import 'goal_inspector.dart';
 import 'goals_list_pane.dart';
+import '../../../core/widgets/app_icon.dart';
 
 /// The Objectifs panel (`docs/design/11-goals.md`): a flush panel of two
 /// panes, the goals list and the inspector of the selected goal.
@@ -42,7 +42,7 @@ class GoalsScreen extends ConsumerWidget {
               action: PrimaryButton(
                 key: const Key('goalsEmptyAddButton'),
                 label: l10n.goalsAdd,
-                icon: LucideIcons400.plus,
+                icon: AppIcons.plus,
                 onPressed: () => showGoalForm(context),
               ),
             ),
@@ -93,7 +93,7 @@ class GoalsTopBarActions extends ConsumerWidget {
     return PrimaryButton(
       key: const Key('addGoalButton'),
       label: l10n.goalsAdd,
-      icon: LucideIcons400.plus,
+      icon: AppIcons.plus,
       onPressed: () => showGoalForm(context),
     );
   }

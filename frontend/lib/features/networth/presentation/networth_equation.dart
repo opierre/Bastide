@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/l10n/formats.dart';
 import '../../../core/theme/app_theme.dart';
@@ -9,6 +8,7 @@ import '../../../core/widgets/amount_text.dart';
 import '../../../core/widgets/status_text.dart';
 import '../../../l10n/app_localizations.dart';
 import '../domain/networth_summary.dart';
+import '../../../core/widgets/app_icon.dart';
 
 /// Block 1 of the Synthèse (`15-synthese.md` §1), read as a sum: « Actif »
 /// − « Passif » = « Patrimoine net ». Items bottom-aligned, 28 px apart.
@@ -118,9 +118,9 @@ class NetworthEquation extends StatelessWidget {
     return StatusText(
       key: const Key('networthDelta'),
       icon: switch (delta) {
-        > 0 => LucideIcons400.trendingUp,
-        < 0 => LucideIcons400.trendingDown,
-        _ => LucideIcons400.minus,
+        > 0 => AppIcons.trendingUp,
+        < 0 => AppIcons.trendingDown,
+        _ => AppIcons.minus,
       },
       label: l10n.networthDeltaCaption(
         AppFormats.forLocale(

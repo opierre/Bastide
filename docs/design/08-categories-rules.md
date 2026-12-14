@@ -61,7 +61,7 @@ confirmed) · « Annuler » · « Enregistrer ».
 
 ### Category form (modal, 480 px)
 Nom · Type (Dépense, Revenu, Transfert) · Parent (select, optional) · Icône (a grid of the
-curated Lucide set, 32 px cells, selected cell `hover` + `accent` outline; each cell is named in
+curated icon set, 32 px cells, selected cell `hover` + `accent` outline; each cell is named in
 French, « Tirelire » for `piggy-bank`) · Couleur (the eleven category slots as 20 px squares, named
 Bleu, Orange, Vert, Ambre, Rose, Violet, Prune, Cyan, Olive, Brun, Gris; the selected one takes the `accent` outline and a
 12 px `check` in `bg` in dark and `text` in light, at least 3:1 on every slot). With a parent set, Type, Icône and Couleur are hidden and the

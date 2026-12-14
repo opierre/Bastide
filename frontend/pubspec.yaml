@@ -4,7 +4,7 @@ publish_to: 'none'
 
 # The app version, kept equal to the backend's (see the versioning skill); the
 # build number after `+` is the installers' own counter.
-version: 0.2.0-dev.169+5
+version: 0.2.0-dev.170+5
 
 environment:
   sdk: ^3.12.0
@@ -37,7 +37,6 @@ dependencies:
   # Native memory for the Windows job object that ends the backend with the
   # app (core/backend/windows_job.dart).
   ffi: ^2.2.0
-  lucide_icons_flutter: ^4.0.3
   # Device-local UI preferences that are not the user's data and so do not
   # belong in the backend: the collapsed sidebar (core/storage/ui_preferences).
   shared_preferences: ^2.5.6
@@ -55,15 +54,16 @@ dev_dependencies:
   mocktail: ^1.0.5
 
 flutter:
-  uses-material-design: true
+  # Off: every icon is ours. The `MaterialIcons` family below holds our
+  # drawings of the few icons Material widgets draw on their own.
+  uses-material-design: false
 
   generate: true
 
   # Third-party notices the app registers with Flutter's LicenseRegistry
-  # (`lib/core/third_party_licenses.dart`). Lucide's ISC notice must travel
-  # with every copy of the icons; the package that ships the font carries only
-  # its own MIT licence. The SIL OFL likewise requires its text to ship with
-  # the bundled Geist and Geist Mono fonts.
+  # (`lib/core/third_party_licenses.dart`). The Bastide icons are drawn from
+  # Lucide's, so Lucide's ISC notice travels with them. The SIL OFL likewise
+  # requires its text to ship with the bundled Geist and Geist Mono fonts.
   assets:
     - assets/licenses/lucide/LICENSE
     - assets/fonts/Geist/OFL.txt
@@ -89,3 +89,19 @@ flutter:
       fonts:
         - asset: assets/fonts/GeistMono/static/GeistMono-Regular.ttf
           weight: 400
+  # The Bastide icon set, one family per size it is drawn for (20, 16, 14 px),
+  # built from docs/design/icons by tools/build_icon_font.py. Draw an icon with
+  # `AppIcon`, which picks the family for its size. See
+  # docs/design/00-design-system.md §10.
+    - family: BastideIcons20
+      fonts:
+        - asset: assets/fonts/BastideIcons/BastideIcons20.ttf
+    - family: BastideIcons16
+      fonts:
+        - asset: assets/fonts/BastideIcons/BastideIcons16.ttf
+    - family: BastideIcons14
+      fonts:
+        - asset: assets/fonts/BastideIcons/BastideIcons14.ttf
+    - family: MaterialIcons
+      fonts:
+        - asset: assets/fonts/BastideIcons/MaterialIcons.ttf

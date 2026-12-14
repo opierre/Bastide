@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/l10n/card_display.dart';
 import '../../../core/l10n/category_display.dart';
@@ -18,6 +17,7 @@ import '../../../core/widgets/note_line.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../l10n/app_localizations.dart';
 import '../domain/transaction.dart';
+import '../../../core/widgets/app_icon.dart';
 
 /// The fixed widths of the operations table's right-hand columns.
 const operationDateColumn = 96.0;
@@ -88,7 +88,7 @@ class OperationsTable extends StatelessWidget {
         ],
       ),
       AsyncError(:final error) => NoteLine(
-        icon: LucideIcons400.triangleAlert,
+        icon: AppIcons.triangleAlert,
         text: errorText(error),
       ),
       _ => SkeletonPulse(
@@ -156,7 +156,7 @@ class _OperationRow extends StatelessWidget {
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(
+                        AppIcon(
                           cardRowIcon,
                           key: const Key('transactionRowAccountIcon'),
                           size: AppSizes.iconStatus,

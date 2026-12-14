@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
 import 'focus_tap.dart';
+import 'app_icon.dart';
 
 /// One column of a table: its header label and how it takes width.
 @immutable
@@ -160,8 +160,8 @@ class _HeaderLabel extends StatelessWidget {
         ),
         if (sorted) ...[
           const SizedBox(width: AppSpacing.xxs),
-          Icon(
-            ascending ? LucideIcons400.chevronUp : LucideIcons400.chevronDown,
+          AppIcon(
+            ascending ? AppIcons.chevronUp : AppIcons.chevronDown,
             key: const Key('appTableSortIcon'),
             size: AppSizes.iconSmall,
             color: context.colors.textTertiary,

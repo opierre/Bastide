@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_toast.dart';
@@ -8,6 +7,7 @@ import '../../../core/widgets/inline_banner.dart';
 import '../../../core/widgets/modal_parts.dart';
 import '../../../l10n/app_localizations.dart';
 import '../application/backup_controller.dart';
+import '../../../core/widgets/app_icon.dart';
 
 /// « Exporter d’abord », the ghost action on the left of the restore and
 /// reset confirmations (`09-settings.md` §Données): it runs the export and its
@@ -54,7 +54,7 @@ class _ExportFirstActionState extends ConsumerState<ExportFirstAction> {
       action: AppButton(
         key: const Key('exportFirstButton'),
         label: l10n.settingsBackupExportFirst,
-        icon: LucideIcons400.download,
+        icon: AppIcons.download,
         variant: AppButtonVariant.ghost,
         isLoading: isExporting,
         onPressed: _export,

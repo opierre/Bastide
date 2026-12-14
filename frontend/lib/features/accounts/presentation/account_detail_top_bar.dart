@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_button.dart';
@@ -11,6 +10,7 @@ import '../application/account_detail_controller.dart';
 import '../domain/account.dart';
 import 'account_archive.dart';
 import 'account_form.dart';
+import '../../../core/widgets/app_icon.dart';
 
 /// The account detail's title-bar title: « Comptes / » leading back to the
 /// list, then the account's name (`docs/design/16-account-detail.md`).
@@ -62,7 +62,7 @@ class _AccountDetailTopBarActionsState
         AppButton(
           key: const Key('accountDetailEdit'),
           label: l10n.accountEdit,
-          icon: LucideIcons400.pencil,
+          icon: AppIcons.pencil,
           onPressed: () async {
             await showAccountForm(context, initial: account);
           },
@@ -71,7 +71,7 @@ class _AccountDetailTopBarActionsState
         AppButton(
           key: const Key('accountDetailArchive'),
           label: l10n.accountArchive,
-          icon: LucideIcons400.archive,
+          icon: AppIcons.archive,
           onPressed: () => _archive(account),
         ),
       ],

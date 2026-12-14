@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../core/widgets/app_icon.dart';
 
 /// A freshly issued recovery code (`02-login.md`, Behaviour): the code in
 /// Geist Mono 16 on a `field` well, and a « Copier » secondary button.
@@ -71,7 +71,7 @@ class _RecoveryCodePlateState extends State<RecoveryCodePlate> {
             label: _copied
                 ? l10n.authRecoveryCodeCopied
                 : l10n.authRecoveryCodeCopy,
-            icon: _copied ? LucideIcons400.check : LucideIcons400.copy,
+            icon: _copied ? AppIcons.check : AppIcons.copy,
             onPressed: _copy,
           ),
         ),

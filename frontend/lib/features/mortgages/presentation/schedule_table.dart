@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/tokens.dart';
@@ -11,6 +10,7 @@ import '../../../core/widgets/state_views.dart';
 import '../../../l10n/app_localizations.dart';
 import '../application/mortgages_controller.dart';
 import '../domain/schedule_row.dart';
+import '../../../core/widgets/app_icon.dart';
 
 /// « Tableau d’amortissement » (`12-credits.md` § Loan detail, block 3): the
 /// heading and its line on the left, the year switcher on the right, then one
@@ -136,7 +136,7 @@ class YearSwitcher extends StatelessWidget {
         AppButton(
           key: const Key('yearSwitcherPrevious'),
           label: l10n.mortgageScheduleYearPrevious,
-          icon: LucideIcons400.chevronLeft,
+          icon: AppIcons.chevronLeft,
           iconOnly: true,
           onPressed: selected > years.firstYear ? () => onStep(-1) : null,
         ),
@@ -151,7 +151,7 @@ class YearSwitcher extends StatelessWidget {
         AppButton(
           key: const Key('yearSwitcherNext'),
           label: l10n.mortgageScheduleYearNext,
-          icon: LucideIcons400.chevronRight,
+          icon: AppIcons.chevronRight,
           iconOnly: true,
           onPressed: selected < years.lastYear ? () => onStep(1) : null,
         ),

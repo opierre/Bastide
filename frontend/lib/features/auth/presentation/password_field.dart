@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/labeled_field.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../core/widgets/app_tooltip.dart';
+import '../../../core/widgets/app_icon.dart';
 
 /// A text field of the signed-out column (`00` §6, Text field): 32 px,
 /// `field` well, `controlBorder` border; focus takes the `accent` border and the
@@ -131,7 +131,7 @@ class _PasswordFieldState extends State<PasswordField> {
         child: IconButton(
           key: const Key('passwordVisibilityToggle'),
           onPressed: () => setState(() => _obscured = !_obscured),
-          icon: Icon(_obscured ? LucideIcons400.eye : LucideIcons400.eyeOff),
+          icon: AppIcon(_obscured ? AppIcons.eye : AppIcons.eyeOff),
           iconSize: AppSizes.iconSmall,
           padding: EdgeInsets.zero,
           color: context.colors.textTertiary,

@@ -22,6 +22,7 @@ import '../../support/fake_api.dart';
 import '../../support/route_probe.dart';
 import '../../support/dashboard_fixtures.dart';
 import '../../support/pump_panel.dart';
+import 'package:bastide/core/widgets/app_icon.dart';
 
 DashboardState _state({
   DashboardSummary? summary,
@@ -220,9 +221,12 @@ void main() {
 
       final housing = find.descendant(
         of: _byKey('dashboardSpendingRow-c1'),
-        matching: find.byType(Icon),
+        matching: find.byType(AppIcon),
       );
-      expect(tester.widget<Icon>(housing).icon, CategoryIcons.forKey('house'));
+      expect(
+        tester.widget<AppIcon>(housing).icon,
+        CategoryIcons.forKey('house'),
+      );
       expect(
         find.descendant(
           of: _byKey('dashboardCategorySpending'),

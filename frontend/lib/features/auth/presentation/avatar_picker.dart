@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_button.dart';
@@ -16,6 +15,7 @@ import '../application/current_user_provider.dart';
 import '../application/profile_controllers.dart';
 import 'avatar_crop_modal.dart';
 import 'avatar_upload_failure_text.dart';
+import '../../../core/widgets/app_icon.dart';
 
 /// The current avatar (`09-settings.md` §Profil).
 const _previewSize = 48.0;
@@ -128,7 +128,7 @@ class _AvatarPickerState extends ConsumerState<AvatarPicker> {
             AppButton(
               key: const Key('settingsAvatarChoosePicture'),
               label: l10n.settingsAvatarChoosePicture,
-              icon: LucideIcons400.image,
+              icon: AppIcons.image,
               onPressed: saving ? null : pickPicture,
             ),
             if (hasPicture)

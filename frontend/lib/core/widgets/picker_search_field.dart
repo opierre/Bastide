@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../theme/tokens.dart';
 import 'labeled_field.dart';
+import 'app_icon.dart';
 
 /// The one field a picker filters its list with, in a modal or a popover
 /// (`00` §6 « Search field », inside a modal): a full-width 32 px text field
@@ -36,7 +36,7 @@ class PickerSearchField extends StatelessWidget {
               start: AppSpacing.sm + AppSpacing.xxs,
               end: AppSpacing.sm,
             ),
-            child: Icon(LucideIcons400.search, size: AppSizes.iconSmall),
+            child: AppIcon(AppIcons.search, size: AppSizes.iconSmall),
           ),
           prefixIconConstraints: const BoxConstraints(),
         ),

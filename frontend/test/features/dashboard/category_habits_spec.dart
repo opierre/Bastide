@@ -14,6 +14,7 @@ import '../../support/dashboard_api.dart';
 import '../../support/dashboard_fixtures.dart';
 import '../../support/fake_api.dart';
 import '../../support/pump_panel.dart';
+import 'package:bastide/core/widgets/app_icon.dart';
 
 String _money(int minor, {String locale = 'fr'}) =>
     AppFormats.forLocale(locale).money(minor, currency: 'EUR');
@@ -140,11 +141,11 @@ void main() {
         await _pump(tester, specHabits());
 
         IconData glyph(String id) => tester
-            .widget<Icon>(
+            .widget<AppIcon>(
               find
                   .descendant(
                     of: _byKey('dashboardHabitRow-$id'),
-                    matching: find.byType(Icon),
+                    matching: find.byType(AppIcon),
                   )
                   .first,
             )

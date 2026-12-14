@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/theme/tokens.dart';
@@ -12,6 +11,7 @@ import '../../../l10n/app_localizations.dart';
 import '../application/recovery_controllers.dart';
 import 'auth_error_localizer.dart';
 import 'password_field.dart';
+import '../../../core/widgets/app_icon.dart';
 
 /// « Nouveau code de récupération », the 480 px modal opened from the
 /// recovery code row of Settings › Profil (`09-settings.md`, Profil). Two
@@ -195,7 +195,7 @@ class _CodeShownState extends ConsumerState<_CodeShown> {
                 label: _copied
                     ? l10n.authRecoveryCodeCopied
                     : l10n.authRecoveryCodeCopy,
-                icon: _copied ? LucideIcons400.check : LucideIcons400.copy,
+                icon: _copied ? AppIcons.check : AppIcons.copy,
                 onPressed: _copy,
               ),
               AppButton(
@@ -203,7 +203,7 @@ class _CodeShownState extends ConsumerState<_CodeShown> {
                 label: _saved
                     ? l10n.settingsRecoveryModalSaved
                     : l10n.settingsRecoveryModalSaveFile,
-                icon: _saved ? LucideIcons400.check : LucideIcons400.download,
+                icon: _saved ? AppIcons.check : AppIcons.download,
                 onPressed: _save,
               ),
             ],

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/clock/clock_provider.dart';
 import '../../../core/l10n/formats.dart';
@@ -26,6 +25,7 @@ import 'recurring_labels.dart';
 import 'series_detail.dart';
 import 'series_form_modal.dart';
 import 'series_row.dart';
+import '../../../core/widgets/app_icon.dart';
 
 /// « Abonnements » (`docs/design/10-subscriptions.md`): the summary line, the
 /// merge suggestions when there are any, then the table sorted by next
@@ -67,7 +67,7 @@ class SubscriptionsTopBarActions extends ConsumerWidget {
     return AppButton(
       key: const Key('subscriptionsDetectButton'),
       label: l10n.subscriptionsDetect,
-      icon: LucideIcons400.scanSearch,
+      icon: AppIcons.scanSearch,
       isLoading: detecting,
       onPressed: () => runRecurringDetection(context, ref),
     );
@@ -398,7 +398,7 @@ class _SeriesTable extends ConsumerWidget {
             child: AppButton(
               key: const Key('subscriptionsArchivedToggle'),
               variant: AppButtonVariant.ghost,
-              icon: LucideIcons400.archive,
+              icon: AppIcons.archive,
               onPressed: controller.toggleArchived,
               label: state.showArchived
                   ? l10n.subscriptionsHideArchived(state.archived.length)

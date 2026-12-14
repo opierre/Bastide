@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/l10n/formats.dart';
 import '../../../core/theme/tokens.dart';
@@ -14,6 +13,7 @@ import '../../../core/widgets/inline_banner.dart';
 import '../../../core/widgets/note_line.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../properties/properties.dart';
+import '../../../core/widgets/app_icon.dart';
 
 /// « Biens » (`15-synthese.md` §5a): the declared properties as a table, a
 /// row menu (Modifier · Nouvelle estimation · Archiver), and the archived ones
@@ -278,7 +278,7 @@ class _PropertyMenuState extends State<_PropertyMenu> {
       child: AppButton(
         key: Key('propertyMenu-$id'),
         label: l10n.propertyMenuTooltip,
-        icon: LucideIcons400.ellipsis,
+        icon: AppIcons.ellipsis,
         iconOnly: true,
         variant: AppButtonVariant.ghost,
         onPressed: () => _menu.isOpen ? _menu.close() : _menu.open(),

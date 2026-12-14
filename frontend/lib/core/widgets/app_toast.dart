@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../theme/tokens.dart';
 import 'inline_banner.dart';
 import 'motion/appear_transition.dart';
+import 'app_icon.dart';
 
 /// How long a toast stays before it leaves (`docs/design/00-design-system.md`
 /// §7).
@@ -122,7 +123,7 @@ class _ToastState extends State<_Toast> {
               children: [
                 Padding(
                   padding: const EdgeInsets.only(top: AppSpacing.xxs),
-                  child: Icon(
+                  child: AppIcon(
                     widget.tone.icon,
                     key: const Key('appToastIcon'),
                     size: AppSizes.iconSmall,

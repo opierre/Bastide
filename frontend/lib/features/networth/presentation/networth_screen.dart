@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/router/routes.dart';
 import '../../../core/theme/tokens.dart';
@@ -17,6 +16,7 @@ import 'networth_equation.dart';
 import 'networth_notes.dart';
 import 'networth_properties.dart';
 import 'networth_series_chart.dart';
+import '../../../core/widgets/app_icon.dart';
 
 /// The Synthèse panel (`docs/design/15-synthese.md`): what the user owns
 /// against what they owe, on one page of five blocks 24 px apart: the
@@ -83,7 +83,7 @@ class NetworthTopBarActions extends ConsumerWidget {
     return AppButton(
       key: const Key('addPropertyButton'),
       label: AppLocalizations.of(context)!.networthAddProperty,
-      icon: LucideIcons400.plus,
+      icon: AppIcons.plus,
       onPressed: () => showPropertyForm(context, currency: currency ?? ''),
     );
   }
@@ -160,7 +160,7 @@ class _EmptyState extends StatelessWidget {
           PrimaryButton(
             key: const Key('networthEmptyAddProperty'),
             label: l10n.networthAddProperty,
-            icon: LucideIcons400.plus,
+            icon: AppIcons.plus,
             onPressed: () => showPropertyForm(context, currency: currency),
           ),
           AppButton(

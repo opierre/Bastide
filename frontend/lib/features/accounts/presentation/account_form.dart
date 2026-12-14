@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_modal.dart';
@@ -20,6 +19,7 @@ import '../domain/account.dart';
 import 'account_error_localizer.dart';
 import 'account_type_label.dart';
 import 'settlement_rule_dialog.dart';
+import '../../../core/widgets/app_icon.dart';
 
 /// Opens the create/edit account modal.
 ///
@@ -305,7 +305,7 @@ class _AccountFormState extends ConsumerState<AccountForm>
               NoteLine(
                 key: const Key('accountFormPrefillNote'),
                 text: l10n.accountFormPrefilledNote,
-                icon: LucideIcons400.fileText,
+                icon: AppIcons.fileText,
               ),
               gap,
             ],

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/tokens.dart';
 import 'focus_ring.dart';
+import 'app_icon.dart';
 
 /// The four buttons of `docs/design/00-design-system.md` §6, plus the solid
 /// destructive fill that only a destructive confirmation modal may use.
@@ -111,7 +112,11 @@ class _AppButtonState extends State<AppButton> {
 
     final iconOnly = widget.iconOnly && widget.icon != null;
     final square = iconOnly && !widget.padded;
-    final icon = Icon(widget.icon, size: AppSizes.iconSmall, color: foreground);
+    final icon = AppIcon(
+      widget.icon,
+      size: AppSizes.iconSmall,
+      color: foreground,
+    );
     final content = square
         ? icon
         // A row, as for a label: it centres the icon in the 28 px height
@@ -133,7 +138,11 @@ class _AppButtonState extends State<AppButton> {
                 ),
                 const SizedBox(width: AppSpacing.xsPlus),
               ] else if (widget.icon != null) ...[
-                Icon(widget.icon, size: AppSizes.iconSmall, color: foreground),
+                AppIcon(
+                  widget.icon,
+                  size: AppSizes.iconSmall,
+                  color: foreground,
+                ),
                 const SizedBox(width: AppSpacing.xsPlus),
               ],
               Flexible(

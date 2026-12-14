@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/theme/tokens.dart';
 import '../../../core/l10n/formats.dart';
@@ -13,6 +12,7 @@ import '../application/subscriptions_controller.dart';
 import '../domain/recurring_series.dart';
 import 'recurring_labels.dart';
 import 'recurring_modal_parts.dart';
+import '../../../core/widgets/app_icon.dart';
 
 /// The « Ajouter à une série existante… » step of the mark-as-recurring
 /// modal (`proposal_v6` `m-subscriptions`, « choisir une série »): a search
@@ -142,8 +142,8 @@ class _SeriesPickRow extends ConsumerWidget {
           // The check repeats the tint, so the choice never rests on colour.
           if (selected) ...[
             const SizedBox(width: AppSpacing.sm),
-            Icon(
-              LucideIcons400.check,
+            AppIcon(
+              AppIcons.check,
               key: const Key('seriesPickerSelected'),
               size: AppSizes.iconSmall,
               color: colors.accent,

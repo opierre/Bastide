@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/l10n/formats.dart';
 import '../../../core/theme/tokens.dart';
@@ -7,6 +6,7 @@ import '../../../core/widgets/note_line.dart';
 import '../../../core/widgets/section_heading.dart';
 import '../../../l10n/app_localizations.dart';
 import '../domain/networth_summary.dart';
+import '../../../core/widgets/app_icon.dart';
 
 /// « À savoir » (`15-synthese.md` §5b): what the synthèse leaves out on
 /// purpose, and how it reads what it counts, as notes (`00` §7). Left
@@ -32,20 +32,20 @@ class NetworthNotes extends StatelessWidget {
         if (summary.investmentsMinor != 0) ...[
           NoteLine(
             key: const Key('networthNoteInvestments'),
-            icon: LucideIcons400.chartLine,
+            icon: AppIcons.chartLine,
             text: l10n.networthNoteInvestments,
           ),
           gap,
         ],
         NoteLine(
           key: const Key('networthNoteGoals'),
-          icon: LucideIcons400.flag,
+          icon: AppIcons.flag,
           text: l10n.networthExclusionGoalsBody,
         ),
         gap,
         NoteLine(
           key: const Key('networthNoteSubscriptions'),
-          icon: LucideIcons400.repeat,
+          icon: AppIcons.repeat,
           text: l10n.networthExclusionSubscriptionsBody,
         ),
         // It names the oldest current estimate, so it needs a property.

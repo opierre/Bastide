@@ -2,7 +2,6 @@ import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:lucide_icons_flutter/lucide_icons_400.dart';
 
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_select.dart';
@@ -23,6 +22,7 @@ import '../application/ofx_account_detection.dart';
 import '../domain/ofx_account_info.dart';
 import 'import_error_localizer.dart';
 import 'import_history.dart';
+import '../../../core/widgets/app_icon.dart';
 
 /// The imports panel (`docs/design/06-imports.md`): a compact drop target,
 /// one line per statement of the selected file, then the history.
@@ -227,8 +227,8 @@ class _DropTargetState extends State<_DropTarget> {
               ),
               child: Row(
                 children: [
-                  Icon(
-                    LucideIcons400.fileUp,
+                  AppIcon(
+                    AppIcons.fileUp,
                     size: AppSizes.icon,
                     color: colors.textSecondary,
                   ),
@@ -386,7 +386,7 @@ class _StatementLine extends StatelessWidget {
 
     return InlineBanner.custom(
       key: _lineKey('importStatementLine', statement),
-      icon: LucideIcons400.fileText,
+      icon: AppIcons.fileText,
       content: Row(
         children: [
           Flexible(
@@ -422,7 +422,7 @@ class _StatementLine extends StatelessWidget {
         AppButton(
           key: _lineKey('importRemoveFileButton', statement),
           label: l10n.importRemoveFile,
-          icon: LucideIcons400.x,
+          icon: AppIcons.x,
           variant: AppButtonVariant.ghost,
           onPressed: isImporting ? null : onRemove,
         ),
