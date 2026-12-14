@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../widgets/app_icons.dart';
 
 /// The glyph leading a linked card's transaction row, wherever the card's
 /// purchases are listed with the account that settles them.
-const IconData cardRowIcon = Icons.credit_card_rounded;
+const IconData cardRowIcon = AppIcons.creditCard;
 
 /// How a linked card's transaction row names its card: the card's name and,
 /// when known, its masked number.

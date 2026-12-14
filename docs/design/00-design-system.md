@@ -461,7 +461,9 @@ of them and its strokes fell between pixels:
 Round caps and joins; a dot is a solid square of the stroke's width (2 px for Lucide's larger
 dots). The app draws them from fonts built by `tools/build_icon_font.py`, one family per size,
 through `AppIcon`, which picks the master for the size it renders at; another size takes the
-nearest master. An icon sits on whole logical pixels: centre it in an even-sized box. A
+nearest master. No Material icon ships: Material's font is off, and a font of the same name
+holds our drawings of the few icons Material widgets draw themselves (the date picker's
+arrows). An icon sits on whole logical pixels: centre it in an even-sized box. A
 category stores its icon as the icon's name. No emoji, no Unicode glyph standing in for an icon.
 Every system category, subcategories included, has a glyph of its own, picked in
 `backend/app/core/seed.py` and drawn from `frontend/lib/core/widgets/category_icons.dart`; the

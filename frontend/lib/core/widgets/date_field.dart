@@ -32,12 +32,27 @@ Future<DateTime?> _showCalendar(
     builder: (context) => Localizations.override(
       context: context,
       locale: locale,
-      child: SafeArea(
-        child: DatePickerDialog(
-          initialDate: initialDate,
-          firstDate: firstDate,
-          lastDate: lastDate,
-          initialCalendarMode: initialCalendarMode,
+      // The dialog's own arrows and switches (our drawings under Material's
+      // font name, see pubspec.yaml) at the 20 px their master is drawn for,
+      // not Material's 24, so they stay on the pixel grid.
+      child: IconButtonTheme(
+        data: IconButtonThemeData(
+          style:
+              (Theme.of(context).iconButtonTheme.style ?? const ButtonStyle())
+                  .copyWith(
+                    iconSize: const WidgetStatePropertyAll(AppSizes.icon),
+                  ),
+        ),
+        child: IconTheme.merge(
+          data: const IconThemeData(size: AppSizes.icon),
+          child: SafeArea(
+            child: DatePickerDialog(
+              initialDate: initialDate,
+              firstDate: firstDate,
+              lastDate: lastDate,
+              initialCalendarMode: initialCalendarMode,
+            ),
+          ),
         ),
       ),
     ),

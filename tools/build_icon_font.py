@@ -20,6 +20,10 @@ outlines and its shapes merged into one glyph. Outputs:
 - ``frontend/lib/core/widgets/app_icons.dart``: ``AppIcons.<name>`` (the 20 px
   master) and ``AppIcons.forSize``, which ``AppIcon`` uses to swap in the master
   drawn for the size it renders at;
+- ``frontend/assets/fonts/BastideIcons/MaterialIcons.ttf``: the few glyphs Material
+  widgets draw on their own (the date picker's arrows and mode switch, the licence
+  page's back button), drawn from our 20 px masters under the family name and
+  codepoints those widgets ask for, so no Material icon is left in the app;
 - ``docs/design/icons/index.html``, the gallery: every master at 1× beside text and
   enlarged ×6 without smoothing, in both themes.
 
@@ -55,6 +59,19 @@ DEFAULT_SIZE = 20
 UNITS_PER_PIXEL = 64
 FIRST_CODEPOINT = 0xE000
 
+# The Material icons Flutter's own widgets draw (`Icons.<name>` codepoints), and
+# the master standing in for each. pubspec.yaml turns Material's font off, so one
+# Material widget drawing an icon missing here shows an empty box: add it here.
+MATERIAL_FAMILY = "MaterialIcons"
+MATERIAL_STAND_INS = {
+    0xE092: "arrow-left",  # arrow_back: BackButton, the licence page
+    0xE098: "chevron-down",  # arrow_drop_down: the date picker's month and year
+    0xE122: "calendar",  # calendar_today: the date picker's switch to the calendar
+    0xE15E: "chevron-left",  # chevron_left: the date picker's previous month
+    0xE15F: "chevron-right",  # chevron_right: the date picker's next month
+    0xF00D: "pencil",  # edit_outlined: the date picker's switch to typing
+}
+
 
 def family(size: int) -> str:
     return f"BastideIcons{size}"
@@ -88,12 +105,13 @@ def glyph(svg_path: Path, size: int):
     return pen.glyph()
 
 
-def build_font(size: int, names: list[str]) -> bytes:
+def build_font(size: int, cmap: dict[int, str], family_name: str) -> bytes:
     upm = size * UNITS_PER_PIXEL
+    names = sorted(set(cmap.values()))
     order = [".notdef", *names]
     fb = FontBuilder(upm, isTTF=True)
     fb.setupGlyphOrder(order)
-    fb.setupCharacterMap({FIRST_CODEPOINT + i: n for i, n in enumerate(names)})
+    fb.setupCharacterMap(cmap)
     glyphs = {".notdef": TTGlyphPen(None).glyph()}
     glyphs.update({n: glyph(MASTERS / str(size) / f"{n}.svg", size) for n in names})
     fb.setupGlyf(glyphs)
@@ -101,7 +119,7 @@ def build_font(size: int, names: list[str]) -> bytes:
         {n: (upm, glyphs[n].xMin if hasattr(glyphs[n], "xMin") else 0) for n in order}
     )
     fb.setupHorizontalHeader(ascent=upm, descent=0)
-    fb.setupNameTable({"familyName": family(size), "styleName": "Regular"})
+    fb.setupNameTable({"familyName": family_name, "styleName": "Regular"})
     fb.setupOS2(
         sTypoAscender=upm, sTypoDescender=0, sTypoLineGap=0, usWinAscent=upm, usWinDescent=0
     )
@@ -201,8 +219,16 @@ def main() -> None:
     bad = [n for n in names if not re.fullmatch(r"[a-z][a-z0-9]*(-[a-z0-9]+)*", n)]
     if bad:
         raise SystemExit(f"icon names must be kebab-case: {bad}")
+    missing = sorted(set(MATERIAL_STAND_INS.values()) - set(names))
+    if missing:
+        raise SystemExit(f"Material stand-ins without a master: {missing}")
+    cmap = {FIRST_CODEPOINT + i: n for i, n in enumerate(names)}
     for size in SIZES:
-        write(FONTS / f"{family(size)}.ttf", build_font(size, names))
+        write(FONTS / f"{family(size)}.ttf", build_font(size, cmap, family(size)))
+    write(
+        FONTS / f"{MATERIAL_FAMILY}.ttf",
+        build_font(DEFAULT_SIZE, MATERIAL_STAND_INS, MATERIAL_FAMILY),
+    )
     write(DART, dart_format(build_dart(names)))
     write(GALLERY, build_gallery(names))
 

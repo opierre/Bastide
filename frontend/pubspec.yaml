@@ -54,7 +54,9 @@ dev_dependencies:
   mocktail: ^1.0.5
 
 flutter:
-  uses-material-design: true
+  # Off: every icon is ours. The `MaterialIcons` family below holds our
+  # drawings of the few icons Material widgets draw on their own.
+  uses-material-design: false
 
   generate: true
 
@@ -100,3 +102,6 @@ flutter:
     - family: BastideIcons14
       fonts:
         - asset: assets/fonts/BastideIcons/BastideIcons14.ttf
+    - family: MaterialIcons
+      fonts:
+        - asset: assets/fonts/BastideIcons/MaterialIcons.ttf
