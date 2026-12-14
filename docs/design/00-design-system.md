@@ -514,9 +514,10 @@ proposal B · Repère).
 | `toggle` | 120 ms | The knob of a toggle |
 | `move` | 180 ms | A selection moves: segment thumb, tab underline, the sidebar collapsing, a list row opening its place |
 | `measure` | 320 ms | A value changes: a figure, a meter's fill, a chart's bars, on one clock |
+| `grow` | 600 ms, ease-out cubic `cubic-bezier(.33, 1, .68, 1)` | The dashboard's bars growing from 0 as its panel opens: slower and softer than a change (#754) |
 | `highlightFade` | 1 s | A list highlight fading out, over its last second |
 | `shimmer` | 1.6 s | Loading silhouette pulse |
-| `curve` | ease-out quart, `cubic-bezier(.25, 1, .5, 1)` | Every timed change |
+| `curve` | ease-out quart, `cubic-bezier(.25, 1, .5, 1)` | Every other timed change |
 
 ### Rules
 
@@ -533,9 +534,9 @@ proposal B · Repère).
   bars travel. A counting figure uses tabular numerals and nothing beside it on its line moves.
 - **First paint.** Nothing animates when a panel or a chart first appears: values are drawn
   where they are. Measure only plays on a later change. One exception, the dashboard: each
-  time its panel opens, its bars grow from 0 over `measure`, horizontal bars from their start,
-  vertical bars from the baseline (negatives downwards). Its figures are still drawn where
-  they are (#743).
+  time its panel opens, its bars grow from 0 over `grow`, on its own curve, horizontal bars
+  from their start, vertical bars from the baseline (negatives downwards). Its figures are
+  still drawn where they are (#743). A month change then travels over `measure`.
 - **Panels.** Changing panel has no transition. The sidebar and the title bar never move,
   except the sidebar collapsing and expanding, whose width travels over `move`.
 - **Inspector.** Selecting another row replaces the content at once; the pane never blanks.

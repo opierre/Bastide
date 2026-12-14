@@ -638,14 +638,21 @@ abstract final class AppMotion {
   /// A value changes: a figure, a meter's fill, a chart's bars, on one clock.
   static const measure = Duration(milliseconds: 320);
 
+  /// The dashboard's bars growing from 0 as its panel opens, on [growCurve].
+  static const grow = Duration(milliseconds: 600);
+
   /// A list highlight fading out, over its last second.
   static const highlightFade = Duration(seconds: 1);
 
   /// Loading silhouette pulse.
   static const shimmer = Duration(milliseconds: 1600);
 
-  /// Every timed change: ease-out quart, `cubic-bezier(.25, 1, .5, 1)`.
+  /// Every other timed change: ease-out quart, `cubic-bezier(.25, 1, .5, 1)`.
   static const curve = Cubic(0.25, 1, 0.5, 1);
+
+  /// The [grow] entrance: ease-out cubic, `cubic-bezier(.33, 1, .68, 1)`,
+  /// softer than [curve] so the bars do not leap out.
+  static const growCurve = Cubic(0.33, 1, 0.68, 1);
 }
 
 abstract final class AppFonts {
