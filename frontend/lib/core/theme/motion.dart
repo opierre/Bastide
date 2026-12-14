@@ -19,6 +19,9 @@ enum MotionKind {
 
   /// A value changes (figure, meter fill, chart bars), over `measure`.
   measure,
+
+  /// The dashboard's bars grow from 0 as its panel opens, over `grow`.
+  grow,
 }
 
 /// The one place that resolves motion for a widget: each kind's duration and
@@ -52,10 +55,14 @@ final class MotionSpec {
     MotionKind.toggle => reduced ? Duration.zero : AppMotion.toggle,
     MotionKind.move => reduced ? Duration.zero : AppMotion.move,
     MotionKind.measure => reduced ? Duration.zero : AppMotion.measure,
+    MotionKind.grow => reduced ? Duration.zero : AppMotion.grow,
   };
 
-  /// The curve of every timed change.
+  /// The curve of every timed change but the dashboard's growth.
   Curve get curve => AppMotion.curve;
+
+  /// The curve of the dashboard's bars growing from 0.
+  Curve get growCurve => AppMotion.growCurve;
 
   /// How far something that appears travels, given the distance it would
   /// travel with full motion: 0 under reduced motion, where only the fade
