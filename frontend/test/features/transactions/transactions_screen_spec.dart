@@ -1,3 +1,4 @@
+import 'package:bastide/core/changes/data_change.dart';
 import 'package:bastide/core/theme/tokens.dart';
 import 'package:bastide/core/widgets/amount_text.dart';
 import 'package:bastide/core/widgets/app_table.dart';
@@ -503,6 +504,55 @@ void main() {
     }
   });
 
+  group('coming back to the panel', () {
+    // What changes while the panel is away, with an operation left selected.
+    final changes = <String, void Function(ProviderContainer)>{
+      'another panel narrowed it to a month': (container) => container
+          .read(transactionFiltersProvider.notifier)
+          .focusCategoryMonth(null, DateTime(2026, 5)),
+      'the profile was replaced': (container) =>
+          container.read(_replaceProfileProvider)(),
+    };
+    for (final MapEntry(key: change, value: apply) in changes.entries) {
+      testWidgets('after $change shows the list', (tester) async {
+        _useDesktopSurface(tester);
+        final backend = TransactionsApi(
+          FakeApi(),
+          items: [_transaction()],
+          categories: _catalog,
+        );
+        AccountsApi(backend.api, accounts: [_account]);
+        serveSettings(backend.api);
+        final open = ValueNotifier(true);
+        addTearDown(open.dispose);
+        await tester.pumpWidget(
+          panelApp(
+            Scaffold(
+              body: ValueListenableBuilder(
+                valueListenable: open,
+                builder: (_, isOpen, _) =>
+                    isOpen ? const TransactionsScreen() : const SizedBox(),
+              ),
+            ),
+            api: backend.api,
+          ),
+        );
+        await tester.pumpAndSettle();
+        await _select(tester, 't1');
+        final container = _container(tester);
+
+        open.value = false;
+        await tester.pumpAndSettle();
+        apply(container);
+        open.value = true;
+        // A provider marked stale while the panel builds throws here.
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(const Key('transactionRow-t1')), findsOneWidget);
+      });
+    }
+  });
+
   group('search field', () {
     Finder field() => find.descendant(
       of: find.byKey(const Key('transactionsSearchField')),
@@ -569,6 +619,12 @@ void main() {
     });
   });
 }
+
+/// Reports a replaced profile, as a restore does.
+final _replaceProfileProvider = Provider(
+  (ref) =>
+      () => ref.reportChange(DataChange.profile),
+);
 
 /// Filters already set when the panel opens.
 class _PresetFilters extends TransactionFiltersNotifier {

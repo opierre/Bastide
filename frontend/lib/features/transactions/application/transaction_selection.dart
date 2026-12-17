@@ -47,7 +47,12 @@ final transactionDeepLinkProvider = NotifierProvider<TransactionDeepLink, void>(
 
 /// The selected operation on the page shown, or `null` when none is selected
 /// or the selected one is not on this page.
-final selectedTransactionOnPageProvider = Provider<Transaction?>((ref) {
+///
+/// Disposed with the panel: kept alive, it would be marked stale mid-build when
+/// the panel reopens on filters another panel changed.
+final selectedTransactionOnPageProvider = Provider.autoDispose<Transaction?>((
+  ref,
+) {
   final id = ref.watch(selectedTransactionProvider);
   if (id == null) return null;
   final page = ref.watch(transactionsControllerProvider).value;

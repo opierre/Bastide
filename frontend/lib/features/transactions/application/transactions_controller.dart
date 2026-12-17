@@ -433,11 +433,15 @@ final transactionsHaveNoneProvider = Provider.autoDispose<bool>((ref) {
 /// The categories the list's category filter offers: main categories only.
 /// Picking one also matches its sub-categories (the API widens the filter), so
 /// listing them too would only make the menu long and hard to scan.
-final transactionFilterCategoriesProvider = Provider<List<AppCategory>>((ref) {
-  final categories =
-      ref.watch(categoriesControllerProvider).value ?? const <AppCategory>[];
-  return [
-    for (final category in categories)
-      if (category.parentId == null) category,
-  ];
-});
+///
+/// Disposed with the panel, like [transactionsHaveNoneProvider].
+final transactionFilterCategoriesProvider =
+    Provider.autoDispose<List<AppCategory>>((ref) {
+      final categories =
+          ref.watch(categoriesControllerProvider).value ??
+          const <AppCategory>[];
+      return [
+        for (final category in categories)
+          if (category.parentId == null) category,
+      ];
+    });
