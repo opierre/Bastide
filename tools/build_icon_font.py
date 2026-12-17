@@ -70,6 +70,7 @@ MATERIAL_STAND_INS = {
     0xE15E: "chevron-left",  # chevron_left: the date picker's previous month
     0xE15F: "chevron-right",  # chevron_right: the date picker's next month
     0xF00D: "pencil",  # edit_outlined: the date picker's switch to typing
+    0xF570: "arrow-left",  # arrow_back_ios_new_rounded: BackButton on macOS
 }
 
 
