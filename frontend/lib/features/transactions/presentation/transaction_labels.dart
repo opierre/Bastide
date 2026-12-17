@@ -24,7 +24,7 @@ String transactionName(Transaction transaction) => isUnnamed(transaction)
     : transaction.merchant!.trim();
 
 /// The period select's label: « 1 – 31 mai 2026 », « 3 avr. – 2 mai 2026 »,
-/// or both dates in full across two years; « Toutes les dates » unset.
+/// or both dates in full across two years; « Depuis le début » unset.
 String periodLabel(
   AppLocalizations l10n,
   String locale,

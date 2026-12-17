@@ -1810,7 +1810,7 @@ abstract class AppLocalizations {
   /// Default label on the date range filter pill when no range is chosen.
   ///
   /// In fr, this message translates to:
-  /// **'Toutes les dates'**
+  /// **'Depuis le début'**
   String get transactionsFilterAllDates;
 
   /// Chip in the transactions filter row naming the import the list is narrowed to (opened from an import history row).
@@ -1878,6 +1878,12 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'La date de fin précède la date de début.'**
   String get transactionsDateRangeOrder;
+
+  /// Button of the date range modal, shown only while a range is applied: lifts the filter at once.
+  ///
+  /// In fr, this message translates to:
+  /// **'Effacer la période'**
+  String get transactionsDateRangeClear;
 
   /// Confirm button of the date range modal, applying the chosen range.
   ///

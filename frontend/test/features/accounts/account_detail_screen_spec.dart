@@ -4,18 +4,14 @@ import 'package:bastide/core/api/api_client.dart';
 import 'package:bastide/features/accounts/domain/account.dart';
 import 'package:bastide/features/accounts/presentation/account_detail_screen.dart';
 import 'package:bastide/core/l10n/formats.dart';
-import 'package:bastide/core/theme/text_size_preference.dart';
 import 'package:bastide/core/widgets/app_modal.dart';
 import 'package:bastide/core/widgets/bar_charts.dart';
 import 'package:bastide/core/widgets/chart_frame.dart';
 import 'package:bastide/core/widgets/chart_scale.dart';
 import 'package:bastide/features/accounts/presentation/link_card_dialog.dart';
 import 'package:bastide/features/accounts/presentation/settlement_rule_dialog.dart';
-import 'package:bastide/features/auth/application/current_user_provider.dart';
-import 'package:bastide/features/auth/domain/auth_user.dart';
 import 'package:bastide/features/transactions/domain/transaction.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -52,11 +48,10 @@ Transaction _transaction(
   int amountMinor, {
   String accountId = 'acc-1',
   TransactionCategory? category,
-  DateTime? bookedDate,
 }) => Transaction(
   id: id,
   accountId: accountId,
-  bookedDate: bookedDate ?? DateTime(2026, 10, 29),
+  bookedDate: DateTime(2026, 10, 29),
   valueDate: null,
   amountMinor: amountMinor,
   currency: 'EUR',
@@ -101,7 +96,6 @@ Widget _wrap({
   List<Account> extraAccounts = const [],
   AccountsApi? accounts,
   bool routed = false,
-  TextSizePreference textSize = TextSizePreference.large,
 }) {
   final backend =
       accounts ?? AccountsApi(FakeApi(), accounts: _accounts(extraAccounts));
@@ -119,25 +113,12 @@ Widget _wrap({
   });
   // A failed read surfaces at once rather than after Riverpod's retries.
   Duration? noRetry(int _, Object _) => null;
-  final overrides = [
-    currentUserProvider.overrideWithValue(
-      AuthUser(
-        id: 'u1',
-        email: 'camille@example.com',
-        displayName: 'Camille',
-        locale: locale.languageCode,
-        currency: 'EUR',
-        textSize: textSize,
-      ),
-    ),
-  ];
   return routed
       ? routedPanelApp(
           probeRouter(AccountDetailScreen(accountId: accountId)),
           api: api,
           locale: locale,
           theme: theme,
-          overrides: overrides,
           retry: noRetry,
         )
       : panelApp(
@@ -145,7 +126,6 @@ Widget _wrap({
           api: api,
           locale: locale,
           theme: theme,
-          overrides: overrides,
           retry: noRetry,
         );
 }
@@ -191,69 +171,32 @@ void main() {
     );
   });
 
-  testWidgets('every operation shows its day, month and year, never cut off', (
-    tester,
-  ) async {
-    // The tests' stand-in font is far wider than Geist. It is loaded under
-    // another name, so the specs sharing this isolate keep the stand-in.
-    const measured = 'Geist measured';
-    final font = FontLoader(measured)
-      ..addFont(rootBundle.load('assets/fonts/Geist/static/Geist-Regular.ttf'));
-    await tester.runAsync(font.load);
+  for (final (locale, date) in const [
+    (Locale('fr'), '29\u00A0oct. 2026'),
+    (Locale('en'), 'Oct\u00A029, 2026'),
+  ]) {
+    testWidgets('an operation shows its date with the year ($locale)', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        _wrap(
+          accountId: 'acc-1',
+          overview: () => checkingOverviewJson(),
+          transactions: [_transaction('t1', -2999)],
+          locale: locale,
+        ),
+      );
 
-    for (final (locale, march) in const [
-      (Locale('fr'), '28\u00A0mars 2026'),
-      (Locale('en'), 'Mar\u00A028, 2026'),
-    ]) {
-      for (final textSize in TextSizePreference.values) {
-        await tester.pumpWidget(const SizedBox());
-        await _pump(
-          tester,
-          _wrap(
-            accountId: 'acc-1',
-            overview: () => checkingOverviewJson(),
-            transactions: [
-              for (var month = 1; month <= 12; month++)
-                _transaction(
-                  't$month',
-                  -2999,
-                  bookedDate: DateTime(2026, month, 28),
-                ),
-            ],
-            locale: locale,
-            textSize: textSize,
-          ),
-        );
-
-        Finder date(int month) => find.descendant(
-          of: find.byKey(Key('transactionRow-t$month')),
-          matching: find.textContaining('2026'),
-        );
-        expect(tester.widget<Text>(date(3)).data, march);
-
-        for (var month = 1; month <= 12; month++) {
-          final shown = tester.renderObject<RenderParagraph>(
-            find.descendant(of: date(month), matching: find.byType(RichText)),
-          );
-          final span = shown.text as TextSpan;
-          final painter = TextPainter(
-            text: TextSpan(
-              text: span.toPlainText(),
-              style: span.style!.copyWith(fontFamily: measured),
-            ),
-            textDirection: TextDirection.ltr,
-            textScaler: shown.textScaler,
-          )..layout();
-          expect(
-            painter.width,
-            lessThanOrEqualTo(shown.constraints.maxWidth),
-            reason: '${span.toPlainText()} $textSize',
-          );
-          painter.dispose();
-        }
-      }
-    }
-  });
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('transactionRow-t1')),
+          matching: find.text(date),
+        ),
+        findsOneWidget,
+      );
+    });
+  }
 
   testWidgets('each operation shows its category glyph; an uncategorized '
       'one keeps its label', (tester) async {

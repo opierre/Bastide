@@ -6,6 +6,7 @@ import 'package:bastide/features/categories/domain/category.dart';
 import 'package:bastide/features/transactions/application/transaction_selection.dart';
 import 'package:bastide/features/transactions/application/transactions_controller.dart';
 import 'package:bastide/features/transactions/domain/transaction.dart';
+import 'package:bastide/features/transactions/presentation/date_range_modal.dart';
 import 'package:bastide/features/transactions/presentation/review_queue.dart';
 import 'package:bastide/features/transactions/presentation/transactions_screen.dart';
 import 'package:flutter/material.dart';
@@ -321,6 +322,60 @@ void main() {
       expect(net.showPositiveSign, isTrue);
       expect(find.text('+2 312,56 €'), findsOneWidget);
     });
+
+    for (final (locale, clear, unset) in [
+      (const Locale('fr'), 'Effacer la période', 'Depuis le début'),
+      (const Locale('en'), 'Clear dates', 'All time'),
+    ]) {
+      testWidgets('an applied period is cleared in one click ($locale)', (
+        tester,
+      ) async {
+        final api = FakeApi();
+        await _pump(
+          tester,
+          locale: locale,
+          backend: TransactionsApi(
+            api,
+            items: [_transaction()],
+            categories: _catalog,
+            context: _details,
+          ),
+          filters: TransactionFilters(
+            dateFrom: DateTime(2026, 5),
+            dateTo: DateTime(2026, 5, 31),
+          ),
+        );
+        final period = find.byKey(const Key('transactionsPeriodFilter'));
+        // The review count reads the same endpoint.
+        Map<String, String>? listQuery() => api
+            .callsTo('GET', '/transactions')
+            .lastWhere((call) => call.query?['needs_review'] != 'true')
+            .query;
+        expect(find.text(unset), findsNothing);
+        expect(listQuery(), containsPair('from', '2026-05-01'));
+
+        await tester.tap(period);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(clear));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(DateRangeModal), findsNothing);
+        expect(find.text(unset), findsOneWidget);
+        expect(listQuery(), isNot(contains('from')));
+        expect(listQuery(), isNot(contains('to')));
+
+        // Nothing is applied any more, whatever is typed: no button.
+        await tester.tap(period);
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.byKey(const Key('transactionsDateRangeFrom')),
+          '01/03/2026',
+        );
+        await tester.pumpAndSettle();
+        expect(find.byType(DateRangeModal), findsOneWidget);
+        expect(find.text(clear), findsNothing);
+      });
+    }
 
     testWidgets('tapping the category opens the picker, which applies', (
       tester,

@@ -1157,7 +1157,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get transactionsFilterAllCategories => 'Toutes les catégories';
 
   @override
-  String get transactionsFilterAllDates => 'Toutes les dates';
+  String get transactionsFilterAllDates => 'Depuis le début';
 
   @override
   String transactionsFilterImport(String fileName) {
@@ -1198,6 +1198,9 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get transactionsDateRangeOrder =>
       'La date de fin précède la date de début.';
+
+  @override
+  String get transactionsDateRangeClear => 'Effacer la période';
 
   @override
   String get transactionsDateRangeApply => 'Appliquer';
