@@ -6,6 +6,7 @@ Every download goes through `httpx.MockTransport`: nothing leaves the process.
 import base64
 import io
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -17,6 +18,7 @@ from PIL import Image
 from app.features.rules.packs import download as download_module
 from app.features.rules.packs import schema as schema_module
 from app.features.rules.packs.download import HttpLogoFetcher, get_logo_fetcher
+from tests.factories import create_account, insert_transaction
 from tests.features.rules.packs.helpers import (
     GROCERIES,
     TRANSIT,
@@ -356,3 +358,35 @@ def test_a_duplicate_gives_its_logo_to_the_users_rule_that_has_none(
     assert body["skipped_count"] == 1
     assert body["logo_count"] == 1
     assert _logo(client, headers, rule_id) is not None
+
+
+def test_a_bakery_never_shows_the_logo_of_the_boulanger_stores(
+    client: TestClient, tmp_path: Path
+) -> None:
+    headers, _ = _register(client)
+    account_id = create_account(client, headers)
+    stores = ("BOULANGER", "BOULANGER LILLE", "BOULANGER.COM")
+    for merchant in (*stores, "BOULANGERIE DU PORT"):
+        insert_transaction(tmp_path, account_id, description_clean=merchant, merchant=merchant)
+    import_pack(client, headers, builtin_id="fr-common.v1", apply_now=True)
+    picture = io.BytesIO()
+    Image.new("RGB", (10, 10)).save(picture, format="PNG")
+    for rule in client.get("/api/v1/rules", headers=headers).json():
+        if rule["pattern"].startswith("BOULANGER") and rule["pattern"] != "BOULANGERIE":
+            uploaded = client.put(
+                f"/api/v1/rules/{rule['id']}/logo",
+                files={"file": ("logo.png", picture.getvalue(), "image/png")},
+                headers=headers,
+            )
+            assert uploaded.status_code == 200, uploaded.json()
+
+    items = client.get("/api/v1/transactions", headers=headers).json()["items"]
+
+    shown = {
+        item["merchant"]: (item["category"]["name"], item["logo_rule_id"] is not None)
+        for item in items
+    }
+    assert shown == {
+        **dict.fromkeys(stores, ("category.shopping.electronics", True)),
+        "BOULANGERIE DU PORT": ("category.food.restaurants", False),
+    }
