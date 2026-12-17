@@ -261,9 +261,12 @@ def main() -> int:
 
     version, build_number = pubspec_version()
     build_number = args.build_number or build_number
+    # Only macOS subsets icon fonts, and it fails on any Material icon our fonts leave out.
+    icons = ["--no-tree-shake-icons"] if platform == "macos" else []
     run(
         require("flutter"), "build", platform, "--release",
         f"--build-name={version}", f"--build-number={build_number}",
+        *icons,
         cwd=FRONTEND,
     )  # fmt: skip
 
