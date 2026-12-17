@@ -9,7 +9,7 @@ French first, English second, both from day one. No string ships hardcoded.
 
 ## Frontend (Flutter)
 
-- Use `flutter_localizations` + `intl` with **ARB** files: `frontend/lib/l10n/app_fr.arb`
+- Use `flutter_localizations` + `intl` with **ARB** files: `frontend/l10n/app_fr.arb`
   (template) and `app_en.arb`. Generated `AppLocalizations` is the only source of UI strings.
 - **No hardcoded user-facing strings** in widgets — ever. If you type a quote-delimited label in
   a widget, you've made a bug. Add a key to the ARB files instead.

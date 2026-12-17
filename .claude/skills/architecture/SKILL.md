@@ -17,12 +17,14 @@ This skill is the enforceable rule set.
   which listens on `127.0.0.1` only. **Never bind `0.0.0.0`.** No code assumes a remote server.
 - **Feature-first, vertical slices.** A feature owns everything it needs. Cross-feature reach-in
   is forbidden — features talk through well-defined service interfaces or the API, never by
-  importing each other's internals.
+  importing each other's internals. On the frontend, a feature's published interface is its entry
+  point, `lib/features/<name>/<name>.dart`; `frontend/test/architecture_spec.dart` enforces it.
 - **Local-first.** No network calls except the opt-in local inference runtime on loopback,
   the opt-in update check (`features/updates`: GitHub's latest-release API, at most once a
-  day, carrying nothing about the user), and the opt-in download of a rule pack's linked logos
+  day, carrying nothing about the user), the opt-in download of a rule pack's linked logos
   (`features/rules/packs/download.py`: `https://upload.wikimedia.org/wikipedia/commons/` only, redirects
-  included, nothing about the user).
+  included, nothing about the user), and the picture at an address the user pastes
+  (`frontend/lib/core/pictures/picture_download.dart`, fetched by the app, never the backend).
   No telemetry, no cloud calls.
 
 ## Backend layering (strict, one direction)
@@ -36,8 +38,8 @@ schemas    (pure logic)   (all DB access)
 
 - **routes/** — thin. Parse/validate via Pydantic schemas, call one service, map result to a
   response schema. No business logic, no direct DB/session access.
-- **services/** — business logic. Pure-ish and unit-testable; dependencies (repos, clock,
-  Ollama client) injected so tests can mock them. Services never touch FastAPI request objects.
+- **services/** — business logic. Dependencies (repos, clock, inference client)
+  are injected so API tests can replace the external ones. Services never touch FastAPI request objects.
 - **repositories/** — the *only* place that touches the SQLAlchemy session/queries. Return
   domain objects, not ORM rows leaking upward where avoidable.
 - **models/** — SQLAlchemy ORM. No business logic.
@@ -86,9 +88,10 @@ frontend/lib/features/<feature>/
 └── domain/          # immutable models for this feature
 ```
 
-`core/` holds `theme/`, `router/`, `api/` (client), `l10n/`. Shared widgets (the fixed
-navbar/top bar/bottom bar — see design-system skill) live in `core/` because they are app-wide
-invariants, not feature-owned.
+`core/` holds `theme/`, `router/` (route names), `api/` (client), `l10n/` and shared widgets. The
+fixed sidebar and top bar (see design-system skill) live there because they are app-wide
+invariants, not feature-owned. `lib/app/` is the composition root: it holds the router and may
+import features; `core/` may not.
 
 ## API contract is the boundary
 

@@ -41,7 +41,7 @@ frontend/lib/features/<feature>/
 └── domain/         # immutable models
 ```
 
-App-wide shared widgets (the fixed navbar / top bar / bottom bar) live in `core/`, not in a
+App-wide shared widgets (the fixed sidebar and top bar) live in `core/`, not in a
 feature — they are invariants across every panel (see design-system).
 
 ## API client
@@ -71,9 +71,9 @@ feature — they are invariants across every panel (see design-system).
 
 ## Navigation & chrome
 
-- Single router (`go_router` or equivalent) in `core/router/`. Auth-gated routes redirect to
+- Single `go_router` in `lib/app/app_router.dart`, route names in `core/router/`. Auth-gated routes redirect to
   login when unauthenticated.
-- The navbar/top bar/bottom bar are rendered by a shared shell scaffold so their position and
+- The sidebar and top bar are rendered by a shared shell scaffold so their position and
   behaviour are identical on every panel. Feature screens render *into* the shell, never
   replace the chrome.
 
