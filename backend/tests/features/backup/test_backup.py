@@ -6,6 +6,7 @@ import zipfile
 from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any, cast
+from uuid import NAMESPACE_OID, uuid5
 
 import pytest
 from fastapi import FastAPI
@@ -513,6 +514,55 @@ def test_restore_rejects_a_category_colour_that_is_not_a_hue_slot(
 
     assert response.status_code == 422
     assert response.json()["error"]["code"] == "BACKUP_INVALID"
+
+
+def test_a_backup_restores_on_an_install_with_other_system_category_ids(
+    client: TestClient,
+) -> None:
+    headers = _register(client, "amelie@example.com")
+    system = {
+        row["id"]: row["name"]
+        for row in client.get("/api/v1/categories", headers=headers).json()
+        if row["is_system"]
+    }
+    ids = {name: category_id for category_id, name in system.items()}
+    child = {
+        "name": "Jardin",
+        "kind": "expense",
+        "parent_id": ids["category.leisure"],
+        "icon": "house",
+        "color": "cat5",
+    }
+    assert client.post("/api/v1/categories", json=child, headers=headers).status_code == 201
+    rule = {
+        "priority": 1,
+        "match_field": "merchant",
+        "match_type": "contains",
+        "pattern": "EPICERIE LUNE",
+        "category_id": ids["category.food.groceries"],
+    }
+    assert client.post("/api/v1/rules", json=rule, headers=headers).status_code == 201
+    # The same archive as another install would have written it: every seeded id is its own.
+    buffer = io.BytesIO()
+    with (
+        zipfile.ZipFile(io.BytesIO(_export(client, headers))) as source,
+        zipfile.ZipFile(buffer, "w") as target,
+    ):
+        for member in source.namelist():
+            text = source.read(member).decode()
+            for category_id in system:
+                text = text.replace(category_id, str(uuid5(NAMESPACE_OID, category_id)))
+            target.writestr(member, text)
+
+    response = _upload(client, "restore", headers, buffer.getvalue())
+
+    assert response.status_code == 200, response.json()
+    rules = client.get("/api/v1/rules", headers=headers).json()
+    assert [row["category_id"] for row in rules] == [ids["category.food.groceries"]]
+    categories = client.get("/api/v1/categories", headers=headers).json()
+    assert [row["parent_id"] for row in categories if row["name"] == "Jardin"] == [
+        ids["category.leisure"]
+    ]
 
 
 def test_restore_into_another_user_conflicts_while_the_source_still_exists(

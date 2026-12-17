@@ -65,6 +65,12 @@ class BackupService:
             "currency": user.currency,
             # Optional: an archive without it shows no date.
             "last_import_at": last_import_at.isoformat() if last_import_at else None,
+            # System categories are seeded, not archived, and their ids differ on every install:
+            # a restore elsewhere finds each one by its key.
+            "system_categories": {
+                category_id: key
+                for key, category_id in self._repository.system_categories().items()
+            },
         }
         content = write_archive(
             manifest,
@@ -102,6 +108,8 @@ class BackupService:
         """
         reader = ArchiveReader(content)
         manifest = self._checked_manifest(reader, user)
+        system_categories = self._repository.system_categories()
+        local_ids = _local_category_ids(manifest, system_categories)
         if self._repository.has_active_run(user.id) or self._pack_imports.has_running(user.id):
             raise BackupRunActiveError("A background run is in progress.")
         # The time of the latest backup and the update check are facts about this install, not
@@ -116,12 +124,12 @@ class BackupService:
 
         try:
             self._repository.delete_user_data(user.id)
-            known: dict[str, set[str]] = {"categories": self._repository.system_category_ids()}
+            known: dict[str, set[str]] = {"categories": set(system_categories.values())}
             for name in user_data_tables():
                 specs = describe(name)
                 batch: list[dict[str, Any]] = []
                 for raw in reader.rows(name):
-                    row = self._decode_row(name, specs, raw, user.id, known)
+                    row = self._decode_row(name, specs, raw, user.id, known, local_ids)
                     if name == "user_settings":
                         row.update(install_facts)
                     batch.append(row)
@@ -197,6 +205,7 @@ class BackupService:
         raw: Any,
         user_id: str,
         known: dict[str, set[str]],
+        local_category_ids: dict[str, str],
     ) -> dict[str, Any]:
         """Turn one archived line into an insertable row owned by `user_id`.
 
@@ -217,7 +226,11 @@ class BackupService:
             value = _decode_value(name, spec, value)
             if spec.references == "users":
                 value = user_id
-            elif spec.references is not None and value not in known.get(spec.references, ()):
+            elif spec.references == "categories":
+                value = local_category_ids.get(value, value)
+            if spec.references not in (None, "users") and value not in known.get(
+                spec.references, ()
+            ):
                 raise BackupInvalidError(f"A {name} row references a missing {spec.references}.")
             row[spec.name] = value
 
@@ -233,6 +246,19 @@ class BackupService:
         if "id" in row:  # a logo or banner is keyed by its owner, and nothing references it
             known.setdefault(name, set()).add(row["id"])
         return row
+
+
+def _local_category_ids(manifest: dict[str, Any], local: dict[str, str]) -> dict[str, str]:
+    """This install's id for each system category id the archive uses.
+
+    Empty for an archive written before the manifest carried them: its ids are then taken as
+    they are, which only fits the install that wrote it. A key this build doesn't know is left
+    out, so a row using it is refused as a missing reference.
+    """
+    archived = manifest.get("system_categories", {})
+    if not isinstance(archived, dict) or not all(isinstance(key, str) for key in archived.values()):
+        raise BackupInvalidError("The backup's system categories are malformed.")
+    return {category_id: local[key] for category_id, key in archived.items() if key in local}
 
 
 def _decode_value(table: str, spec: ColumnSpec, value: Any) -> Any:
