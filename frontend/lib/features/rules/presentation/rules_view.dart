@@ -24,8 +24,8 @@ import 'rule_row.dart';
 import '../../../core/widgets/app_icon.dart';
 
 /// The rules pane of the categories panel (`docs/design/08` §Rules pane):
-/// « Règles », the category it is filtered on, the priority note and the
-/// pack actions, over the ordered rules table.
+/// « Règles », the pack actions, the category it is filtered on and the
+/// priority note, over the ordered rules table.
 ///
 /// It reads the category catalog from the categories controller rather than
 /// fetching its own: the tree beside it shows the same catalog, and a second
@@ -105,8 +105,8 @@ class RulesView extends ConsumerWidget {
   }
 }
 
-/// « Règles » 13/600 · the filter select-look · spacer · the priority note ·
-/// the pack actions.
+/// « Règles » 13/600 · the pack actions · the filter select-look · spacer ·
+/// the priority note.
 class _RulesPaneHeader extends ConsumerWidget {
   const _RulesPaneHeader();
 
@@ -120,29 +120,45 @@ class _RulesPaneHeader extends ConsumerWidget {
       child: Row(
         children: [
           Text(l10n.rulesPaneTitle, style: textTheme.titleSmall),
-          const _CategoryFilterSelect(),
-          const SizedBox(width: AppSpacing.md),
-          // One line, ellipsized: the pane leaves the note little width in a
-          // narrow window. The tooltip keeps the whole sentence reachable.
+          const SizedBox(width: AppSpacing.smPlus),
+          const RulePackActions(),
           Expanded(
-            child: Align(
-              alignment: AlignmentDirectional.centerEnd,
-              child: AppTooltip(
-                message: l10n.rulesPriorityNote,
-                child: Text(
-                  l10n.rulesPriorityNote,
-                  key: const Key('rulesPriorityNote'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: textTheme.bodySmall?.copyWith(
-                    color: context.colors.textTertiary,
+            child: LayoutBuilder(
+              builder: (context, constraints) => Row(
+                children: [
+                  // A category name can be long: it takes at most half the
+                  // width it shares with the note.
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: constraints.maxWidth / 2,
+                    ),
+                    child: const _CategoryFilterSelect(),
                   ),
-                ),
+                  const SizedBox(width: AppSpacing.md),
+                  // One line, ellipsized: the pane leaves the note little
+                  // width in a narrow window. The tooltip keeps the whole
+                  // sentence reachable.
+                  Expanded(
+                    child: Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: AppTooltip(
+                        message: l10n.rulesPriorityNote,
+                        child: Text(
+                          l10n.rulesPriorityNote,
+                          key: const Key('rulesPriorityNote'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: textTheme.bodySmall?.copyWith(
+                            color: context.colors.textTertiary,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
-          const SizedBox(width: AppSpacing.sm),
-          const RulePackActions(),
         ],
       ),
     );
@@ -185,7 +201,7 @@ class _CategoryFilterSelect extends ConsumerWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            RuleTargetLabel(category: category, parent: null),
+            Flexible(child: RuleTargetLabel(category: category, parent: null)),
             const SizedBox(width: AppSpacing.xsPlus),
             AppTooltip(
               message: l10n.rulesFilterClear,
