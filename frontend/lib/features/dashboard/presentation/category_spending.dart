@@ -163,7 +163,9 @@ class _SpendingRowViewState extends State<_SpendingRowView> {
               'dashboardSpendingRow-${category?.categoryId ?? 'others'}',
             ),
             height: CategorySpending.rowHeight,
-            color: _hovered ? colors.hover : null,
+            // Always decorated: a null `color` would drop a widget level and
+            // replay the bar's growth on hover.
+            decoration: BoxDecoration(color: _hovered ? colors.hover : null),
             child: Row(
               children: [
                 SizedBox(
