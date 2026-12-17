@@ -53,7 +53,7 @@ class SubscriptionsScreen extends ConsumerWidget {
 /// The panel's contribution to the title bar. The list shows the secondary
 /// « Détecter » (`10` § Title bar); there is no « Nouvel abonnement », since a
 /// series is created from its charges in Transactions. An open series shows
-/// its own « Modifier » and `ellipsis` menu instead (`10` § Series detail).
+/// its own actions instead (`10` § Series detail).
 class SubscriptionsTopBarActions extends ConsumerWidget {
   const SubscriptionsTopBarActions({super.key});
 

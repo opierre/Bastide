@@ -222,8 +222,6 @@ void main() {
     addTearDown(held.close);
 
     Future<void> choose(String label) async {
-      await tester.tap(_byKey('seriesDetailMore'));
-      await tester.pumpAndSettle();
       await tester.tap(
         find.descendant(
           of: _byKey('seriesDetailArchive'),

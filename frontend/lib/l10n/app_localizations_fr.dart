@@ -3280,9 +3280,6 @@ class AppLocalizationsFr extends AppLocalizations {
       'Ce paiement récurrent n’a pas pu être chargé. Rien n’a été modifié.';
 
   @override
-  String get subscriptionDetailMoreActions => 'Plus d’actions';
-
-  @override
   String get subscriptionDetailChooseCategory =>
       'Non catégorisé, choisir une catégorie';
 

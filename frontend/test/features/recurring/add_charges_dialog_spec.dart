@@ -92,8 +92,6 @@ Future<void> _pumpDetail(
 }
 
 Future<void> _openPicker(WidgetTester tester) async {
-  await tester.tap(find.byKey(const Key('seriesDetailMore')));
-  await tester.pumpAndSettle();
   await tester.tap(find.byKey(const Key('seriesDetailAddCharge')));
   await tester.pumpAndSettle();
 }

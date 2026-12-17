@@ -5069,12 +5069,6 @@ abstract class AppLocalizations {
   /// **'Ce paiement récurrent n’a pas pu être chargé. Rien n’a été modifié.'**
   String get subscriptionDetailLoadFailed;
 
-  /// Accessible name of the series detail's ellipsis button in the title bar.
-  ///
-  /// In fr, this message translates to:
-  /// **'Plus d’actions'**
-  String get subscriptionDetailMoreActions;
-
   /// Accessible name of the « Non catégorisé » label in the series detail, which opens the category picker.
   ///
   /// In fr, this message translates to:
