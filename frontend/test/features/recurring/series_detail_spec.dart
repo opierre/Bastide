@@ -1,7 +1,14 @@
+import 'package:bastide/app/text_scale_provider.dart';
 import 'package:bastide/core/l10n/formats.dart';
+import 'package:bastide/core/router/routes.dart';
+import 'package:bastide/core/storage/ui_preferences.dart';
+import 'package:bastide/core/theme/tokens.dart';
+import 'package:bastide/core/widgets/app_button.dart';
+import 'package:bastide/core/widgets/shell/app_shell.dart';
 import 'package:bastide/features/recurring/application/subscriptions_controller.dart';
 import 'package:bastide/features/recurring/domain/recurring_series.dart';
 import 'package:bastide/features/recurring/presentation/series_detail.dart';
+import 'package:bastide/features/recurring/presentation/subscriptions_screen.dart';
 import 'package:bastide/features/transactions/domain/transaction.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -11,6 +18,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/categories_fixtures.dart';
 import '../../support/fake_api.dart';
+import '../../support/fake_ui_preferences.dart';
 import '../../support/keyboard.dart';
 import '../../support/recurring_api.dart';
 import '../../support/recurring_fixtures.dart';
@@ -98,9 +106,6 @@ void main() {
       await tester.pumpAndSettle();
       await _openFromList(tester);
 
-      await tester.tap(find.byKey(const Key('seriesDetailMore')));
-      await tester.pumpAndSettle();
-
       expect(find.byKey(const Key('seriesDetailAddCharge')), findsOneWidget);
       final button = find.byKey(const Key('seriesDetailArchive'));
       expect(
@@ -135,10 +140,9 @@ void main() {
       await tester.pumpAndSettle();
       await _openFromList(tester);
 
-      await tester.tap(find.byKey(const Key('seriesDetailMore')));
-      await tester.pumpAndSettle();
-
       expect(find.byKey(const Key('seriesDetailAddCharge')), findsNothing);
+      final edit = find.byKey(const Key('seriesDetailEdit'));
+      expect(tester.widget<AppButton>(edit).onPressed, isNull);
       final button = find.byKey(const Key('seriesDetailArchive'));
       expect(
         find.descendant(of: button, matching: find.text('Désarchiver')),
@@ -163,8 +167,6 @@ void main() {
 
         final button = find.byKey(const Key('seriesDetailArchive'));
         Future<void> choose(String label) async {
-          await tester.tap(find.byKey(const Key('seriesDetailMore')));
-          await tester.pumpAndSettle();
           await tester.tap(
             find.descendant(of: button, matching: find.text(label)),
           );
@@ -201,6 +203,76 @@ void main() {
       },
     );
   });
+
+  testWidgets('an ignored series takes no new charge', (tester) async {
+    _useDesktopSurface(tester);
+    await tester.pumpWidget(
+      _wrap(
+        SeriesDetail(
+          series: testSeries(status: SeriesStatus.dismissed),
+          occurrences: const [],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Modifier'), findsOneWidget);
+    expect(find.text('Ajouter une opération'), findsNothing);
+    expect(find.text('Archiver'), findsOneWidget);
+  });
+
+  for (final (locale, labels) in [
+    (const Locale('fr'), ['Modifier', 'Ajouter une opération', 'Archiver']),
+    (const Locale('en'), ['Edit', 'Add a transaction', 'Archive']),
+  ]) {
+    for (final scale in [AppTextScale.large, AppTextScale.xlarge]) {
+      testWidgets('every action fits the title bar of the smallest window, '
+          '${locale.languageCode} at $scale', (tester) async {
+        tester.view.physicalSize = AppSizes.windowMin;
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+        final series = testSeries(
+          label: 'Abonnement annuel au nom particulièrement long ' * 4,
+        );
+        final backend = RecurringApi(FakeApi(), series: [series]);
+        await tester.pumpWidget(
+          panelApp(
+            AppShell(
+              currentPath: AppRoutes.subscriptions,
+              onNavigate: (_) {},
+              titleBuilder: (_) => const SubscriptionsTitle(),
+              actionsBuilder: (_) => const [SubscriptionsTopBarActions()],
+              child: const SizedBox.expand(),
+            ),
+            api: backend.api,
+            locale: locale,
+            overrides: [
+              uiPreferencesStoreProvider.overrideWithValue(
+                FakeUiPreferencesStore(),
+              ),
+              textScaleProvider.overrideWithValue(scale),
+            ],
+          ),
+        );
+        ProviderScope.containerOf(
+          tester.element(find.byType(AppShell)),
+        ).read(selectedSeriesProvider.notifier).open(series.id);
+        await tester.pumpAndSettle();
+
+        // An overflow would have failed the pump; the actions also read in
+        // order, after the title and before the window controls.
+        final edges = [
+          tester.getTopRight(find.byKey(const Key('titleBarTitle'))).dx,
+          for (final label in labels) ...[
+            tester.getTopLeft(find.widgetWithText(AppButton, label)).dx,
+            tester.getTopRight(find.widgetWithText(AppButton, label)).dx,
+          ],
+          tester.getTopLeft(find.byKey(const Key('windowControls'))).dx,
+        ];
+        expect(edges, [...edges]..sort());
+      });
+    }
+  }
 
   testWidgets('« Modifier » opens the edit modal', (tester) async {
     _useDesktopSurface(tester);

@@ -48,8 +48,11 @@ Sorted by next charge, soonest first; cancelled series last and dimmed. Headers 
 Montant and Prochain are sortable. A row opens the series detail.
 
 ## Series detail
-Title bar: crumb « Abonnements / », title = series name, right: secondary « Modifier »,
-`ellipsis` menu.
+Title bar: crumb « Abonnements / », title = series name, right, side by side as on
+the account detail (`16-account-detail.md`): secondary « Modifier » (`pencil`), secondary
+« Ajouter une opération » (`plus`), then secondary « Archiver » (`archive`). An archived series
+shows « Modifier » disabled and « Désarchiver » (`archive-restore`) last. « Ajouter une
+opération » is absent on an ignored or archived series. No `ellipsis` menu.
 
 Blocks separated by 24 px, a hairline, 24 px (`00` §1.2): the summary line, the history
 block, then the operations block. The banner of item 2 sits 24 px above the history block, with no hairline of its own;

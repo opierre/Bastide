@@ -858,7 +858,6 @@
   "subscriptionDetailOperationsTitle": "Transactions",
   "subscriptionDetailFootnote": "The series is deduced from these charges. Check them before confirming a change.",
   "subscriptionDetailLoadFailed": "This recurring payment couldn’t be loaded. Nothing was changed.",
-  "subscriptionDetailMoreActions": "More actions",
   "subscriptionDetailChooseCategory": "Uncategorized, choose a category",
   "subscriptionFormEditTitle": "Edit recurring payment",
   "subscriptionFormNameLabel": "Name",

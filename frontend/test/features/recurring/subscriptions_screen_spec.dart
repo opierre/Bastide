@@ -343,7 +343,8 @@ void main() {
     // The detail's own controls replace « Détecter ».
     expect(find.byKey(const Key('subscriptionsDetectButton')), findsNothing);
     expect(find.byKey(const Key('seriesDetailEdit')), findsOneWidget);
-    expect(find.byKey(const Key('seriesDetailMore')), findsOneWidget);
+    expect(find.byKey(const Key('seriesDetailAddCharge')), findsOneWidget);
+    expect(find.byKey(const Key('seriesDetailArchive')), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('titleBarCrumb')));
     await tester.pumpAndSettle();

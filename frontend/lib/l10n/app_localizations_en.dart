@@ -3266,9 +3266,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'This recurring payment couldn’t be loaded. Nothing was changed.';
 
   @override
-  String get subscriptionDetailMoreActions => 'More actions';
-
-  @override
   String get subscriptionDetailChooseCategory =>
       'Uncategorized, choose a category';
 

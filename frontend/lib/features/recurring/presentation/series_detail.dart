@@ -8,8 +8,6 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/amount_text.dart';
 import '../../../core/widgets/app_button.dart';
-import '../../../core/widgets/app_menu.dart';
-import '../../../core/widgets/app_popover.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../core/widgets/category_label.dart';
 import '../../../core/widgets/hairline.dart';
@@ -68,9 +66,9 @@ class SeriesDetailView extends ConsumerWidget {
   }
 }
 
-/// The open series' title-bar controls: a secondary « Modifier » opening the
-/// edit modal, then an `ellipsis` menu holding « Ajouter une opération » and
-/// « Archiver » (or « Désarchiver »).
+/// The open series' title-bar controls (`10` § Series detail): secondary
+/// « Modifier », « Ajouter une opération », then « Archiver » (or
+/// « Désarchiver »), laid out like the account detail's.
 class SeriesDetailTopBarActions extends ConsumerStatefulWidget {
   const SeriesDetailTopBarActions({super.key, required this.seriesId});
 
@@ -83,8 +81,6 @@ class SeriesDetailTopBarActions extends ConsumerStatefulWidget {
 
 class _SeriesDetailTopBarActionsState
     extends ConsumerState<SeriesDetailTopBarActions> {
-  final _menu = MenuController();
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -100,40 +96,28 @@ class _SeriesDetailTopBarActionsState
         AppButton(
           key: const Key('seriesDetailEdit'),
           label: l10n.subscriptionActionEdit,
+          icon: AppIcons.pencil,
           onPressed: series.isArchived ? null : () => _edit(series),
         ),
-        const SizedBox(width: AppSpacing.sm),
-        AppMenuAnchor(
-          controller: _menu,
-          alignmentOffset: const Offset(0, AppSpacing.xs),
-          menuChildren: [
-            // A dismissed series is the user's "no", an archived one is put
-            // away: nothing is added to either.
-            if (series.status != SeriesStatus.dismissed && !series.isArchived)
-              AppMenuItem(
-                key: const Key('seriesDetailAddCharge'),
-                label: l10n.chargePickerAction,
-                leading: const AppIcon(AppIcons.plus),
-                onPressed: () => showAddChargesDialog(context, series),
-              ),
-            AppMenuItem(
-              key: const Key('seriesDetailArchive'),
-              label: series.isArchived
-                  ? l10n.subscriptionActionUnarchive
-                  : l10n.subscriptionActionArchive,
-              leading: AppIcon(
-                series.isArchived ? AppIcons.archiveRestore : AppIcons.archive,
-              ),
-              onPressed: () => _toggleArchive(series),
-            ),
-          ],
-          child: AppButton(
-            key: const Key('seriesDetailMore'),
-            label: l10n.subscriptionDetailMoreActions,
-            icon: AppIcons.ellipsis,
-            iconOnly: true,
-            onPressed: () => _menu.isOpen ? _menu.close() : _menu.open(),
+        // A dismissed series is the user's "no", an archived one is put away:
+        // nothing is added to either.
+        if (series.status != SeriesStatus.dismissed && !series.isArchived) ...[
+          const SizedBox(width: AppSpacing.sm),
+          AppButton(
+            key: const Key('seriesDetailAddCharge'),
+            label: l10n.chargePickerAction,
+            icon: AppIcons.plus,
+            onPressed: () => showAddChargesDialog(context, series),
           ),
+        ],
+        const SizedBox(width: AppSpacing.sm),
+        AppButton(
+          key: const Key('seriesDetailArchive'),
+          label: series.isArchived
+              ? l10n.subscriptionActionUnarchive
+              : l10n.subscriptionActionArchive,
+          icon: series.isArchived ? AppIcons.archiveRestore : AppIcons.archive,
+          onPressed: () => _toggleArchive(series),
         ),
       ],
     );
@@ -144,7 +128,7 @@ class _SeriesDetailTopBarActionsState
     if (saved != null) ref.invalidate(seriesDetailProvider(series.id));
   }
 
-  /// The view stays open and re-reads the series, so the item turns into its
+  /// The view stays open and re-reads the series, so the button turns into its
   /// opposite: the user sees the change land and can undo it in place. A
   /// refusal is said in a toast, since the list's banner is out of sight.
   Future<void> _toggleArchive(RecurringSeries series) async {
