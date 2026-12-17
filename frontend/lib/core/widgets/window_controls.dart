@@ -8,7 +8,7 @@ import 'app_tooltip.dart';
 import 'app_icon.dart';
 
 /// Réduire, Agrandir / Restaurer and Fermer, drawn by the app on Windows and
-/// Linux (`docs/design/00-design-system.md` §5, proposal v6 `window`).
+/// Linux (`docs/design/00-design-system.md` §5, app mockup `window`).
 ///
 /// Each is 46 × 48 with no border and no radius. While the window is
 /// inactive the icons take `textTertiary`; hover and pressed keep their

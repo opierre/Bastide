@@ -32,7 +32,7 @@ Future<Goal?> showGoalForm(BuildContext context, {Goal? initial}) {
 }
 
 /// The 440 px « Nouvel objectif » modal, reused for editing
-/// (`11-goals.md` §Modals, proposal v6 `m-goals`): Nom, then Montant cible
+/// (`11-goals.md` §Modals, app mockup `m-goals`): Nom, then Montant cible
 /// and Échéance (facultative, a month) side by side, then Image
 /// (facultative).
 ///

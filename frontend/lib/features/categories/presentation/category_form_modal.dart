@@ -39,7 +39,7 @@ Future<AppCategory?> showCategoryForm(
 }
 
 /// Create/edit modal for a user category, 480 px (`docs/design/08` §Category
-/// form, proposal v6 `m-categories`): Nom · Type (a segmented control) ·
+/// form, app mockup `m-categories`): Nom · Type (a segmented control) ·
 /// Catégorie parente · Icône (a grid of the curated icon set) · Couleur
 /// (the seven category slots). With a parent set, Type, Icône and Couleur are
 /// hidden and the lead repeats the parent's category label.

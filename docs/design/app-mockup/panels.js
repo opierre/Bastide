@@ -1,4 +1,4 @@
-/* Bastide redesign proposal v9 — panel renderers; v9 repeats v8 with the panel changes of tickets #707 to #714 and #725 (ticket #715). All figures are invented (persona of docs/design, May 2026). */
+/* Bastide app mockup — panel renderers. All figures are invented (persona of docs/design, May 2026). */
 const I = (n, c = '') => `<i data-lucide="${n}" class="${c}"></i>`;
 let MARK = '';
 const CATS = { Logement: ['c1', 'house'], Alimentation: ['c2', 'soup'], Transport: ['c3', 'car'], Abonnements: ['c4', 'refresh-cw'], Loisirs: ['c5', 'star'], Santé: ['c6', 'cross'], Autres: ['c0', 'coins'], Revenus: ['pos', 'arrow-up'] };
@@ -988,7 +988,7 @@ const LIST = [['Système', [['system', 'Système de design'], ['motion', 'Mouvem
   ['Patrimoine', [['loans', 'Crédits'], ['investments', 'Placements'], ['simulator', 'Simulateur'], ['networth', 'Synthèse']]], ['Réglages', [['settings', 'Paramètres']]],
   ['Fenêtre', [['window', 'Barre de titre']]],
   ['Modales', [['m-frame', 'Cadre commun'], ['m-context', 'En situation'], ['m-accounts', 'Comptes'], ['m-profile', 'Profil'], ['m-data', 'Paramètres, données'], ['m-categories', 'Catégories'], ['m-rules', 'Règles'], ['m-transactions', 'Transactions'], ['m-subscriptions', 'Abonnements'], ['m-goals', 'Objectifs'], ['m-loans', 'Crédits'], ['m-investments', 'Placements'], ['m-networth', 'Synthèse'], ['m-simulator', 'Simulateur']]]];
-const S = Object.assign({ panel: 'dashboard', variant: 'A', theme: 'dark', accent: 'encre', bare: '' }, Object.fromEntries(new URLSearchParams(location.hash.slice(1))));
+const S = Object.assign({ panel: 'dashboard', variant: 'A', theme: 'dark', accent: 'encre', icons: 'grid', bare: '' }, Object.fromEntries(new URLSearchParams(location.hash.slice(1))));
 S.accent = 'encre';
 P.motion = MOTION.page;
 const DOCS = ['system', 'motion', 'logos', 'textures', 'splash', 'window', 'm-frame', 'm-accounts', 'm-profile', 'm-data', 'm-categories', 'm-rules', 'm-transactions', 'm-subscriptions', 'm-goals', 'm-loans', 'm-investments', 'm-networth', 'm-simulator'];
@@ -1011,10 +1011,11 @@ function render() {
   $('#g-var').style.display = multi ? '' : 'none';
   $('#g-motion').style.display = S.panel === 'motion' ? '' : 'none';
   $('#s-var').innerHTML = multi ? Object.entries(p).map(([k, v]) => `<button data-v="${k}">${v[0]}</button>`).join('') : '';
-  for (const [id, key] of [['#s-var', 'variant'], ['#s-theme', 'theme']]) document.querySelectorAll(id + ' button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.v === S[key]); b.onclick = () => { S[key] = b.dataset.v; render(); }; });
+  for (const [id, key] of [['#s-var', 'variant'], ['#s-theme', 'theme'], ['#s-icons', 'icons']]) document.querySelectorAll(id + ' button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.v === S[key]); b.onclick = () => { S[key] = b.dataset.v; render(); }; });
   document.querySelectorAll('#v-nav button').forEach(b => b.setAttribute('aria-current', b.dataset.v === S.panel));
   history.replaceState(null, '', '#' + new URLSearchParams(S));
   if (window.lucide) lucide.createIcons();
+  if (S.icons === 'grid') gridIcons(fit);
   scale();
   if (S.panel === 'motion') MOTION.init(fit);
 }

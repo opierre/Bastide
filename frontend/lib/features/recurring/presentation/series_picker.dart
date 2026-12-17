@@ -15,7 +15,7 @@ import 'recurring_modal_parts.dart';
 import '../../../core/widgets/app_icon.dart';
 
 /// The « Ajouter à une série existante… » step of the mark-as-recurring
-/// modal (`proposal_v6` `m-subscriptions`, « choisir une série »): a search
+/// modal (`app-mockup` `m-subscriptions`, « choisir une série »): a search
 /// field, then the user's series on every account, each with its account,
 /// cadence and expected amount. Tapping one only selects it: the modal's
 /// « Confirmer » adds the transaction. The lead is the modal's; while it

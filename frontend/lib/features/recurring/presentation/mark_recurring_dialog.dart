@@ -87,7 +87,7 @@ final class OpenExistingSeries extends MarkRecurringResult {
 }
 
 /// The 520 px « Marquer comme récurrent » modal (`docs/design/10` § Other
-/// modals, `proposal_v6` `m-subscriptions`), in each of its variants:
+/// modals, `app-mockup` `m-subscriptions`), in each of its variants:
 ///
 /// - the preview: the series name with its confidence as status text, the
 ///   reasons on one line, the proposed cadence and amount, the checkable
@@ -193,7 +193,7 @@ class _MarkRecurringDialogState extends ConsumerState<MarkRecurringDialog>
       key: const Key('markRecurringModal'),
       title: l10n.markRecurringTitle,
       // The lead describes the body, so the loading silhouette and the load
-      // error go without one (`proposal_v6` `m-frame`, États).
+      // error go without one (`app-mockup` `m-frame`, États).
       subtitle: switch (loaded?.outcome) {
         Proposal() => Text(l10n.markRecurringIntro),
         AlreadyInSeries(:final series) => Text(
@@ -498,7 +498,7 @@ String _reasonLabel(
   PreviewReason.noRhythm => l10n.markRecurringReasonNoRhythm,
 };
 
-/// Confidence as status text, no pill (`proposal_v6` `m-subscriptions`):
+/// Confidence as status text, no pill (`app-mockup` `m-subscriptions`):
 /// high in `textSecondary` with `check`, low in `warning` with
 /// `triangle-alert`. Low is amber, not red: the user may still save. Medium,
 /// which the mockup does not draw, is plain `textSecondary`.

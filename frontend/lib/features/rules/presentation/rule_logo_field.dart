@@ -188,7 +188,7 @@ String ruleLogoDownloadFailureText(
 };
 
 /// « Logo depuis une adresse » (`08-categories-rules.md` §Other modals,
-/// proposal v6 `m-rules`), 420 px: the lead says what happens, one Geist Mono
+/// app mockup `m-rules`), 420 px: the lead says what happens, one Geist Mono
 /// field for the address. Downloads once the user confirms and closes with
 /// the decoded picture, for the crop step; a refused download keeps it open
 /// with the reason under the field.

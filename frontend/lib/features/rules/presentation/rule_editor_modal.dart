@@ -37,7 +37,7 @@ Future<Rule?> showRuleEditor(
   );
 }
 
-/// The 520 px rule editor (`docs/design/08` §Rule editor, proposal v6
+/// The 520 px rule editor (`docs/design/08` §Rule editor, app mockup
 /// `m-rules`): one row of Champ · Condition · Priorité, then Motif, Catégorie
 /// cible, the live match note, Logo and « Active »; « Supprimer » on the
 /// footer's left when editing.
@@ -342,7 +342,7 @@ class _EnabledToggle extends StatelessWidget {
 }
 
 /// « Supprimer la règle « … » ? » (`08-categories-rules.md` §Other modals,
-/// proposal v6 `m-rules`), 480 px: a destructive confirmation without a body
+/// app mockup `m-rules`), 480 px: a destructive confirmation without a body
 /// whose lead says the operations it classed keep their category. Focus
 /// lands on « Annuler ». Resolves to `true` on « Supprimer ».
 class RuleDeleteModal extends StatelessWidget {

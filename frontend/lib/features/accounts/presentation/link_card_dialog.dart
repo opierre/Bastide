@@ -33,7 +33,7 @@ Future<bool> showLinkCardDialog(BuildContext context, Account account) async {
   return true;
 }
 
-/// « Lier une carte » (`05-accounts.md`, proposal v6 `m-accounts`): picks the
+/// « Lier une carte » (`05-accounts.md`, app mockup `m-accounts`): picks the
 /// deferred card to settle on [account]. Only cards with no settlement
 /// account are offered; linking goes through the same account update the
 /// card's own form uses.

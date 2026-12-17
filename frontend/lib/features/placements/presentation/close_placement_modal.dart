@@ -25,7 +25,7 @@ Future<void> showClosePlacementModal(
   );
 }
 
-/// « Clôturer ce placement ? » (`17-placements.md` §Modals, proposal v6
+/// « Clôturer ce placement ? » (`17-placements.md` §Modals, app mockup
 /// `m-investments`): the closing date and the final amount received, side
 /// by side. Nothing is lost, so the primary stays ink. The placement leaves the net worth from that date
 /// and stays listed, dimmed; a positive amount is recorded as a withdrawal.

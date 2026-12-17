@@ -252,7 +252,7 @@ class _AccountFormState extends ConsumerState<AccountForm>
     // « Débit de la carte »: how a card is debited. A card statement can't
     // say, so on creation from one it stands in place of the type list;
     // otherwise the type « Carte à débit différé » adds it under the
-    // institution (proposal v6, `m-accounts`).
+    // institution (app mockup, `m-accounts`).
     final cardDebit = LabeledField(
       label: l10n.accountCardDebitLabel,
       helper: l10n.accountCardDebitHelper,
@@ -402,7 +402,7 @@ class _AccountFormState extends ConsumerState<AccountForm>
             ],
             gap,
             LabeledField(
-              // « Solde initial » (`05-accounts.md`, proposal v6): the figure
+              // « Solde initial » (`05-accounts.md`, app mockup): the figure
               // the account starts from. A statement that dates its balance
               // gets that date in the label instead: the file's closing
               // balance was current on the day it was cut, and naming the day

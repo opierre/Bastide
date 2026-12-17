@@ -42,7 +42,7 @@ Future<bool> showSettlementRuleDialog(
 }
 
 /// Proposes — or edits — the one rule that files [card]'s monthly debit as a
-/// transfer (`05-accounts.md`, proposal v6 `m-accounts`).
+/// transfer (`05-accounts.md`, app mockup `m-accounts`).
 ///
 /// The pattern comes pre-filled with what the card's paying account shows month
 /// after month (`DEPENSES CARTE X4821`), and the live preview counts what it

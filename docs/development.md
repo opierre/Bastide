@@ -175,4 +175,4 @@ safe:
 The binding visual spec is [`docs/design/00-design-system.md`](design/00-design-system.md)
 plus one file per panel, listed in [`docs/design/01-index.md`](design/01-index.md). The specs
 are followed to the letter: a value or a layout changes in the spec first, then in the code.
-The mockup they describe is `docs/design/proposal_v5/index.html`.
+The mockup they describe is `docs/design/app-mockup/index.html`.
