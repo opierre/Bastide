@@ -378,6 +378,10 @@ void main() {
       [for (final row in tester.widgetList(rows)) '${row.key}'],
       ["[<'transactionRow-t2'>]", "[<'transactionRow-t1'>]"],
     );
+    expect(
+      find.descendant(of: rows, matching: find.text('15\u00A0févr. 2026')),
+      findsOneWidget,
+    );
 
     await tester.ensureVisible(find.byKey(const Key('transactionRow-t1')));
     await tester.tap(find.byKey(const Key('transactionRow-t1')));

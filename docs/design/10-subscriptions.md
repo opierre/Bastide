@@ -76,9 +76,9 @@ the note of item 4 closes the history block.
 4. Note: « La série est déduite de ces prélèvements. Vérifiez-les avant de confirmer un
    changement. »
 5. Block « Opérations »: the series' charges, newest first, as the account detail's operations
-   table (`16-account-detail.md`): operation, category, date, amount. A row opens the operation in
-   the transactions panel. Loading: row silhouettes; empty: « Aucune opération »; error: a note
-   with the `triangle-alert` icon.
+   table (`16-account-detail.md`): operation, category, date with its year, amount. A row opens the
+   operation in the transactions panel. Loading: row silhouettes; empty: « Aucune opération »;
+   error: a note with the `triangle-alert` icon.
 
 ## Edit modal (480 px)
 Title « Modifier le paiement récurrent ». Nom · Compte (read-only: a series cannot move

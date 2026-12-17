@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/l10n/card_display.dart';
 import '../../../core/l10n/category_display.dart';
-import '../../../core/l10n/date_display.dart';
+import '../../../core/l10n/formats.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/tokens.dart';
@@ -19,8 +19,9 @@ import '../../../l10n/app_localizations.dart';
 import '../domain/transaction.dart';
 import '../../../core/widgets/app_icon.dart';
 
-/// The fixed widths of the operations table's right-hand columns.
-const operationDateColumn = 96.0;
+/// The fixed widths of the operations table's right-hand columns. The date's
+/// holds « 28 mars 2026 », the longest, at the « Très grand » text size.
+const operationDateColumn = 112.0;
 const operationAmountColumn = 136.0;
 
 /// The linked card a row was paid with: its name and, when known, its last
@@ -195,9 +196,7 @@ class _OperationRow extends StatelessWidget {
             ),
           ),
         Text(
-          DayMonthFormat.MMMd(
-            Localizations.localeOf(context).toString(),
-          ).format(transaction.bookedDate),
+          AppFormats.of(context).tableDate(transaction.bookedDate),
           style: tabularNumberStyle(
             textTheme.bodyMedium!,
           ).copyWith(color: colors.textSecondary),
