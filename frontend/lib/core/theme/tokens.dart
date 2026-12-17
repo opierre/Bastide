@@ -885,11 +885,11 @@ abstract final class AppCategoriesPanel {
   static const packModalWidth = 560.0;
 
   /// The rule editor's « Priorité » column, beside Champ and Condition
-  /// (`proposal_v6` `m-rules`, its `g3m` grid).
+  /// (`app-mockup` `m-rules`, its `g3m` grid).
   static const priorityColumn = 96.0;
 
   /// The export modal's file preview: a `field` well that scrolls
-  /// (`proposal_v6` `m-rules`, « Exporter mes règles »).
+  /// (`app-mockup` `m-rules`, « Exporter mes règles »).
   static const packPreviewHeight = 168.0;
 
   /// A cell of the category form's icon grid, and a colour square.
@@ -930,7 +930,7 @@ abstract final class AppTransactions {
 /// The Abonnements panel of `docs/design/10-subscriptions.md`.
 abstract final class AppSubscriptions {
   /// The date column of a charge list in the subscription modals, its 12 px
-  /// gap to the label included (`proposal_v6` `m-subscriptions`).
+  /// gap to the label included (`app-mockup` `m-subscriptions`).
   static const chargeDateColumn = 96.0;
 }
 

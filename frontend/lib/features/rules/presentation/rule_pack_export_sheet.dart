@@ -43,7 +43,7 @@ Future<void> startRulePackExport(BuildContext context, WidgetRef ref) async {
   }
 }
 
-/// « Exporter mes règles », 560 px (`docs/design/08` §Rule packs, proposal v6
+/// « Exporter mes règles », 560 px (`docs/design/08` §Rule packs, app mockup
 /// `m-rules`): the privacy warning, the pack's contents verbatim in a `field`
 /// well, and what it could not carry.
 class RulePackExportSheet extends ConsumerStatefulWidget {

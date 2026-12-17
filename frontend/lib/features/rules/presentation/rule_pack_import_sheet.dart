@@ -67,7 +67,7 @@ Future<void> startRulePackImport(
 }
 
 /// « Ce fichier n’a pas été accepté » (`08-categories-rules.md` §Other
-/// modals, proposal v6 `m-rules`), 480 px: an acknowledgement whose banner
+/// modals, app mockup `m-rules`), 480 px: an acknowledgement whose banner
 /// says why the file was turned away, in the terms the refusal was made in
 /// and never as a generic failure. The user has to act on this (pick another
 /// file, or edit this one), and « une erreur est survenue » tells them
@@ -102,7 +102,7 @@ class RulePackRefusedModal extends StatelessWidget {
   }
 }
 
-/// The import modal, 560 px (`docs/design/08` §Rule packs, proposal v6
+/// The import modal, 560 px (`docs/design/08` §Rule packs, app mockup
 /// `m-rules`), titled with the pack's name: the pack's report, its rules on
 /// the standard table, then the choice to import it. While the run downloads
 /// logos, the body gives way to their progress.
@@ -419,7 +419,7 @@ class _LabeledCheckbox extends StatelessWidget {
 }
 
 /// « N logos n’ont pas pu être ajoutés » (`08-categories-rules.md` §Other
-/// modals, proposal v6 `m-rules`), 480 px: an acknowledgement shown after the
+/// modals, app mockup `m-rules`), 480 px: an acknowledgement shown after the
 /// import has already succeeded. The banner says so first, so the list reads
 /// as a footnote to a done import rather than as a failure.
 class RulePackLogoFailuresModal extends StatelessWidget {

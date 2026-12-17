@@ -33,7 +33,7 @@ Future<RecurringSeries?> showSeriesForm(
 }
 
 /// The 480 px « Modifier le paiement récurrent » modal (`docs/design/10`
-/// § Edit modal, `proposal_v6` `m-subscriptions`): Nom · Compte (read-only)
+/// § Edit modal, `app-mockup` `m-subscriptions`): Nom · Compte (read-only)
 /// · Montant and Cadence side by side · Catégorie, then « Annuler » ·
 /// « Enregistrer ».
 ///

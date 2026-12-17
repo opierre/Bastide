@@ -6,14 +6,12 @@ exist: add it here first, then to `frontend/lib/core/theme/tokens.dart`.
 - **Order of authority:** this file, then the panel spec (`02` to `18`), then the mockup.
   Where the mockup and a written spec disagree, the written spec wins. Known differences are
   listed in §15.
-- **Mockup:** `docs/design/proposal_v9/index.html`, opened in a browser. Each spec names its
-  screen as `#panel=<id>`. Every figure, name and date in the mockup is invented. v9 repeats
-  `proposal_v8` with the panel changes of tickets #707 to #714 (2-unit icon stroke, category
-  glyphs in their hue, « Modifier » and « Archiver » side by side, wider « À venir » names, field
-  units always shown); v8 repeated v7 and added the motion page (`#panel=motion`). v7 repeats
-  `proposal_v6` and replaces the dashboard with five variants (`#panel=dashboard&variant=A`
-  to `E`); `04-dashboard.md` specifies D. v6 repeated `proposal_v5` and added every modal
-  (`#panel=m-frame` and one page per feature) and the window controls (`#panel=window`).
+- **Mockup:** `docs/design/app-mockup/index.html`, opened in a browser. Each spec names its
+  screen as `#panel=<id>`. Every figure, name and date in the mockup is invented. Beside the
+  panels it holds every modal (`#panel=m-frame` and one page per feature), the window controls
+  (`#panel=window`) and the motion page (`#panel=motion`). The dashboard has five variants
+  (`#panel=dashboard&variant=A` to `E`); `04-dashboard.md` specifies D. There is one mockup,
+  edited in place: earlier proposals are in the git history.
 - **Reference frame:** 1440 × 900. French copy sizes every box; English uses the same geometry.
 - This file replaces `00-shared-design-block.md` (v1: iris gradient, navy ground, grain). The v1
   text is in the git history and no longer applies.
@@ -295,7 +293,7 @@ Disabled is 45 % opacity and not focusable.
 
 ### Modal
 
-Mockup: `proposal_v9/index.html#panel=m-frame`, then one page per feature.
+Mockup: `app-mockup/index.html#panel=m-frame`, then one page per feature.
 
 - **Frame:** `surface`, radius 12, `shadow`, no border, centred on `scrim`; at most the window
   height minus 24 px above and below.
@@ -502,7 +500,7 @@ One pattern: **tomettes**, a hexagonal line pattern (Provençal floor tiles).
 
 One rule: **what changes value travels from the old value to the new one; what is new just
 appears.** Motion shows how much something changed. It never decorates, never loops outside
-loading, and never delays an action. Agreed in ticket #366 from `proposal_v8` (« Mouvement »,
+loading, and never delays an action. Agreed in ticket #366 from the mockup (« Mouvement »,
 proposal B · Repère).
 
 ### Tokens
@@ -640,9 +638,8 @@ The written values win.
 - The mockup's charts use a 52 px gutter and basic hover titles; the frame here is 56 px with
   the hover card of §9.
 - Toasts, popover menus other than the category picker, and the loading and error states of
-  panels are specified here and not drawn. Modals and the window controls are drawn in
-  proposal v6, which also takes the tertiary text token and the 13, 12, 11 scale for its
-  controls.
+  panels are specified here and not drawn. Modals and the window controls are drawn,
+  with the tertiary text token and the 13, 12, 11 scale for their controls.
 - The mockup's « Logos » and « Textures » pages keep the eight-mark and three-texture
   comparison code; only Plan and tomettes are retained.
 - The mockup separates some blocks with space only (the account detail, the subscription

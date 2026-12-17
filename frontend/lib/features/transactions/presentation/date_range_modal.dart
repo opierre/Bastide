@@ -26,7 +26,7 @@ Future<(DateTime?, DateTime?)?> showTransactionDateRange(
   );
 }
 
-/// The « Période » modal (`proposal_v6` `m-transactions`): 420 px, no
+/// The « Période » modal (`app-mockup` `m-transactions`): 420 px, no
 /// lead, « Du » · « Au » side by side, « Annuler » · ink « Appliquer », and
 /// « Effacer la période » on the left while a range is applied. A
 /// reversed range puts the error under « Au » alone. Two [DateField]s, so

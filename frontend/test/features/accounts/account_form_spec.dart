@@ -170,7 +170,7 @@ void main() {
     },
   );
 
-  group('proposal v6 (m-accounts)', () {
+  group('app mockup (m-accounts)', () {
     testWidgets('typed input asks before it is dropped', (tester) async {
       await tester.pumpWidget(_wrap(backend: AccountsApi(FakeApi())));
       await tester.pumpAndSettle();

@@ -1,4 +1,4 @@
-/* Bastide redesign proposal v8 — motion (ticket #366). Loaded before panels.js, which reads MOTION.page and calls MOTION.init after each render.
+/* Bastide app mockup — motion (ticket #366). Loaded before panels.js, which reads MOTION.page and calls MOTION.init after each render.
    Three motion systems play the same scenes side by side. Every figure, merchant and file name is invented. */
 const MOTION = (() => {
   /* One table drives both the token lists on the page and the scenes, so what is written is what plays. */

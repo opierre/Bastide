@@ -28,7 +28,7 @@ Future<void> showPlacementForm(BuildContext context, {Investment? initial}) {
   );
 }
 
-/// The 440 px placement modal (`17-placements.md` §Modals, proposal v6
+/// The 440 px placement modal (`17-placements.md` §Modals, app mockup
 /// `m-investments`): Nom · Enveloppe, then Établissement and Date
 /// d’ouverture side by side, and on creation the optional Valeur actuelle
 /// and Versements déjà effectués side by side. Editing puts a ghost

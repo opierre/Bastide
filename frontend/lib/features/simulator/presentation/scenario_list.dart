@@ -349,7 +349,7 @@ Future<void> showRenameScenarioModal(
   );
 }
 
-/// « Enregistrer le scénario » (`proposal_v6` `m-simulator`): 420 px, no
+/// « Enregistrer le scénario » (`app-mockup` `m-simulator`): 420 px, no
 /// lead, one « Nom » field, « Annuler » · ink « Enregistrer ». The name is
 /// prefilled on the « lieu, prix k€ » pattern with the caret waiting in
 /// front of the comma for the place. With [renaming] the same modal is

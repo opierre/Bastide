@@ -29,7 +29,7 @@ Future<void> showAddChargesDialog(
 );
 
 /// The 560 px « Ajouter à « {série} » » modal (`docs/design/10` § Other
-/// modals, `proposal_v6` `m-subscriptions`): the lead, a search field, the
+/// modals, `app-mockup` `m-subscriptions`): the lead, a search field, the
 /// candidate charges as checkable rows (date, bank label in Geist Mono over
 /// the account, amount), the « Afficher plus » link, and « Annuler » · ink
 /// « Ajouter {n} opérations ». A long series name wraps in the title, its

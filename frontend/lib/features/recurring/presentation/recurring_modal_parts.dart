@@ -10,7 +10,7 @@ import '../domain/series_preview.dart';
 import '../../../core/widgets/app_icon.dart';
 
 /// One checkable charge of « Ajouter à « … » » and « Marquer comme
-/// récurrent » (`proposal_v6` `m-subscriptions`, #293): the checkbox, the
+/// récurrent » (`app-mockup` `m-subscriptions`, #293): the checkbox, the
 /// date, the bank label in Geist Mono over an optional caption (the account),
 /// and the signed amount. A selectable [ModalListRow]: 36 px, 48 px with the
 /// caption, radius 4, the `hover` ground under the pointer, no hairline. A

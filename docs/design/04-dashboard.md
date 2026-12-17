@@ -1,6 +1,6 @@
 # 04 — Tableau de bord
 
-Mockup: `#panel=dashboard&variant=D` (proposal v7; the other variants are not retained).
+Mockup: `#panel=dashboard&variant=D` (the other variants are not retained).
 Tickets #205, #381. Read `00-design-system.md` first.
 
 ## Title bar
@@ -191,4 +191,4 @@ date under the amount.
 ## Removed from v2
 « Activité récente » (#367): the recent operations are one click away in Transactions; the
 dashboard reads the month instead. Variants A (habits only), B (biggest spending and upcoming
-charges) and C (spending pace) of proposal v7 are not retained.
+charges) and C (spending pace) of the mockup are not retained.

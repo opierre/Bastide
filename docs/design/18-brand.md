@@ -108,3 +108,18 @@ Shown in the app window while the local engine starts, and when it fails.
 The iris-gradient tile with ascending crenellated bars, the gradient lockups, the iris splash
 and its `#8B8CF9` progress colour, the film grain and the luminous hairline, the radial glows
 of the auth screens.
+
+## 6. GitHub social preview
+
+The image GitHub shows when a link to the repository is shared, also the README header. Uploaded by hand under
+Settings → General → Social preview (GitHub has no API for it).
+
+- Files: `social-preview.html` (source) and `social-preview.png`, in this folder.
+- 1280 × 640 px, opaque PNG under 1 MB. Text and figures stay 40 px inside the left and right
+  edges and 104 px inside the top and bottom: in a narrow window GitHub crops the image to a
+  banner of about 2.65:1 above the repository name. Only the window frame and the texture bleed.
+- English, dark theme. Lockup, one headline, one sentence, the privacy line, and an enlarged
+  extract of the dashboard with invented figures. Type is larger than `00` §3 because the card is
+  usually seen at about 500 px wide. Tomettes fade out behind the text.
+- Render, from the repository root, with Edge or Chrome:
+  `msedge --headless --hide-scrollbars --force-device-scale-factor=1 --window-size=1280,640 --screenshot="<absolute path>/social-preview.png" "file:///<absolute path>/social-preview.html"`

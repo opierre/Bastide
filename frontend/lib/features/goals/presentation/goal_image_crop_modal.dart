@@ -14,7 +14,7 @@ import '../domain/goal.dart';
 import 'goal_labels.dart';
 
 /// The crop window: the full body width of the 440 px modal (440 − 2 × 24 =
-/// 392) at 44:19, so 392 × 169 (proposal v6 `m-frame`, « Recadrage
+/// 392) at 44:19, so 392 × 169 (app mockup `m-frame`, « Recadrage
 /// bannière »).
 const _bodyWidth = AppModalSizes.w440 - 2 * AppModalSizes.padding;
 const _viewport = Size(_bodyWidth, _bodyWidth / AppGoalBanner.aspectRatio);

@@ -29,7 +29,7 @@ Future<GoalAllocation?> showAllocationModal(
 }
 
 /// One signed amount, a date, and an optional note, one under the other, with
-/// the goal's name as lead (`docs/design/11-goals.md` §Modals, proposal v6
+/// the goal's name as lead (`docs/design/11-goals.md` §Modals, app mockup
 /// `m-goals`).
 ///
 /// **One field, no deposit/withdraw modes.** Taking money back out of an

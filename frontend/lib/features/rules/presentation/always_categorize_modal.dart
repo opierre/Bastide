@@ -47,7 +47,7 @@ Future<RuleFromTransactionResult?> showAlwaysCategorize(
 }
 
 /// The 520 px rule form the review queue's learning step opens
-/// (`proposal_v6` `m-transactions`, `docs/design/07` §Rule modal): the lead,
+/// (`app-mockup` `m-transactions`, `docs/design/07` §Rule modal): the lead,
 /// Champ · Condition side by side, Motif pre-filled from the server's
 /// suggestion, the target category, « Appliquer aux opérations existantes »,
 /// the live match count, and « Annuler » · ink « Créer la règle ».
