@@ -10,6 +10,7 @@ import 'package:bastide/features/dashboard/domain/dashboard_trends.dart';
 import 'package:bastide/features/dashboard/presentation/category_spending.dart';
 import 'package:bastide/features/dashboard/presentation/dashboard_screen.dart';
 import 'package:bastide/features/dashboard/presentation/reading_line.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -274,6 +275,23 @@ void main() {
       expect(first, isNotEmpty);
       expect(first, _barWidths(tester));
     });
+
+    for (final row in ['dashboardSpendingRow-c1', 'dashboardHabitRow-c4']) {
+      testWidgets('hovering $row does not replay the growth', (tester) async {
+        await _pump(tester, _state());
+        final settled = _barWidths(tester);
+
+        final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+        await mouse.addPointer(location: Offset.zero);
+        addTearDown(mouse.removePointer);
+        for (final spot in [tester.getCenter(_byKey(row)), Offset.zero]) {
+          await mouse.moveTo(spot);
+          await tester.pump();
+          expect(_barWidths(tester), settled);
+          expect(tester.hasRunningAnimations, isFalse);
+        }
+      });
+    }
   });
 
   group('states', () {
