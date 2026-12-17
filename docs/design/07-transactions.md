@@ -57,7 +57,7 @@ The picker search field of `00` §6 (32 px, leading `search`) « Changer de cat�
 
 ### Period modal (420 px)
 Title « Période ». Two date fields « Du » · « Au » on the app's calendar picker. Both empty
-lifts the filter. Footer « Annuler » · « Appliquer ». While a period is applied, a secondary
+lifts the filter. Footer « Annuler » · « Appliquer ». While a period is applied, a ghost
 « Effacer la période » sits alone on the footer's left: it lifts the filter at once and closes
 the modal. With no period applied the button is absent, and the filter reads « Depuis le
 début ».

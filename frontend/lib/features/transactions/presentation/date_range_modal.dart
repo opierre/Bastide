@@ -99,6 +99,7 @@ class _DateRangeModalState extends ConsumerState<DateRangeModal>
           : AppButton(
               key: const Key('transactionsDateRangeClear'),
               label: l10n.transactionsDateRangeClear,
+              variant: AppButtonVariant.ghost,
               onPressed: () => Navigator.of(context).pop((null, null)),
             ),
       actions: [
