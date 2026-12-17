@@ -159,10 +159,10 @@ après la désinstallation.
 
 ## Sauvegarder vos données
 
-Dans Bastide : **Paramètres → Données → Sauvegarde et restauration → Exporter toutes les
-données**. Vous obtenez un fichier `.bastide` qui contient tout, et que vous pouvez restaurer
-sur n'importe quel ordinateur avec **Restaurer une sauvegarde**. Le fichier n'est pas chiffré :
-rangez-le en lieu sûr.
+Dans Bastide : **Paramètres → Données → Sauvegarde → Exporter toutes les données**. Vous
+obtenez un fichier `.bastide` qui contient tout, et que vous pouvez restaurer sur n'importe quel
+ordinateur avec **Restaurer une sauvegarde**. Le fichier n'est pas chiffré : rangez-le en lieu
+sûr.
 
 Copier le dossier de données pendant que Bastide est fermée fonctionne aussi.
 
