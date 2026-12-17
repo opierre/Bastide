@@ -27,7 +27,8 @@ Future<(DateTime?, DateTime?)?> showTransactionDateRange(
 }
 
 /// The « Période » modal (`proposal_v6` `m-transactions`): 420 px, no
-/// lead, « Du » · « Au » side by side, « Annuler » · ink « Appliquer ». A
+/// lead, « Du » · « Au » side by side, « Annuler » · ink « Appliquer », and
+/// « Effacer la période » on the left while a range is applied. A
 /// reversed range puts the error under « Au » alone. Two [DateField]s, so
 /// the range is typed or picked from the very calendar the goal and
 /// allocation forms open.
@@ -92,6 +93,15 @@ class _DateRangeModalState extends ConsumerState<DateRangeModal>
       width: AppModalSizes.w420,
       dirty: dirty,
       onSubmit: _apply,
+      // The applied range, not the dates being typed.
+      leadingAction: widget.from == null && widget.to == null
+          ? null
+          : AppButton(
+              key: const Key('transactionsDateRangeClear'),
+              label: l10n.transactionsDateRangeClear,
+              variant: AppButtonVariant.ghost,
+              onPressed: () => Navigator.of(context).pop((null, null)),
+            ),
       actions: [
         const AppModalCancel(key: Key('transactionsDateRangeCancel')),
         PrimaryButton(

@@ -1150,7 +1150,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get transactionsFilterAllCategories => 'All categories';
 
   @override
-  String get transactionsFilterAllDates => 'All dates';
+  String get transactionsFilterAllDates => 'All time';
 
   @override
   String transactionsFilterImport(String fileName) {
@@ -1190,6 +1190,9 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get transactionsDateRangeOrder =>
       'The end date comes before the start date.';
+
+  @override
+  String get transactionsDateRangeClear => 'Clear dates';
 
   @override
   String get transactionsDateRangeApply => 'Apply';

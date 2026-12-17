@@ -226,14 +226,18 @@ InputDecoration _calendarDecoration(
 }) {
   return InputDecoration(
     hintText: hintText,
-    suffixIcon: AppTooltip(
-      message: tooltip,
-      child: IconButton(
-        onPressed: onPressed,
-        iconSize: AppSizes.iconSmall,
-        visualDensity: VisualDensity.compact,
-        padding: EdgeInsets.zero,
-        icon: AppIcon(AppIcons.calendar, color: context.colors.textTertiary),
+    // The 1 px keeps the hover fill off the field's right border.
+    suffixIcon: Padding(
+      padding: const EdgeInsetsDirectional.only(end: 1),
+      child: AppTooltip(
+        message: tooltip,
+        child: IconButton(
+          onPressed: onPressed,
+          iconSize: AppSizes.iconSmall,
+          visualDensity: VisualDensity.compact,
+          padding: EdgeInsets.zero,
+          icon: AppIcon(AppIcons.calendar, color: context.colors.textTertiary),
+        ),
       ),
     ),
     // The 32 px field height is measured without an icon in it; left at

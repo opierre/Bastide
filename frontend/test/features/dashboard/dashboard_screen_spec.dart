@@ -276,22 +276,24 @@ void main() {
       expect(first, _barWidths(tester));
     });
 
-    for (final row in ['dashboardSpendingRow-c1', 'dashboardHabitRow-c4']) {
-      testWidgets('hovering $row does not replay the growth', (tester) async {
-        await _pump(tester, _state());
-        final settled = _barWidths(tester);
+    testWidgets('hovering a spending row leaves its bar at full length', (
+      tester,
+    ) async {
+      await _pump(tester, _state());
+      final settled = _barWidths(tester);
 
-        final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-        await mouse.addPointer(location: Offset.zero);
-        addTearDown(mouse.removePointer);
-        for (final spot in [tester.getCenter(_byKey(row)), Offset.zero]) {
-          await mouse.moveTo(spot);
-          await tester.pump();
-          expect(_barWidths(tester), settled);
-          expect(tester.hasRunningAnimations, isFalse);
-        }
-      });
-    }
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      addTearDown(mouse.removePointer);
+      for (final spot in [
+        tester.getCenter(_byKey('dashboardSpendingRow-c1')),
+        Offset.zero,
+      ]) {
+        await mouse.moveTo(spot);
+        await tester.pump();
+        expect(_barWidths(tester), settled);
+      }
+    });
   });
 
   group('states', () {

@@ -1394,7 +1394,7 @@
   "@transactionsFilterAllCategories": {
     "description": "Default option in the category filter pill, meaning no category filter is applied."
   },
-  "transactionsFilterAllDates": "Toutes les dates",
+  "transactionsFilterAllDates": "Depuis le début",
   "@transactionsFilterAllDates": {
     "description": "Default label on the date range filter pill when no range is chosen."
   },
@@ -1451,6 +1451,10 @@
   "transactionsDateRangeOrder": "La date de fin précède la date de début.",
   "@transactionsDateRangeOrder": {
     "description": "Validation message when the range's end date is before its start date."
+  },
+  "transactionsDateRangeClear": "Effacer la période",
+  "@transactionsDateRangeClear": {
+    "description": "Button of the date range modal, shown only while a range is applied: lifts the filter at once."
   },
   "transactionsDateRangeApply": "Appliquer",
   "@transactionsDateRangeApply": {
