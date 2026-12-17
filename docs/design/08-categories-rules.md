@@ -30,12 +30,13 @@ Flush panel, two panes: **category tree** (340 px, right hairline, padding 16 12
   être supprimées. »
 
 ### Rules pane
-- Header row, padding 16 32 0: « Règles » 13/600 · when a category is selected, a 28 px
-  select-look holding its category label and an `x` that returns to « Toutes les règles » ·
-  spacer · 12 `textTertiary`: « Appliquées dans cet ordre. Une catégorie choisie à la main
-  n’est jamais remplacée. » · the pack actions (import a file, import the built-in pack,
-  export), 8 px apart: secondary icon buttons, 28 px high with the button's 0 10 padding
-  around the 16 px icon (36 × 28), each named by a tooltip.
+- Header row, padding 16 32 0: « Règles » 13/600 · 10 px · the pack actions (import a file,
+  import the built-in pack, export), 8 px apart: secondary icon buttons, 28 px high with the
+  button's 0 10 padding around the 16 px icon (36 × 28), each named by a tooltip · when a
+  category is selected, 10 px then a 28 px select-look holding its category label (ellipsized
+  past half the width left) and an `x` that returns to « Toutes les règles » · spacer ·
+  12 `textTertiary`, one line, ellipsized, whole in a tooltip: « Appliquées dans cet ordre.
+  Une catégorie choisie à la main n’est jamais remplacée. »
 - Table, edge to edge:
 
 | Column | Content |

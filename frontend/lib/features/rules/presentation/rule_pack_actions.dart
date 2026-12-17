@@ -11,7 +11,7 @@ import 'rule_pack_export_sheet.dart';
 import 'rule_pack_import_sheet.dart';
 import '../../../core/widgets/app_icon.dart';
 
-/// The pack actions at the right of the rules pane's header, one secondary
+/// The pack actions after the title of the rules pane's header, one secondary
 /// icon button each, 8 px apart: 28 px high with the §6 0 10 padding around
 /// its 16 px icon (36 × 28), the geometry of every labelled toolbar button
 /// (`00` §6).
