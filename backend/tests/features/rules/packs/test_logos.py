@@ -6,7 +6,6 @@ Every download goes through `httpx.MockTransport`: nothing leaves the process.
 import base64
 import io
 from collections.abc import Callable
-from pathlib import Path
 from typing import Any
 
 import httpx
@@ -18,7 +17,7 @@ from PIL import Image
 from app.features.rules.packs import download as download_module
 from app.features.rules.packs import schema as schema_module
 from app.features.rules.packs.download import HttpLogoFetcher, get_logo_fetcher
-from tests.factories import create_account, insert_transaction
+from tests.factories import create_account
 from tests.features.rules.packs.helpers import (
     GROCERIES,
     TRANSIT,
@@ -360,25 +359,28 @@ def test_a_duplicate_gives_its_logo_to_the_users_rule_that_has_none(
     assert _logo(client, headers, rule_id) is not None
 
 
-def test_a_bakery_never_shows_the_logo_of_the_boulanger_stores(
-    client: TestClient, tmp_path: Path
+def test_an_imported_statement_shows_the_boulanger_logo_on_the_stores_but_not_on_a_bakery(
+    client: TestClient, web: _Web
 ) -> None:
+    web.serve(
+        "https://upload.wikimedia.org/wikipedia/commons/thumb/0/01/Boulanger_logo.svg/"
+        "330px-Boulanger_logo.svg.png"
+    )
     headers, _ = _register(client)
-    account_id = create_account(client, headers)
+    import_pack(client, headers, builtin_id="fr-common.v1", download_logos=True)
     stores = ("BOULANGER", "BOULANGER LILLE", "BOULANGER.COM")
-    for merchant in (*stores, "BOULANGERIE DU PORT"):
-        insert_transaction(tmp_path, account_id, description_clean=merchant, merchant=merchant)
-    import_pack(client, headers, builtin_id="fr-common.v1", apply_now=True)
-    picture = io.BytesIO()
-    Image.new("RGB", (10, 10)).save(picture, format="PNG")
-    for rule in client.get("/api/v1/rules", headers=headers).json():
-        if rule["pattern"].startswith("BOULANGER") and rule["pattern"] != "BOULANGERIE":
-            uploaded = client.put(
-                f"/api/v1/rules/{rule['id']}/logo",
-                files={"file": ("logo.png", picture.getvalue(), "image/png")},
-                headers=headers,
-            )
-            assert uploaded.status_code == 200, uploaded.json()
+    rows = "".join(
+        f"<STMTTRN><TRNAMT>-12.40<DTPOSTED>20260105<FITID>B{index}<NAME>CB {label}</STMTTRN>"
+        for index, label in enumerate((*stores, "BOULANGERIE DU PORT"))
+    )
+    statement = f"<OFX><STMTRS><BANKTRANLIST>{rows}</BANKTRANLIST></STMTRS></OFX>"
+    imported = client.post(
+        "/api/v1/imports",
+        headers=headers,
+        data={"account_id": create_account(client, headers)},
+        files={"file": ("releve.ofx", statement.encode(), "application/octet-stream")},
+    )
+    assert imported.json()["new_count"] == 4
 
     items = client.get("/api/v1/transactions", headers=headers).json()["items"]
 
