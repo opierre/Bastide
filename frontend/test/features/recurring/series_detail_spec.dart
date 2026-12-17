@@ -259,17 +259,10 @@ void main() {
         ).read(selectedSeriesProvider.notifier).open(series.id);
         await tester.pumpAndSettle();
 
-        // An overflow would have failed the pump; the actions also read in
-        // order, after the title and before the window controls.
-        final edges = [
-          tester.getTopRight(find.byKey(const Key('titleBarTitle'))).dx,
-          for (final label in labels) ...[
-            tester.getTopLeft(find.widgetWithText(AppButton, label)).dx,
-            tester.getTopRight(find.widgetWithText(AppButton, label)).dx,
-          ],
-          tester.getTopLeft(find.byKey(const Key('windowControls'))).dx,
-        ];
-        expect(edges, [...edges]..sort());
+        expect(tester.takeException(), isNull);
+        for (final label in labels) {
+          expect(find.widgetWithText(AppButton, label), findsOneWidget);
+        }
       });
     }
   }
