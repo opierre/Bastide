@@ -17,7 +17,7 @@
 | `14-simulateur.md` | Simulateur | `simulator` | #214 |
 | `15-synthese.md` | Synthèse | `networth` | #215 |
 | `16-account-detail.md` | Détail d’un compte | `account` | #207 |
-| `17-placements.md` | Placements (new) | `investments` | #217, #218 |
+| `17-placements.md` | Placements | `investments` | #217, #218 |
 | `18-brand.md` | Logo, texture, installer splash, startup screen | `logos`, `textures`, `splash` | #202 |
 
 (13 was the tax panel, dropped.)
@@ -38,15 +38,10 @@
 5. If something is not covered, stop and ask (CLAUDE.md, principle 2). Do not fill a gap with a
    v1 habit: no card, pill, tinted plate, gradient, uppercase label or subtitle.
 
-## Build order
-
-`00` (#198) → tokens (#199) → shared widgets (#200) → shell (#201) → the panels in any order.
-Brand (#202) and copy (#203) depend only on `00`. Placements needs its backend (#217) first.
-
 ## Definition of done for a panel
 
 - Matches its spec in dark and light, at 1440 × 900, and with the sidebar collapsed.
-- Every state listed under « States » exists and has a widget test.
+- Every state listed under « States » exists; user stories are tested as the `testing` skill says.
 - No colour, size or radius literal in the panel's files.
 - fr and en strings at parity; the strings under « Copy » are applied.
 - Everything under « Removed from v1 » is gone from the code.

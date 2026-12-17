@@ -52,8 +52,8 @@ async def create_account(
 
 ## Services & dependencies
 
-- Services receive their dependencies (repositories, clock, later the Ollama client) via
-  constructor/DI so unit tests inject mocks. No global singletons reached into.
+- Services receive their dependencies (repositories, clock, the inference client) via
+  constructor/DI so API tests can replace the external ones. No global singletons reached into.
 - Services raise **domain exceptions** (`NotFoundError`, `ConflictError`, `ValidationError`,
   `AuthError`) defined in `core/errors.py`. They never raise `HTTPException` (that couples logic
   to the web layer).
@@ -71,9 +71,9 @@ user-safe; never leak stack traces or SQL.
 
 ## Auth (local-first)
 
-- Passwords hashed with **Argon2id** (`argon2-cffi` or passlib's argon2 backend).
+- Passwords hashed with **Argon2id** (`argon2-cffi`).
 - Login returns an opaque bearer token stored in `auth_tokens`; `get_current_user` validates it.
-- Bind the server to `127.0.0.1` only. CORS locked to the local frontend origin.
+- Bind the server to `127.0.0.1` only. CORS allows loopback origins only.
 
 ## Config & startup
 

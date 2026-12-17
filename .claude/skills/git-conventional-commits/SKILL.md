@@ -49,7 +49,7 @@ Scope is the feature name or area touched. Canonical scopes:
 Examples:
 ```
 feat(imports): parse OFX STMTTRN records into the canonical model
-fix(transactions): correct sign on debit-column CSV amounts
+fix(transactions): keep the sign when an amount is edited
 refactor(accounts): move balance delta logic into the service layer
 test(rules): cover priority ordering and first-match-wins
 docs(architecture): document the layering direction

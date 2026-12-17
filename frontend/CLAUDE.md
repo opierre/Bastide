@@ -19,18 +19,19 @@
 
 ## Structure
 
-- `lib/core/` — theme, router, API client, l10n, utilities.
+- `lib/core/` — theme, route names, API client, l10n, shared widgets, utilities.
+- `lib/app/` — composition root: the router and app-wide providers.
 - `lib/features/` — one folder per feature (accounts, imports, transactions, rules, recurring, goals, mortgages, simulator, networth, …). Each feature owns its screens, controllers, providers, and widgets.
 - `l10n/` — ARB files for translations (French and English).
 - `test/` — flutter_test, mocktail.
-- `main.dart` — entry point.
+- `lib/main.dart` — entry point.
 - `pubspec.yaml` — dependencies.
 
 ## Key rules
 
 - **No logic in widgets.** Widgets are presentation only. All state and business logic live in Riverpod controllers/providers.
-- **Feature-first folder shape.** A feature owns its screens, controllers, and widgets; no cross-feature reach-through.
-- **Immutable models.** Use `@immutable` or freezed.
+- **Feature-first folder shape.** A feature owns its screens, controllers, and widgets; it imports another feature only through its entry point, `lib/features/<name>/<name>.dart` (`test/architecture_spec.dart` enforces this).
+- **Immutable models.** Use `@immutable`.
 - **No hard-coded strings.** All user-facing text comes from ARB files and localizations.
 - **Format at the edge.** Money, dates, numbers are formatted using `intl` and the current locale at the point of display.
 - **Fixed chrome invariant.** The sidebar and top bar keep the same position and behaviour on every screen. There is no bottom bar. A panel reaches the chrome only through the top bar's contextual-controls slot (`AppShell.actionsBuilder`); the collapsible sidebar is chrome state, not panel state.

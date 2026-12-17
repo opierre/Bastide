@@ -82,8 +82,8 @@ a fixed parser another go. Never delete a `success` batch: it's the audit trail.
 
 ## Testing
 
-- Unit-test parsers against **fixture files** for each real bank dialect (OFX SGML, OFX XML,
-  Latin-1 payloads). Mock file I/O.
+- Test parsers through the import endpoint (see **testing**) with **fixture files** for each bank dialect (OFX SGML, OFX XML,
+  Latin-1 payloads).
 - Assert: correct sign, correct minor-unit conversion, dedup catches re-imports, idempotent
   re-import of the same file inserts zero rows, encoding handled.
-- Keep a small library of anonymized fixture files under `backend/tests/fixtures/imports/`.
+- Keep a small library of fixture files, with invented data only, under `backend/tests/fixtures/imports/`.

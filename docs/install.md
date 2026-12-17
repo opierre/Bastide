@@ -151,7 +151,7 @@ uninstalling.
 
 ## Back up your data
 
-In Bastide: **Settings → Data → Backup & restore → Export all data**. You get one `.bastide`
+In Bastide: **Settings → Data → Backup → Export all data**. You get one `.bastide`
 file with everything, which you can restore on any computer with **Restore a backup**. The file
 isn't encrypted: keep it somewhere safe.
 

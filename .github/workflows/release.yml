@@ -51,7 +51,7 @@ jobs:
         include:
           - os: windows
             runner: windows-2025
-          # Apple Silicon only (SHIP.md D3).
+          # Apple Silicon only.
           - os: macos
             runner: macos-15
           - os: linux

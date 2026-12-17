@@ -6,7 +6,7 @@ description: Use whenever creating a new branch in Bastide, and before opening o
 # Versioning
 
 Bastide ships **one product version**: the backend and the Flutter app go out in the same
-installer, so they always carry the same number (see `SHIP.md` → "Why one version").
+installer, so they always carry the same number.
 `backend/tests/test_version.py` fails when the two drift.
 
 ## The rule
