@@ -30,13 +30,14 @@ Search the existing issues first; a 👍 on an existing one is more useful than 
    open an issue before writing code, so we can agree on the approach.
 2. **Fork and branch** from `main`. Name the branch after the change, e.g. `fix/ofx-latin1` or
    `feat/goals-archive`.
-3. **Set up** both halves as described in the [README quick start](README.md#-quick-start) and
-   [`docs/development.md`](docs/development.md).
+3. **Set up** both halves as described in [`docs/development.md`](docs/development.md).
 4. **Follow the project rules.** They live in [`CLAUDE.md`](CLAUDE.md), `backend/CLAUDE.md`,
    `frontend/CLAUDE.md` and the area guides in [`.claude/skills/`](.claude/skills/). They are
    written for coding agents but apply to everyone. The ones that come up most:
    - **Money is signed integer minor units** (cents), and rates are integer basis points. Never
      floats. Negative is an outflow, positive an inflow.
+   - **Derived figures are not stored.** Amortisation schedules, simulations and net worth are
+     computed from what the user declared, so they can't go out of sync with it.
    - **No hard-coded user-facing text.** Every string goes through the ARB files, in French and
      English, and dates, numbers and currency are formatted for the locale.
    - **Feature-first layout.** A feature owns its routes, models and services in `backend/app/features/`,
@@ -44,24 +45,13 @@ Search the existing issues first; a 👍 on an existing one is more useful than 
    - **Dark-first design** that follows [`docs/design/`](docs/design/). The sidebar and top bar
      stay identical on every panel.
    - **Loopback only.** The backend never binds anything other than `127.0.0.1`, and no feature
-     may send data off the machine.
+     may send the user's data off the machine.
 5. **Add tests** with every change, with the model, network, clock and filesystem mocked. See the
    [testing guide](.claude/skills/testing/SKILL.md).
-6. **Regenerate the reference docs** if you touched a migration or a route. From `backend/`:
-   ```bash
-   uv run python -m scripts.schema_doc   # docs/database.md
-   uv run python -m scripts.api_doc      # docs/api.md
-   ```
-   Never edit those two files by hand; a test fails when they are stale.
-   Likewise, after adding, moving or removing a frontend `*_spec.dart` file, run
-   `python tools/gen_test_suite.py` from the repository root: it rewrites
-   `frontend/test/all_test.dart`, the one suite `flutter test` runs.
-7. **Run the checks** CI runs, from each package folder:
-
-   | Side | Command |
-   |------|---------|
-   | Backend | `uv run ruff check . && uv run ruff format --check . && uv run ty check && uv run pytest` |
-   | Frontend | `flutter analyze && dart format --output=none --set-exit-if-changed lib test && flutter test` |
+6. **Regenerate the generated files** if you touched a migration, a route or the list of frontend
+   spec files. Never edit them by hand; a test fails when they are stale. The commands are in
+   [Generated files](docs/development.md#generated-files).
+7. **Run the checks** CI runs, listed in [Checks](docs/development.md#3-checks).
 
 ## ✍️ Commits
 

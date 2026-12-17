@@ -1,7 +1,18 @@
 # Development workflow
 
-How to work on Bastide day to day: editor setup, running both halves, the checks CI runs,
-regenerating the reference docs, working with coding agents, and committing.
+How to work on Bastide day to day: setup, running both halves, the checks CI runs, generated
+files, packaging and releasing, working with coding agents, and rolling back. The contribution
+process is in [`CONTRIBUTING.md`](../CONTRIBUTING.md).
+
+```
+Bastide/
+├── backend/            FastAPI sidecar · app/features/<feature>/ · Alembic migrations · pytest
+├── frontend/           Flutter desktop app · lib/features/<feature>/ · ARB l10n (fr, en)
+├── docs/               guides, generated references, design specs, JSON schemas
+├── tools/              packaging, icon and test-suite generators
+├── .claude/skills/     area-by-area rules (database, testing, i18n, …)
+└── CLAUDE.md           project conventions (backend/ and frontend/ extend it)
+```
 
 ---
 
@@ -49,6 +60,12 @@ its own backend on a free port; see `frontend/CLAUDE.md` § Backend modes for th
 only** — never `0.0.0.0`. With the backend running, the interactive API docs are at
 `http://127.0.0.1:8765/docs`.
 
+`uv run python -m app` (or `bastide-backend`) starts the backend the way the desktop app does:
+it backs up and migrates the database itself, then prints `READY <port> <version>`. It takes
+`--port 0` for a free port, `--data-dir` for another data folder, and `--exit-on-stdin-close`.
+Logs go to stderr and to `logs/backend.log` in the data folder. Use the `uvicorn` command above
+when you want `--reload`.
+
 The datastore lives in the current OS user's local data folder, so each account on a shared
 computer keeps its own: `%LOCALAPPDATA%\Bastide\bastide.db` on Windows,
 `~/Library/Application Support/Bastide/` on macOS, `~/.local/share/Bastide/` on Linux. Set
@@ -56,8 +73,9 @@ computer keeps its own: `%LOCALAPPDATA%\Bastide\bastide.db` on Windows,
 e.g. a throwaway dev database.
 
 For AI categorisation, run a local inference runtime (Ollama or `llama-server`) with a small
-model such as Gemma 4 E4B, then enable it in **Paramètres → Données → IA locale**. Without one,
-categorisation runs on rules alone.
+model such as Gemma 4 E4B, then enable it in **Paramètres → Données → IA locale**, where an
+Ollama on its default port is detected and offered. Without one, categorisation runs on rules
+alone.
 
 ---
 
@@ -73,13 +91,20 @@ The same checks CI runs (`.github/workflows/ci.yml`, required check `ci-ok`):
 | Frontend lint + format | `flutter analyze && dart format --output=none --set-exit-if-changed lib test` |
 | Frontend tests | `flutter test` |
 
-### Generated reference docs
+### Generated files
 `docs/database.md` and `docs/api.md` are generated from the code, and a backend test fails when
 either is stale. Regenerate from `backend/` after touching a migration or a route:
 
 ```bash
 uv run python -m scripts.schema_doc   # docs/database.md, from a freshly migrated database
 uv run python -m scripts.api_doc      # docs/api.md, from the OpenAPI schema
+```
+
+`flutter test` runs one generated suite, `frontend/test/all_test.dart`. After adding, moving or
+removing a `*_spec.dart` file, regenerate it from the repository root:
+
+```bash
+python tools/gen_test_suite.py
 ```
 
 ### Building the app for users
@@ -104,8 +129,9 @@ git tag v0.1.0-rc.1 && git push origin v0.1.0-rc.1
 The committed versions are the source of truth, and CI never rewrites them: the tag must be
 `v` + the version that `backend/pyproject.toml` and `frontend/pubspec.yaml` both declare,
 optionally followed by a pre-release suffix such as `-rc.1`. Otherwise the run fails before
-building anything (`.github/scripts/release_version.py`). To release, bump both files in one
-commit, merge it, then tag that commit.
+building anything (`.github/scripts/release_version.py`). The
+[versioning guide](../.claude/skills/versioning/SKILL.md) says how to bump the version on a
+branch and how to cut a release.
 
 The tag, without its `v`, names the packages; the run number is the build number. Each runner
 smoke-tests its frozen backend before packaging, so a missing hidden import fails the release.
@@ -150,8 +176,9 @@ rules.
 - **Cross-cutting change** (e.g. an API-contract change touching both sides)? Start from the repo
   root so both folders are in scope.
 
-Narrower context means fewer tokens and far less drift. Point the agent at the skills it should load, ask it to stop when a decision isn't covered by
-the skills, and review the diff before committing.
+Narrower context means fewer tokens and far less drift. Point the agent at the skills it should
+load, ask it to stop when a decision isn't covered by the skills, and review the diff before
+committing.
 
 ---
 
