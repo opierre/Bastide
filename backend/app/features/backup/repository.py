@@ -51,9 +51,13 @@ class BackupRepository:
     def latest_import_at(self, user_id: str) -> datetime | None:
         return self._db.scalar(latest_import(user_id))
 
-    def system_category_ids(self) -> set[str]:
+    def system_categories(self) -> dict[str, str]:
+        """This install's id for each system category, by its permanent key."""
         categories = table("categories")
-        return set(self._db.scalars(select(categories.c.id).where(categories.c.user_id.is_(None))))
+        rows = self._db.execute(
+            select(categories.c.name, categories.c.id).where(categories.c.user_id.is_(None))
+        )
+        return dict(rows.tuples().all())
 
     def has_active_run(self, user_id: str) -> bool:
         return has_active_run(self._db, user_id)

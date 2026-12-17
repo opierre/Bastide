@@ -2,7 +2,9 @@
 
 import io
 import json
+import shutil
 import zipfile
+from collections.abc import Callable, Iterator
 from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any, cast
@@ -14,6 +16,8 @@ from sqlalchemy import inspect, select, update
 from sqlalchemy.orm import Session
 
 from app import __version__
+from app.core.db import get_db
+from app.core.seed import seed_categories
 from app.features.accounts.models import Account, AccountBalanceSnapshot
 from app.features.auth.models import User
 from app.features.categories.models import Category
@@ -40,6 +44,7 @@ from app.features.transactions.models import Transaction
 from tests.api import register as _register
 from tests.db import open_session
 from tests.features.rules.packs.helpers import entry, pack
+from tests.migrations import engine_with_foreign_keys
 from tests.runs import RunLauncherSpy
 
 PLACEMENT_MEMBERS = (
@@ -513,6 +518,67 @@ def test_restore_rejects_a_category_colour_that_is_not_a_hue_slot(
 
     assert response.status_code == 422
     assert response.json()["error"]["code"] == "BACKUP_INVALID"
+
+
+@pytest.fixture
+def move_to_a_new_computer(
+    client: TestClient, tmp_path: Path, schema_template: Path
+) -> Iterator[Callable[[], None]]:
+    """Point the app at a fresh install: an empty database, with a catalog seeded on its own."""
+    db_path = tmp_path / "new-computer.db"
+    shutil.copyfile(schema_template, db_path)
+    engine = engine_with_foreign_keys(db_path)
+
+    def new_session() -> Iterator[Session]:
+        with Session(engine) as db:
+            yield db
+
+    def move() -> None:
+        with Session(engine) as db:
+            seed_categories(db)
+        cast(FastAPI, client.app).dependency_overrides[get_db] = new_session
+
+    yield move
+    engine.dispose()
+
+
+def test_a_user_changing_computers_finds_their_categories_and_rules_back(
+    client: TestClient, move_to_a_new_computer: Callable[[], None]
+) -> None:
+    def categories(headers: dict[str, str]) -> dict[str, dict[str, Any]]:
+        rows = client.get("/api/v1/categories", headers=headers).json()
+        return {row["name"]: row for row in rows}
+
+    old = _register(client, "amelie@example.com")
+    garden = {
+        "name": "Jardin",
+        "kind": "expense",
+        "parent_id": categories(old)["category.leisure"]["id"],
+        "icon": "house",
+        "color": "cat5",
+    }
+    assert client.post("/api/v1/categories", json=garden, headers=old).status_code == 201
+    rule = {
+        "priority": 1,
+        "match_field": "merchant",
+        "match_type": "contains",
+        "pattern": "EPICERIE LUNE",
+        "category_id": categories(old)["category.food.groceries"]["id"],
+    }
+    assert client.post("/api/v1/rules", json=rule, headers=old).status_code == 201
+    backup = _export(client, old)
+
+    move_to_a_new_computer()
+    new = _register(client, "amelie@example.com")
+    response = _upload(client, "restore", new, backup)
+
+    assert response.status_code == 200, response.json()
+    restored = categories(new)
+    assert restored["Jardin"]["parent_id"] == restored["category.leisure"]["id"]
+    rules = client.get("/api/v1/rules", headers=new).json()
+    assert [(row["pattern"], row["category_id"]) for row in rules] == [
+        ("EPICERIE LUNE", restored["category.food.groceries"]["id"])
+    ]
 
 
 def test_restore_into_another_user_conflicts_while_the_source_still_exists(

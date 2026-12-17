@@ -17,6 +17,7 @@ from PIL import Image
 from app.features.rules.packs import download as download_module
 from app.features.rules.packs import schema as schema_module
 from app.features.rules.packs.download import HttpLogoFetcher, get_logo_fetcher
+from tests.factories import create_account
 from tests.features.rules.packs.helpers import (
     GROCERIES,
     TRANSIT,
@@ -356,3 +357,38 @@ def test_a_duplicate_gives_its_logo_to_the_users_rule_that_has_none(
     assert body["skipped_count"] == 1
     assert body["logo_count"] == 1
     assert _logo(client, headers, rule_id) is not None
+
+
+def test_an_imported_statement_shows_the_boulanger_logo_on_the_stores_but_not_on_a_bakery(
+    client: TestClient, web: _Web
+) -> None:
+    web.serve(
+        "https://upload.wikimedia.org/wikipedia/commons/thumb/0/01/Boulanger_logo.svg/"
+        "330px-Boulanger_logo.svg.png"
+    )
+    headers, _ = _register(client)
+    import_pack(client, headers, builtin_id="fr-common.v1", download_logos=True)
+    stores = ("BOULANGER", "BOULANGER LILLE", "BOULANGER.COM")
+    rows = "".join(
+        f"<STMTTRN><TRNAMT>-12.40<DTPOSTED>20260105<FITID>B{index}<NAME>CB {label}</STMTTRN>"
+        for index, label in enumerate((*stores, "BOULANGERIE DU PORT"))
+    )
+    statement = f"<OFX><STMTRS><BANKTRANLIST>{rows}</BANKTRANLIST></STMTRS></OFX>"
+    imported = client.post(
+        "/api/v1/imports",
+        headers=headers,
+        data={"account_id": create_account(client, headers)},
+        files={"file": ("releve.ofx", statement.encode(), "application/octet-stream")},
+    )
+    assert imported.json()["new_count"] == 4
+
+    items = client.get("/api/v1/transactions", headers=headers).json()["items"]
+
+    shown = {
+        item["merchant"]: (item["category"]["name"], item["logo_rule_id"] is not None)
+        for item in items
+    }
+    assert shown == {
+        **dict.fromkeys(stores, ("category.shopping.electronics", True)),
+        "BOULANGERIE DU PORT": ("category.food.restaurants", False),
+    }
