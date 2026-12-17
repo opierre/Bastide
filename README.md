@@ -1,6 +1,6 @@
 <div align="center">
 
-# <img src="frontend/assets/brand/bastide-mark.svg" alt="" height="36" align="top"> Bastide
+<h1><img src="docs/design/social-preview.png" alt="Bastide. Your finances stay at home." width="830"></h1>
 
 **A local-first personal finance manager for the desktop.**
 Import your bank statements, see where your money goes, and keep your data on your machine.

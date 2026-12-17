@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<!-- Source of social-preview.png (GitHub social preview, 1280 x 640). Spec and render command: 18-brand.md section 6. Every figure is invented. -->
+<head>
+<meta charset="utf-8">
+<title>Bastide social preview</title>
+<style>
+@font-face{font-family:Geist;font-weight:400;src:url(../../frontend/assets/fonts/Geist/static/Geist-Regular.ttf)}
+@font-face{font-family:Geist;font-weight:500;src:url(../../frontend/assets/fonts/Geist/static/Geist-Medium.ttf)}
+@font-face{font-family:Geist;font-weight:600;src:url(../../frontend/assets/fonts/Geist/static/Geist-SemiBold.ttf)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{position:relative;width:1280px;height:640px;overflow:hidden;background:#111214;color:#ecedef;font:400 22px/1.45 Geist;font-variant-numeric:tabular-nums}
+.tex{position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24.25' height='42'%3E%3Cpath d='M0 7 12.125 0l12.125 7M0 7v14M24.25 7v14M0 21l12.125 7 12.125-7M12.125 28v14' fill='none' stroke='%23fff' stroke-opacity='.09'/%3E%3C/svg%3E") 0 0/48.5px 84px;-webkit-mask:radial-gradient(760px 420px at 320px 320px,transparent 40%,#000)}
+.say{position:absolute;left:64px;top:104px;bottom:104px;width:540px;display:flex;flex-direction:column}
+.say img{height:56px;align-self:flex-start}
+h1{margin-top:auto;font-size:68px;font-weight:600;line-height:1.04;letter-spacing:-.035em}
+.lead{margin-top:24px;font-size:25px;line-height:1.4;color:#a3a7ae}
+.local{margin-top:auto;display:flex;align-items:center;gap:12px;font-size:22px;font-weight:500}
+.local svg{width:24px;height:24px;color:#7fa6ff}
+.win{position:absolute;left:652px;top:104px;width:700px;height:432px;background:#111214;border:1px solid #35383e;border-radius:16px;box-shadow:0 12px 32px rgba(0,0,0,.5);overflow:hidden}
+.bar{height:52px;padding:0 32px;display:flex;align-items:center;border-bottom:1px solid #25272b;font-size:20px;font-weight:600}
+.bar span{position:absolute;right:120px;color:#a3a7ae;font-weight:400}
+.body{width:580px;padding:18px 0 0 32px}
+.sum{display:flex;align-items:flex-end;padding-bottom:18px;border-bottom:1px solid #25272b}
+.sum>div:first-child{width:322px;padding-right:32px;border-right:1px solid #25272b}
+.sum>div+div{padding-left:32px}
+.k{font-size:19px;color:#a3a7ae}
+.lg{font-size:64px;font-weight:600;line-height:1.1;letter-spacing:-.03em}
+.md{font-size:38px;font-weight:600;line-height:1.1;letter-spacing:-.02em;color:#4cc38a;margin:6px 0 2px}
+.rep{position:relative;height:6px;margin:30px 0 10px;border-radius:2px;background:#35383e}
+.rep i{display:block;width:55.8%;height:6px;border-radius:2px;background:#7fa6ff}
+.rep u{position:absolute;left:50%;top:-5px;width:3px;height:16px;margin-left:-1.5px;background:#ecedef}
+.rep em{position:absolute;left:50%;top:-31px;transform:translateX(-50%);white-space:nowrap;font:400 16px/1.4 Geist;color:#a3a7ae}
+.ok{display:flex;align-items:center;gap:6px;font-size:18px;color:#4cc38a}
+.ok svg{width:20px;height:20px}
+h2{margin:14px 0 4px;font-size:20px;font-weight:600}
+li{display:flex;align-items:center;height:38px;font-size:20px;list-style:none}
+.ic svg{display:block;width:24px;height:24px;margin-right:12px}
+.nm{width:142px;color:#a3a7ae}
+.tr{flex:1}.tr i{display:block;height:8px;border-radius:2px}
+li b{width:116px;text-align:right;font-weight:500}
+</style>
+</head>
+<body>
+<div class="tex"></div>
+<div class="say">
+  <img src="../../frontend/assets/brand/bastide-lockup-dark.svg" alt="Bastide">
+  <h1>Your finances<br>stay at home.</h1>
+  <p class="lead">The desktop app that turns your bank statements into a clear picture.</p>
+  <p class="local"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="9" width="16" height="9" rx="1.75"/><path d="M6 9L6 6C6 3.699 7.699 2 10 2C12.301 2 14 3.699 14 6L14 9"/></svg>No cloud. No telemetry. Open source.</p>
+</div>
+<div class="win">
+  <div class="bar">Dashboard<span>May 2026</span></div>
+  <div class="body">
+    <div class="sum">
+      <div><p class="k">Savings rate</p><p class="lg">22.3%</p><div class="rep"><i></i><u></u><em>goal 20%</em></div><p class="ok"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 5L8 14L3 10"/></svg>Goal reached</p></div>
+      <div><p class="k">Net</p><p class="md">+€635.65</p><p class="k">in May</p></div>
+    </div>
+    <h2>Spending by category</h2>
+    <ul>
+    <li><span class="ic" style="color:#3987e5"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5 10 2.5l7 6V16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M8 17v-5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v5"/></svg></span><span class="nm">Housing</span><span class="tr"><i style="width:100%;background:#3987e5"></i></span><b>€950.00</b></li>
+    <li><span class="ic" style="color:#d95926"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2C9.227 2.083 10.051 3.308 10 4C9.958 4.692 9.043 4.317 9 5C8.95 5.65 9.672 6.683 10 7"/><path d="M14 2C14.223 2.083 14.041 3.308 14 4C13.95 4.692 13.058 4.317 13 5C12.958 5.65 13.678 6.683 14 7"/><path d="M16 10L18 5"/><path d="M3 10C2.76 10 3.158 9.819 3 10C2.842 10.181 2.968 10.762 3 11C3.478 14.767 6.203 17.026 10 17C13.797 17.026 16.522 14.767 17 11C17.032 10.762 17.158 10.181 17 10C16.842 9.819 17.24 10 17 10L3 10Z"/><path d="M5 2C5.223 2.083 6.041 3.308 6 4C5.95 4.692 5.058 4.317 5 5C4.958 5.65 5.669 6.683 6 7"/><path d="M6 18L14 18"/></svg></span><span class="nm">Food</span><span class="tr"><i style="width:51%;background:#d95926"></i></span><b>€486.20</b></li>
+    <li><span class="ic" style="color:#199e70"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 14L18 14C18.5 14 18 13.5 18 13L18 11C18 10.25 17.667 9.167 17 9C15.5 8.583 13 8 13 8C13 8 12.75 6.75 12 6C11.583 5.667 10.583 6 10 6L4 6C3.5 6 3.25 6.583 3 7L2 9C1.89 9.322 2 9.66 2 10L2 13C2 13.5 1.5 14 2 14L4 14"/><circle cx="6" cy="14" r="2"/><path d="M8 14L12 14"/><circle cx="14" cy="14" r="2"/></svg></span><span class="nm">Transport</span><span class="tr"><i style="width:23%;background:#199e70"></i></span><b>€214.90</b></li>
+    </ul>
+  </div>
+</div>
+</body>
+</html>
