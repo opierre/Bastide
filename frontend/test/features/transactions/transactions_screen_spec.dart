@@ -323,6 +323,32 @@ void main() {
       expect(find.text('+2 312,56 €'), findsOneWidget);
     });
 
+    testWidgets(
+      'the calendar button stays inside its field border',
+      (tester) async {
+        await _pump(
+          tester,
+          backend: TransactionsApi(FakeApi(), items: [_transaction()]),
+        );
+        await tester.tap(find.byKey(const Key('transactionsPeriodFilter')));
+        await tester.pumpAndSettle();
+
+        final field = find.byKey(const Key('transactionsDateRangeTo'));
+        // The surface the hover fill is painted on.
+        final button = find.descendant(
+          of: find.descendant(of: field, matching: find.byType(IconButton)),
+          matching: find.byType(Material),
+        );
+        final inside = tester.getRect(field).deflate(1);
+        final fill = tester.getRect(button);
+        expect(fill.right, lessThanOrEqualTo(inside.right));
+        expect(fill.top, greaterThanOrEqualTo(inside.top));
+        expect(fill.bottom, lessThanOrEqualTo(inside.bottom));
+        // Desktop alone: touch platforms pad the button away from the border.
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.windows),
+    );
+
     for (final (locale, clear, unset) in [
       (const Locale('fr'), 'Effacer la période', 'Depuis le début'),
       (const Locale('en'), 'Clear dates', 'All time'),
