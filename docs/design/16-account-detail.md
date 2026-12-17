@@ -54,8 +54,9 @@ masked number under it (« •••• 4821 », `textTertiary`, omitted when un
 ### 4. Opérations
 Heading; right link « Ouvrir dans Transactions » (filtered on this account). Table: Opération
 (monogram + label) · Catégorie (category label led by the category's glyph 16 px in its hue
-in place of the dot, `00` §7; « Non catégorisé » unchanged) · Date (right, `textSecondary`) · Montant
-(right, signed). The 8 most recent.
+in place of the dot, `00` §7; « Non catégorisé » unchanged) · Date (right, `textSecondary`,
+with its year: « 12 mai 2026 »; 112 px, its 12 px gap included) · Montant (right, signed). The 8
+most recent.
 
 ## Variant: the account is a deferred-debit card
 - Summary lead label « Encours du cycle »; items 2–4 become « Cycle précédent », « Moyenne

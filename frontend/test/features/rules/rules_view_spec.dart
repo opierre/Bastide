@@ -1,3 +1,4 @@
+import 'package:bastide/app/text_scale_provider.dart';
 import 'package:bastide/core/theme/tokens.dart';
 import 'package:bastide/features/categories/presentation/categories_screen.dart';
 import 'package:bastide/features/categories/presentation/categories_top_bar_actions.dart';
@@ -33,6 +34,7 @@ Widget _wrap({
   required RulesApi rules,
   Locale locale = const Locale('fr'),
   ThemeMode? theme,
+  double? textScale,
 }) {
   return panelApp(
     const Scaffold(
@@ -50,6 +52,9 @@ Widget _wrap({
     api: rules.api,
     locale: locale,
     theme: theme,
+    overrides: [
+      if (textScale != null) textScaleProvider.overrideWithValue(textScale),
+    ],
   );
 }
 
@@ -57,6 +62,25 @@ void _useDesktopSurface(WidgetTester tester) {
   tester.view.physicalSize = const Size(1440, 900);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
+}
+
+const _builtinPack = {
+  'id': 'fr-starter',
+  'name': 'Commerçants français',
+  'locale': 'fr',
+  'rule_count': 12,
+  'imported': false,
+};
+
+/// Each of [finders] starts after the previous one ends.
+void _expectLeftToRight(WidgetTester tester, List<Finder> finders) {
+  for (var i = 1; i < finders.length; i++) {
+    expect(
+      tester.getRect(finders[i]).left,
+      greaterThanOrEqualTo(tester.getRect(finders[i - 1]).right),
+      reason: '${finders[i]} follows ${finders[i - 1]}',
+    );
+  }
 }
 
 void main() {
@@ -156,6 +180,72 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets('the pack buttons follow « Règles », before the filter and the '
+      'note', (tester) async {
+    _useDesktopSurface(tester);
+    final rules = _backend([testRule()]);
+    rules.api.reply('GET', '/rules/packs/builtin', [_builtinPack]);
+    await tester.pumpWidget(_wrap(rules: rules));
+    await tester.pumpAndSettle();
+
+    final header = [
+      find.descendant(
+        of: find.byKey(const Key('rulesPane')),
+        matching: find.text('Règles'),
+      ),
+      find.byKey(const Key('rulePackImportButton')),
+      find.byKey(const Key('rulePackImportBuiltinButton')),
+      find.byKey(const Key('rulePackExportButton')),
+      find.byKey(const Key('rulesPriorityNote')),
+    ];
+    _expectLeftToRight(tester, header);
+
+    await tester.tap(find.byKey(const Key('categoryTreeItem-food')));
+    await tester.pumpAndSettle();
+    _expectLeftToRight(
+      tester,
+      header..insert(4, find.byKey(const Key('rulesFilterChip'))),
+    );
+  });
+
+  for (final locale in const [Locale('fr'), Locale('en')]) {
+    for (final scale in const [AppTextScale.large, AppTextScale.xlarge]) {
+      testWidgets('the rules header fits the smallest window in '
+          '${locale.languageCode} at text × $scale', (tester) async {
+        // The panel gets what the expanded sidebar leaves it.
+        tester.view.physicalSize = Size(
+          AppSizes.windowMin.width - AppSizes.sidebar,
+          AppSizes.windowMin.height,
+        );
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+        final rules = RulesApi(
+          FakeApi(),
+          rules: [testRule(categoryId: 'own')],
+          categories: [
+            testCategory(
+              id: 'own',
+              userId: 'u1',
+              name: 'Travaux de la maison de campagne et du grand jardin',
+              isSystem: false,
+            ),
+          ],
+        );
+        rules.api.reply('GET', '/rules/packs/builtin', [_builtinPack]);
+        await tester.pumpWidget(
+          _wrap(rules: rules, locale: locale, textScale: scale),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+
+        await tester.tap(find.byKey(const Key('categoryTreeItem-own')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('rulesFilterChip')), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
 
   testWidgets('a load failure renders the error state with a retry', (
     tester,
