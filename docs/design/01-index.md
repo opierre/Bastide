@@ -10,7 +10,7 @@
 | `06-imports.md` | Imports | `imports` | #209 |
 | `07-transactions.md` | Transactions | `transactions` (`variant=A` Toutes, `variant=B` À vérifier) | #208 |
 | `08-categories-rules.md` | Catégories et règles | `categories` | #210 |
-| `09-settings.md` | Paramètres | `settings` (`variant=A` to `D`) | #216 |
+| `09-settings.md` | Paramètres | `settings` (`variant=A` to `E`) | #216 |
 | `10-subscriptions.md` | Abonnements | `subscriptions` | #211 |
 | `11-goals.md` | Objectifs | `goals` | #212 |
 | `12-credits.md` | Crédits | `loans` | #213 |

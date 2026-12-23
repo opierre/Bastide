@@ -10,6 +10,7 @@ import '../../../core/widgets/app_table.dart';
 import '../../../core/widgets/chart_legend.dart';
 import '../../../core/widgets/chart_readout.dart';
 import '../../../core/widgets/hairline.dart';
+import '../../../core/widgets/institution_avatar.dart';
 import '../../../core/widgets/monogram_avatar.dart';
 import '../../../core/widgets/note_line.dart';
 import '../../../core/widgets/primary_button.dart';
@@ -142,7 +143,7 @@ class _Header extends StatelessWidget {
 
     return Row(
       children: [
-        MonogramAvatar(
+        InstitutionAvatar.institution(
           name: investment.institution,
           size: MonogramAvatar.large,
         ),

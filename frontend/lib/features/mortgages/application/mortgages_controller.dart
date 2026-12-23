@@ -70,6 +70,7 @@ class MortgagesController extends AsyncNotifier<MortgagesState>
     ref.reloadOn(const {
       DataChange.income,
       DataChange.ledger,
+      DataChange.institutions,
     }, refresh: (_) => unawaited(silentReload()));
     return _load(null);
   }

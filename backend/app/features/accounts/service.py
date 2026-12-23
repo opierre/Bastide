@@ -10,6 +10,7 @@ from app.features.accounts.models import Account
 from app.features.accounts.repository import AccountRepository
 from app.features.accounts.schemas import AccountCreate, AccountRead, AccountUpdate
 from app.features.auth.models import User
+from app.features.institutions.repository import institution_named
 
 
 class AccountNotFoundError(NotFoundError):
@@ -59,8 +60,9 @@ class AccountService:
 
     def __init__(self, repository: AccountRepository, db: Session) -> None:
         self._repository = repository
-        # For the balance module: `update`'s opening-balance correction (cache + snapshot shift)
-        # and the month's net flows. Everything else goes through the repository.
+        # For naming an institution, and for the balance module: `update`'s opening-balance
+        # correction (cache + snapshot shift) and the month's net flows. Everything else goes
+        # through the repository.
         self._db = db
 
     def reads(
@@ -94,7 +96,7 @@ class AccountService:
                 id=account.id,
                 name=account.name,
                 type=account.type,
-                institution=account.institution,
+                institution=account.institution.name,
                 currency=account.currency,
                 ofx_account_id=account.ofx_account_id,
                 settlement_account_id=account.settlement_account_id,
@@ -164,7 +166,7 @@ class AccountService:
             user_id=user.id,
             name=data.name,
             type=data.type,
-            institution=data.institution,
+            institution=institution_named(self._db, user.id, data.institution),
             currency=(data.currency or user.currency).upper(),
             ofx_account_id=ofx_account_id,
             settlement_account_id=settlement_account_id,
@@ -197,7 +199,7 @@ class AccountService:
         if data.type is not None:
             account.type = data.type
         if data.institution is not None:
-            account.institution = data.institution
+            account.institution = institution_named(self._db, user_id, data.institution)
         if data.ofx_account_id is not None:
             account.ofx_account_id = self._claim_ofx_account_id(
                 user_id, data.ofx_account_id, allow_account_id=account.id

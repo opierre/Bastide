@@ -7,7 +7,7 @@ import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_table.dart';
 import '../../../core/widgets/inline_banner.dart';
-import '../../../core/widgets/monogram_avatar.dart';
+import '../../../core/widgets/institution_avatar.dart';
 import '../../../core/widgets/note_line.dart';
 import '../../../core/widgets/status_text.dart';
 import '../../../core/widgets/summary_line.dart';
@@ -389,7 +389,7 @@ class _PlacementRow extends StatelessWidget {
       cells: [
         Row(
           children: [
-            MonogramAvatar(name: investment.institution),
+            InstitutionAvatar.institution(name: investment.institution),
             const SizedBox(width: AppSpacing.sm),
             Expanded(
               child: Text(

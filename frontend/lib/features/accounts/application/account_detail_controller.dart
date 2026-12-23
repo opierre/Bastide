@@ -20,6 +20,7 @@ final accountOverviewProvider = FutureProvider.autoDispose
         DataChange.ledger,
         DataChange.labels,
         DataChange.balances,
+        DataChange.institutions,
       });
       return ref.read(accountsRepositoryProvider).overview(accountId);
     });

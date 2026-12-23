@@ -105,7 +105,10 @@ class _LinkCardDialogState extends ConsumerState<LinkCardDialog>
               AppSelectItem(
                 value: card.id,
                 label: '${card.name} · ${card.institution}',
-                leading: InstitutionAvatar(name: card.institution, size: 20),
+                leading: InstitutionAvatar.institution(
+                  name: card.institution,
+                  size: 20,
+                ),
               ),
           ],
           onChanged: (id) => setState(() => _cardId = id),

@@ -26,6 +26,10 @@ enum DataChange {
   /// linked or archived, a placement, a property, a loan.
   balances,
 
+  /// An institution was renamed or given another logo: the views that list
+  /// accounts, placements or loans carry its name.
+  institutions,
+
   /// The rule set, written from outside the rules panel (a card's settlement
   /// rule, a deleted category taking its rules). The rules panel's own writes patch its list in place.
   rules,

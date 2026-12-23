@@ -5,6 +5,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from app.features.institutions.schemas import InstitutionName
+
 # `deferred_card` is the holding account a deferred-debit card gets: French banks
 # post card purchases to it during the month and settle the total against the
 # current account on one date. It is a real balance the user watches, so it is an
@@ -17,7 +19,7 @@ class AccountCreate(BaseModel):
 
     name: str = Field(min_length=1, max_length=255)
     type: AccountType
-    institution: str = Field(min_length=1, max_length=255)
+    institution: InstitutionName
     opening_balance_minor: int
     ofx_account_id: str | None = Field(
         default=None,
@@ -58,7 +60,7 @@ class AccountUpdate(BaseModel):
 
     name: str | None = Field(default=None, min_length=1, max_length=255)
     type: AccountType | None = None
-    institution: str | None = Field(default=None, min_length=1, max_length=255)
+    institution: InstitutionName | None = None
     ofx_account_id: str | None = Field(default=None, max_length=255)
     opening_balance_minor: int | None = None
     settlement_account_id: str | None = Field(

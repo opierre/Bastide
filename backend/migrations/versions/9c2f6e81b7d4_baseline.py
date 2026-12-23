@@ -1,11 +1,11 @@
-"""0.2.0 baseline
+"""baseline
 
-Revision ID: 6508a32c4c75
+Revision ID: 9c2f6e81b7d4
 Revises:
-Create Date: 2026-12-04 14:36:54.753786
+Create Date: 2026-12-24 01:00:00.000000
 
-The whole schema as of 0.2.0, generated from the models. 0.2.0 is the first release, so no
-database predates it: the earlier chain was squashed into this one revision.
+The whole schema of the first version anyone installs: no database predates it, so the earlier
+chain was squashed into this one revision.
 """
 
 from collections.abc import Sequence
@@ -14,7 +14,7 @@ import sqlalchemy as sa
 from alembic import op
 
 # revision identifiers, used by Alembic.
-revision: str = "6508a32c4c75"
+revision: str = "9c2f6e81b7d4"
 down_revision: str | Sequence[str] | None = None
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
@@ -45,20 +45,50 @@ def upgrade() -> None:
     )
 
     op.create_table(
+        "institutions",
+        sa.Column("id", sa.String(length=36), nullable=False),
+        sa.Column("user_id", sa.String(length=36), nullable=False),
+        sa.Column("name", sa.String(length=255), nullable=False),
+        sa.Column("name_key", sa.String(length=765), nullable=False),
+        sa.ForeignKeyConstraint(["user_id"], ["users.id"], name="fk_institutions_user_id"),
+        sa.PrimaryKeyConstraint("id"),
+        sa.UniqueConstraint("user_id", "name_key", name="uq_institutions_user_name_key"),
+    )
+
+    op.create_table(
+        "institution_logos",
+        sa.Column("institution_id", sa.String(length=36), nullable=False),
+        sa.Column("image", sa.LargeBinary(), nullable=False),
+        sa.Column("content_type", sa.String(length=50), nullable=False),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
+        sa.ForeignKeyConstraint(
+            ["institution_id"],
+            ["institutions.id"],
+            name="fk_institution_logos_institution_id",
+            ondelete="CASCADE",
+        ),
+        sa.PrimaryKeyConstraint("institution_id"),
+    )
+
+    op.create_table(
         "accounts",
         sa.Column("id", sa.String(length=36), nullable=False),
         sa.Column("user_id", sa.String(length=36), nullable=False),
         sa.Column("name", sa.String(length=255), nullable=False),
         sa.Column("type", sa.String(length=20), nullable=False),
-        sa.Column("institution", sa.String(length=255), nullable=False),
+        sa.Column("institution_id", sa.String(length=36), nullable=False),
         sa.Column("currency", sa.String(length=3), nullable=False),
         sa.Column("ofx_account_id", sa.String(length=255), nullable=True),
         sa.Column("opening_balance_minor", sa.Integer(), nullable=False),
         sa.Column("archived", sa.Boolean(), nullable=False),
+        sa.Column("archived_on", sa.Date(), nullable=True),
         sa.Column("cached_balance_minor", sa.Integer(), nullable=False),
         sa.Column("settlement_account_id", sa.String(length=36), nullable=True),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
+        sa.ForeignKeyConstraint(
+            ["institution_id"], ["institutions.id"], name="fk_accounts_institution_id"
+        ),
         sa.ForeignKeyConstraint(
             ["settlement_account_id"],
             ["accounts.id"],
@@ -154,13 +184,16 @@ def upgrade() -> None:
         sa.Column("id", sa.String(length=36), nullable=False),
         sa.Column("user_id", sa.String(length=36), nullable=False),
         sa.Column("name", sa.String(length=255), nullable=False),
-        sa.Column("institution", sa.String(length=255), nullable=False),
+        sa.Column("institution_id", sa.String(length=36), nullable=False),
         sa.Column("envelope", sa.String(length=30), nullable=False),
         sa.Column("opened_on", sa.Date(), nullable=False),
         sa.Column("closed_on", sa.Date(), nullable=True),
         sa.Column("currency", sa.String(length=3), nullable=False),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
+        sa.ForeignKeyConstraint(
+            ["institution_id"], ["institutions.id"], name="fk_investments_institution_id"
+        ),
         sa.ForeignKeyConstraint(
             ["user_id"],
             ["users.id"],
@@ -209,6 +242,7 @@ def upgrade() -> None:
         sa.Column("acquisition_price_minor", sa.Integer(), nullable=True),
         sa.Column("acquired_on", sa.Date(), nullable=True),
         sa.Column("archived", sa.Boolean(), nullable=False),
+        sa.Column("archived_on", sa.Date(), nullable=True),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
         sa.ForeignKeyConstraint(
@@ -407,7 +441,7 @@ def upgrade() -> None:
         sa.Column("id", sa.String(length=36), nullable=False),
         sa.Column("user_id", sa.String(length=36), nullable=False),
         sa.Column("label", sa.String(length=255), nullable=False),
-        sa.Column("lender", sa.String(length=255), nullable=False),
+        sa.Column("lender_id", sa.String(length=36), nullable=False),
         sa.Column("property_id", sa.String(length=36), nullable=True),
         sa.Column("kind", sa.String(length=20), nullable=False),
         sa.Column("repayment_type", sa.String(length=20), nullable=False),
@@ -418,11 +452,13 @@ def upgrade() -> None:
         sa.Column("first_payment_date", sa.Date(), nullable=False),
         sa.Column("upfront_fees_minor", sa.Integer(), nullable=False),
         sa.Column("status", sa.String(length=10), nullable=False),
+        sa.Column("ended_on", sa.Date(), nullable=True),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
         sa.CheckConstraint(
             "kind IN ('mortgage', 'works', 'consumer', 'auto')", name="ck_mortgages_kind"
         ),
+        sa.ForeignKeyConstraint(["lender_id"], ["institutions.id"], name="fk_mortgages_lender_id"),
         sa.ForeignKeyConstraint(["property_id"], ["properties.id"], ondelete="SET NULL"),
         sa.ForeignKeyConstraint(
             ["user_id"],
@@ -485,6 +521,8 @@ def upgrade() -> None:
         sa.Column("price_changed_at", sa.Date(), nullable=True),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("amount_set_by_user", sa.Boolean(), nullable=False),
+        sa.Column("cadence_set_by_user", sa.Boolean(), nullable=False),
         sa.ForeignKeyConstraint(
             ["account_id"],
             ["accounts.id"],
@@ -721,4 +759,6 @@ def downgrade() -> None:
     op.drop_table("categories")
     op.drop_table("auth_tokens")
     op.drop_table("accounts")
+    op.drop_table("institution_logos")
+    op.drop_table("institutions")
     op.drop_table("users")

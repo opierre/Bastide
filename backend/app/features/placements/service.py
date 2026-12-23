@@ -133,7 +133,7 @@ def to_read(
     return InvestmentRead(
         id=investment.id,
         name=investment.name,
-        institution=investment.institution,
+        institution=investment.institution.name,
         # ty: ignore[invalid-argument-type] — the column is plain str; the Literal is enforced
         # by the create/update schemas, the only writers of this field.
         envelope=investment.envelope,
@@ -264,7 +264,7 @@ class PlacementService:
             id=str(uuid4()),
             user_id=user.id,
             name=data.name,
-            institution=data.institution,
+            institution=self._repository.institution(user.id, data.institution),
             envelope=data.envelope,
             opened_on=data.opened_on,
             currency=user.currency,
@@ -314,6 +314,8 @@ class PlacementService:
                     "A placement cannot open after it closed.",
                     details={"closed_on": investment.closed_on.isoformat()},
                 )
+        if data.institution is not None:
+            changes["institution"] = self._repository.institution(user.id, data.institution)
         for field, value in changes.items():
             setattr(investment, field, value)
         self._repository.save()

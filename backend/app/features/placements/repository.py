@@ -12,6 +12,8 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from app.features.accounts.models import Account
+from app.features.institutions.models import Institution
+from app.features.institutions.repository import institution_named
 from app.features.placements.engine import Holding
 from app.features.placements.models import Investment, InvestmentMovement, InvestmentValuation
 from app.features.transactions.models import Transaction
@@ -69,6 +71,10 @@ class PlacementRepository:
         return self._db.scalar(
             select(Investment).where(Investment.id == investment_id, Investment.user_id == user_id)
         )
+
+    def institution(self, user_id: str, name: str) -> Institution:
+        """The institution to point a placement at, created when the user has none by that name."""
+        return institution_named(self._db, user_id, name)
 
     def delete_investment(self, investment: Investment) -> None:
         """Delete a placement and its whole history.

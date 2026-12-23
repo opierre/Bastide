@@ -7,6 +7,7 @@ import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/amount_text.dart';
 import '../../../core/widgets/app_table.dart';
 import '../../../core/widgets/focus_ring.dart';
+import '../../../core/widgets/institution_avatar.dart';
 import '../../../core/widgets/monogram_avatar.dart';
 import '../../../l10n/app_localizations.dart';
 import '../domain/account.dart';
@@ -179,7 +180,7 @@ class _SectionHeaderState extends State<_SectionHeader> {
               ),
             )
           else
-            MonogramAvatar(
+            InstitutionAvatar.institution(
               name: group.hasNoInstitution ? '' : group.institution ?? '',
             ),
           const SizedBox(width: AppSpacing.sm),
@@ -301,7 +302,7 @@ class _AccountRow extends StatelessWidget {
       cells: [
         Row(
           children: [
-            MonogramAvatar(name: account.institution),
+            InstitutionAvatar.institution(name: account.institution),
             const SizedBox(width: AppSpacing.sm),
             Flexible(
               child: Text(

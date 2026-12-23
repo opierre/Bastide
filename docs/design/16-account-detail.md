@@ -43,7 +43,7 @@ Under the chart, only when true, one 12 `textSecondary` sentence: « Votre solde
 depuis {n} mois. » Never a sentence about a decline.
 
 ### 3. Cartes rattachées
-Heading « Cartes rattachées ». Table without header, rows 48 px: monogram + card name with the
+Heading « Cartes rattachées ». Table without header, rows 48 px: institution monogram or logo + card name with the
 masked number under it (« •••• 4821 », `textTertiary`, omitted when unknown) · neutral text
 « Débit différé » · right: « En cours ce mois » amount (`negative`) over « Prélevé le
 {date} » 11 `textTertiary` · `chevron-right`. A row opens that card's detail.
@@ -63,7 +63,7 @@ most recent.
   sur 6 cycles », « Prélevé le {date} ».
 - Block 2 becomes « Dépenses par cycle »: bars by sign (all `negative`), one per settlement
   cycle, the cycle in progress hatched.
-- Block 3 becomes « Compte de règlement »: one row with the paying account (monogram, name,
+- Block 3 becomes « Compte de règlement »: one row with the paying account (institution monogram or logo, name,
   balance), the rule summary « Libellé : {pattern} · appliquée depuis le {date} » in
   `textSecondary`, and a secondary « Modifier la règle ».
 

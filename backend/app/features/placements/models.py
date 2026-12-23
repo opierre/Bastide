@@ -10,9 +10,10 @@ from datetime import UTC, date, datetime
 from uuid import uuid4
 
 from sqlalchemy import Date, ForeignKey, Index, Integer, String, UniqueConstraint
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.db import Base, UtcDateTime
+from app.features.institutions.models import Institution
 
 
 class Investment(Base):
@@ -24,7 +25,10 @@ class Investment(Base):
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
     user_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.id"))
     name: Mapped[str] = mapped_column(String(255))
-    institution: Mapped[str] = mapped_column(String(255))
+    institution_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("institutions.id", name="fk_investments_institution_id")
+    )
+    institution: Mapped[Institution] = relationship(lazy="joined", innerjoin=True)
     #: A key of the envelope catalogue (`schemas.Envelope`); labelled by the frontend.
     envelope: Mapped[str] = mapped_column(String(30))
     opened_on: Mapped[date] = mapped_column(Date)

@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session
 from app.features.accounts.models import Account
 from app.features.auth.models import User
 from app.features.imports.models import ImportBatch
+from app.features.institutions.repository import institution_named
 from app.features.transactions.models import Transaction
 from tests.db import open_session
 
@@ -134,6 +135,9 @@ def make_account(db: Session, **overrides: object) -> Account:
     kwargs.update(overrides)
     if "user_id" not in kwargs:
         kwargs["user_id"] = make_user(db).id
+    kwargs["institution"] = institution_named(
+        db, str(kwargs["user_id"]), str(kwargs["institution"])
+    )
     account = Account(**kwargs)
     db.add(account)
     db.flush()

@@ -230,6 +230,132 @@ abstract class AppLocalizations {
   /// **'Préférences'**
   String get settingsSectionPreferences;
 
+  /// Settings section nav item and title: the banks and investment companies the user's data names.
+  ///
+  /// In fr, this message translates to:
+  /// **'Établissements'**
+  String get settingsSectionInstitutions;
+
+  /// Note above the institutions list.
+  ///
+  /// In fr, this message translates to:
+  /// **'Bastide ne fournit aucun logo et n’en cherche aucun. Ceux que vous ajoutez restent sur cet ordinateur.'**
+  String get institutionsNote;
+
+  /// Institutions list with no account, placement or loan.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun établissement'**
+  String get institutionsEmptyTitle;
+
+  /// Under institutionsEmptyTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les banques et sociétés de vos comptes, placements et crédits apparaîtront ici.'**
+  String get institutionsEmptyBody;
+
+  /// Institutions list failed to load.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vos établissements n’ont pas pu être chargés.'**
+  String get institutionsLoadError;
+
+  /// How many placements an institution holds.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{1 placement} other{{count} placements}}'**
+  String institutionPlacements(int count);
+
+  /// How many loans an institution granted.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{1 crédit} other{{count} crédits}}'**
+  String institutionLoans(int count);
+
+  /// Joins two counts, e.g. 1 compte et 1 crédit.
+  ///
+  /// In fr, this message translates to:
+  /// **'{first} et {second}'**
+  String institutionUsageTwo(String first, String second);
+
+  /// Joins three counts.
+  ///
+  /// In fr, this message translates to:
+  /// **'{first}, {second} et {third}'**
+  String institutionUsageThree(String first, String second, String third);
+
+  /// Button on an institution's row.
+  ///
+  /// In fr, this message translates to:
+  /// **'Modifier'**
+  String get institutionEdit;
+
+  /// Accessible name of the row's Edit button.
+  ///
+  /// In fr, this message translates to:
+  /// **'Modifier {name}'**
+  String institutionEditNamed(String name);
+
+  /// Institution modal title.
+  ///
+  /// In fr, this message translates to:
+  /// **'Modifier l’établissement'**
+  String get institutionEditTitle;
+
+  /// Institution modal: name field.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nom'**
+  String get institutionNameLabel;
+
+  /// Institution modal: empty name.
+  ///
+  /// In fr, this message translates to:
+  /// **'Saisissez un nom.'**
+  String get institutionNameRequired;
+
+  /// Helper under the name: what the change touches, from institutionUsage*.
+  ///
+  /// In fr, this message translates to:
+  /// **'S’applique à {usage}.'**
+  String institutionAppliesTo(String usage);
+
+  /// Helper under the logo buttons.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sans logo, Bastide affiche les initiales.'**
+  String get institutionLogoHelper;
+
+  /// Institution modal primary button.
+  ///
+  /// In fr, this message translates to:
+  /// **'Enregistrer'**
+  String get institutionSave;
+
+  /// Institution modal primary button when the name is another institution's.
+  ///
+  /// In fr, this message translates to:
+  /// **'Réunir'**
+  String get institutionMerge;
+
+  /// Institution modal: the typed name is another institution's, which has a logo.
+  ///
+  /// In fr, this message translates to:
+  /// **'{target} existe déjà. {source} sera réuni avec cet établissement et prendra son logo.'**
+  String institutionMergeWithLogo(String target, String source);
+
+  /// Institution modal: the typed name is another institution's, which has no logo.
+  ///
+  /// In fr, this message translates to:
+  /// **'{target} existe déjà. {source} sera réuni avec cet établissement.'**
+  String institutionMergeNoLogo(String target, String source);
+
+  /// Institution modal: save failure banner.
+  ///
+  /// In fr, this message translates to:
+  /// **'L’établissement n’a pas été enregistré. Rien n’a été modifié et votre saisie est conservée : réessayez.'**
+  String get institutionSaveError;
+
   /// Settings section nav item for the local database, export and danger zone.
   ///
   /// In fr, this message translates to:

@@ -356,7 +356,7 @@ class _AccountFormState extends ConsumerState<AccountForm>
                             value: _institution,
                           ),
                         ),
-                        InstitutionAvatar(name: _institution),
+                        InstitutionAvatar.institution(name: _institution),
                       ],
                     )
                   : TextFormField(
@@ -370,7 +370,7 @@ class _AccountFormState extends ConsumerState<AccountForm>
                             start: AppSpacing.xsPlus,
                             end: AppSpacing.sm,
                           ),
-                          child: InstitutionAvatar(
+                          child: InstitutionAvatar.institution(
                             key: const Key('accountInstitutionMonogram'),
                             name: _institution,
                           ),
@@ -500,7 +500,10 @@ class _SettlementAccountField extends StatelessWidget {
             AppSelectItem(
               value: account.id,
               label: '${account.name} · ${account.institution}',
-              leading: InstitutionAvatar(name: account.institution, size: 20),
+              leading: InstitutionAvatar.institution(
+                name: account.institution,
+                size: 20,
+              ),
             ),
         ],
         onChanged: onChanged,

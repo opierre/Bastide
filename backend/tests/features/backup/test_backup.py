@@ -24,6 +24,8 @@ from app.features.categories.models import Category
 from app.features.categorization.models import CategorizationRun
 from app.features.goals.models import Goal, GoalAllocation, GoalImage
 from app.features.imports.models import ImportBatch
+from app.features.institutions.models import InstitutionLogo
+from app.features.institutions.repository import institution_named
 from app.features.mortgages.models import Mortgage, MortgageSimulation
 from app.features.networth.models import DeclaredBalance
 from app.features.placements.models import (
@@ -82,7 +84,7 @@ def _seed(db: Session, email: str) -> dict[str, str]:
         user_id=user.id,
         name="Compte courant",
         type="checking",
-        institution="BNP",
+        institution=institution_named(db, user.id, "Banque Exemple"),
         currency="EUR",
         opening_balance_minor=100_000,
         cached_balance_minor=95_766,
@@ -154,7 +156,7 @@ def _seed_patrimoine(db: Session, user_id: str) -> dict[str, str]:
     loan = Mortgage(
         user_id=user_id,
         label="Résidence principale",
-        lender="Crédit Agricole",
+        lender=institution_named(db, user_id, "Crédit Rivage"),
         property_id=home.id,
         kind="mortgage",
         repayment_type="constant_payment",
@@ -324,7 +326,7 @@ def test_restore_replaces_the_users_data_with_the_archive(
                 user_id=ids["user"],
                 name="Livret A",
                 type="savings",
-                institution="BNP",
+                institution=institution_named(db, ids["user"], "Banque Exemple"),
                 currency="EUR",
                 opening_balance_minor=0,
                 cached_balance_minor=0,
@@ -674,7 +676,7 @@ def _seed_placement(db: Session, user_id: str, transaction_id: str) -> dict[str,
     pea = Investment(
         user_id=user_id,
         name="PEA Bourse",
-        institution="Banque Exemple",
+        institution=institution_named(db, user_id, "Banque Exemple"),
         envelope="pea",
         opened_on=date(2023, 3, 10),
         currency="EUR",
@@ -882,6 +884,12 @@ def _seed_the_rest(db: Session, ids: dict[str, str]) -> None:
         [
             AccountBalanceSnapshot(
                 account_id=account_id, period_end=date(2026, 7, 31), balance_minor=100_000
+            ),
+            InstitutionLogo(
+                institution_id=institution_named(db, user_id, "Banque Exemple").id,
+                image=png,
+                content_type="image/png",
+                updated_at=_NOW,
             ),
             RuleLogo(rule_id=rule_id, image=png, content_type="image/png", updated_at=_NOW),
             RulePackImport(user_id=user_id, builtin_id="fr-banques"),

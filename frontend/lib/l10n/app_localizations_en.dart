@@ -83,6 +83,101 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsSectionPreferences => 'Preferences';
 
   @override
+  String get settingsSectionInstitutions => 'Institutions';
+
+  @override
+  String get institutionsNote =>
+      'Bastide ships no logos and never looks one up. The ones you add stay on this computer.';
+
+  @override
+  String get institutionsEmptyTitle => 'No institutions yet';
+
+  @override
+  String get institutionsEmptyBody =>
+      'The banks and companies of your accounts, investments and loans will appear here.';
+
+  @override
+  String get institutionsLoadError => 'Your institutions couldn’t be loaded.';
+
+  @override
+  String institutionPlacements(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count investments',
+      one: '1 investment',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String institutionLoans(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count loans',
+      one: '1 loan',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String institutionUsageTwo(String first, String second) {
+    return '$first and $second';
+  }
+
+  @override
+  String institutionUsageThree(String first, String second, String third) {
+    return '$first, $second and $third';
+  }
+
+  @override
+  String get institutionEdit => 'Edit';
+
+  @override
+  String institutionEditNamed(String name) {
+    return 'Edit $name';
+  }
+
+  @override
+  String get institutionEditTitle => 'Edit the institution';
+
+  @override
+  String get institutionNameLabel => 'Name';
+
+  @override
+  String get institutionNameRequired => 'Enter a name.';
+
+  @override
+  String institutionAppliesTo(String usage) {
+    return 'Applies to $usage.';
+  }
+
+  @override
+  String get institutionLogoHelper =>
+      'Without a logo, Bastide shows the initials.';
+
+  @override
+  String get institutionSave => 'Save';
+
+  @override
+  String get institutionMerge => 'Merge';
+
+  @override
+  String institutionMergeWithLogo(String target, String source) {
+    return '$target already exists. $source will be merged into it and take its logo.';
+  }
+
+  @override
+  String institutionMergeNoLogo(String target, String source) {
+    return '$target already exists. $source will be merged into it.';
+  }
+
+  @override
+  String get institutionSaveError =>
+      'The institution wasn’t saved. Nothing changed and your input is kept: try again.';
+
+  @override
   String get settingsSectionData => 'Data';
 
   @override

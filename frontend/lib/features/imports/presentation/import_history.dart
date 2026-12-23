@@ -8,7 +8,7 @@ import '../../../core/router/routes.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_table.dart';
 import '../../../core/widgets/app_tooltip.dart';
-import '../../../core/widgets/monogram_avatar.dart';
+import '../../../core/widgets/institution_avatar.dart';
 import '../../../core/widgets/motion/row_arrival.dart';
 import '../../../core/widgets/section_heading.dart';
 import '../../../core/widgets/state_views.dart';
@@ -203,7 +203,7 @@ class _HistoryRow extends ConsumerWidget {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              MonogramAvatar(name: account.institution),
+              InstitutionAvatar.institution(name: account.institution),
               const SizedBox(width: AppSpacing.xsPlus),
               Flexible(child: Text(account.name)),
             ],

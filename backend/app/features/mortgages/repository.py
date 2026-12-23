@@ -11,6 +11,8 @@ from datetime import date
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.features.institutions.models import Institution
+from app.features.institutions.repository import institution_named
 from app.features.mortgages.models import Mortgage, MortgageSimulation
 from app.features.properties.models import Property
 from app.features.settings.models import UserSettings
@@ -44,6 +46,10 @@ class MortgageRepository:
         return self._db.scalar(
             select(Mortgage).where(Mortgage.id == mortgage_id, Mortgage.user_id == user_id)
         )
+
+    def institution(self, user_id: str, name: str) -> Institution:
+        """The institution to point a loan at, created when the user has none by that name."""
+        return institution_named(self._db, user_id, name)
 
     def property_belongs_to(self, property_id: str, user_id: str) -> bool:
         """Whether the property exists and is the user's."""

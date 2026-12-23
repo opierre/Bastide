@@ -14,7 +14,7 @@ class AccountsController extends AsyncNotifier<List<Account>> {
   @override
   Future<List<Account>> build() {
     // Balances are computed from the ledger.
-    ref.reloadOn(const {DataChange.ledger});
+    ref.reloadOn(const {DataChange.ledger, DataChange.institutions});
     return ref.read(accountsRepositoryProvider).list();
   }
 

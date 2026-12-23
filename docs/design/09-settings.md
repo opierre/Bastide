@@ -1,6 +1,7 @@
 # 09 — Paramètres
 
-Mockup: `#panel=settings&variant=A` (Profil), `B` (Préférences), `C` (Données), `D` (À propos).
+Mockup: `#panel=settings&variant=A` (Profil), `B` (Préférences), `C` (Données), `D` (À propos), `E`
+(Établissements).
 Ticket #216. Read `00-design-system.md` first.
 
 ## Title bar
@@ -8,12 +9,12 @@ Title « Paramètres ». No control.
 
 ## Layout
 Flush panel, two panes:
-- **Section nav** (200 px, right hairline, padding 16 8): four nav items with an icon:
-  « Profil » (`user`), « Préférences » (`sliders-horizontal`), « Données » (`database`),
-  « À propos » (`info`). Selected item per the nav recipe.
+- **Section nav** (200 px, right hairline, padding 16 8): five nav items with an icon:
+  « Profil » (`user`), « Préférences » (`sliders-horizontal`), « Établissements » (`landmark`),
+  « Données » (`database`), « À propos » (`info`). Selected item per the nav recipe.
 - **Section body** (padding 24 40, max width 900, scrolls on its own).
 
-### Setting row (the only building block)
+### Setting row (the building block of every section but Établissements)
 A row with a top hairline, padding 14 0, 24 px gap:
 - left, 300 px: name 13/500 over a description 12 `textTertiary`;
 - right, flexible: the control(s), stacked 8 px apart, left-aligned.
@@ -80,6 +81,43 @@ Three rows change what exists today and need more than a restyle:
   Simulateur opens Préférences (`/settings?focus=income`), scrolls this row into view and focuses
   its field; both panels re-read the value once it is saved.
 
+## Établissements
+Section title « Établissements », then a note with `lock`: « Bastide ne fournit aucun logo et
+n’en cherche aucun. Ceux que vous ajoutez restent sur cet ordinateur. »
+
+Every bank and investment company named by an account, a placement or a loan, once each, in
+name order. One row each, top hairline, padding 14 0: large monogram or logo · name 13/500 over
+its use, 12 `textTertiary` (« 1 compte · 1 crédit ») · secondary « Modifier » on the right.
+« Modifier » is the only button, with or without a logo.
+
+An institution is created by naming it on an account, a placement or a loan. A name that differs
+from an existing one only by capitals, accents, spaces or the shape of the apostrophe is that
+institution, and takes its spelling: only « Modifier » changes it. Once nothing names it, it leaves
+the list. Its logo shows wherever it appears: Comptes, account detail, Placements, Crédits,
+Imports and their forms.
+
+**Edit modal** (480 px): title « Modifier l’établissement ».
+- « Nom », helper « S’applique à 1 compte et 1 crédit. »; the new name is written everywhere the
+  institution appears, archived accounts and closed placements included. Empty: « Saisissez un
+  nom. »
+- « Logo », as on a rule (`08-categories-rules.md`): 32 px preview, secondary « Choisir une
+  image » (« Remplacer… » once a logo is set) and « Depuis une adresse… », ghost « Retirer »;
+  helper « Sans logo, Bastide affiche les initiales. » The address and crop modals are the
+  rule's. A refused picture is explained under the field.
+- Footer « Annuler » · primary « Enregistrer ». Name and logo are saved together; nothing
+  changes before.
+- **Name already used by another institution:** « Enregistrer » saves nothing yet. The Logo field
+  gives way to a neutral banner led by that institution's avatar: « Banque Montclar existe déjà.
+  Montclar sera réuni avec cet établissement et prendra son logo. » (without the last clause when
+  it has no logo), and the primary button becomes « Réunir ». Changing the name brings the Logo
+  field back. The existing institution keeps its name, and its logo if it has one.
+- Refused save, in the modal: « L’établissement n’a pas été enregistré. Rien n’a été modifié et
+  votre saisie est conservée : réessayez. »
+
+Empty: one row, « Aucun établissement » over « Les banques et sociétés de vos comptes, placements
+et crédits apparaîtront ici. » Error: « Vos établissements n’ont pas pu être chargés. » with a
+retry.
+
 ## Données
 | Group | Row | Right side |
 |---|---|---|
@@ -135,7 +173,8 @@ Each section: populated · loading (row silhouettes). Données: AI on/connected,
 AI off, export in progress (button spinner, « Préparation de l’archive… »), restore refused.
 Restore confirmation: backup as recent as the latest import, backup older (warning), export
 done (« Sauvegarde enregistrée »).
-À propos: up to date, update available, offline, check disabled. English for all four.
+Établissements: empty, error, edit modal with and without a logo, picture refused, merge.
+À propos: up to date, update available, offline, check disabled. English for all five.
 
 ## Behaviour (kept)
 - The engine address accepts loopback only; anything else is rejected with the helper in
