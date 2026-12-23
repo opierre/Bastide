@@ -356,6 +356,33 @@ label.f small.err{color:var(--neg)}
 .pop.pick div{white-space:nowrap}
 .pop.pick div .cat{min-width:0;overflow:hidden;text-overflow:ellipsis}
 
+/* ───────── Placements: list on top, details below (ticket #783) ───────── */
+/* the list takes its content's height and gives way first, down to 3.5 rows; the details keep 420 px while they can */
+.inv{height:100%;display:flex;flex-direction:column;min-height:0}
+.inv-sum{flex:none;gap:32px;align-items:flex-end;padding:24px 32px 14px}
+.inv-sum>.col{flex:none;white-space:nowrap}
+.inv-note{margin-left:auto;flex:0 1 392px;align-self:center;text-wrap:pretty}
+.inv-list{flex:0 1000 auto;overflow-y:auto}
+.inv-list tr:first-child th{position:sticky;top:0;background:var(--bg);box-shadow:inset 0 -1px var(--line)}
+.inv-list tr:nth-child(2) td{border-top:0}
+.inv-list .st{vertical-align:middle}
+.inv-list .el{display:block;max-width:190px}
+.inv-ban{flex:none;padding:12px 32px 0}
+.inv-det{flex:1 1 420px;min-height:0;margin-top:12px;display:flex;flex-direction:column;background:var(--rail);border-top:1px solid var(--line)}
+.inv-head{flex:none;gap:12px;padding:12px 32px}
+.inv-cols{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 440px}
+.inv-left{gap:8px;overflow-y:auto;padding:0 24px 24px 32px}
+.inv-left>*{flex:none}
+.inv-right{min-height:0;border-left:1px solid var(--line);padding-left:24px}
+.inv-mov{flex:1;min-height:0;overflow-y:auto;scrollbar-gutter:stable;padding-right:24px}
+.inv-right>.row{padding-right:32px}
+.inv-rep{display:grid;grid-template-columns:1fr 1fr;gap:8px 32px}
+.inv-rep .row{align-items:baseline;margin-bottom:24px}
+.inv ::-webkit-scrollbar{width:8px}.inv ::-webkit-scrollbar-thumb{background:var(--line2);border-radius:4px}
+.pulse .sk{animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.5}}
+@media (prefers-reduced-motion:reduce){.pulse .sk{animation:none}}
+
 /* The app's sizes (20 default, 16 small, 14 status), then grid-fitted glyphs from ../icons/ */
 i[data-lucide],svg.lucide{width:20px;height:20px}
 .s14,.cat .cg{width:16px!important;height:16px!important}
