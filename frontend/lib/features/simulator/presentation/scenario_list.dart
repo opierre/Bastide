@@ -153,6 +153,7 @@ class ScenarioList extends ConsumerWidget {
             instalmentMinor: state.scenarioInstalments[scenario.id],
             currency: scenario.currency,
             state: state,
+            onOpen: () => controller.openScenario(scenario),
             onRename: () => showRenameScenarioModal(context, scenario),
             onDelete: () => controller.deleteScenario(scenario.id),
           ),
@@ -175,6 +176,7 @@ class _ScenarioRow extends ConsumerStatefulWidget {
     required this.instalmentMinor,
     required this.currency,
     required this.state,
+    this.onOpen,
     this.onRename,
     this.onDelete,
   });
@@ -186,7 +188,9 @@ class _ScenarioRow extends ConsumerStatefulWidget {
   final String currency;
   final SimulatorState state;
 
-  /// `null` for the live row, which has nothing saved to rename or delete.
+  /// `null` for the live row, which has nothing saved to open, rename or
+  /// delete.
+  final VoidCallback? onOpen;
   final VoidCallback? onRename;
   final VoidCallback? onDelete;
 
@@ -294,6 +298,13 @@ class _ScenarioRowState extends ConsumerState<_ScenarioRow> {
                             onOpen: () => setState(() {}),
                             onClose: () => setState(() {}),
                             menuChildren: [
+                              if (widget.onOpen case final open?)
+                                AppMenuItem(
+                                  key: Key('scenarioOpen-$id'),
+                                  label: l10n.simulatorScenarioOpen,
+                                  leading: const AppIcon(AppIcons.folderOpen),
+                                  onPressed: open,
+                                ),
                               if (widget.onRename case final rename?)
                                 AppMenuItem(
                                   key: Key('scenarioRename-$id'),
