@@ -8,7 +8,7 @@ import 'motion/appear_transition.dart';
 /// The inspector pane of `docs/design/00-design-system.md` §7: the right
 /// pane, 440 px, on `rail` behind a left `line` hairline, padding 24; its
 /// [blocks] 16 px apart, separated by hairlines. It shows the row selected
-/// in the list on its left (Transactions, Objectifs, Placements).
+/// in the list on its left (Transactions, Objectifs).
 ///
 /// When [selection] changes, the new content replaces the old at once: the
 /// pane never blanks (`00` §13). Content opening into an empty pane fades

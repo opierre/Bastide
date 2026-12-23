@@ -1,7 +1,10 @@
+import 'package:bastide/app/text_scale_provider.dart';
 import 'package:bastide/core/l10n/formats.dart';
+import 'package:bastide/core/theme/tokens.dart';
 import 'package:bastide/core/widgets/app_icon.dart';
 import 'package:bastide/core/widgets/app_table.dart';
 import 'package:bastide/core/widgets/repere_meter.dart';
+import 'package:bastide/features/placements/domain/investment.dart';
 import 'package:bastide/features/placements/presentation/placements_screen.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -20,11 +23,15 @@ Widget _wrap(
   Locale locale = const Locale('fr'),
   ThemeMode? theme,
   DateTime? today,
+  double? textScale,
 }) => panelApp(
   const Scaffold(body: PlacementsScreen()),
   locale: locale,
   theme: theme,
-  overrides: placementsOverrides(controller, today: today),
+  overrides: [
+    ...placementsOverrides(controller, today: today),
+    if (textScale != null) textScaleProvider.overrideWithValue(textScale),
+  ],
 );
 
 /// [_wrap] with the top bar's actions, where « Nouveau placement » lives.
@@ -40,15 +47,28 @@ Widget _wrapWithActions(PlacementsApi controller) => panelApp(
   overrides: placementsOverrides(controller),
 );
 
-/// The 1440 × 900 frame less the sidebar: 224 px expanded, 56 collapsed.
-void _useSurface(WidgetTester tester, {double width = 1216}) {
-  tester.view.physicalSize = Size(width, 852);
+/// The smallest window less the sidebar and the title bar.
+final _smallest = Size(
+  AppSizes.windowMin.width - AppSizes.sidebar,
+  AppSizes.windowMin.height - AppSizes.titleBar,
+);
+
+/// The 1440 × 900 frame less the sidebar and the title bar.
+void _useSurface(WidgetTester tester, {Size size = const Size(1216, 852)}) {
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
 }
 
-Finder _inInspector(Finder finder) => find.descendant(
-  of: find.byKey(const Key('placementInspector')),
+/// Twelve placements, three of them with an out-of-date value.
+List<Investment> _longList() => [
+  ...specInvestments(),
+  for (var i = 4; i <= 12; i++)
+    testInvestment(id: 'i$i', name: 'PEA numéro $i', valueStale: i < 6),
+];
+
+Finder _inDetails(Finder finder) => find.descendant(
+  of: find.byKey(const Key('placementDetails')),
   matching: finder,
 );
 
@@ -110,6 +130,9 @@ void main() {
 
     for (final header in [
       'Placement',
+      'Établissement',
+      'Enveloppe',
+      'Ouvert en',
       'Versements nets',
       'Valeur déclarée',
       'Plus-value',
@@ -117,27 +140,23 @@ void main() {
     ]) {
       expect(find.text(header), findsWidgets);
     }
-    expect(
-      _text(tester, 'placementSubtitle-i1'),
-      'PEA · Courtier Nord · ouvert en mars 2023',
-    );
+    final firstRow = find.byKey(const Key('placementRow-i1'));
+    for (final cell in ['Courtier Nord', 'mars 2023', '17,9\u00A0%']) {
+      expect(
+        find.descendant(of: firstRow, matching: find.text(cell)),
+        findsOneWidget,
+      );
+    }
     expect(_text(tester, 'placementValue-i1'), _money(3184000));
-    expect(
-      _text(tester, 'placementGain-i1'),
-      '${_money(484000, signed: true)} +17,9 %',
-    );
+    expect(_text(tester, 'placementGain-i1'), _money(484000, signed: true));
 
-    final first = tester.widget<AppTableRow>(
-      find.byKey(const Key('placementRow-i1')),
-    );
-    expect(first.selected, isTrue);
-    expect(first.twoLines, isTrue);
-    expect(_inInspector(find.text('PEA')), findsOneWidget);
+    expect(tester.widget<AppTableRow>(firstRow).selected, isTrue);
+    expect(_inDetails(find.text('PEA')), findsOneWidget);
     expect(
-      _inInspector(find.text('Courtier Nord · ouvert le 14\u00A0mars 2023')),
+      _inDetails(find.text('Courtier Nord · ouvert le 14\u00A0mars 2023')),
       findsOneWidget,
     );
-    expect(_inInspector(find.text('au 30\u00A0avr. 2026')), findsOneWidget);
+    expect(_inDetails(find.text('au 30\u00A0avr. 2026')), findsOneWidget);
     expect(find.text('Saisir la valeur'), findsOneWidget);
     expect(find.text('Versement ou retrait'), findsOneWidget);
 
@@ -162,9 +181,9 @@ void main() {
 
     // The history: newest first, values unsigned, payments signed.
     expect(find.byKey(const Key('placementHistoryRow-v2')), findsOneWidget);
-    expect(_inInspector(find.text('Valeur saisie')), findsNWidgets(2));
-    expect(_inInspector(find.text(_money(50000, signed: true))), findsOne);
-    expect(_inInspector(find.text('Versement · Ouverture')), findsOneWidget);
+    expect(_inDetails(find.text('Valeur saisie')), findsNWidgets(2));
+    expect(_inDetails(find.text(_money(50000, signed: true))), findsOne);
+    expect(_inDetails(find.text('Versement · Ouverture')), findsOneWidget);
 
     expect(
       find.text(
@@ -216,6 +235,149 @@ void main() {
       expect(inTrend(find.text(percent)), findsOneWidget);
       expect(inTrend(find.text('des versements')), findsOneWidget);
     });
+  }
+
+  testWidgets('each row says whether its placement gained or lost', (
+    tester,
+  ) async {
+    _useSurface(tester);
+    await tester.pumpWidget(
+      _wrap(
+        PlacementsApi(
+          FakeApi(),
+          investments: [
+            testInvestment(),
+            testInvestment(id: 'i2', name: 'CTO', lastValueMinor: 2484000),
+            testInvestment(id: 'i3', name: 'PER', lastValueMinor: null),
+          ],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    for (final (id, amount, icon, percent) in [
+      ('i1', 484000, AppIcons.trendingUp, '17,9\u00A0%'),
+      ('i2', -216000, AppIcons.trendingDown, '8,0\u00A0%'),
+    ]) {
+      expect(_text(tester, 'placementGain-$id'), _money(amount, signed: true));
+      Finder inTrend(Finder finder) => find.descendant(
+        of: find.byKey(Key('placementGainShare-$id')),
+        matching: finder,
+      );
+      expect(inTrend(find.text(percent)), findsOneWidget);
+      expect(
+        inTrend(find.byWidgetPredicate((w) => w is AppIcon && w.icon == icon)),
+        findsOneWidget,
+      );
+    }
+    expect(_text(tester, 'placementGain-i3'), '—');
+    expect(find.byKey(const Key('placementGainShare-i3')), findsNothing);
+  });
+
+  testWidgets('a placement with no declared value asks for one', (
+    tester,
+  ) async {
+    _useSurface(tester);
+    await tester.pumpWidget(
+      _wrap(
+        PlacementsApi(
+          FakeApi(),
+          investments: [
+            ...specInvestments(),
+            testInvestment(
+              id: 'i4',
+              name: 'PER Atelier',
+              envelope: Envelope.per,
+              lastValueMinor: null,
+              paymentCeilingMinor: null,
+              milestoneYears: null,
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final row = find.byKey(const Key('placementRow-i4'));
+    await tester.ensureVisible(row);
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+
+    expect(_text(tester, 'placementDetailsName-i4'), 'PER Atelier');
+    expect(_text(tester, 'placementDetailsValue-i4'), '—');
+    expect(
+      find.text('Saisissez une valeur pour voir la plus-value.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('several out-of-date values share one banner, whose action '
+      'updates the first', (tester) async {
+    _useSurface(tester);
+    final controller = PlacementsApi(FakeApi(), investments: _longList());
+    await tester.pumpWidget(_wrap(controller));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('PEE Entreprise : la valeur date de plus de quatre mois.'),
+      findsOneWidget,
+    );
+    expect(find.text('Mettre à jour la valeur'), findsOneWidget);
+    expect(find.text('et 2 autres'), findsOneWidget);
+
+    await tester.tap(find.text('Mettre à jour la valeur'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('valuationValue')), '5700');
+    await tester.tap(find.byKey(const Key('valuationSubmit')));
+    await tester.pumpAndSettle();
+    expect(controller.valuations.single.$1, 'i3');
+  });
+
+  for (final (locale, movements) in [
+    (const Locale('fr'), 'Mouvements'),
+    (const Locale('en'), 'Movements'),
+  ]) {
+    for (final scale in [AppTextScale.large, AppTextScale.xlarge]) {
+      testWidgets('in the smallest window a long list scrolls to a placement '
+          'and shows its details, ${locale.languageCode} at $scale', (
+        tester,
+      ) async {
+        _useSurface(tester, size: _smallest);
+        await tester.pumpWidget(
+          _wrap(
+            PlacementsApi(FakeApi(), investments: _longList()),
+            locale: locale,
+            textScale: scale,
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+
+        final last = find.byKey(const Key('placementRow-i12'));
+        await tester.scrollUntilVisible(
+          last,
+          AppSizes.tableRow,
+          scrollable: find.descendant(
+            of: find.byKey(const Key('placementsList')),
+            matching: find.byType(Scrollable),
+          ),
+        );
+        await tester.tap(last);
+        await tester.pumpAndSettle();
+
+        expect(_text(tester, 'placementDetailsName-i12'), 'PEA numéro 12');
+        expect(find.text(movements).hitTestable(), findsOneWidget);
+        // The repères sit under the chart, a scroll away.
+        await tester.ensureVisible(
+          find.byKey(const Key('placementMilestoneCaption-i12')),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const Key('placementMilestoneCaption-i12')).hitTestable(),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+      });
+    }
   }
 
   testWidgets('hovering the chart names a date, its value and net payments', (
@@ -347,7 +509,7 @@ void main() {
     tester,
   ) async {
     _useSurface(tester);
-    final controller = PlacementsApi(FakeApi(), investments: specInvestments());
+    final controller = PlacementsApi(FakeApi(), investments: _longList());
     await tester.pumpWidget(_wrapWithActions(controller));
     await tester.pumpAndSettle();
 
@@ -380,6 +542,11 @@ void main() {
       'opened_on': '2024-01-02',
       'initial_payments_minor': 100000,
     });
+    // The new one is selected and in sight, past a list that scrolls.
+    expect(
+      find.byKey(const Key('placementRow-new')).hitTestable(),
+      findsOneWidget,
+    );
   });
 
   testWidgets('closing asks the date and the final amount', (tester) async {

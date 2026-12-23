@@ -5595,6 +5595,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get placementsColumnPlacement => 'Investment';
 
   @override
+  String get placementsColumnInstitution => 'Institution';
+
+  @override
+  String get placementsColumnEnvelope => 'Envelope';
+
+  @override
+  String get placementsColumnOpened => 'Opened';
+
+  @override
   String get placementsColumnNetPayments => 'Net payments';
 
   @override
@@ -5605,15 +5614,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get placementsColumnValuedOn => 'Value as of';
-
-  @override
-  String placementsRowSubtitle(
-    String envelope,
-    String institution,
-    String month,
-  ) {
-    return '$envelope · $institution · opened $month';
-  }
 
   @override
   String placementsStaleBanner(String name) {

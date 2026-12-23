@@ -57,6 +57,10 @@ String placementDateLabel(String locale, DateTime date) =>
 String placementMonthLabel(String locale, DateTime date) =>
     AppFormats.forLocale(locale).monthYear(date);
 
+/// « sept. 2019 »: the month a placement was opened, in the table.
+String placementOpenedLabel(String locale, DateTime date) =>
+    DateFormat.yMMM(locale).format(date);
+
 /// « 3 ans 2 mois », « 8 mois », « 2 ans ».
 String placementAgeLabel(AppLocalizations l10n, int months) {
   final years = months ~/ 12;
@@ -70,7 +74,7 @@ String placementAgeLabel(AppLocalizations l10n, int months) {
 }
 
 /// The fiscal reading under the age repère, or `null` when the envelope has
-/// none written (`17-placements.md` §Inspector 6). A PEA-PME follows the
+/// none written (`17-placements.md` §Details). A PEA-PME follows the
 /// PEA's rule.
 String? milestoneCaption(AppLocalizations l10n, Envelope envelope) =>
     switch (envelope) {

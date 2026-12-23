@@ -8,7 +8,7 @@ import '../../../core/widgets/chart_scale.dart';
 import '../../../core/widgets/chart_series.dart';
 import '../domain/placement_timeline.dart';
 
-/// The inspector chart of `17-placements.md` §Inspector 5: the declared
+/// The chart of `17-placements.md` §Details: the declared
 /// value as a line over its area, one dot per declaration; net payments as
 /// the second series, a 1.5 px `textTertiary` step line (`00` §9).
 ///

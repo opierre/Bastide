@@ -7,18 +7,19 @@ import 'app_icon.dart';
 
 /// « ↗ 2,1 % vs avril »: an icon for the direction, an unsigned percent in
 /// `positive` when the news is good and `negative` when it is bad, then what
-/// it is compared with (`00` §2.3). Flat is `minus` in `textSecondary`.
+/// it is compared with (`00` §2.3). Flat is `minus` in `textSecondary`. In a
+/// table cell the column names the comparison, so there is no caption.
 class TrendLine extends StatelessWidget {
   const TrendLine({
     super.key,
     required this.deltaPct,
-    required this.caption,
+    this.caption,
     this.riseIsBad = false,
   });
 
   /// The movement in percent: `2.1` for 2,1 %.
   final double deltaPct;
-  final String caption;
+  final String? caption;
 
   /// For a figure where a rise is the bad outcome (expenses).
   final bool riseIsBad;
@@ -50,15 +51,17 @@ class TrendLine extends StatelessWidget {
             textTheme.bodySmall!,
           ).copyWith(color: color),
         ),
-        const SizedBox(width: AppSpacing.xs),
-        Flexible(
-          child: Text(
-            caption,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: textTheme.bodySmall?.copyWith(color: colors.textTertiary),
+        if (caption case final caption?) ...[
+          const SizedBox(width: AppSpacing.xs),
+          Flexible(
+            child: Text(
+              caption,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: textTheme.bodySmall?.copyWith(color: colors.textTertiary),
+            ),
           ),
-        ),
+        ],
       ],
     );
   }
