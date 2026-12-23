@@ -5702,6 +5702,10 @@
   "@simulatorScenarioActions": {
     "description": "Tooltip of a scenario row's overflow menu."
   },
+  "simulatorScenarioOpen": "Ouvrir",
+  "@simulatorScenarioOpen": {
+    "description": "Scenario row menu item: loads the saved scenario into the form."
+  },
   "simulatorScenarioRename": "Renommer",
   "@simulatorScenarioRename": {
     "description": "Scenario row menu item."

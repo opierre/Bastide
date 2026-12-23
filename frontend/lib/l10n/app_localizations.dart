@@ -6860,6 +6860,12 @@ abstract class AppLocalizations {
   /// **'Actions du scénario'**
   String get simulatorScenarioActions;
 
+  /// Scenario row menu item: loads the saved scenario into the form.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ouvrir'**
+  String get simulatorScenarioOpen;
+
   /// Scenario row menu item.
   ///
   /// In fr, this message translates to:

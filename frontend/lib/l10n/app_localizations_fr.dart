@@ -4431,6 +4431,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get simulatorScenarioActions => 'Actions du scénario';
 
   @override
+  String get simulatorScenarioOpen => 'Ouvrir';
+
+  @override
   String get simulatorScenarioRename => 'Renommer';
 
   @override
