@@ -332,11 +332,13 @@ function invChart(moves, w, h, o) {
     ${o.axis.map(([m, l]) => `<text class="ax" x="${x(m)}" y="${h - 6}" text-anchor="middle">${l}</text>`).join('')}</svg>`;
 }
 const INV_BAR = `<span class="btn pri">${I('plus', 's14')}Nouveau placement</span>`;
+/* 00 §2.3: the amount stays neutral, its trend is coloured */
+const invTrend = v => `<span class="st ${v > 0 ? 'pos' : v < 0 ? 'neg' : 't2'}">${I(v > 0 ? 'trending-up' : v < 0 ? 'trending-down' : 'minus')}${PCT(v * 100).slice(1)}</span>`;
 /* o: rows, sel (index), w and h of the chart, small window */
 const invPanel = o => {
   const open = o.rows.filter(r => r[8] !== 'closed'), valued = open.filter(r => r[6] != null), sum = (l, i) => l.reduce((t, r) => t + r[i], 0), gain = sum(valued, 6) - sum(valued, 5);
   const stale = o.rows.filter(r => r[8] === 'stale'), s = o.rows[o.sel || 0], pea = s[1] === 'PEA', moves = pea ? INV_PEA : INV_PER;
-  const row = r => `<tr class="${r === s ? 'cur' : ''} ${r[8] === 'closed' ? 'dim' : ''}"><td><span class="row">${mg(r[0])}<span class="el" style="font-weight:500">${r[1]}</span></span></td><td class="t2"><span class="el">${r[2]}</span></td><td class="t2">${r[3]}</td><td class="t2">${r[4]}</td><td class="c">${EUR(r[5])}</td><td class="c" style="font-weight:500">${r[6] == null ? '—' : EUR(r[6])}</td><td class="c">${r[6] == null ? '—' : `${EUR(r[6] - r[5], 1)} <span class="t3">${PCT((r[6] / r[5] - 1) * 100)}</span>`}</td><td class="n t2">${r[8] === 'stale' ? `<span class="st warn">${I('clock-alert')}${r[7]}</span>` : r[7] || '—'}</td></tr>`;
+  const row = r => `<tr class="${r === s ? 'cur' : ''} ${r[8] === 'closed' ? 'dim' : ''}"><td><span class="row">${mg(r[0])}<span class="el" style="font-weight:500">${r[1]}</span></span></td><td class="t2"><span class="el">${r[2]}</span></td><td class="t2">${r[3]}</td><td class="t2">${r[4]}</td><td class="c">${EUR(r[5])}</td><td class="c" style="font-weight:500">${r[6] == null ? '—' : EUR(r[6])}</td><td class="c">${r[6] == null ? '—' : `<span class="row" style="justify-content:flex-end">${EUR(r[6] - r[5], 1)}${invTrend(r[6] / r[5] - 1)}</span>`}</td><td class="n t2">${r[8] === 'stale' ? `<span class="st warn">${I('clock-alert')}${r[7]}</span>` : r[7] || '—'}</td></tr>`;
   return shell('investments', 'Placements', INV_BAR, `<div class="inv">
   <div class="row inv-sum"><div class="col" style="gap:4px"><span class="t2 sm">Valeur déclarée</span><span class="fig xl">${EUR(sum(valued, 6))}</span><span class="t3 sm">${open.length} placements · dernière valeur saisie le 30 avr. 2026</span></div><span class="vr"></span>
     <div class="col" style="gap:6px"><span class="t2 sm">Versements nets</span><span class="fig md">${EUR(sum(open, 5))}</span><span class="t3 sm">versé − retiré</span></div>
