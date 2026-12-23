@@ -39,7 +39,9 @@ typedef ApiHandler = FutureOr<Object?> Function(ApiCall call);
 /// envelope ([fail]) or a request held open ([hold]). Every call is logged in
 /// [calls]. A call no route answers fails the test with the routes known.
 class FakeApi extends Fake implements ApiClient {
-  final _routes = <_Route>[];
+  /// Every avatar of an institution reads the list for its logo; specs that
+  /// don't care about logos get an empty one.
+  final _routes = <_Route>[_Route('GET', '/institutions', (_) => const [])];
   final List<ApiCall> calls = [];
 
   /// Answers `method path` with [handler]; a later route wins over an earlier one.

@@ -10,7 +10,7 @@ import '../../../../core/widgets/amount_text.dart';
 import '../../../../core/widgets/app_link.dart';
 import '../../../../core/widgets/app_table.dart';
 import '../../../../core/widgets/focus_tap.dart';
-import '../../../../core/widgets/monogram_avatar.dart';
+import '../../../../core/widgets/institution_avatar.dart';
 import '../../../../core/widgets/section_heading.dart';
 import '../../../../core/widgets/status_text.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -104,7 +104,7 @@ class _LinkedCardRow extends ConsumerWidget {
       cells: [
         Row(
           children: [
-            MonogramAvatar(name: card.name),
+            InstitutionAvatar.institution(name: card.institution),
             const SizedBox(width: AppSpacing.sm),
             Flexible(
               child: Column(

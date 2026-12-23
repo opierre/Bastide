@@ -10,7 +10,7 @@ import '../../../core/widgets/form_session.dart';
 import '../../../core/widgets/labeled_field.dart';
 import '../../../core/widgets/modal_parts.dart';
 import '../../../core/widgets/money_field.dart';
-import '../../../core/widgets/monogram_avatar.dart';
+import '../../../core/widgets/institution_avatar.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../auth/auth.dart';
@@ -196,7 +196,7 @@ class _PlacementFormModalState extends ConsumerState<PlacementFormModal>
                         start: AppSpacing.xsPlus,
                         end: AppSpacing.sm,
                       ),
-                      child: MonogramAvatar(
+                      child: InstitutionAvatar.institution(
                         key: const Key('placementFormMonogram'),
                         name: _institution.text,
                       ),

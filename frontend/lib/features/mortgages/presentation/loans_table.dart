@@ -97,7 +97,7 @@ class _LoanRow extends StatelessWidget {
       cells: [
         Row(
           children: [
-            InstitutionAvatar(name: mortgage.lender),
+            InstitutionAvatar.institution(name: mortgage.lender),
             const SizedBox(width: AppSpacing.sm),
             Flexible(
               child: Text(

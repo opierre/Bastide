@@ -83,6 +83,102 @@ class AppLocalizationsFr extends AppLocalizations {
   String get settingsSectionPreferences => 'Préférences';
 
   @override
+  String get settingsSectionInstitutions => 'Établissements';
+
+  @override
+  String get institutionsNote =>
+      'Bastide ne fournit aucun logo et n’en cherche aucun. Ceux que vous ajoutez restent sur cet ordinateur.';
+
+  @override
+  String get institutionsEmptyTitle => 'Aucun établissement';
+
+  @override
+  String get institutionsEmptyBody =>
+      'Les banques et sociétés de vos comptes, placements et crédits apparaîtront ici.';
+
+  @override
+  String get institutionsLoadError =>
+      'Vos établissements n’ont pas pu être chargés.';
+
+  @override
+  String institutionPlacements(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count placements',
+      one: '1 placement',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String institutionLoans(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count crédits',
+      one: '1 crédit',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String institutionUsageTwo(String first, String second) {
+    return '$first et $second';
+  }
+
+  @override
+  String institutionUsageThree(String first, String second, String third) {
+    return '$first, $second et $third';
+  }
+
+  @override
+  String get institutionEdit => 'Modifier';
+
+  @override
+  String institutionEditNamed(String name) {
+    return 'Modifier $name';
+  }
+
+  @override
+  String get institutionEditTitle => 'Modifier l’établissement';
+
+  @override
+  String get institutionNameLabel => 'Nom';
+
+  @override
+  String get institutionNameRequired => 'Saisissez un nom.';
+
+  @override
+  String institutionAppliesTo(String usage) {
+    return 'S’applique à $usage.';
+  }
+
+  @override
+  String get institutionLogoHelper =>
+      'Sans logo, Bastide affiche les initiales.';
+
+  @override
+  String get institutionSave => 'Enregistrer';
+
+  @override
+  String get institutionMerge => 'Réunir';
+
+  @override
+  String institutionMergeWithLogo(String target, String source) {
+    return '$target existe déjà. $source sera réuni avec cet établissement et prendra son logo.';
+  }
+
+  @override
+  String institutionMergeNoLogo(String target, String source) {
+    return '$target existe déjà. $source sera réuni avec cet établissement.';
+  }
+
+  @override
+  String get institutionSaveError =>
+      'L’établissement n’a pas été enregistré. Rien n’a été modifié et votre saisie est conservée : réessayez.';
+
+  @override
   String get settingsSectionData => 'Données';
 
   @override

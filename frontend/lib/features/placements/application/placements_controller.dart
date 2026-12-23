@@ -61,7 +61,7 @@ class PlacementsController extends AsyncNotifier<PlacementsState>
 
   @override
   Future<PlacementsState> build() {
-    ref.reloadOn(const {});
+    ref.reloadOn(const {DataChange.institutions});
     return _load();
   }
 
@@ -238,7 +238,7 @@ final placementsControllerProvider =
 /// write on that placement.
 final placementDetailProvider = FutureProvider.family<InvestmentDetail, String>(
   (ref, id) {
-    ref.reloadOn(const {});
+    ref.reloadOn(const {DataChange.institutions});
     return ref.watch(placementsRepositoryProvider).detail(id);
   },
 );

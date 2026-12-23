@@ -93,6 +93,145 @@
   "@settingsSectionPreferences": {
     "description": "Settings section nav item for language, currency and formats."
   },
+  "settingsSectionInstitutions": "Établissements",
+  "@settingsSectionInstitutions": {
+    "description": "Settings section nav item and title: the banks and investment companies the user's data names."
+  },
+  "institutionsNote": "Bastide ne fournit aucun logo et n’en cherche aucun. Ceux que vous ajoutez restent sur cet ordinateur.",
+  "@institutionsNote": {
+    "description": "Note above the institutions list."
+  },
+  "institutionsEmptyTitle": "Aucun établissement",
+  "@institutionsEmptyTitle": {
+    "description": "Institutions list with no account, placement or loan."
+  },
+  "institutionsEmptyBody": "Les banques et sociétés de vos comptes, placements et crédits apparaîtront ici.",
+  "@institutionsEmptyBody": {
+    "description": "Under institutionsEmptyTitle."
+  },
+  "institutionsLoadError": "Vos établissements n’ont pas pu être chargés.",
+  "@institutionsLoadError": {
+    "description": "Institutions list failed to load."
+  },
+  "institutionPlacements": "{count, plural, =1{1 placement} other{{count} placements}}",
+  "@institutionPlacements": {
+    "description": "How many placements an institution holds.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "institutionLoans": "{count, plural, =1{1 crédit} other{{count} crédits}}",
+  "@institutionLoans": {
+    "description": "How many loans an institution granted.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "institutionUsageTwo": "{first} et {second}",
+  "@institutionUsageTwo": {
+    "description": "Joins two counts, e.g. 1 compte et 1 crédit.",
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      }
+    }
+  },
+  "institutionUsageThree": "{first}, {second} et {third}",
+  "@institutionUsageThree": {
+    "description": "Joins three counts.",
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      },
+      "third": {
+        "type": "String"
+      }
+    }
+  },
+  "institutionEdit": "Modifier",
+  "@institutionEdit": {
+    "description": "Button on an institution's row."
+  },
+  "institutionEditNamed": "Modifier {name}",
+  "@institutionEditNamed": {
+    "description": "Accessible name of the row's Edit button.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "institutionEditTitle": "Modifier l’établissement",
+  "@institutionEditTitle": {
+    "description": "Institution modal title."
+  },
+  "institutionNameLabel": "Nom",
+  "@institutionNameLabel": {
+    "description": "Institution modal: name field."
+  },
+  "institutionNameRequired": "Saisissez un nom.",
+  "@institutionNameRequired": {
+    "description": "Institution modal: empty name."
+  },
+  "institutionAppliesTo": "S’applique à {usage}.",
+  "@institutionAppliesTo": {
+    "description": "Helper under the name: what the change touches, from institutionUsage*.",
+    "placeholders": {
+      "usage": {
+        "type": "String"
+      }
+    }
+  },
+  "institutionLogoHelper": "Sans logo, Bastide affiche les initiales.",
+  "@institutionLogoHelper": {
+    "description": "Helper under the logo buttons."
+  },
+  "institutionSave": "Enregistrer",
+  "@institutionSave": {
+    "description": "Institution modal primary button."
+  },
+  "institutionMerge": "Réunir",
+  "@institutionMerge": {
+    "description": "Institution modal primary button when the name is another institution's."
+  },
+  "institutionMergeWithLogo": "{target} existe déjà. {source} sera réuni avec cet établissement et prendra son logo.",
+  "@institutionMergeWithLogo": {
+    "description": "Institution modal: the typed name is another institution's, which has a logo.",
+    "placeholders": {
+      "target": {
+        "type": "String"
+      },
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "institutionMergeNoLogo": "{target} existe déjà. {source} sera réuni avec cet établissement.",
+  "@institutionMergeNoLogo": {
+    "description": "Institution modal: the typed name is another institution's, which has no logo.",
+    "placeholders": {
+      "target": {
+        "type": "String"
+      },
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "institutionSaveError": "L’établissement n’a pas été enregistré. Rien n’a été modifié et votre saisie est conservée : réessayez.",
+  "@institutionSaveError": {
+    "description": "Institution modal: save failure banner."
+  },
   "settingsSectionData": "Données",
   "@settingsSectionData": {
     "description": "Settings section nav item for the local database, export and danger zone."

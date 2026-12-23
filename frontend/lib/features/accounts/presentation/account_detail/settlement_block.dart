@@ -9,7 +9,7 @@ import '../../../../core/theme/tokens.dart';
 import '../../../../core/widgets/amount_text.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_table.dart';
-import '../../../../core/widgets/monogram_avatar.dart';
+import '../../../../core/widgets/institution_avatar.dart';
 import '../../../../core/widgets/note_line.dart';
 import '../../../../core/widgets/section_heading.dart';
 import '../../../../core/widgets/status_text.dart';
@@ -76,7 +76,7 @@ class DetailSettlementBlock extends ConsumerWidget {
             cells: [
               Row(
                 children: [
-                  MonogramAvatar(name: paying.name),
+                  InstitutionAvatar.institution(name: paying.institution),
                   const SizedBox(width: AppSpacing.sm),
                   Flexible(child: Text(paying.name)),
                 ],

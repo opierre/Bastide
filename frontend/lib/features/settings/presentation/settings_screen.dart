@@ -5,12 +5,13 @@ import '../../../core/widgets/focus_ring.dart';
 import '../../../l10n/app_localizations.dart';
 import 'about_section.dart';
 import 'data_section.dart';
+import 'institutions_section.dart';
 import 'preferences_section.dart';
 import 'profile_section.dart';
 import '../../../core/widgets/app_icon.dart';
 
 /// Which section the body is showing.
-enum SettingsSection { profile, preferences, data, about }
+enum SettingsSection { profile, preferences, institutions, data, about }
 
 /// Width of the section nav (`09-settings.md` §Layout).
 const _navWidth = 200.0;
@@ -63,6 +64,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   SettingsSection.preferences => PreferencesSection(
                     focusIncome: widget.focusIncome,
                   ),
+                  SettingsSection.institutions => const InstitutionsSection(),
                   SettingsSection.data => const DataSection(),
                   SettingsSection.about => const AboutSection(),
                 },
@@ -90,6 +92,11 @@ class _SectionNav extends StatelessWidget {
         SettingsSection.preferences,
         AppIcons.slidersHorizontal,
         l10n.settingsSectionPreferences,
+      ),
+      (
+        SettingsSection.institutions,
+        AppIcons.landmark,
+        l10n.settingsSectionInstitutions,
       ),
       (SettingsSection.data, AppIcons.database, l10n.settingsSectionData),
       (SettingsSection.about, AppIcons.info, l10n.settingsSectionAbout),

@@ -10,7 +10,7 @@ import '../../../core/widgets/app_tooltip.dart';
 import '../../../core/widgets/dashed_border.dart';
 import '../../../core/widgets/focus_tap.dart';
 import '../../../core/widgets/inline_banner.dart';
-import '../../../core/widgets/monogram_avatar.dart';
+import '../../../core/widgets/institution_avatar.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/status_text.dart';
 import '../../../l10n/app_localizations.dart';
@@ -587,7 +587,7 @@ class _AccountName extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        MonogramAvatar(name: account.institution),
+        InstitutionAvatar.institution(name: account.institution),
         const SizedBox(width: AppSpacing.xsPlus),
         Flexible(
           child: Text(
@@ -637,7 +637,7 @@ class _AccountChoice extends ConsumerWidget {
             AppSelectItem(
               value: account.id,
               label: account.name,
-              leading: MonogramAvatar(name: account.institution),
+              leading: InstitutionAvatar.institution(name: account.institution),
             ),
         ],
         onChanged: isImporting
