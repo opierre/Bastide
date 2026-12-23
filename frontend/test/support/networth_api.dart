@@ -26,7 +26,7 @@ Map<String, dynamic> networthSummaryJson(NetWorthSummary summary) => {
         'share_bps': entry.shareBps,
       },
   ],
-  'month_delta_minor': summary.monthDeltaMinor,
+  'month_delta_pct': summary.monthDeltaPct,
   'series': [
     for (final point in summary.series)
       {

@@ -1,7 +1,7 @@
 import 'package:bastide/core/l10n/formats.dart';
 import 'package:bastide/core/theme/tokens.dart';
 import 'package:bastide/core/widgets/amount_text.dart';
-import 'package:bastide/core/widgets/status_text.dart';
+import 'package:bastide/core/widgets/app_icon.dart';
 import 'package:bastide/features/networth/presentation/networth_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -15,10 +15,8 @@ import '../../support/networth_fixtures.dart';
 import '../../support/properties_fixtures.dart';
 import '../../support/pump_panel.dart';
 
-String _money(int amountMinor, {String locale = 'fr', bool sign = false}) =>
-    AppFormats.forLocale(
-      locale,
-    ).money(amountMinor, currency: 'EUR', signed: sign);
+String _money(int amountMinor, {String locale = 'fr'}) =>
+    AppFormats.forLocale(locale).money(amountMinor, currency: 'EUR');
 
 Widget _wrap({
   NetWorthSummary? summary,
@@ -59,8 +57,7 @@ void _useDesktopSurface(WidgetTester tester) {
 String? _text(WidgetTester tester, String key) =>
     tester.widget<Text>(find.byKey(Key(key))).data;
 
-/// The text inside the widget at [key]: an [AmountText], a [StatusText], a
-/// note.
+/// The text inside the widget at [key]: an [AmountText], a note.
 Text _inner(WidgetTester tester, String key) => tester.widget<Text>(
   find.descendant(of: find.byKey(Key(key)), matching: find.byType(Text)),
 );
@@ -120,10 +117,57 @@ void main() {
         _text(tester, 'networthLiabilitiesCaption'),
         '2 loans, outstanding principal',
       );
-      expect(
-        _inner(tester, 'networthDelta').data,
-        '${_money(147778, locale: 'en', sign: true)} since April',
+      expect(find.text('vs April'), findsOneWidget);
+    });
+
+    testWidgets('the net worth trend reads as on the dashboard', (
+      tester,
+    ) async {
+      _useDesktopSurface(tester);
+      for (final (deltaPct, icon) in [
+        (2.1, AppIcons.trendingUp),
+        (-2.1, AppIcons.trendingDown),
+        (0.0, AppIcons.minus),
+      ]) {
+        await tester.pumpWidget(
+          KeyedSubtree(
+            key: UniqueKey(),
+            child: _wrap(summary: testNetworthSummary(monthDeltaPct: deltaPct)),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final trend = find.byKey(const Key('networthDelta'));
+        Finder inTrend(Finder matching) =>
+            find.descendant(of: trend, matching: matching);
+        expect(
+          tester.widget<AppIcon>(inTrend(find.byType(AppIcon))).icon,
+          icon,
+        );
+        expect(
+          inTrend(
+            find.text(
+              AppFormats.forLocale(
+                'fr',
+              ).ratioPercent(deltaPct.abs() / 100, digits: 1),
+            ),
+          ),
+          findsOneWidget,
+        );
+        expect(inTrend(find.text('vs avril')), findsOneWidget);
+      }
+    });
+
+    testWidgets('no percent to state shows no trend', (tester) async {
+      _useDesktopSurface(tester);
+      await tester.pumpWidget(
+        _wrap(summary: testNetworthSummary(monthDeltaPct: null)),
       );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('networthValue')), findsOneWidget);
+      expect(find.byKey(const Key('networthDelta')), findsNothing);
+      expect(find.textContaining('vs '), findsNothing);
     });
   });
 

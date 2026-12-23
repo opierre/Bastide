@@ -336,7 +336,7 @@ P.networth = () => shell('networth', 'Synthèse', `<span class="btn">${I('plus',
   <div class="row" style="gap:28px;align-items:flex-end">
     <div class="col" style="gap:6px"><span class="t2 sm">Actif</span><span class="fig">571 035,00 €</span><span class="t3 sm">Comptes 24 300,00 € · Placements 54 235,00 € · Biens 492 500,00 €</span></div><span class="fig t3">−</span>
     <div class="col" style="gap:6px"><span class="t2 sm">Passif</span><span class="fig">234 129,21 €</span><span class="t3 sm">2 crédits, capital restant dû</span></div><span class="fig t3">=</span>
-    <div class="col" style="gap:4px"><span class="t2 sm">Patrimoine net</span><span class="fig xl">336 905,79 €</span><span class="st t2">${I('trending-up')}+1 977,78 € depuis avril</span></div></div>
+    <div class="col" style="gap:4px"><span class="t2 sm">Patrimoine net</span><span class="fig xl">336 905,79 €</span><span class="st pos">${I('trending-up')}0,6 %<span class="t3">vs avril</span></span></div></div>
   <div class="hr"></div>
   <div style="display:grid;grid-template-columns:440px 1fr;gap:48px"><div class="col" style="gap:12px"><span class="h">Composition de l’actif</span>
     <div class="row" style="gap:2px;height:8px">${[['c1', 73.6], ['c3', 12.7], ['c6', 9.5], ['c2', 2.2], ['c4', 2.1]].map(([c, w]) => `<div style="height:100%;flex:${w};background:var(--${c});border-radius:2px"></div>`).join('')}</div>
