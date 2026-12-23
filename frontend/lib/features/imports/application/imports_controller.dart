@@ -52,14 +52,15 @@ final importFilePickerProvider = Provider<ImportFilePicker>(
 
 /// Import history, most recent first, and the import action itself.
 ///
-/// A successful import prepends its batch instead of refetching: the response
-/// *is* the new history entry, so a second round trip would only re-read what
-/// we already hold. Failures propagate to the caller rather than replacing
-/// `state` — a rejected file shouldn't blank out the history behind it.
+/// An import prepends its batch at once, the response being the new history
+/// entry. The history then reloads, as it does on an account edit: either can
+/// open or settle the balance mismatch of any earlier statement. Failures
+/// propagate to the caller rather than replacing `state` — a rejected file
+/// shouldn't blank out the history behind it.
 class ImportsController extends AsyncNotifier<List<ImportBatch>> {
   @override
   Future<List<ImportBatch>> build() {
-    ref.reloadOn(const {});
+    ref.reloadOn(const {DataChange.ledger, DataChange.balances});
     return ref.read(importsRepositoryProvider).listBatches();
   }
 
@@ -90,23 +91,26 @@ class ImportsController extends AsyncNotifier<List<ImportBatch>> {
           statement: statement,
         );
 
+    final failed = batch.status == ImportStatus.failed;
+
     // Re-importing an identical file returns the original batch rather than a
     // new one, so replace a matching entry instead of listing it twice.
     // A history that failed or is still loading is re-read instead: the batch
-    // alone would pass for the whole history.
+    // alone would pass for the whole history. The change reported below does it,
+    // except after a `failed` batch, which reports none.
     if (state case AsyncData(:final value)) {
       state = AsyncValue.data([
         batch,
         ...value.where((existing) => existing.id != batch.id),
       ]);
-    } else {
+    } else if (failed) {
       unawaited(refresh());
     }
 
     // An import writes rows and moves the account's balance, so every panel reading
     // either is stale the moment it lands. A `failed` batch wrote nothing, so it
     // leaves them alone.
-    if (batch.status != ImportStatus.failed) {
+    if (!failed) {
       ref.reportChange(DataChange.ledger);
     }
     return batch;

@@ -1,5 +1,7 @@
 import 'package:bastide/core/l10n/formats.dart';
+import 'package:bastide/features/accounts/application/accounts_controller.dart';
 import 'package:bastide/features/accounts/domain/account.dart';
+import 'package:bastide/features/imports/application/imports_controller.dart';
 import 'package:bastide/features/imports/domain/import_batch.dart';
 import 'package:bastide/features/imports/presentation/import_history.dart';
 import 'package:bastide/features/transactions/application/transactions_controller.dart';
@@ -168,6 +170,52 @@ void main() {
       tooltip.message,
       'Écart de $amount avec le solde de la banque au $date.',
     );
+  });
+
+  testWidgets('correcting the opening balance, then importing, re-reads the '
+      'mismatch of an earlier statement', (tester) async {
+    _useDesktopSurface(tester);
+    final imports = ImportsApi(
+      FakeApi(),
+      batches: [
+        _batch(
+          balanceMismatchMinor: -30000,
+          balanceMismatchAsOf: DateTime(2026, 5, 31),
+        ),
+      ],
+      importResult: _batch(id: 'b2', fileName: 'releve-avril.ofx'),
+    );
+    await tester.pumpWidget(_wrap(imports: imports));
+    await tester.pumpAndSettle();
+    final mismatch = find.byKey(const Key('importBatchMismatch-b1'));
+    expect(mismatch, findsOneWidget);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(ImportHistory)),
+    );
+
+    imports.history.single['balance_mismatch_minor'] = null;
+    await container
+        .read(accountsControllerProvider.notifier)
+        .updateAccount(
+          'a1',
+          name: 'Compte courant',
+          type: AccountType.checking,
+          institution: 'BNP Paribas',
+          openingBalanceMinor: -30000,
+        );
+    await tester.pumpAndSettle();
+    expect(mismatch, findsNothing);
+
+    imports.history.single['balance_mismatch_minor'] = -4000;
+    await container
+        .read(importsControllerProvider.notifier)
+        .importFile(
+          accountId: 'a1',
+          file: const PickedImportFile(name: 'releve-avril.ofx', bytes: [1]),
+        );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('importBatchRow-b2')), findsOneWidget);
+    expect(mismatch, findsOneWidget);
   });
 
   testWidgets('a row opens Transactions on exactly what its import added', (

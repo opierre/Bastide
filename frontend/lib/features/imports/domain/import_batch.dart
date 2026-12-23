@@ -72,10 +72,8 @@ class ImportBatch {
   /// only thing that says *why* the file was rejected.
   final String? errorMessage;
 
-  /// Set only from this account's second statement import onward, and only
-  /// when the statement's declared balance disagrees with what the ledger
-  /// implies at [balanceMismatchAsOf] — see the backend's
-  /// `ImportService._detect_balance_mismatch`. `null` means either nothing was
+  /// Set only when the statement's declared balance disagrees with what the
+  /// ledger implies now at [balanceMismatchAsOf]. `null` means either nothing was
   /// declared to compare (an OFX file without `LEDGERBAL`) or the two agreed.
   final int? balanceMismatchMinor;
   final DateTime? balanceMismatchAsOf;
