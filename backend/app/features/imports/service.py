@@ -150,7 +150,7 @@ class ImportService:
 
         # A statement declares where the account stands, not just how it moved — but the
         # tag is optional, so this stays None for an exporter that omits `LEDGERBAL`.
-        declared_balance = selected.ledger_balance
+        declared = selected.ledger_balance
 
         canonical_transactions = [
             normalize(raw, account_id=account.id, currency=account.currency)
@@ -176,6 +176,8 @@ class ImportService:
             new_count=len(new_rows),
             duplicate_count=duplicate_count,
             status="success",
+            declared_balance_minor=declared.amount_minor if declared else None,
+            declared_balance_as_of=(declared.as_of or period_end) if declared else None,
         )
 
         new_transactions = []
@@ -200,16 +202,7 @@ class ImportService:
 
         # The batch goes in first: the rows `book` adds reference it.
         self._db.add(batch)
-        mismatch = self._ledger.book(
-            account,
-            new_transactions,
-            declared_balance,
-            period_start=period_start,
-            period_end=period_end,
-        )
-        if mismatch is not None:
-            batch.balance_mismatch_minor = mismatch.amount_minor
-            batch.balance_mismatch_as_of = mismatch.as_of
+        self._ledger.book(account, new_transactions, batch)
 
         saved = self._repository.save(batch, new_transactions)
 

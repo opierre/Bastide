@@ -8,9 +8,7 @@ one place that does it, so callers hand over rows and never touch the snapshots 
 """
 
 from collections.abc import Sequence
-from dataclasses import dataclass
 from datetime import date
-from typing import Protocol
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -27,49 +25,21 @@ from app.features.imports.models import ImportBatch
 from app.features.transactions.models import Transaction
 
 
-class DeclaredBalance(Protocol):
-    """Where a statement says the account stands: an amount, and the date it holds at."""
-
-    @property
-    def amount_minor(self) -> int: ...
-
-    @property
-    def as_of(self) -> date | None: ...
-
-
-@dataclass(frozen=True)
-class BalanceMismatch:
-    """A declared balance minus the one the ledger implies at the same date."""
-
-    amount_minor: int
-    as_of: date
-
-
 class Ledger:
     """Books rows onto an account, keeping its cache, snapshots and recorded mismatches true."""
 
     def __init__(self, db: Session) -> None:
         self._db = db
 
-    def book(
-        self,
-        account: Account,
-        rows: Sequence[Transaction],
-        declared_balance: DeclaredBalance | None,
-        *,
-        period_start: date,
-        period_end: date,
-    ) -> BalanceMismatch | None:
+    def book(self, account: Account, rows: Sequence[Transaction], batch: ImportBatch) -> None:
         """Add ``rows`` to ``account`` and bring every figure derived from its ledger in step.
 
-        ``period_start`` and ``period_end`` bound the statement the rows come from (rows it
-        held that were already booked included): each month it closes gets a snapshot, and
-        ``period_end`` stands in for a declared balance's missing as-of date. The rows' own
-        parents (an import batch) must already be in the session.
+        ``batch`` is the statement the rows come from, already in the session. Its period
+        bounds the statement (rows it held that were already booked included): each month it
+        closes gets a snapshot.
 
-        On the account's first rows, the declared balance sets the opening balance; afterwards
-        it is compared against the ledger instead, and the gap, if any, is returned for the
-        caller to record. Nothing is committed.
+        On the account's first rows, the balance the batch declares sets the opening balance;
+        afterwards it is only compared against the ledger. Nothing is committed.
         """
         had_history = self._has_rows(account)
         self._db.add_all(rows)
@@ -80,20 +50,20 @@ class Ledger:
         # Before the balance check, which reads point-in-time balances off these snapshots.
         if rows:
             self._shift_later_snapshots(account, rows)
-            self._settle_earlier_mismatches(account, rows)
 
         # Before any snapshot is written, so they are taken from the corrected base.
-        mismatch = None
-        if declared_balance is not None:
-            as_of = declared_balance.as_of or period_end
-            if had_history:
-                mismatch = self._mismatch(account, declared_balance.amount_minor, as_of)
-            else:
-                self._reconcile_opening_balance(account, declared_balance.amount_minor, as_of)
+        declared, as_of = batch.declared_balance_minor, batch.declared_balance_as_of
+        if not had_history and declared is not None and as_of is not None:
+            self._reconcile_opening_balance(account, declared, as_of)
 
         if rows:
-            self._sync_month_boundary_snapshots(account, period_start, period_end)
-        return mismatch
+            self._sync_month_boundary_snapshots(account, batch.period_start, batch.period_end)
+        self._refresh_mismatches(account)
+
+    def set_opening_balance(self, account: Account, opening_balance_minor: int) -> None:
+        """Correct the account's opening balance by hand, with every figure derived from it."""
+        shift_opening_balance(self._db, account, opening_balance_minor)
+        self._refresh_mismatches(account)
 
     def _has_rows(self, account: Account) -> bool:
         """Whether the account already has a ledger — i.e. these rows aren't its first."""
@@ -127,32 +97,29 @@ class Ledger:
         # The session doesn't autoflush, and the balance reads that follow query the table.
         self._db.flush()
 
-    def _settle_earlier_mismatches(self, account: Account, rows: Sequence[Transaction]) -> None:
-        """Take the new rows off the mismatches earlier imports recorded.
+    def _refresh_mismatches(self, account: Account) -> None:
+        """Compare every balance the account's statements declared with the ledger as it is now.
 
-        A mismatch is the declared balance minus the ledger's at its as-of date, so each row
-        that arrives on or before that date moves it by its own amount. Importing the missing
-        statement brings it to zero, which clears it: left as it was, the history would
-        still warn about a gap that has been filled.
+        A non-zero gap means the bank and the ledger disagree — a missed statement or a bad
+        correction — and it is recorded rather than absorbed into the opening balance or the
+        cache, so the user sees it and can decide how to fix it. Recomputed from the declared
+        balance each time, so a gap that is filled clears and one that opens later shows.
         """
-        earliest = min(row.booked_date for row in rows)
+        self._db.flush()
         batches = self._db.scalars(
             select(ImportBatch).where(
                 ImportBatch.account_id == account.id,
-                ImportBatch.balance_mismatch_minor.is_not(None),
-                ImportBatch.balance_mismatch_as_of >= earliest,
+                ImportBatch.declared_balance_minor.is_not(None),
             )
         )
         for batch in batches:
-            as_of = batch.balance_mismatch_as_of
-            mismatch = (batch.balance_mismatch_minor or 0) - sum(
-                row.amount_minor for row in rows if as_of and row.booked_date <= as_of
-            )
-            if mismatch == 0:
-                batch.balance_mismatch_minor = None
-                batch.balance_mismatch_as_of = None
-            else:
-                batch.balance_mismatch_minor = mismatch
+            declared, as_of = batch.declared_balance_minor, batch.declared_balance_as_of
+            if declared is None or as_of is None:
+                continue
+            # shortcut: two queries per statement, batch the reads if an account holds hundreds
+            gap = declared - balance_at(self._db, account, as_of)
+            batch.balance_mismatch_minor = gap or None
+            batch.balance_mismatch_as_of = as_of if gap else None
 
     def _reconcile_opening_balance(self, account: Account, declared: int, as_of: date) -> None:
         """Derive the account's opening balance from the balance a statement declares.
@@ -171,22 +138,11 @@ class Ledger:
         **Only on an account's first rows**, deliberately. A later statement's balance
         is equally true, but re-deriving from it would silently absorb any gap in the
         ledger (months the user never imported) into the opening balance, moving the
-        error rather than fixing it. Once there is history, `_mismatch` compares against it
-        instead of overwriting it.
+        error rather than fixing it. Once there is history, `_refresh_mismatches` compares
+        against it instead of overwriting it.
         """
         gap = declared - balance_at(self._db, account, as_of)
         shift_opening_balance(self._db, account, account.opening_balance_minor + gap)
-
-    def _mismatch(self, account: Account, declared: int, as_of: date) -> BalanceMismatch | None:
-        """Compare a declared balance against what the ledger implies at the same date.
-
-        A non-zero gap means the bank and the ledger disagree — a missed statement, an
-        un-imported gap, or a bad prior correction — and it is returned to be recorded rather
-        than absorbed into the opening balance or the cache, so the user sees it and can decide
-        how to fix it (e.g. patch `opening_balance_minor`, or track down the missing rows).
-        """
-        gap = declared - balance_at(self._db, account, as_of)
-        return BalanceMismatch(amount_minor=gap, as_of=as_of) if gap != 0 else None
 
     def _sync_month_boundary_snapshots(
         self, account: Account, period_start: date, period_end: date

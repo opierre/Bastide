@@ -373,3 +373,31 @@ def test_a_mismatch_shrinks_as_the_missing_rows_arrive_then_clears(client: TestC
     settled = _batch(client, headers, april["id"])
     assert (settled["balance_mismatch_minor"], settled["balance_mismatch_as_of"]) == (None, None)
     assert ("2025-04-30", 80_000) in _history(client, headers, account_id)
+
+
+def test_an_opening_balance_edit_updates_every_statement_s_mismatch(client: TestClient) -> None:
+    headers = register(client)
+    account_id = create_account(client, headers)
+    jan, silent, march = (
+        _upload(client, headers, account_id, content).json()["id"]
+        for content in (
+            _statement([("2025-01-10", 100_000)], (150_000, "2025-01-31")),
+            _statement([("2025-02-05", -10_000)]),
+            # The ledger holds 300.00 more than this statement declares.
+            _statement([("2025-03-05", -20_000)], (90_000, "2025-03-31")),
+        )
+    )
+
+    def mismatches() -> list[tuple[int | None, str | None]]:
+        batches = [_batch(client, headers, batch_id) for batch_id in (jan, silent, march)]
+        return [(b["balance_mismatch_minor"], b["balance_mismatch_as_of"]) for b in batches]
+
+    assert mismatches() == [(None, None), (None, None), (-30_000, "2025-03-31")]
+
+    edited = client.patch(
+        f"/api/v1/accounts/{account_id}", json={"opening_balance_minor": 20_000}, headers=headers
+    )
+
+    # March now agrees; the first statement, which set the opening balance, no longer does.
+    assert edited.json()["balance_minor"] == 90_000
+    assert mismatches() == [(30_000, "2025-01-31"), (None, None), (None, None)]

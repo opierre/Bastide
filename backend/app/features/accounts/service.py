@@ -5,7 +5,8 @@ from datetime import date, timedelta
 from sqlalchemy.orm import Session
 
 from app.core.errors import ConflictError, NotFoundError, ValidationError
-from app.features.accounts.balance import current_balance, net_flows, shift_opening_balance
+from app.features.accounts.balance import current_balance, net_flows
+from app.features.accounts.ledger import Ledger
 from app.features.accounts.models import Account
 from app.features.accounts.repository import AccountRepository
 from app.features.accounts.schemas import AccountCreate, AccountRead, AccountUpdate
@@ -181,8 +182,8 @@ class AccountService:
         `opening_balance_minor` is the manual escape hatch: imports derive it from a
         statement automatically (see the imports service), but a statement without a
         `LEDGERBAL` never yields one, and a bad first derivation needs a way back. Shifting
-        it keeps the cache and every existing snapshot consistent rather than just patching
-        the field.
+        it keeps the cache, every existing snapshot and the recorded mismatches consistent
+        rather than just patching the field.
 
         Raises:
             AccountNotFoundError: no such account, or it belongs to another user.
@@ -211,7 +212,7 @@ class AccountService:
         if account.type != "deferred_card":
             account.settlement_account_id = None
         if data.opening_balance_minor is not None:
-            shift_opening_balance(self._db, account, data.opening_balance_minor)
+            Ledger(self._db).set_opening_balance(account, data.opening_balance_minor)
         return self._repository.update(account)
 
     def _check_settlement_account(

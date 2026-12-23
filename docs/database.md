@@ -135,6 +135,8 @@ erDiagram
         int balance_mismatch_minor "nullable"
         date balance_mismatch_as_of "nullable"
         datetime imported_at
+        int declared_balance_minor "nullable"
+        date declared_balance_as_of "nullable"
     }
     institution_logos {
         text institution_id PK, FK
