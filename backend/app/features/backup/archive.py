@@ -16,8 +16,7 @@ from app.features.backup.errors import BackupInvalidError
 FORMAT_MARKER = "bastide-backup"
 # Bump when the archive layout or a table's columns change in a way an older build cannot read,
 # and list each bump here with what it added.
-# 2: institutions are rows of their own that accounts, placements and loans point at.
-FORMAT_VERSION = 2
+FORMAT_VERSION = 1
 MANIFEST_NAME = "manifest.json"
 
 

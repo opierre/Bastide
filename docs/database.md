@@ -26,16 +26,16 @@ erDiagram
         text user_id FK
         text name
         text type
+        text institution_id FK
         text currency
         text ofx_account_id "nullable"
         int opening_balance_minor
         bool archived
+        date archived_on "nullable"
         int cached_balance_minor
         text settlement_account_id FK "nullable"
         datetime created_at
         datetime updated_at
-        date archived_on "nullable"
-        text institution_id FK
     }
     auth_tokens {
         text id PK
@@ -173,13 +173,13 @@ erDiagram
         text id PK
         text user_id FK
         text name
+        text institution_id FK
         text envelope
         date opened_on
         date closed_on "nullable"
         text currency
         datetime created_at
         datetime updated_at
-        text institution_id FK
     }
     mortgage_simulations {
         text id PK
@@ -199,6 +199,7 @@ erDiagram
         text id PK
         text user_id FK
         text label
+        text lender_id FK
         text property_id FK "nullable"
         text kind
         text repayment_type
@@ -209,10 +210,9 @@ erDiagram
         date first_payment_date
         int upfront_fees_minor
         text status
+        date ended_on "nullable"
         datetime created_at
         datetime updated_at
-        date ended_on "nullable"
-        text lender_id FK
     }
     properties {
         text id PK
@@ -226,9 +226,9 @@ erDiagram
         int acquisition_price_minor "nullable"
         date acquired_on "nullable"
         bool archived
+        date archived_on "nullable"
         datetime created_at
         datetime updated_at
-        date archived_on "nullable"
     }
     recurring_merchant_aliases {
         text id PK

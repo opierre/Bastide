@@ -241,7 +241,7 @@ def test_export_writes_a_manifest_and_one_jsonl_per_table(
     archive = zipfile.ZipFile(io.BytesIO(response.content))
     manifest = json.loads(archive.read("manifest.json"))
     assert manifest["format"] == "bastide-backup"
-    assert manifest["format_version"] == 2
+    assert manifest["format_version"] == 1
     assert manifest["currency"] == "EUR"
     assert "users.jsonl" not in archive.namelist()
     assert "auth_tokens.jsonl" not in archive.namelist()
@@ -308,7 +308,7 @@ def test_inspect_summarises_without_touching_data(client: TestClient, tmp_path: 
     assert response.status_code == 200
     body = response.json()
     assert body["counts"]["transactions"] == 1
-    assert body["format_version"] == 2
+    assert body["format_version"] == 1
     assert body["currency"] == "EUR"
 
 
@@ -440,7 +440,7 @@ def test_restore_rejects_a_newer_format_before_touching_data(
     headers = _register(client, "amelie@example.com")
     with _session(tmp_path) as db:
         ids = _seed(db, "amelie@example.com")
-    newer = _rewrite(_export(client, headers), manifest={"format_version": 3})
+    newer = _rewrite(_export(client, headers), manifest={"format_version": 2})
 
     for path in ("inspect", "restore"):
         response = _upload(client, path, headers, newer)
