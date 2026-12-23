@@ -4,16 +4,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/l10n/formats.dart';
-import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_select.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../l10n/app_localizations.dart';
 import '../application/mortgages_controller.dart';
 import '../domain/schedule_row.dart';
-import '../../../core/widgets/app_icon.dart';
 
 /// « Tableau d’amortissement » (`12-credits.md` § Loan detail, block 3): the
-/// heading and its line on the left, the year switcher on the right, then one
+/// heading and its line on the left, the year select on the right, then one
 /// calendar year of the schedule.
 ///
 /// 300 rows never appear at once. Every figure, each row and the foot's
@@ -78,7 +76,6 @@ class ScheduleSection extends ConsumerWidget {
             YearSwitcher(
               years: years,
               selected: year,
-              onStep: ref.read(yearProvider.notifier).step,
               onSelect: ref.read(yearProvider.notifier).select,
             ),
           ],
@@ -108,71 +105,35 @@ class ScheduleSection extends ConsumerWidget {
   }
 }
 
-/// Secondary icon buttons `chevron-left` and `chevron-right` around the year,
-/// then a select listing every year of the loan. The chevrons step one year;
-/// the select jumps.
+/// The schedule's one year control: a select listing every year of the loan.
 class YearSwitcher extends StatelessWidget {
   const YearSwitcher({
     super.key,
     required this.years,
     required this.selected,
-    required this.onStep,
     required this.onSelect,
   });
 
   final ScheduleYears years;
   final int selected;
-  final ValueChanged<int> onStep;
   final ValueChanged<int> onSelect;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final textTheme = Theme.of(context).textTheme;
-
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        AppButton(
-          key: const Key('yearSwitcherPrevious'),
-          label: l10n.mortgageScheduleYearPrevious,
-          icon: AppIcons.chevronLeft,
-          iconOnly: true,
-          onPressed: selected > years.firstYear ? () => onStep(-1) : null,
+    return SizedBox(
+      width: AppLoans.yearSelectWidth,
+      child: Semantics(
+        label: AppLocalizations.of(context)!.mortgageScheduleYearSelect,
+        child: AppSelect<int>.toolbar(
+          key: const Key('yearSwitcherSelect'),
+          value: selected,
+          onChanged: onSelect,
+          items: [
+            for (var year = years.firstYear; year <= years.lastYear; year++)
+              AppSelectItem(value: year, label: '$year'),
+          ],
         ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-          child: Text(
-            '$selected',
-            key: const Key('yearSwitcherLabel'),
-            style: tabularNumberStyle(textTheme.labelLarge!),
-          ),
-        ),
-        AppButton(
-          key: const Key('yearSwitcherNext'),
-          label: l10n.mortgageScheduleYearNext,
-          icon: AppIcons.chevronRight,
-          iconOnly: true,
-          onPressed: selected < years.lastYear ? () => onStep(1) : null,
-        ),
-        const SizedBox(width: AppSpacing.sm),
-        SizedBox(
-          width: AppLoans.yearSelectWidth,
-          child: Semantics(
-            label: l10n.mortgageScheduleYearSelect,
-            child: AppSelect<int>(
-              key: const Key('yearSwitcherSelect'),
-              value: selected,
-              height: AppSizes.toolbarSelect,
-              onChanged: onSelect,
-              items: [
-                for (var year = years.firstYear; year <= years.lastYear; year++)
-                  AppSelectItem(value: year, label: '$year'),
-              ],
-            ),
-          ),
-        ),
-      ],
+      ),
     );
   }
 }

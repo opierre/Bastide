@@ -4027,12 +4027,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get mortgageScheduleYearPrevious => 'Previous year';
-
-  @override
-  String get mortgageScheduleYearNext => 'Next year';
-
-  @override
   String get mortgageScheduleLoadFailed =>
       'Couldn’t load the amortisation schedule.';
 
