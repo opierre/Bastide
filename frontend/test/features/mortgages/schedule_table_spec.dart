@@ -4,10 +4,12 @@ import 'package:bastide/features/mortgages/application/mortgages_controller.dart
 import 'package:bastide/core/selection/selection.dart';
 import 'package:bastide/features/mortgages/presentation/mortgages_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/mortgages_fixtures.dart';
 import '../../support/fake_api.dart';
+import '../../support/keyboard.dart';
 import '../../support/mortgages_api.dart';
 import '../../support/pump_panel.dart';
 
@@ -102,31 +104,47 @@ void main() {
     );
   });
 
-  testWidgets('the YearSwitcher opens on the current year, steps, and jumps', (
-    tester,
-  ) async {
+  testWidgets('the year select opens on the current year and jumps to the '
+      'first and last years of the loan', (tester) async {
     _useDesktopSurface(tester);
     final requested = <int>[];
     await tester.pumpWidget(_wrap(requestedYears: requested));
     await tester.pumpAndSettle();
 
-    expect(_text(tester, 'yearSwitcherLabel'), '2026');
-    expect(requested, [2026]);
-    expect(find.byKey(const Key('yearSwitcherSelect')), findsOneWidget);
+    final select = find.byKey(const Key('yearSwitcherSelect'));
+    expect(
+      find.descendant(of: select, matching: find.text('2026')),
+      findsOneWidget,
+    );
 
-    await tester.tap(find.byKey(const Key('yearSwitcherNext')));
+    for (final year in [2048, 2023]) {
+      await tester.tap(select);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('$year'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('$year'));
+      await tester.pumpAndSettle();
+      expect(find.text('Total $year'), findsOneWidget);
+    }
+    expect(requested, [2026, 2048, 2023]);
+  });
+
+  testWidgets('the year is named for a screen reader and picked by keyboard', (
+    tester,
+  ) async {
+    _useDesktopSurface(tester);
+    await tester.pumpWidget(_wrap());
     await tester.pumpAndSettle();
-    expect(_text(tester, 'yearSwitcherLabel'), '2027');
-    expect(find.text('Total 2027'), findsOneWidget);
 
-    // The select lists every year of the loan, first to last.
-    await tester.tap(find.byKey(const Key('yearSwitcherSelect')));
+    expect(find.bySemanticsLabel(RegExp(r'^Année\n2026$')), findsOneWidget);
+    await tabTo(tester, find.byKey(const Key('yearSwitcherSelect')));
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
     expect(find.text('2023'), findsOneWidget);
-    expect(find.text('2048'), findsOneWidget);
-    await tester.tap(find.text('2024'));
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.pumpAndSettle();
-    expect(_text(tester, 'yearSwitcherLabel'), '2024');
-    expect(requested, [2026, 2027, 2024]);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(find.text('Total 2023'), findsOneWidget);
   });
 }

@@ -161,9 +161,9 @@ final mortgageDetailProvider =
 
 /// The year the amortisation table is showing, for one loan's span of years.
 ///
-/// Opens on the year of the current instalment; the YearSwitcher's chevrons
-/// step one year and its strip jumps. Always clamped to the loan's own years —
-/// there is nothing before the first instalment or after the last.
+/// Opens on the year of the current instalment; the year select jumps to
+/// another. Always clamped to the loan's own years: there is nothing before the
+/// first instalment or after the last.
 class ScheduleYearController extends Notifier<int> {
   ScheduleYearController(this.years);
 
@@ -171,8 +171,6 @@ class ScheduleYearController extends Notifier<int> {
 
   @override
   int build() => years.openingYear;
-
-  void step(int delta) => state = years.clamp(state + delta);
 
   void select(int year) => state = years.clamp(year);
 }
