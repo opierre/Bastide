@@ -481,7 +481,8 @@ Summary; `18-brand.md` is the full spec.
   bastide around its square.
 - **Name:** « Bastide », Geist 600, tracking −0.02 em at display sizes.
 - Institutions and merchants are neutral monograms. No third-party logo is bundled or looked
-  up; a logo appears only when the user supplied it on a rule.
+  up; a logo appears only when the user supplied it, on a rule or on an institution
+  (`09-settings.md`, Établissements).
 
 ## 12. Texture
 

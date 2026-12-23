@@ -38,7 +38,7 @@ Ratio states of item 3:
 ### 2. Loans table (rows 48 px)
 | Column | Content |
 |---|---|
-| Crédit | Lender monogram + loan name 13/500 |
+| Crédit | Lender monogram or logo + loan name 13/500 |
 | Prêteur | « BNP · 300 mois » `textSecondary` |
 | Taux | right |
 | Assurance | right, `textSecondary`; « — » when none |

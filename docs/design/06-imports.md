@@ -24,7 +24,7 @@ Standard padding. Two blocks, 24 px apart:
 
 | Detection | Shown in the line |
 |---|---|
-| Account recognised | `check` `positive` « Compte reconnu » + monogram + account name. « Importer » enabled. |
+| Account recognised | `check` `positive` « Compte reconnu » + institution monogram or logo + account name. « Importer » enabled. |
 | Several accounts match | `triangle-alert` `warning` « Plusieurs comptes correspondent » + a 28 px select limited to the candidates. « Importer » disabled until one is picked. |
 | File names no account | `triangle-alert` `warning` « Aucun compte indiqué » + a select listing every account. |
 | Account does not exist | `triangle-alert` `warning` « Compte inconnu : {label} » + secondary « Créer ce compte » (opens the account form prefilled). |
@@ -46,7 +46,7 @@ Standard padding. Two blocks, 24 px apart:
 | Column | Content |
 |---|---|
 | Fichier | File name in Geist Mono. A note sits on a second line, 12 px: `warning` for duplicates (« 6 opérations déjà présentes ont été ignorées. »), `negative` for a failure. The row is 48 px when it has a note. |
-| Compte | Monogram + account name; « — » for a failed import |
+| Compte | Institution monogram or logo + account name; « — » for a failed import |
 | Importé le | date, `textSecondary` |
 | Période couverte | « 1 – 30 avr. 2026 », `textSecondary` |
 | Nouvelles | right-aligned |

@@ -396,11 +396,28 @@ P.networth = () => shell('networth', 'Synthèse', `<span class="btn">${I('plus',
     <tr><td>Appartement Lyon 3e</td><td class="t2">Résidence principale</td><td class="c t2">100 %</td><td class="n">420 000,00 €</td></tr><tr><td>Studio Villeurbanne</td><td class="t2">Locatif</td><td class="c t2">50 %</td><td class="n">72 500,00 €</td></tr></table></div>
   <div class="col" style="gap:8px"><span class="h">À savoir</span><span class="note">${I('chart-line', 's14')}Les placements comptent pour leur dernière valeur saisie. Entre deux saisies, la courbe reste plate.</span><span class="note">${I('flag', 's14')}Les objectifs réservent de l’argent déjà présent sur un compte. Ils ne sont pas comptés une seconde fois.</span><span class="note">${I('info', 's14')}Les biens restent à leur valeur déclarée.</span></div></div>`);
 
-/* ── v2: Paramètres, the four sections ── */
+/* ── v2: Paramètres, the five sections ── */
+/* Établissements: every name and logo below is invented. */
+const LG = {
+  rivage: '<rect width="32" height="32" fill="#0f5c63"/><path d="M5 19c4-5 7-5 11 0s7 5 11 0M5 13c4-5 7-5 11 0s7 5 11 0" fill="none" stroke="#e9f3ee" stroke-width="2.6" stroke-linecap="round"/>',
+  cassiopee: '<rect width="32" height="32" fill="#f4e7c8"/><path d="M5 11l6 10 5-8 5 8 6-11" fill="none" stroke="#7a2e1d" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>',
+  montclar: '<rect width="32" height="32" fill="#3b2f63"/><path d="M4 25 13 9l5 8 3-4 7 12z" fill="#f0c9a8"/>',
+};
+const logo = (k, c = '') => `<span class="mg ${c}" style="overflow:hidden"><svg viewBox="0 0 32 32" width="100%" height="100%" role="img" aria-label="Logo">${LG[k]}</svg></span>`;
+const INST = [
+  ['Banque Montclar', 'BM', 'montclar', '1 compte · 1 placement'],
+  ['Caisse Cassiopée', 'CC', 'cassiopee', '1 compte · 1 crédit'],
+  ['Caisse Locale d’Épargne', 'CL', '', '1 compte'],
+  ['Crédit Rivage', 'CR', 'rivage', '1 compte · 1 crédit'],
+  ['Horizon Patrimoine', 'HP', '', '1 placement'],
+  ['Novatech Épargne', 'NÉ', '', '1 placement'],
+];
+const instRow = ([n, m, k, use]) => `<div class="row" style="padding:14px 0;border-top:1px solid var(--line);gap:12px">
+  ${k ? logo(k, 'lg') : mg(m, 'lg')}<div class="col" style="flex:1;gap:2px"><span style="font-weight:500">${n}</span><span class="t3 sm">${use}</span></div>${B('Modifier')}</div>`;
 const SROW = (t, d, r) => `<div class="row" style="padding:14px 0;border-top:1px solid var(--line);gap:24px;align-items:flex-start"><div class="col" style="width:300px;gap:2px"><span style="font-weight:500">${t}</span><span class="t3 sm">${d}</span></div><div class="col" style="flex:1;gap:8px;align-items:flex-start">${r}</div></div>`;
 const SH = (t, first) => `<span class="h" style="font-size:16px;padding:${first ? 0 : 28}px 0 12px">${t}</span>`;
 const setPanel = (on, body) => shell('settings', 'Paramètres', '', `
-  <div style="display:grid;grid-template-columns:200px 1fr;height:100%"><div class="col" style="border-right:1px solid var(--line);padding:16px 8px;gap:2px">${[['Profil', 'user'], ['Préférences', 'sliders-horizontal'], ['Données', 'database'], ['À propos', 'info']].map(([s, ic], i) => `<div class="nav ${i === on ? 'on' : ''}">${I(ic)}${s}</div>`).join('')}</div>
+  <div style="display:grid;grid-template-columns:200px 1fr;height:100%"><div class="col" style="border-right:1px solid var(--line);padding:16px 8px;gap:2px">${[['Profil', 'user'], ['Préférences', 'sliders-horizontal'], ['Établissements', 'landmark'], ['Données', 'database'], ['À propos', 'info']].map(([s, ic], i) => `<div class="nav ${i === on ? 'on' : ''}">${I(ic)}${s}</div>`).join('')}</div>
   <div class="col" style="padding:24px 40px;max-width:900px">${body}</div></div>`, { flush: 1 });
 P.settings = {
   A: ['Profil', () => setPanel(0, `${SH('Profil', 1)}
@@ -421,7 +438,7 @@ P.settings = {
     ${SROW('Devise', 'Choisie à l’inscription et appliquée à tous vos comptes. Elle ne peut pas être modifiée dans cette version.', `<span class="row t2">${I('lock', 's14')}EUR, euro (€)</span>`)}
     ${SROW('Objectif de taux d’épargne', 'Le repère affiché sur le tableau de bord.', `<div class="row" style="width:320px"><div class="range" style="flex:1"><i style="width:50%"></i><b style="left:50%"></b></div><span style="width:40px;text-align:right">20 %</span></div>`)}
     ${SROW('Revenu déclaré', 'Sert au taux d’endettement des panneaux Crédits et Simulateur. Sans lui, Bastide prend le revenu médian constaté.', `<div class="row"><span class="inp r" style="width:140px">4 600,00<span class="u">EUR</span></span><span class="t3 sm">par mois</span></div>`)}`)],
-  C: ['Données', () => setPanel(2, `${SH('IA locale', 1)}
+  C: ['Données', () => setPanel(3, `${SH('IA locale', 1)}
     ${SROW('Catégorisation par IA', 'Les libellés de vos opérations sont envoyés à un modèle qui s’exécute sur cet ordinateur. Rien ne quitte votre machine.', `<span class="tog on"></span>`)}
     ${SROW('Moteur', 'Adresse locale uniquement : 127.0.0.1 ou localhost.', `<div class="row" style="width:100%"><span class="inp mono" style="flex:1.3">http://127.0.0.1:11434/v1</span><span class="sel mono" style="flex:1;height:32px">gemma3n:e4b<span class="sp"></span>${I('chevron-down', 's14')}</span><span class="btn" style="height:32px">Tester</span></div><span class="st pos">${I('check')}<span>Connecté</span><span class="t3">· 3 modèles disponibles</span></span>`)}
     ${SROW('Seuil de confiance', 'En dessous, l’opération vous est proposée pour vérification au lieu d’être classée.', `<div class="row" style="width:320px"><div class="range" style="flex:1"><i style="width:80%"></i><b style="left:80%"></b></div><span style="width:40px;text-align:right">80 %</span></div>`)}
@@ -430,12 +447,14 @@ P.settings = {
     ${SROW('Restaurer une sauvegarde', 'Remplace toutes les données actuelles, après confirmation.', `<span class="btn">${I('upload', 's14')}Importer un fichier</span>`)}
     ${SH('Réinitialisation')}
     ${SROW('Réinitialiser la base de données', 'Supprime opérations, comptes, règles, catégories personnalisées, objectifs, abonnements, crédits, biens, placements et simulations de ce profil. Les sauvegardes exportées ne sont pas touchées.', `<span class="btn danger">${I('trash-2', 's14')}Réinitialiser…</span>`)}`)],
-  D: ['À propos', () => setPanel(3, `<div class="row tex" style="gap:14px;padding:20px;margin-bottom:8px;border:1px solid var(--line);border-radius:var(--r-box)"><span style="width:44px;height:44px;display:block">${MARK.replace('<svg ', '<svg width="44" height="44" ')}</span><div class="col"><span class="h" style="font-size:16px">Bastide</span><span class="t2">Version 0.1.3 · Windows</span></div></div>
+  D: ['À propos', () => setPanel(4, `<div class="row tex" style="gap:14px;padding:20px;margin-bottom:8px;border:1px solid var(--line);border-radius:var(--r-box)"><span style="width:44px;height:44px;display:block">${MARK.replace('<svg ', '<svg width="44" height="44" ')}</span><div class="col"><span class="h" style="font-size:16px">Bastide</span><span class="t2">Version 0.1.3 · Windows</span></div></div>
     ${SROW('Mises à jour', 'Une fois par jour au plus, Bastide demande à GitHub le numéro de la dernière version publiée. Rien d’autre n’est envoyé, et rien n’est installé sans vous.', `<div class="row"><span class="tog on"></span>Me prévenir d’une nouvelle version</div><span class="st t2">${I('check')}Vous utilisez la dernière version.</span><span class="btn">Vérifier maintenant</span>`)}
     ${SROW('Confidentialité', 'Ce que Bastide fait de vos données.', `<span>Toutes vos données restent sur cet ordinateur. Bastide ne se connecte à aucune banque et n’envoie rien sur Internet, hormis la vérification des mises à jour si vous l’activez.</span>`)}
     ${SROW('Emplacement des données', 'Le fichier qui contient tout votre historique.', `<span class="mono t2">C:\\Users\\camille\\AppData\\Roaming\\Bastide\\bastide.db</span><span class="btn">${I('folder-open', 's14')}Ouvrir le dossier</span>`)}
     ${SROW('Licence', 'Bastide est un logiciel libre. Son nom et son logo ne sont pas couverts par la licence.', `<span>GNU Affero General Public License v3.0</span><div class="row"><span class="btn">${I('external-link', 's14')}Code source</span><span class="btn">Guide d’installation</span></div>`)}
     ${SROW('Crédits', 'Les composants tiers fournis avec l’application.', `<dl class="kv" style="gap:6px 32px"><dt>Icônes</dt><dd style="text-align:left">Lucide, licence ISC</dd><dt>Police</dt><dd style="text-align:left">Geist, licence SIL OFL</dd></dl><span class="btn ghost" style="padding:0">Toutes les licences</span>`)}`)],
+  E: ['Établissements', () => setPanel(2, `${SH('Établissements', 1)}
+    <div style="padding-bottom:16px">${note('lock', 'Bastide ne fournit aucun logo et n’en cherche aucun. Ceux que vous ajoutez restent sur cet ordinateur.')}</div>${INST.map(instRow).join('')}`)],
 };
 
 /* ── v3: logo candidates ── */
@@ -683,6 +702,13 @@ const cropBody = (w, h, pic, guide = false) => `<div class="crop" style="width:$
   <div class="row" style="gap:10px;width:${w}px;margin:0 auto" role="group" aria-label="Zoom">${I('zoom-out', 's14 t3')}<div class="range" style="flex:1" role="slider" aria-label="Zoom" aria-valuemin="1" aria-valuemax="5" aria-valuenow="2.2"><i style="width:30%"></i><b style="left:30%"></b></div>${I('zoom-in', 's14 t3')}<span class="sm t2" style="width:40px;text-align:right">2,2 ×</span></div>`;
 MD.avatarCrop = () => modal(420, 'Recadrer la photo', 'Faites glisser l’image pour cadrer votre avatar.', cropBody(320, 320, PHOTO, true), CANCEL + B('Utiliser cette photo', 'pri'));
 
+/* ── settings institutions ── */
+const logoRow = (k, m) => `<span class="row">${k ? logo(k, 'lg') + B('Remplacer…') + B('Depuis une adresse…') + B('Retirer', 'ghost') : mg(m, 'lg') + B('Choisir une image') + B('Depuis une adresse…')}</span>`;
+const institutionEdit = o => modal(480, 'Modifier l’établissement', '', `${F('Nom', inp(o.name, 'focus'), o.help)}${o.merge || F('Logo', logoRow(o.k, o.m), o.err || 'Sans logo, Bastide affiche les initiales.', { err: !!o.err })}`, CANCEL + B(o.ok || 'Enregistrer', 'pri'));
+MD.institution = () => institutionEdit({ name: 'Crédit Rivage', k: 'rivage', help: 'S’applique à 1 compte et 1 crédit.' });
+MD.institutionNoLogo = err => institutionEdit({ name: 'Horizon Patrimoine', m: 'HP', help: 'S’applique à 1 placement.', err });
+MD.institutionMerge = () => institutionEdit({ name: 'Banque Montclar', help: 'S’applique à 1 placement.', ok: 'Réunir', merge: `<div class="banner" style="align-items:flex-start">${logo('montclar', 'lg')}<span style="flex:1">Banque Montclar existe déjà. Montclar sera réuni avec cet établissement et prendra son logo.</span></div>` });
+
 /* ── settings data ── */
 const COUNTS = [['Comptes', '4'], ['Transactions', '1 284'], ['Catégories', '31'], ['Règles', '22'], ['Abonnements', '8'], ['Objectifs', '6'], ['Crédits', '2'], ['Biens', '2'], ['Simulations', '4']];
 const kvList = rows => `<dl class="kv" style="gap:6px 24px">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`;
@@ -919,6 +945,12 @@ P['m-profile'] = galleryM('Profil', 'Ticket #268 · spécification 09-settings.m
   itemM('Nouveau code de récupération, code affiché', '480 · sans issue', MD.recoveryShown()),
   itemM('Recadrer la photo', `420 · ${SRC}auth/presentation/avatar_crop_modal.dart`, MD.avatarCrop(), 'Recadrage carré. Le cercle montre ce que l’avatar rond gardera ; le reste prend le voile scrim. Le cercle est dessiné sur la photo, pas sur le thème : filet blanc à 80 % doublé d’un filet noir à 30 %, lisible sur une photo claire comme sombre.'),
 ]);
+P['m-institutions'] = galleryM('Établissements', 'Ticket #785 · spécification 09-settings.md, Établissements.', () => [
+  itemM('Modifier l’établissement', `480 · ${SRC}settings/presentation/institution_edit_modal.dart`, MD.institution(), 'Le nom et le logo sont enregistrés ensemble. Rien ne change avant « Enregistrer ».'),
+  itemM('Modifier l’établissement, sans logo', '480', MD.institutionNoLogo()),
+  itemM('Modifier l’établissement, image refusée', '480', MD.institutionNoLogo('Ce fichier n’est pas une image PNG, JPEG ou WebP.')),
+  itemM('Modifier l’établissement, nom déjà utilisé', '480', MD.institutionMerge(), 'S’affiche après « Enregistrer ». Le nom modifié, le champ Logo revient.'),
+]);
 P['m-data'] = galleryM('Paramètres, données', 'Ticket #269 · spécification 09-settings.md, Données.', () => [
   itemM('Restaurer cette sauvegarde ?', `500 · ${SRC}settings/presentation/restore_confirm_modal.dart`, MD.restore(), 'La sauvegarde à côté des données qu’elle remplace. Le texte d’état warning apparaît quand la sauvegarde est antérieure au dernier import. « Exporter d’abord », fantôme à gauche, enregistre une sauvegarde des données actuelles sans fermer la modale. Même action dans la réinitialisation.'),
   itemM('Restaurer cette sauvegarde ?, sauvegarde récente', '500', MD.restore({ older: false }), 'Rien ne s’affiche quand la sauvegarde est aussi récente que le dernier import.'),
@@ -1035,11 +1067,11 @@ const LIST = [['Système', [['system', 'Système de design'], ['motion', 'Mouvem
   ['Gestion', [['imports', 'Imports'], ['categories', 'Catégories et règles'], ['subscriptions', 'Abonnements'], ['goals', 'Objectifs']]],
   ['Patrimoine', [['loans', 'Crédits'], ['investments', 'Placements'], ['simulator', 'Simulateur'], ['networth', 'Synthèse']]], ['Réglages', [['settings', 'Paramètres']]],
   ['Fenêtre', [['window', 'Barre de titre']]],
-  ['Modales', [['m-frame', 'Cadre commun'], ['m-context', 'En situation'], ['m-accounts', 'Comptes'], ['m-profile', 'Profil'], ['m-data', 'Paramètres, données'], ['m-categories', 'Catégories'], ['m-rules', 'Règles'], ['m-transactions', 'Transactions'], ['m-subscriptions', 'Abonnements'], ['m-goals', 'Objectifs'], ['m-loans', 'Crédits'], ['m-investments', 'Placements'], ['m-networth', 'Synthèse'], ['m-simulator', 'Simulateur']]]];
+  ['Modales', [['m-frame', 'Cadre commun'], ['m-context', 'En situation'], ['m-accounts', 'Comptes'], ['m-profile', 'Profil'], ['m-institutions', 'Établissements'], ['m-data', 'Paramètres, données'], ['m-categories', 'Catégories'], ['m-rules', 'Règles'], ['m-transactions', 'Transactions'], ['m-subscriptions', 'Abonnements'], ['m-goals', 'Objectifs'], ['m-loans', 'Crédits'], ['m-investments', 'Placements'], ['m-networth', 'Synthèse'], ['m-simulator', 'Simulateur']]]];
 const S = Object.assign({ panel: 'dashboard', variant: 'A', theme: 'dark', accent: 'encre', icons: 'grid', bare: '' }, Object.fromEntries(new URLSearchParams(location.hash.slice(1))));
 S.accent = 'encre';
 P.motion = MOTION.page;
-const DOCS = ['system', 'motion', 'logos', 'textures', 'splash', 'window', 'm-frame', 'm-accounts', 'm-profile', 'm-data', 'm-categories', 'm-rules', 'm-transactions', 'm-subscriptions', 'm-goals', 'm-loans', 'm-investments', 'm-networth', 'm-simulator'];
+const DOCS = ['system', 'motion', 'logos', 'textures', 'splash', 'window', 'm-frame', 'm-accounts', 'm-profile', 'm-institutions', 'm-data', 'm-categories', 'm-rules', 'm-transactions', 'm-subscriptions', 'm-goals', 'm-loans', 'm-investments', 'm-networth', 'm-simulator'];
 S.logo = 'plan'; S.tex = 'tomettes';
 const $ = s => document.querySelector(s);
 /* 00 §3 « No-break spaces »: thousands take U+202F, a unit U+00A0, a day and its month U+00A0, as the app's formatters write them */

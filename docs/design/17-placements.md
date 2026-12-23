@@ -70,7 +70,7 @@ selected placement below. The page itself never scrolls.
 
 | Column | Content |
 |---|---|
-| Placement | Monogram (institution) + name 13/500 |
+| Placement | Institution monogram or logo + name 13/500 |
 | Établissement | `textSecondary` |
 | Enveloppe | `textSecondary` |
 | Ouvert en | « sept. 2019 », `textSecondary` |
@@ -90,7 +90,7 @@ selected placement below. The page itself never scrolls.
 ### Details, 12 px under the list
 `rail` ground, `line` hairline on top.
 
-1. **Header**, one line, padding 12 32: large monogram · name 16/600 over « {institution} ·
+1. **Header**, one line, padding 12 32: large institution monogram or logo · name 16/600 over « {institution} ·
    ouvert le {date} » 12 `textTertiary` · value at 28 px · gain signed, neutral, then its
    trend as in the rows, over « au {date} » 12 `textSecondary` · spacer · primary « Saisir la valeur » (`pencil`) ·
    secondary « Versement ou retrait » (`plus`) · secondary icon button `ellipsis` (Modifier,
