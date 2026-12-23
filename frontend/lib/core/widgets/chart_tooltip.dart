@@ -182,9 +182,9 @@ Offset placeChartTooltip({
       for (var x = minX; x <= maxX + _tooltipStep - 1; x += _tooltipStep) {
         final corner = Offset(math.min(x, maxX), math.min(y, maxY));
         final box = corner & tooltip;
-        if (!clear(box, lines, bars)) continue;
         final distance = (box.center - anchor).distanceSquared;
-        if (distance < bestDistance) {
+        // Distance first: testing the whole line is the costly part.
+        if (distance < bestDistance && clear(box, lines, bars)) {
           bestDistance = distance;
           best = corner;
         }
