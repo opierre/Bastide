@@ -188,6 +188,88 @@ void main() {
     });
   }
 
+  testWidgets('opening a saved scenario fills the form, closes the comparison '
+      'and recomputes, and later edits leave the scenario as saved', (
+    tester,
+  ) async {
+    _useDesktopSurface(tester);
+    // Borrowed amount typed by hand: price - down payment + fees is 230 900.
+    final saved = {
+      ...scenarioJson(),
+      'principal_minor': 22000000,
+      'annual_rate_bps': 310,
+      'insurance_monthly_minor': 2500,
+      'term_months': 240,
+    };
+    api = _api([saved, scenarioJson(id: 's2')]);
+    await tester.pumpWidget(_wrap(api));
+    await _load(tester);
+    await _typeFrame(tester);
+
+    String field(String key) => tester
+        .widget<EditableText>(
+          find.descendant(
+            of: find.byKey(Key(key)),
+            matching: find.byType(EditableText),
+          ),
+        )
+        .controller
+        .text
+        .replaceAll(RegExp(r'\s'), '');
+    Future<void> open() async {
+      final menu = find.byKey(const Key('scenarioMenu-s1'));
+      await tester.ensureVisible(menu);
+      await tester.pump();
+      await tester.tap(menu);
+      await _settle(tester);
+      await tester.tap(find.text('Ouvrir'));
+      await _settle(tester);
+    }
+
+    void expectSavedTerms() {
+      expect(field('simulatorPrice'), '265000');
+      expect(field('simulatorDownPayment'), '40000');
+      expect(field('simulatorFees'), '3900');
+      expect(field('simulatorPrincipal'), '220000');
+      expect(field('simulatorRate'), '3,10');
+      expect(field('simulatorInsurance'), '25');
+      expect(_text(tester, 'simulatorTermValue'), contains('240'));
+    }
+
+    await _tapRow(tester, 's2');
+    await _settle(tester);
+    await tester.tap(find.byKey(const Key('scenarioCompareButton')));
+    await _settle(tester);
+    expect(find.byKey(const Key('compareTitle')), findsOneWidget);
+
+    await open();
+
+    expect(find.byKey(const Key('compareTitle')), findsNothing);
+    expectSavedTerms();
+    expect(api.lastBody('POST', '/simulations/compute'), {
+      'property_price_minor': 26500000,
+      'down_payment_minor': 4000000,
+      'principal_minor': 22000000,
+      'annual_rate_bps': 310,
+      'insurance_monthly_minor': 2500,
+      'term_months': 240,
+      'upfront_fees_minor': 390000,
+      'include_existing_loans': false,
+    });
+
+    // The typed amount outlives an edit of the rate.
+    await tester.enterText(find.byKey(const Key('simulatorRate')), '4,00');
+    await _settle(tester);
+    expect(field('simulatorPrincipal'), '220000');
+    await tester.enterText(find.byKey(const Key('simulatorPrice')), '300000');
+    await _settle(tester);
+    expect(_text(tester, 'scenarioName-live'), '300\u00A0k€');
+    expect(_text(tester, 'scenarioSub-s1'), contains('3,10'));
+
+    await open();
+    expectSavedTerms();
+  });
+
   testWidgets('delete removes a saved row at once, with no confirmation', (
     tester,
   ) async {

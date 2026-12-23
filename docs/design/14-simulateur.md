@@ -31,7 +31,8 @@ block (items 2 and 3 below), the summary line and the yearly projection.
 5. Hairline.
 6. « Scénarios enregistrés » 13/600; right: secondary « Comparer ({n}/3) », disabled at 0.
 7. Scenario rows: checkbox · name over « taux · durée » 12 `textTertiary` · spacer · instalment
-   `textSecondary` · `ellipsis` on hover (Renommer, Supprimer). The live, unsaved simulation is
+   `textSecondary` · `ellipsis` on hover (Ouvrir, Renommer, Supprimer). A click on
+   the row ticks it for the comparison; only « Ouvrir » loads it (see Behaviour). The live, unsaved simulation is
    always first, with « en cours · » before its sub-line.
 
 ## Reading pane, top to bottom, 22 px apart
@@ -90,6 +91,10 @@ au plus. Décochez-en un pour ajouter {name}. »
 - The toggle recomputes the HCSF block only; the summary line never depends on it.
 - « indicatif » is always attached to the TAEG label.
 - The live simulation counts toward the three compared scenarios when checked.
+- « Ouvrir » (`folderOpen`) fills the form with a copy of the saved scenario, replacing what was
+  typed, closes the comparison and recomputes. A borrowed amount that differs from
+  price − down payment + fees stays as typed. Later edits never change the saved scenario, and
+  the « Inclure mes crédits actuels » toggle, which is not saved, keeps its position.
 - Yearly projection only: never 300 monthly bars. Above the reference is never red.
 
 ## Copy

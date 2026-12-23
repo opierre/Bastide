@@ -39,7 +39,8 @@ class _SimulatorFormState extends ConsumerState<SimulatorForm> {
   final _insurance = TextEditingController();
 
   /// Guards the one-time fill from the controller's inputs, which needs the
-  /// locale — the panel may be reopened over inputs typed earlier.
+  /// locale — the panel may be reopened over inputs typed earlier. Opening a saved
+  /// scenario remounts the form, which fills it again.
   bool _filled = false;
   bool _rateUnreadable = false;
 

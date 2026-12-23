@@ -1155,6 +1155,7 @@
   "simulatorScenarioSub": "{rate} · {term}",
   "simulatorScenarioSubLive": "current · {rate} · {term}",
   "simulatorScenarioActions": "Scenario actions",
+  "simulatorScenarioOpen": "Open",
   "simulatorScenarioRename": "Rename",
   "simulatorRenameTitle": "Rename scenario",
   "simulatorScenarioDelete": "Delete",

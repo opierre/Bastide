@@ -4408,6 +4408,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get simulatorScenarioActions => 'Scenario actions';
 
   @override
+  String get simulatorScenarioOpen => 'Open';
+
+  @override
   String get simulatorScenarioRename => 'Rename';
 
   @override

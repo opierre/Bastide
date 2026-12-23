@@ -93,7 +93,7 @@ class _SimulatorPanel extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                SimulatorForm(state: state),
+                SimulatorForm(key: ValueKey(state.formRevision), state: state),
                 const SectionBreak(gap: AppSimulator.inputsGap),
                 ScenarioList(state: state),
               ],
