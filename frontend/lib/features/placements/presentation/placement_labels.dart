@@ -43,12 +43,6 @@ String localizePlacementError(AppLocalizations l10n, Object? error) {
   return l10n.placementErrorGeneric;
 }
 
-/// « +17,9 % »: a share in bps, one decimal, always signed.
-String gainPercentLabel(int bps, String locale) {
-  final formatted = NumberFormat('0.0', locale).format(bps.abs() / 100);
-  return withUnit('${signOf(bps)}$formatted', '%');
-}
-
 /// « 30 avr. 2026 »: a date as the panel prints it.
 String placementDateLabel(String locale, DateTime date) =>
     DayMonthFormat.yMMMd(locale).format(date);

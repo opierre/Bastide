@@ -237,7 +237,7 @@ void main() {
     });
   }
 
-  testWidgets('each row says whether its placement gained or lost', (
+  testWidgets('each row, then its details, say whether it gained or lost', (
     tester,
   ) async {
     _useSurface(tester);
@@ -259,16 +259,22 @@ void main() {
       ('i1', 484000, AppIcons.trendingUp, '17,9\u00A0%'),
       ('i2', -216000, AppIcons.trendingDown, '8,0\u00A0%'),
     ]) {
-      expect(_text(tester, 'placementGain-$id'), _money(amount, signed: true));
-      Finder inTrend(Finder finder) => find.descendant(
-        of: find.byKey(Key('placementGainShare-$id')),
-        matching: finder,
-      );
-      expect(inTrend(find.text(percent)), findsOneWidget);
-      expect(
-        inTrend(find.byWidgetPredicate((w) => w is AppIcon && w.icon == icon)),
-        findsOneWidget,
-      );
+      await tester.tap(find.byKey(Key('placementRow-$id')));
+      await tester.pumpAndSettle();
+      for (final gain in ['placementGain', 'placementDetailsGain']) {
+        expect(_text(tester, '$gain-$id'), _money(amount, signed: true));
+        Finder inTrend(Finder finder) => find.descendant(
+          of: find.byKey(Key('${gain}Share-$id')),
+          matching: finder,
+        );
+        expect(inTrend(find.text(percent)), findsOneWidget);
+        expect(
+          inTrend(
+            find.byWidgetPredicate((w) => w is AppIcon && w.icon == icon),
+          ),
+          findsOneWidget,
+        );
+      }
     }
     expect(_text(tester, 'placementGain-i3'), '—');
     expect(find.byKey(const Key('placementGainShare-i3')), findsNothing);

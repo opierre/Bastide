@@ -91,8 +91,8 @@ selected placement below. The page itself never scrolls.
 `rail` ground, `line` hairline on top.
 
 1. **Header**, one line, padding 12 32: large monogram · name 16/600 over « {institution} ·
-   ouvert le {date} » 12 `textTertiary` · value at 28 px · gain signed + percent `textTertiary`
-   over « au {date} » 12 `textSecondary` · spacer · primary « Saisir la valeur » (`pencil`) ·
+   ouvert le {date} » 12 `textTertiary` · value at 28 px · gain signed, neutral, then its
+   trend as in the rows, over « au {date} » 12 `textSecondary` · spacer · primary « Saisir la valeur » (`pencil`) ·
    secondary « Versement ou retrait » (`plus`) · secondary icon button `ellipsis` (Modifier,
    Clôturer, Supprimer).
 2. **Left column** (flexible, padding 0 24 24 32):
@@ -140,7 +140,7 @@ Clôturer keeps the ink primary: nothing is lost.
 | Populated | As above. |
 | Stale value | `warning` date in the row and the Banner. Stale limit: 4 months. |
 | Placement with no declared value | Value « — »; gain « — » in the row, absent from the details; the chart shows net payments only and the note « Saisissez une valeur pour voir la plus-value. » |
-| Loss | Gain negative with `−`, still neutral; its trend, in the row and in the summary, is `trending-down` in `negative`. |
+| Loss | Gain negative with `−`, still neutral; its trend, in the row, the details and the summary, is `trending-down` in `negative`. |
 | Ceiling reached | Repère full, `over`; caption « Plafond de versement atteint. » |
 | Empty | Single pane, empty state: « Aucun placement » · « Suivez un PEA, une assurance vie ou un autre placement à partir des valeurs de vos relevés. » · primary « Nouveau placement ». |
 | Loading | Silhouettes of the list and the details. |

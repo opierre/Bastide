@@ -348,7 +348,7 @@ const invPanel = o => {
   ${stale.length ? `<div class="inv-ban"><div class="banner">${I('clock-alert', 's14 warn')}<span>${stale[0][1]} : la valeur date de plus de quatre mois.</span>${stale.length > 1 ? `<span class="t2">et ${stale.length - 1} autres</span>` : ''}<span class="sp"></span><span class="btn">Mettre à jour la valeur</span></div></div>` : ''}
   <section class="inv-det" aria-label="${s[1]}">
     <div class="row inv-head">${mg(s[0], 'lg')}<div class="col"><span class="h el" style="font-size:16px">${s[1]}</span><span class="t3 sm">${s[2]} · ouvert le ${pea ? '14 mars 2023' : '10 févr. 2026'}</span></div>
-      <span class="fig" style="margin-left:24px">${s[6] == null ? '—' : EUR(s[6])}</span>${s[6] == null ? '' : `<div class="col"><span>${EUR(s[6] - s[5], 1)} <span class="t3">${PCT((s[6] / s[5] - 1) * 100)}</span></span><span class="t2 sm">au ${s[7]}</span></div>`}<span class="sp"></span>
+      <span class="fig" style="margin-left:24px">${s[6] == null ? '—' : EUR(s[6])}</span>${s[6] == null ? '' : `<div class="col"><span>${EUR(s[6] - s[5], 1)} ${invTrend(s[6] / s[5] - 1)}</span><span class="t2 sm">au ${s[7]}</span></div>`}<span class="sp"></span>
       <span class="btn pri">${I('pencil', 's14')}Saisir la valeur</span><span class="btn">${I('plus', 's14')}Versement ou retrait</span><span class="btn" title="Actions" aria-label="Actions">${I('ellipsis', 's14')}</span></div>
     <div class="inv-cols"><div class="col inv-left" tabindex="0" aria-label="Évolution">
       <div class="row sm" style="gap:14px;height:19px"><span class="cat"><span class="dot" style="--c:var(--ac)"></span>Valeur déclarée</span><span class="cat"><span class="dot" style="--c:var(--tx3)"></span>Versements nets</span></div>

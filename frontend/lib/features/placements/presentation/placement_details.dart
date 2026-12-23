@@ -15,6 +15,7 @@ import '../../../core/widgets/note_line.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/repere_meter.dart';
 import '../../../core/widgets/section_heading.dart';
+import '../../../core/widgets/trend_line.dart';
 import '../../../l10n/app_localizations.dart';
 import '../application/placements_controller.dart';
 import '../domain/investment.dart';
@@ -206,28 +207,28 @@ class _Header extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         if (gain != null)
-                          Text.rich(
-                            key: Key('placementDetailsGain-$id'),
-                            TextSpan(
-                              children: [
-                                TextSpan(
-                                  text: formats.money(
-                                    gain,
-                                    currency: investment.currency,
-                                    signed: true,
-                                  ),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                formats.money(
+                                  gain,
+                                  currency: investment.currency,
+                                  signed: true,
                                 ),
-                                if (gainBps != null)
-                                  TextSpan(
-                                    text:
-                                        ' ${gainPercentLabel(gainBps, locale)}',
-                                    style: TextStyle(
-                                      color: colors.textTertiary,
-                                    ),
-                                  ),
+                                key: Key('placementDetailsGain-$id'),
+                                style: tabularNumberStyle(
+                                  textTheme.bodyMedium!,
+                                ),
+                              ),
+                              if (gainBps != null) ...[
+                                const SizedBox(width: AppSpacing.sm),
+                                TrendLine(
+                                  key: Key('placementDetailsGainShare-$id'),
+                                  deltaPct: gainBps / 100,
+                                ),
                               ],
-                            ),
-                            style: tabularNumberStyle(textTheme.bodyMedium!),
+                            ],
                           ),
                         Text(
                           l10n.placementValueAt(
