@@ -4,7 +4,7 @@ publish_to: 'none'
 
 # The app version, kept equal to the backend's (see the versioning skill); the
 # build number after `+` is the installers' own counter.
-version: 0.2.1-dev.3+6
+version: 0.2.1-dev.5+6
 
 environment:
   sdk: ^3.12.0
