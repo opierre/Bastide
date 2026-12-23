@@ -289,6 +289,7 @@ def test_the_summary_carries_only_assets_and_loan_liabilities(client: TestClient
         "net_worth_minor",
         "composition",
         "month_delta_minor",
+        "month_delta_pct",
         "series",
         "property_values_held_flat",
         "valued_on_oldest",
@@ -342,6 +343,31 @@ def test_month_delta_is_the_last_two_points_difference(client: TestClient) -> No
     assert (
         body["month_delta_minor"] == points[-1]["net_worth_minor"] - points[-2]["net_worth_minor"]
     )
+
+
+@pytest.mark.parametrize(
+    ("previous", "current", "percent"),
+    [
+        (1_000_000, 1_020_000, 2.0),
+        (1_000_000, 950_000, -5.0),
+        (1_000_000, 1_000_000, 0.0),
+        (100_000, -50_000, -150.0),
+        (0, 50_000, None),
+        (-100_000, 50_000, None),
+    ],
+)
+def test_month_delta_percent_needs_a_positive_previous_month(
+    client: TestClient, previous: int, current: int, percent: float | None
+) -> None:
+    headers = register(client)
+    account = create_account(client, headers, 0)
+    add_snapshot(client, account["id"], date(2026, 3, 31), previous)
+    add_snapshot(client, account["id"], date(2026, 4, 30), current)
+
+    body = summary(client, headers)
+
+    assert body["month_delta_minor"] == current - previous
+    assert body["month_delta_pct"] == percent
 
 
 def test_months_without_a_snapshot_are_omitted_not_zeroed(client: TestClient) -> None:
@@ -482,6 +508,7 @@ def test_an_empty_user_gets_zeros_and_an_empty_series(client: TestClient) -> Non
         "net_worth_minor": 0,
         "composition": [],
         "month_delta_minor": None,
+        "month_delta_pct": None,
         "series": [],
         "property_values_held_flat": False,
         "valued_on_oldest": None,

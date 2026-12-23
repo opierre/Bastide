@@ -6860,6 +6860,12 @@ abstract class AppLocalizations {
   /// **'Actions du scénario'**
   String get simulatorScenarioActions;
 
+  /// Scenario row menu item: loads the saved scenario into the form.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ouvrir'**
+  String get simulatorScenarioOpen;
+
   /// Scenario row menu item.
   ///
   /// In fr, this message translates to:
@@ -7238,11 +7244,11 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 bien archivé} other{{count} biens archivés}}'**
   String propertiesArchivedLink(int count);
 
-  /// Status text under the net worth: this month's change and the month it is measured from.
+  /// Trend line under the net worth, after the icon and percentage: names the month compared against (« vs avril »).
   ///
   /// In fr, this message translates to:
-  /// **'{delta} depuis {month}'**
-  String networthDeltaCaption(String delta, String month);
+  /// **'vs {month}'**
+  String networthDeltaCaption(DateTime month);
 
   /// Label of the assets card.
   ///

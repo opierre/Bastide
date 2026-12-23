@@ -95,7 +95,7 @@ class NetWorthSummary {
     required this.mortgagesMinor,
     required this.netWorthMinor,
     required this.composition,
-    required this.monthDeltaMinor,
+    required this.monthDeltaPct,
     required this.series,
     required this.propertyValuesHeldFlat,
     required this.valuedOnOldest,
@@ -133,8 +133,9 @@ class NetWorthSummary {
     return [for (final (_, entry) in indexed) entry];
   }
 
-  /// The last two series points' difference; `null` with fewer than two.
-  final int? monthDeltaMinor;
+  /// The last series point against the one before, in percent; `null` with
+  /// fewer than two points, or when the earlier one is zero or negative.
+  final double? monthDeltaPct;
 
   /// Every closed month with data, oldest first — the panel picks the range
   /// it shows. A month without data is absent.

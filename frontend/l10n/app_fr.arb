@@ -5702,6 +5702,10 @@
   "@simulatorScenarioActions": {
     "description": "Tooltip of a scenario row's overflow menu."
   },
+  "simulatorScenarioOpen": "Ouvrir",
+  "@simulatorScenarioOpen": {
+    "description": "Scenario row menu item: loads the saved scenario into the form."
+  },
   "simulatorScenarioRename": "Renommer",
   "@simulatorScenarioRename": {
     "description": "Scenario row menu item."
@@ -6022,15 +6026,13 @@
       }
     }
   },
-  "networthDeltaCaption": "{delta} depuis {month}",
+  "networthDeltaCaption": "vs {month}",
   "@networthDeltaCaption": {
-    "description": "Status text under the net worth: this month's change and the month it is measured from.",
+    "description": "Trend line under the net worth, after the icon and percentage: names the month compared against (« vs avril »).",
     "placeholders": {
-      "delta": {
-        "type": "String"
-      },
       "month": {
-        "type": "String"
+        "type": "DateTime",
+        "format": "MMMM"
       }
     }
   },

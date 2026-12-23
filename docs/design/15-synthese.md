@@ -27,8 +27,8 @@ There is no Synthèse | Biens switch: properties are block 5 of the same page.
 A row, bottom-aligned, 28 px apart, read as a sum:
 « Actif » 28 px with « Comptes {x} · Placements {y} · Biens {z} » · the operator `−` 28 px
 `textTertiary` · « Passif » 28 px with « {n} crédits, capital restant dû » · the operator `=` ·
-« Patrimoine net » 40 px with a neutral status text: `trending-up` or `trending-down` +
-« +1 977,78 € depuis avril » (never `positive` or `negative`: a net-worth move is not income).
+« Patrimoine net » 40 px, neutral, with the dashboard's trend line (`00` §2.3): `trending-up`
+« 0,6 % » in `positive`, then « vs avril ». A fall is `trending-down` in `negative`.
 Parts that are zero are left out of the Actif caption.
 
 ### 3a. Composition de l’actif
@@ -86,11 +86,13 @@ Heading, then Notes:
 | No property | Actif caption without « Biens »; composition without property rows; block 5a shows the note « Aucun bien déclaré : l’actif ne compte que vos comptes et vos placements. » + link « Nouveau bien ». Net worth may be negative: `−209 829,21 €`, neutral. |
 | No investment | « Placements » absent from caption, composition and notes. |
 | Empty (no account, property, loan or investment) | Empty state: « Aucun compte, bien ou crédit » · « Importez un compte ou déclarez un bien. La synthèse additionne vos avoirs et soustrait vos crédits. » · primary « Nouveau bien », secondary « Aller aux imports ». |
+| No percent (a single month, or a previous month at zero or negative) | No trend line under « Patrimoine net ». |
 | Loading | Silhouette of the blocks. |
 | English | « Assets », « Liabilities », « Net worth ». |
 
 ## Behaviour (kept)
-- Delta = this month's net worth minus last month's.
+- Trend = the last closed month's net worth against the month before it in the series, in
+  percent, computed by the backend. None when that earlier month is zero or negative.
 - A month's point = account balances at month end + investments at their last declared value
   on that date + held property shares − loan balances after that month's instalments. A month
   with no account snapshot is skipped, not zeroed.
@@ -109,7 +111,7 @@ Heading, then Notes:
 Delete `navNetworthSubtitle`, `networthCompositionSubtitle`, `networthSeriesSubtitle`.
 `networthEmptyTitle`, `networthEmptyBody`, `networthExclusionGoalsBody`,
 `networthCompositionInviteAction` per `00` §14. « VOLONTAIREMENT NON COMPTÉ » → « À savoir ».
-`networthDeltaCaption` → « {delta} depuis {month} ». `networthSeriesCaveat`: drop
+`networthDeltaCaption` → « vs {month} ». `networthSeriesCaveat`: drop
 « simplement ».
 
 ## Removed from v1

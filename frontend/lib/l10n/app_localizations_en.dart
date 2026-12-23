@@ -4408,6 +4408,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get simulatorScenarioActions => 'Scenario actions';
 
   @override
+  String get simulatorScenarioOpen => 'Open';
+
+  @override
   String get simulatorScenarioRename => 'Rename';
 
   @override
@@ -4638,8 +4641,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String networthDeltaCaption(String delta, String month) {
-    return '$delta since $month';
+  String networthDeltaCaption(DateTime month) {
+    final intl.DateFormat monthDateFormat = intl.DateFormat.MMMM(localeName);
+    final String monthString = monthDateFormat.format(month);
+
+    return 'vs $monthString';
   }
 
   @override

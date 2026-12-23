@@ -35,7 +35,7 @@ class NetworthRepository {
       composition: _composition(
         (json['composition'] as List<dynamic>).cast<Map<String, dynamic>>(),
       ),
-      monthDeltaMinor: json['month_delta_minor'] as int?,
+      monthDeltaPct: (json['month_delta_pct'] as num?)?.toDouble(),
       series: [
         for (final point
             in (json['series'] as List<dynamic>).cast<Map<String, dynamic>>())

@@ -46,6 +46,7 @@ class SimulatorState implements ActionErrorState<SimulatorState> {
     required this.household,
     required this.scenarios,
     this.principalDerived = true,
+    this.formRevision = 0,
     this.scenarioInstalments = const {},
     this.result,
     this.computeError,
@@ -67,6 +68,10 @@ class SimulatorState implements ActionErrorState<SimulatorState> {
   /// default. Editing the amount turns it off until the price or the down
   /// payment changes again.
   final bool principalDerived;
+
+  /// Bumped when a saved scenario replaces the inputs, so the form refills its
+  /// fields instead of keeping what was typed.
+  final int formRevision;
   final HouseholdContext household;
   final List<SavedSimulation> scenarios;
 
@@ -132,6 +137,7 @@ class SimulatorState implements ActionErrorState<SimulatorState> {
   SimulatorState copyWith({
     SimulatorInputs? inputs,
     bool? principalDerived,
+    int? formRevision,
     HouseholdContext? household,
     List<SavedSimulation>? scenarios,
     Map<String, int>? scenarioInstalments,
@@ -143,6 +149,7 @@ class SimulatorState implements ActionErrorState<SimulatorState> {
   }) => SimulatorState(
     inputs: inputs ?? this.inputs,
     principalDerived: principalDerived ?? this.principalDerived,
+    formRevision: formRevision ?? this.formRevision,
     household: household ?? this.household,
     scenarios: scenarios ?? this.scenarios,
     scenarioInstalments: scenarioInstalments ?? this.scenarioInstalments,
@@ -164,6 +171,7 @@ class SimulatorState implements ActionErrorState<SimulatorState> {
   SimulatorState withActionError(Object? error) => SimulatorState(
     inputs: inputs,
     principalDerived: principalDerived,
+    formRevision: formRevision,
     household: household,
     scenarios: scenarios,
     scenarioInstalments: scenarioInstalments,
@@ -363,6 +371,34 @@ class SimulatorController extends AsyncNotifier<SimulatorState>
       );
     }
     await _refreshComparisonIfLive();
+  }
+
+  /// Loads a saved scenario's terms into the form and closes the comparison.
+  /// The form works on a copy: later edits never reach the saved scenario.
+  void openScenario(SavedSimulation scenario) {
+    final current = state.value;
+    if (current == null) return;
+    final terms = scenario.terms;
+    final inputs = SimulatorInputs(
+      propertyPriceMinor: terms.propertyPriceMinor,
+      downPaymentMinor: terms.downPaymentMinor,
+      upfrontFeesMinor: terms.upfrontFeesMinor,
+      principalMinor: terms.principalMinor,
+      annualRateBps: terms.annualRateBps,
+      insuranceMonthlyMinor: terms.insuranceMonthlyMinor,
+      termMonths: terms.termMonths,
+      includeExistingLoans: current.inputs.includeExistingLoans,
+    );
+    state = AsyncValue.data(
+      current.copyWith(
+        inputs: inputs,
+        // An amount that differs from the default was typed: keep it.
+        principalDerived: terms.principalMinor == _defaultPrincipal(inputs),
+        formRevision: current.formRevision + 1,
+        comparison: null,
+      ),
+    );
+    _schedule();
   }
 
   /// Saves the current inputs under [label]. Rethrown: the naming modal is
