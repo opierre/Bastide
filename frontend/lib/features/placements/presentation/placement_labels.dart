@@ -43,12 +43,6 @@ String localizePlacementError(AppLocalizations l10n, Object? error) {
   return l10n.placementErrorGeneric;
 }
 
-/// « +17,9 % »: a share in bps, one decimal, always signed.
-String gainPercentLabel(int bps, String locale) {
-  final formatted = NumberFormat('0.0', locale).format(bps.abs() / 100);
-  return withUnit('${signOf(bps)}$formatted', '%');
-}
-
 /// « 30 avr. 2026 »: a date as the panel prints it.
 String placementDateLabel(String locale, DateTime date) =>
     DayMonthFormat.yMMMd(locale).format(date);
@@ -56,6 +50,10 @@ String placementDateLabel(String locale, DateTime date) =>
 /// « mars 2023 »: the month of a date, in the locale's own case.
 String placementMonthLabel(String locale, DateTime date) =>
     AppFormats.forLocale(locale).monthYear(date);
+
+/// « sept. 2019 »: the month a placement was opened, in the table.
+String placementOpenedLabel(String locale, DateTime date) =>
+    DateFormat.yMMM(locale).format(date);
 
 /// « 3 ans 2 mois », « 8 mois », « 2 ans ».
 String placementAgeLabel(AppLocalizations l10n, int months) {
@@ -70,7 +68,7 @@ String placementAgeLabel(AppLocalizations l10n, int months) {
 }
 
 /// The fiscal reading under the age repère, or `null` when the envelope has
-/// none written (`17-placements.md` §Inspector 6). A PEA-PME follows the
+/// none written (`17-placements.md` §Details). A PEA-PME follows the
 /// PEA's rule.
 String? milestoneCaption(AppLocalizations l10n, Envelope envelope) =>
     switch (envelope) {

@@ -307,29 +307,77 @@ const goalsPanel = mode => shell('goals', 'Objectifs', `<span class="btn pri">${
     <table>${ALLOC.map(r => `<tr><td class="t2">${r[0]}</td><td>${r[1]}</td><td class="n">${amt(r[2])}</td></tr>`).join('')}</table></div></div></div>`, { flush: 1 });
 P.goals = () => goalsPanel('over');
 
-/* ── v2: Placements (PEA, assurance vie…) ── */
-const INV = [['BD', 'PEA', 'Boursorama', 'PEA', 'mars 2023', '27 000,00 €', '31 840,00 €', '+4 840,00 €', '+17,9 %', '30 avr. 2026', 0], ['LX', 'Assurance vie Horizon', 'Linxea', 'Assurance vie', 'sept. 2019', '14 500,00 €', '16 780,00 €', '+2 280,00 €', '+15,7 %', '31 mars 2026', 0], ['NV', 'PEE Novatech', 'Amundi ESR', 'PEE', 'janv. 2022', '5 200,00 €', '5 615,00 €', '+415,00 €', '+8,0 %', '31 déc. 2025', 1]];
-P.investments = () => shell('investments', 'Placements', `<span class="btn pri">${I('plus', 's14')}Nouveau placement</span>`, `
-  <div style="display:grid;grid-template-columns:minmax(0,1fr) 460px;height:100%"><div class="col" style="padding:24px 32px;gap:20px">
-    <div class="row" style="gap:32px;align-items:flex-end"><div class="col" style="gap:4px"><span class="t2 sm">Valeur déclarée</span><span class="fig xl">54 235,00 €</span><span class="t3 sm">3 placements · dernière valeur saisie le 30 avr. 2026</span></div><span class="vr"></span>
-      <div class="col" style="gap:6px"><span class="t2 sm">Versements nets</span><span class="fig md">46 700,00 €</span><span class="t3 sm">versé − retiré</span></div>
-      <div class="col" style="gap:6px"><span class="t2 sm">Plus-value latente</span><span class="fig md">+7 535,00 €</span><span class="st pos">${I('trending-up')}16,1 %<span class="t3">des versements</span></span></div></div>
-    <table><tr><th>Placement</th><th class="c">Versements nets</th><th class="c">Valeur déclarée</th><th class="c">Plus-value</th><th class="n">Valeur au</th></tr>
-    ${INV.map((r, i) => `<tr class="${i === 0 ? 'cur' : ''}"><td style="height:48px"><span class="row">${mg(r[0])}<div class="col"><span style="font-weight:500">${r[1]}</span><span class="t3 xs">${r[3]} · ${r[2]} · ouvert en ${r[4]}</span></div></span></td><td class="c">${r[5]}</td><td class="c" style="font-weight:500">${r[6]}</td><td class="c">${r[7]} <span class="t3">${r[8]}</span></td><td class="n ${r[10] ? '' : 't2'}">${r[10] ? `<span class="st warn">${I('clock-alert')}${r[9]}</span>` : r[9]}</td></tr>`).join('')}</table>
-    <div class="banner">${I('clock-alert', 's14 warn')}<span>La valeur du PEE Novatech date de plus de quatre mois.</span><span class="sp"></span><span class="btn">Mettre à jour la valeur</span></div>
-    <span class="sp"></span>
-    <span class="note">${I('lock', 's14')}Bastide ne se connecte à aucun courtier et ne télécharge aucun cours. La valeur est celle que vous recopiez depuis votre relevé ; la plus-value est calculée, jamais enregistrée.</span></div>
-  <div class="col" style="border-left:1px solid var(--line);padding:24px;gap:16px;background:var(--rail)">
-    <div class="row" style="gap:12px">${mg('BD', 'lg')}<div class="col"><span class="h" style="font-size:16px">PEA</span><span class="t3 sm">Boursorama · ouvert le 14 mars 2023</span></div><span class="sp"></span><span class="btn">${I('ellipsis', 's14')}</span></div>
-    <div class="row" style="align-items:baseline"><span class="fig">31 840,00 €</span><span class="t2">au 30 avr. 2026</span><span class="sp"></span><span>+4 840,00 € <span class="t3">+17,9 %</span></span></div>
-    <div class="row"><span class="btn pri">${I('pencil', 's14')}Saisir la valeur</span><span class="btn">${I('plus', 's14')}Versement ou retrait</span></div>
-    <div class="row sm" style="gap:14px"><span class="cat"><span class="dot" style="--c:var(--ac)"></span>Valeur déclarée</span><span class="cat"><span class="dot" style="--c:var(--tx3)"></span>Versements nets</span></div>
-    ${line([15.2, 17.9, 19.6, 22.4, 24.1, 26.9, 28.3, 30.6, 31.84], ['2023', '', '', '2024', '', '', '2025', '', '2026'], { w: 412, h: 170, min: 10, max: 35, ticks: [[35, '35 k€'], [22.5, '22,5 k€'], [10, '10 k€']], label: 'Valeur déclarée et versements nets du PEA', extra: (p, pt) => `<path d="M${pt[0][0]} ${p.y(15)}H${pt[1][0]}V${p.y(17)}H${pt[3][0]}V${p.y(21)}H${pt[5][0]}V${p.y(24)}H${pt[7][0]}V${p.y(27)}H${pt[8][0]}" fill="none" stroke="var(--tx3)" stroke-width="1.5"/>` })}
-    <div class="hr"></div>
-    <div class="col" style="gap:6px"><div class="row" style="align-items:baseline"><span class="t2 sm">Plafond de versement</span><span class="sp"></span><span>27 000,00 € <span class="t3">sur 150 000,00 €</span></span></div>${meter(18)}</div>
-    <div class="col" style="gap:6px"><div class="row" style="align-items:baseline"><span class="t2 sm">Ancienneté</span><span class="sp"></span><span>3 ans 2 mois</span></div><div style="padding-top:18px">${meter(39.6, 62.5, 'repère 5 ans · mars 2028')}</div><span class="t3 sm">Avant 5 ans, un retrait clôt en principe le plan. Lecture indicative, qui ne vaut pas conseil fiscal.</span></div>
-    <div class="hr"></div><div class="row"><span class="h">Mouvements</span><span class="sp"></span><span class="t3 sm">2 rapprochés avec vos transactions</span></div>
-    <table>${[['30 avr. 2026', 'Valeur saisie', '31 840,00 €', 't2'], ['5 avr. 2026', 'Versement', '+500,00 €', ''], ['31 janv. 2026', 'Valeur saisie', '30 600,00 €', 't2'], ['5 janv. 2026', 'Versement', '+2 500,00 €', '']].map(r => `<tr><td class="t2">${r[0]}</td><td>${r[1]}</td><td class="n ${r[3]}">${r[2]}</td></tr>`).join('')}</table></div></div>`, { flush: 1 });
+/* ── v2: Placements (PEA, assurance vie…) ──
+   #783: the list on top, the details of the selected row below, both at full width. Amounts in euros; the totals are computed. */
+const EUR = (v, sign) => (v < 0 ? '−' : sign ? '+' : '') + Math.abs(v).toLocaleString('fr-FR', { minimumFractionDigits: 2 }) + ' €';
+const PCT = v => (v < 0 ? '−' : '+') + Math.abs(v).toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' %';
+/* monogram, name, institution, envelope, opened, net payments, value (null: none declared), valued on, stale or closed */
+const INV = [['BD', 'PEA', 'Boursorama', 'PEA', 'mars 2023', 27000, 31840, '30 avr. 2026'], ['LX', 'Assurance vie Horizon', 'Linxea', 'Assurance vie', 'sept. 2019', 14500, 16780, '31 mars 2026'], ['NV', 'PEE Novatech', 'Amundi ESR', 'PEE', 'janv. 2022', 5200, 5615, '31 déc. 2025', 'stale']];
+const INV_NEW = ['CP', 'PER Cassiopée', 'Caisse Cassiopée', 'PER', 'févr. 2026', 1200, null, null];
+const INV_LONG = [...INV, INV_NEW, ['FO', 'Compte-titres Fortuneo', 'Fortuneo', 'Compte-titres', 'juin 2021', 8000, 7460, '30 avr. 2026'], ['SU', 'Assurance vie Avenir', 'Suravenir', 'Assurance vie', 'nov. 2016', 22000, 27930, '31 mars 2026'], ['BF', 'PEA-PME', 'Bourse Direct', 'PEA-PME', 'mai 2024', 6000, 6310, '30 avr. 2026'],
+  ['MU', 'PER Mutuelle des Ateliers', 'Mutuelle des Ateliers', 'PER', 'janv. 2023', 9600, 10240, '30 nov. 2025', 'stale'], ['SG', 'Assurance vie Enfants', 'Sogecap', 'Assurance vie', 'août 2020', 4800, 5150, '31 mars 2026'], ['TR', 'Compte-titres mondial', 'Trade Republic', 'Compte-titres', 'oct. 2024', 3500, 3890, '30 avr. 2026'], ['NA', 'PEE ancien employeur', 'Natixis Interépargne', 'PEE', 'févr. 2018', 7100, 9020, '31 oct. 2025', 'stale'], ['AX', 'Assurance vie Patrimoine', 'Axa', 'Assurance vie', 'avr. 2012', 12000, 13400, '30 juin 2025', 'closed']];
+/* date, kind, amount, months since opening (the chart's x) */
+const INV_PEA = [['30 avr. 2026', 'v', 31840, 37.5], ['5 avr. 2026', 'p', 500, 36.7], ['31 janv. 2026', 'v', 30600, 34.6], ['5 janv. 2026', 'p', 2500, 33.7], ['30 juin 2025', 'v', 26900, 27.5], ['5 janv. 2025', 'p', 3000, 21.7], ['31 déc. 2024', 'v', 23650, 21.5], ['30 juin 2024', 'v', 22400, 15.5], ['5 avr. 2024', 'p', 4000, 12.7], ['31 déc. 2023', 'v', 17900, 9.5], ['5 oct. 2023', 'p', 2000, 6.7], ['30 juin 2023', 'v', 15400, 3.5], ['14 mars 2023', 'p', 15000, 0]];
+const INV_PER = [['5 mai 2026', 'p', 300, 2.8], ['5 avr. 2026', 'p', 300, 1.8], ['5 mars 2026', 'p', 300, .8], ['10 févr. 2026', 'p', 300, 0]];
+/* declared values held flat (step, hatched area, a dot per declaration) over the net payments' step line, on a time axis */
+function invChart(moves, w, h, o) {
+  const p = plot(w, h, o.min, o.max, o.ticks), x = m => p.L + 6 + (p.pw - 12) * m / o.end, old = [...moves].reverse();
+  let net = 0, d2 = '', d1 = ''; const val = old.filter(m => m[1] === 'v');
+  for (const [, k, a, m] of old) if (k === 'p') { net += a; d2 += d2 ? `H${x(m)}V${p.y(net)}` : `M${x(m)} ${p.y(net)}`; }
+  for (const [, , a, m] of val) d1 += d1 ? `H${x(m)}V${p.y(a)}` : `M${x(m)} ${p.y(a)}`;
+  if (d1) d1 += `H${x(o.end)}`;
+  return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" style="display:block;max-width:100%" role="img" aria-label="${o.label}"><defs><pattern id="hxi" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="1.5" height="5" fill="var(--ac)"/></pattern></defs>${p.grid}
+    ${d1 ? `<path d="${d1}V${h - p.B}H${x(val[0][3])}Z" fill="url(#hxi)" opacity=".3"/>` : ''}<path d="${d2}H${x(o.end)}" fill="none" stroke="var(--tx3)" stroke-width="1.5"/>${d1 ? `<path d="${d1}" fill="none" stroke="var(--ac)" stroke-width="2" stroke-linejoin="round"/>` : ''}
+    ${val.map((v, i) => `<circle cx="${x(v[3])}" cy="${p.y(v[2])}" r="${i === val.length - 1 ? 4 : 3}" fill="var(--ac)" stroke="var(--rail)" stroke-width="${i === val.length - 1 ? 2 : 0}"><title>${v[0]} : ${EUR(v[2])}</title></circle>`).join('')}
+    ${o.axis.map(([m, l]) => `<text class="ax" x="${x(m)}" y="${h - 6}" text-anchor="middle">${l}</text>`).join('')}</svg>`;
+}
+const INV_BAR = `<span class="btn pri">${I('plus', 's14')}Nouveau placement</span>`;
+/* 00 §2.3: the amount stays neutral, its trend is coloured */
+const invTrend = v => `<span class="st ${v > 0 ? 'pos' : v < 0 ? 'neg' : 't2'}">${I(v > 0 ? 'trending-up' : v < 0 ? 'trending-down' : 'minus')}${PCT(v * 100).slice(1)}</span>`;
+/* o: rows, sel (index), w and h of the chart, small window */
+const invPanel = o => {
+  const open = o.rows.filter(r => r[8] !== 'closed'), valued = open.filter(r => r[6] != null), sum = (l, i) => l.reduce((t, r) => t + r[i], 0), gain = sum(valued, 6) - sum(valued, 5);
+  const stale = o.rows.filter(r => r[8] === 'stale'), s = o.rows[o.sel || 0], pea = s[1] === 'PEA', moves = pea ? INV_PEA : INV_PER;
+  const row = r => `<tr class="${r === s ? 'cur' : ''} ${r[8] === 'closed' ? 'dim' : ''}"><td><span class="row">${mg(r[0])}<span class="el" style="font-weight:500">${r[1]}</span></span></td><td class="t2"><span class="el">${r[2]}</span></td><td class="t2">${r[3]}</td><td class="t2">${r[4]}</td><td class="c">${EUR(r[5])}</td><td class="c" style="font-weight:500">${r[6] == null ? '—' : EUR(r[6])}</td><td class="c">${r[6] == null ? '—' : `<span class="row" style="justify-content:flex-end">${EUR(r[6] - r[5], 1)}${invTrend(r[6] / r[5] - 1)}</span>`}</td><td class="n t2">${r[8] === 'stale' ? `<span class="st warn">${I('clock-alert')}${r[7]}</span>` : r[7] || '—'}</td></tr>`;
+  return shell('investments', 'Placements', INV_BAR, `<div class="inv">
+  <div class="row inv-sum"><div class="col" style="gap:4px"><span class="t2 sm">Valeur déclarée</span><span class="fig xl">${EUR(sum(valued, 6))}</span><span class="t3 sm">${open.length} placements · dernière valeur saisie le 30 avr. 2026</span></div><span class="vr"></span>
+    <div class="col" style="gap:6px"><span class="t2 sm">Versements nets</span><span class="fig md">${EUR(sum(open, 5))}</span><span class="t3 sm">versé − retiré</span></div>
+    <div class="col" style="gap:6px"><span class="t2 sm">Plus-value latente</span><span class="fig md">${EUR(gain, 1)}</span><span class="st pos">${I('trending-up')}${PCT(gain / sum(valued, 5) * 100).slice(1)}<span class="t3">des versements</span></span></div>
+    <span class="note inv-note">${I('lock', 's14')}<span>Bastide ne se connecte à aucun courtier et ne télécharge aucun cours. La valeur est celle que vous recopiez depuis votre relevé. La plus-value est calculée, jamais enregistrée.</span></span></div>
+  <div class="edge inv-list" style="min-height:${37 + 36 * Math.min(o.rows.length, 3.5)}px" tabindex="0" aria-label="Placements"><table><tr><th>Placement</th><th>Établissement</th><th>Enveloppe</th><th>Ouvert en</th><th class="c">Versements nets</th><th class="c">Valeur déclarée</th><th class="c">Plus-value</th><th class="n">Valeur au</th></tr>${o.rows.map(row).join('')}</table></div>
+  ${stale.length ? `<div class="inv-ban"><div class="banner">${I('clock-alert', 's14 warn')}<span>${stale[0][1]} : la valeur date de plus de quatre mois.</span>${stale.length > 1 ? `<span class="t2">et ${stale.length - 1} autres</span>` : ''}<span class="sp"></span><span class="btn">Mettre à jour la valeur</span></div></div>` : ''}
+  <section class="inv-det" aria-label="${s[1]}">
+    <div class="row inv-head">${mg(s[0], 'lg')}<div class="col"><span class="h el" style="font-size:16px">${s[1]}</span><span class="t3 sm">${s[2]} · ouvert le ${pea ? '14 mars 2023' : '10 févr. 2026'}</span></div>
+      <span class="fig" style="margin-left:24px">${s[6] == null ? '—' : EUR(s[6])}</span>${s[6] == null ? '' : `<div class="col"><span>${EUR(s[6] - s[5], 1)} ${invTrend(s[6] / s[5] - 1)}</span><span class="t2 sm">au ${s[7]}</span></div>`}<span class="sp"></span>
+      <span class="btn pri">${I('pencil', 's14')}Saisir la valeur</span><span class="btn">${I('plus', 's14')}Versement ou retrait</span><span class="btn" title="Actions" aria-label="Actions">${I('ellipsis', 's14')}</span></div>
+    <div class="inv-cols"><div class="col inv-left" tabindex="0" aria-label="Évolution">
+      <div class="row sm" style="gap:14px;height:19px"><span class="cat"><span class="dot" style="--c:var(--ac)"></span>Valeur déclarée</span><span class="cat"><span class="dot" style="--c:var(--tx3)"></span>Versements nets</span></div>
+      ${pea ? invChart(INV_PEA, o.w, o.h, { min: 10000, max: 35000, ticks: [[35000, '35 k€'], [22500, '22,5 k€'], [10000, '10 k€']], end: 38, axis: [[9.6, '2024'], [21.6, '2025'], [33.6, '2026']], label: 'Valeur déclarée et versements nets du PEA' })
+      : invChart(INV_PER, o.w, o.h, { min: 0, max: 1500, ticks: [[1500, '1,5 k€'], [750, '750 €'], [0, '0 €']], end: 3.1, axis: [[.7, 'mars 2026'], [1.7, 'avr. 2026'], [2.7, 'mai 2026']], label: 'Versements nets du PER Cassiopée' })}
+      ${s[6] == null ? `<span class="note">${I('info', 's14')}Saisissez une valeur pour voir la plus-value.</span>` : ''}
+      ${pea ? `<div class="hr" style="margin:8px 0"></div><div class="inv-rep"><div class="col"><div class="row"><span class="t2 sm">Plafond de versement</span><span class="sp"></span><span>${EUR(27000)} <span class="t3">sur 150 000,00 €</span></span></div>${meter(18)}</div>
+        <div class="col"><div class="row"><span class="t2 sm">Ancienneté</span><span class="sp"></span><span>3 ans 2 mois</span></div>${meter(39.6, 62.5, 'repère 5 ans · mars 2028')}</div>
+        <span class="t3 sm" style="grid-column:1/3">Avant 5 ans, un retrait clôt en principe le plan. Lecture indicative, qui ne vaut pas conseil fiscal.</span></div>` : ''}</div>
+      <div class="col inv-right"><div class="row" style="height:19px;margin-bottom:8px"><span class="h">Mouvements</span><span class="sp"></span>${pea ? '<span class="t3 sm">2 rapprochés avec vos transactions</span>' : ''}</div>
+      <div class="inv-mov" tabindex="0" aria-label="Mouvements"><table>${moves.map(([d, k, a]) => `<tr><td class="t2" style="width:108px">${d}</td><td>${k === 'v' ? 'Valeur saisie' : 'Versement'}</td><td class="n ${k === 'v' ? 't2' : ''}">${EUR(a, k === 'p')}</td></tr>`).join('')}</table></div></div></div>
+  </section></div>`, { flush: 1 });
+};
+const invLoading = () => { const b = (w, h, x = '') => `<div class="sk" style="width:${w};height:${h}px;${x}"></div>`; return shell('investments', 'Placements', INV_BAR, `<div class="inv pulse" role="status" aria-label="Chargement des placements">
+  <div class="row inv-sum"><div class="col" style="gap:8px">${b('96px', 12)}${b('240px', 40)}${b('290px', 12)}</div><span class="vr"></span>${[1, 2].map(() => `<div class="col" style="gap:8px">${b('96px', 12)}${b('130px', 20)}${b('110px', 12)}</div>`).join('')}</div>
+  <div class="col" style="padding:10px 32px 16px;gap:8px">${b('100%', 12, 'margin-bottom:4px')}${[1, 2, 3].map(() => b('100%', 28)).join('')}</div>
+  <section class="inv-det"><div class="row inv-head">${b('32px', 32)}${b('150px', 32)}${b('170px', 28, 'margin-left:24px')}<span class="sp"></span>${b('300px', 28)}</div>
+    <div class="inv-cols"><div class="col inv-left">${b('200px', 12, 'margin:4px 0 3px')}${b('100%', 240)}<div class="inv-rep" style="margin-top:24px">${b('100%', 36)}${b('100%', 36)}</div></div>
+    <div class="col inv-right">${b('90px', 12, 'margin:4px 0 12px')}<div class="col" style="gap:8px;padding-right:32px">${[1, 2, 3, 4, 5, 6, 7, 8].map(() => b('100%', 28)).join('')}</div></div></div></section></div>`, { flush: 1 }); };
+/* the smallest window of 00 §4, 1320 × 640 */
+const invSmall = o => `<div class="app" style="width:1320px;height:640px">${invPanel({ w: 592, h: 160, ...o })}</div>`;
+P.investments = {
+  A: ['Renseigné', () => invPanel({ rows: INV, w: 720, h: 260 })],
+  B: ['Liste longue', () => invPanel({ rows: INV_LONG, w: 720, h: 170 })],
+  C: ['Sans valeur', () => invPanel({ rows: [...INV, INV_NEW], sel: 3, w: 720, h: 260 })],
+  D: ['Chargement', invLoading],
+  E: ['Petite fenêtre', () => invSmall({ rows: INV })],
+  F: ['Petite fenêtre, liste longue', () => invSmall({ rows: INV_LONG, h: 142 })],
+};
 
 /* ── v2: Synthèse, placements counted in the assets ── */
 P.networth = () => shell('networth', 'Synthèse', `<span class="btn">${I('plus', 's14')}Nouveau bien</span>`, `

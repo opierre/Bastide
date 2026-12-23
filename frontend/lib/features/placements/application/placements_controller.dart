@@ -9,10 +9,6 @@ import '../data/placements_repository.dart';
 import '../domain/investment.dart';
 import '../domain/placement_timeline.dart';
 
-/// How many stale-value banners the list pane shows before « et {n} autres »
-/// (`17-placements.md` §List pane 3).
-const staleBannerLimit = 3;
-
 /// Everything the Placements panel's list renders: the placements, the
 /// summary line, and the last panel action that failed.
 @immutable

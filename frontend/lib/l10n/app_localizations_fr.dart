@@ -5628,6 +5628,15 @@ class AppLocalizationsFr extends AppLocalizations {
   String get placementsColumnPlacement => 'Placement';
 
   @override
+  String get placementsColumnInstitution => 'Établissement';
+
+  @override
+  String get placementsColumnEnvelope => 'Enveloppe';
+
+  @override
+  String get placementsColumnOpened => 'Ouvert en';
+
+  @override
   String get placementsColumnNetPayments => 'Versements nets';
 
   @override
@@ -5638,15 +5647,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get placementsColumnValuedOn => 'Valeur au';
-
-  @override
-  String placementsRowSubtitle(
-    String envelope,
-    String institution,
-    String month,
-  ) {
-    return '$envelope · $institution · ouvert en $month';
-  }
 
   @override
   String placementsStaleBanner(String name) {

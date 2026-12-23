@@ -7315,6 +7315,18 @@
   "@placementsColumnPlacement": {
     "description": "Investments table column header."
   },
+  "placementsColumnInstitution": "Établissement",
+  "@placementsColumnInstitution": {
+    "description": "Investments table column header."
+  },
+  "placementsColumnEnvelope": "Enveloppe",
+  "@placementsColumnEnvelope": {
+    "description": "Investments table column header: PEA, assurance vie, PER."
+  },
+  "placementsColumnOpened": "Ouvert en",
+  "@placementsColumnOpened": {
+    "description": "Investments table column header: the month the investment was opened, « sept. 2019 »."
+  },
   "placementsColumnNetPayments": "Versements nets",
   "@placementsColumnNetPayments": {
     "description": "Investments table column header."
@@ -7331,21 +7343,6 @@
   "@placementsColumnValuedOn": {
     "description": "Investments table column header: the date of the latest declared value."
   },
-  "placementsRowSubtitle": "{envelope} · {institution} · ouvert en {month}",
-  "@placementsRowSubtitle": {
-    "description": "Second line of an investment row.",
-    "placeholders": {
-      "envelope": {
-        "type": "String"
-      },
-      "institution": {
-        "type": "String"
-      },
-      "month": {
-        "type": "String"
-      }
-    }
-  },
   "placementsStaleBanner": "{name} : la valeur date de plus de quatre mois.",
   "@placementsStaleBanner": {
     "description": "Banner for an investment whose latest declared value is stale.",
@@ -7361,7 +7358,7 @@
   },
   "placementsStaleMore": "et {count, plural, =1{1 autre} other{{count} autres}}",
   "@placementsStaleMore": {
-    "description": "Under the stale-value banners when more than three investments are stale.",
+    "description": "After the stale-value banner's sentence when other investments are stale too.",
     "placeholders": {
       "count": {
         "type": "int"

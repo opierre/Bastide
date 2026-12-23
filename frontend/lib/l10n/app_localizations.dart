@@ -8765,6 +8765,24 @@ abstract class AppLocalizations {
   /// Investments table column header.
   ///
   /// In fr, this message translates to:
+  /// **'Établissement'**
+  String get placementsColumnInstitution;
+
+  /// Investments table column header: PEA, assurance vie, PER.
+  ///
+  /// In fr, this message translates to:
+  /// **'Enveloppe'**
+  String get placementsColumnEnvelope;
+
+  /// Investments table column header: the month the investment was opened, « sept. 2019 ».
+  ///
+  /// In fr, this message translates to:
+  /// **'Ouvert en'**
+  String get placementsColumnOpened;
+
+  /// Investments table column header.
+  ///
+  /// In fr, this message translates to:
   /// **'Versements nets'**
   String get placementsColumnNetPayments;
 
@@ -8786,16 +8804,6 @@ abstract class AppLocalizations {
   /// **'Valeur au'**
   String get placementsColumnValuedOn;
 
-  /// Second line of an investment row.
-  ///
-  /// In fr, this message translates to:
-  /// **'{envelope} · {institution} · ouvert en {month}'**
-  String placementsRowSubtitle(
-    String envelope,
-    String institution,
-    String month,
-  );
-
   /// Banner for an investment whose latest declared value is stale.
   ///
   /// In fr, this message translates to:
@@ -8808,7 +8816,7 @@ abstract class AppLocalizations {
   /// **'Mettre à jour la valeur'**
   String get placementsStaleAction;
 
-  /// Under the stale-value banners when more than three investments are stale.
+  /// After the stale-value banner's sentence when other investments are stale too.
   ///
   /// In fr, this message translates to:
   /// **'et {count, plural, =1{1 autre} other{{count} autres}}'**

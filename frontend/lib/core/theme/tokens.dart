@@ -846,20 +846,45 @@ abstract final class AppNetworth {
 
 /// The Placements panel of `docs/design/17-placements.md`.
 abstract final class AppPlacements {
-  /// The list pane's blocks sit 20 px apart (§List pane).
-  static const listGap = 20.0;
+  /// Below the summary line, before the table (§List).
+  static const summaryBottom = 14.0;
 
-  /// The inspector chart's height, axis included (§Inspector pane 5).
-  static const chartHeight = 170.0;
+  /// The list gives way to the details down to this many rows: the half one
+  /// says there is more to scroll to.
+  static const listMinRows = 3.5;
 
-  /// Column widths of the investments table; « Placement » takes the rest.
-  static const netPaymentsColumn = 112.0;
-  static const valueColumn = 112.0;
-  static const gainColumn = 160.0;
-  static const valuedOnColumn = 108.0;
+  /// What the details keep while the list still has rows to give.
+  static const detailsHeight = 420.0;
+
+  /// What they keep in any case, even past the list's smallest height.
+  static const detailsMinHeight = 120.0;
+
+  /// The chart's height, axis included, takes what the details leave it.
+  static const chartMinHeight = 140.0;
+  static const chartMaxHeight = 260.0;
+
+  /// The details' movements column; the chart takes the rest.
+  static const movementsWidth = 440.0;
+
+  /// The left column's width, at text scale 1, under which the two repères
+  /// stack instead of sitting side by side.
+  static const reperesSideBySide = 650.0;
+
+  /// The note beside the summary line: at most, and at least.
+  static const noteMaxWidth = 392.0;
+  static const noteMinWidth = 240.0;
+
+  /// Column widths of the investments table; « Placement » and
+  /// « Établissement » share the rest.
+  static const envelopeColumn = 112.0;
+  static const openedColumn = 92.0;
+  static const netPaymentsColumn = 114.0;
+  static const valueColumn = 114.0;
+  static const gainColumn = 172.0;
+  static const valuedOnColumn = 116.0;
 
   /// Column widths of the movements table; the label takes the rest.
-  static const historyDateColumn = 96.0;
+  static const historyDateColumn = 108.0;
   static const historyAmountColumn = 116.0;
 }
 

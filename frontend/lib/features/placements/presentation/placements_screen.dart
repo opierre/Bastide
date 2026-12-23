@@ -1,18 +1,22 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/tokens.dart';
+import '../../../core/widgets/inline_banner.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../l10n/app_localizations.dart';
 import '../application/placements_controller.dart';
 import 'placement_form_modal.dart';
-import 'placement_inspector.dart';
-import 'placements_list_pane.dart';
+import 'placement_details.dart';
+import 'placement_labels.dart';
+import 'placements_list.dart';
 import '../../../core/widgets/app_icon.dart';
 
-/// The Placements panel (`docs/design/17-placements.md`): a flush panel of
-/// two panes, the placements list and the inspector of the selected one.
+/// The Placements panel (`docs/design/17-placements.md`): a flush panel, the
+/// placements list on top and the details of the selected one below.
 class PlacementsScreen extends ConsumerWidget {
   const PlacementsScreen({super.key});
 
@@ -20,7 +24,6 @@ class PlacementsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final state = ref.watch(placementsControllerProvider);
-    final selectedId = ref.watch(selectedPlacementProvider);
 
     const padded = EdgeInsets.symmetric(
       horizontal: AppSpacing.pageX,
@@ -44,19 +47,7 @@ class PlacementsScreen extends ConsumerWidget {
             ),
           ),
         ),
-        AsyncData(:final value) => Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(
-              child: PlacementsListPane(
-                state: value,
-                selected: value.selectedIn(selectedId),
-              ),
-            ),
-            if (value.selectedIn(selectedId) case final investment?)
-              PlacementInspector(investment: investment),
-          ],
-        ),
+        AsyncData(:final value) => _Panel(state: value),
         AsyncError() => Padding(
           padding: padded,
           child: ErrorStateView(
@@ -70,6 +61,78 @@ class PlacementsScreen extends ConsumerWidget {
         ),
         _ => const _PlacementsSkeleton(),
       },
+    );
+  }
+}
+
+class _Panel extends ConsumerWidget {
+  const _Panel({required this.state});
+
+  final PlacementsState state;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context)!;
+    final selected = state.selectedIn(ref.watch(selectedPlacementProvider));
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        PlacementsSummary(summary: state.summary),
+        if (state.actionError != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.pageX,
+              0,
+              AppSpacing.pageX,
+              AppPlacements.summaryBottom,
+            ),
+            child: InlineBanner(
+              key: const Key('placementsActionError'),
+              message: localizePlacementError(l10n, state.actionError),
+              onDismiss: ref
+                  .read(placementsControllerProvider.notifier)
+                  .clearActionError,
+              dismissTooltip: l10n.placementsDismissBanner,
+            ),
+          ),
+        Expanded(
+          child: LayoutBuilder(
+            builder: (context, constraints) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                PlacementsList(
+                  state: state,
+                  selected: selected,
+                  maxHeight: _listHeight(context, constraints.maxHeight),
+                ),
+                const SizedBox(height: AppSpacing.smPlus),
+                if (selected != null)
+                  Expanded(child: PlacementDetails(investment: selected)),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// The list's share of [height]: what the details leave it, but never
+  /// under its header, 3.5 rows and the banner while the details still show
+  /// (`17-placements.md` §Layout).
+  double _listHeight(BuildContext context, double height) {
+    final header =
+        MediaQuery.textScalerOf(context).scale(AppSizes.tableRow / 2) +
+        AppSpacing.sm;
+    final banner = state.stale.isEmpty
+        ? 0.0
+        : AppSpacing.smPlus + AppSizes.button + 2 * AppSpacing.sm + 2;
+    final smallest =
+        header + AppPlacements.listMinRows * AppSizes.tableRow + banner;
+    final room = height - AppSpacing.smPlus;
+    return math.max(
+      room - AppPlacements.detailsHeight,
+      math.min(smallest, room - AppPlacements.detailsMinHeight),
     );
   }
 }
@@ -92,56 +155,119 @@ class PlacementsTopBarActions extends StatelessWidget {
   }
 }
 
-/// Loading: the silhouettes of both panes (`00` §7 States of a panel).
+/// Loading: the silhouettes of the list and the details (`00` §7 States of a
+/// panel).
 class _PlacementsSkeleton extends StatelessWidget {
   const _PlacementsSkeleton();
 
+  static const _gap = SizedBox(height: AppSpacing.sm);
+
+  static Widget _figure(double width, double height) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      const SkeletonBlock(height: 12, width: 96),
+      _gap,
+      SkeletonBlock(height: height, width: width),
+      _gap,
+      const SkeletonBlock(height: 12, width: 110),
+    ],
+  );
+
+  static List<Widget> _rows(int count) => [
+    for (var i = 0; i < count; i++) ...[
+      _gap,
+      const SkeletonBlock(height: AppSizes.tableRow - AppSpacing.sm),
+    ],
+  ];
+
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-
     return SkeletonPulse(
       key: const Key('placementsLoadingIndicator'),
-      child: Row(
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.pageX,
-                vertical: AppSpacing.pageY,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const SkeletonBlock(height: 12, width: 160),
-                  const SizedBox(height: AppSpacing.xs),
-                  const SkeletonBlock(height: 40, width: 280),
-                  const SizedBox(height: AppPlacements.listGap),
-                  for (var i = 0; i < 3; i++) ...[
-                    const SkeletonBlock(height: AppSizes.tableRowTwoLines - 8),
-                    const SizedBox(height: AppSpacing.sm),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.pageX,
+              AppSpacing.pageY,
+              AppSpacing.pageX,
+              AppSpacing.md,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    _figure(240, 40),
+                    const SizedBox(width: AppSpacing.xxl * 2),
+                    _figure(130, 20),
+                    const SizedBox(width: AppSpacing.xxl),
+                    _figure(130, 20),
                   ],
-                ],
-              ),
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                const SkeletonBlock(height: 12),
+                ..._rows(3),
+              ],
             ),
           ),
-          Container(
-            width: AppSizes.inspector,
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            decoration: BoxDecoration(
-              color: colors.rail,
-              border: Border(left: BorderSide(color: colors.line)),
-            ),
-            child: const Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SkeletonBlock(height: 32, width: 220),
-                SizedBox(height: AppSpacing.md),
-                SkeletonBlock(height: 28, width: 200),
-                SizedBox(height: AppSpacing.md),
-                SkeletonBlock(height: AppPlacements.chartHeight),
-              ],
+          Expanded(
+            child: PlacementDetailsFrame(
+              header: const Row(
+                children: [
+                  SkeletonBlock(height: 32, width: 32),
+                  SizedBox(width: AppSpacing.smPlus),
+                  SkeletonBlock(height: 32, width: 150),
+                  SizedBox(width: AppSpacing.lg),
+                  SkeletonBlock(height: 28, width: 170),
+                  Spacer(),
+                  SkeletonBlock(height: 28, width: 300),
+                ],
+              ),
+              left: const Padding(
+                padding: EdgeInsets.fromLTRB(
+                  AppSpacing.pageX,
+                  0,
+                  AppSpacing.lg,
+                  AppSpacing.lg,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SkeletonBlock(height: 12, width: 200),
+                    SizedBox(height: AppSpacing.sm),
+                    Flexible(
+                      child: SkeletonBlock(
+                        height: AppPlacements.chartMaxHeight,
+                      ),
+                    ),
+                    SizedBox(height: AppSpacing.lg),
+                    Row(
+                      children: [
+                        Expanded(child: SkeletonBlock(height: 36)),
+                        SizedBox(width: AppSpacing.xl),
+                        Expanded(child: SkeletonBlock(height: 36)),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              right: ListView(
+                physics: const NeverScrollableScrollPhysics(),
+                padding: const EdgeInsets.only(
+                  left: AppSpacing.lg,
+                  right: AppSpacing.pageX,
+                ),
+                children: [
+                  const Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: SkeletonBlock(height: 12, width: 90),
+                  ),
+                  ..._rows(8),
+                ],
+              ),
             ),
           ),
         ],

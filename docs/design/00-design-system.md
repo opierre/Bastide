@@ -95,7 +95,8 @@ surfaces. The tokens ticket adds a test that recomputes this.
 - Figures always use tabular numerals and are right-aligned in columns.
 - Trend lines: an icon (`trending-up`, `trending-down`, `minus`) plus an unsigned percent, in
   `positive` when the news is good and `negative` when it is bad (a rise in expenses is bad),
-  `textSecondary` when flat, then a caption in `textTertiary`. The colour is the trend line's
+  `textSecondary` when flat, then a caption in `textTertiary` (none in a table cell, whose
+  column names the comparison). The colour is the trend line's
   alone: under an investment gain or the net worth, the amount above stays neutral. With no
   percent to state (no earlier period, or one the percent would mislead on, such as a zero or
   negative net worth), there is no trend line: no placeholder, no amount in its place.
@@ -292,7 +293,7 @@ Disabled is 45 % opacity and not focusable.
 | **Popover / menu** | `surface`, 1 px `lineStrong`, radius 8, `shadow`, padding 4; items 28 px, radius 4, hover `hover`; a `check` 14 px on the selected item. |
 | **Modal** | `surface`, radius 12, `shadow`, on `scrim`; padding 24; title 16/600, optional lead 13 `textSecondary`; fields 14 px apart; footer right-aligned, secondary then primary, 8 px apart. Widths are given per panel. Only for a task that needs protected focus (a form, a confirmation). Full recipe under « Modal » below. |
 | **Toast** | Bottom-right, 24 px from the edges; `surface`, 1 px `lineStrong`, radius 8, `shadow`, padding 10 14; status icon + 13 px text, optional second line 12 `textSecondary`; leaves after 4 s. |
-| **Inspector pane** | Right pane, 440 px (`AppSizes.inspector`), `rail`, left hairline, padding 24; blocks separated by a hairline with 16 px on each side (16, 1, 16; `InspectorPane.blockGap`). Shows the row selected in the list on its left. Used by Transactions, Objectifs, Placements. |
+| **Inspector pane** | Right pane, 440 px (`AppSizes.inspector`), `rail`, left hairline, padding 24; blocks separated by a hairline with 16 px on each side (16, 1, 16; `InspectorPane.blockGap`). Shows the row selected in the list on its left. Used by Transactions, Objectifs. Placements sets its details under the list instead, at full width (`17-placements.md`). |
 | **Drop target** | 1 px dashed `lineStrong`, radius 8, padding 18 vertical, 20 horizontal (`AppSpacing.dropTargetY`, `dropTargetX`); icon, one line of text, one line of help, a secondary button. Drag-over: `accent` dashed border and `accentSoft` ground. |
 
 ### Modal
@@ -642,7 +643,7 @@ The written values win.
 - The mockup's charts use a 52 px gutter and basic hover titles; the frame here is 56 px with
   the hover card of §9.
 - Toasts, popover menus other than the category picker, and the loading and error states of
-  panels are specified here and not drawn. Modals and the window controls are drawn,
+  panels (Placements' loading state aside) are specified here and not drawn. Modals and the window controls are drawn,
   with the tertiary text token and the 13, 12, 11 scale for their controls.
 - The mockup's « Logos » and « Textures » pages keep the eight-mark and three-texture
   comparison code; only Plan and tomettes are retained.
@@ -734,10 +735,15 @@ in both themes (like the crop circle, §7).
 
 | Value | Token | Use |
 |---|---|---|
-| 20 px | `listGap` | Between the list pane's blocks |
-| 170 px | `chartHeight` | The inspector chart, axis included |
-| 112 / 112 / 160 / 108 px | `netPaymentsColumn`, `valueColumn`, `gainColumn`, `valuedOnColumn` | Investments table columns; « Placement » takes the rest |
-| 96 / 116 px | `historyDateColumn`, `historyAmountColumn` | Movements table columns; the label takes the rest |
+| 14 px | `summaryBottom` | Below the summary line |
+| 392 / 240 px | `noteMaxWidth`, `noteMinWidth` | The note beside the summary line |
+| 3.5 rows | `listMinRows` | The rows the list keeps when it gives way |
+| 420 / 120 px | `detailsHeight`, `detailsMinHeight` | What the details keep while the list can give way, and in any case |
+| 140 / 260 px | `chartMinHeight`, `chartMaxHeight` | The chart, axis included |
+| 440 px | `movementsWidth` | The details' movements column |
+| 650 px | `reperesSideBySide` | Column width, × the text size, under which the repères stack |
+| 112 / 92 / 114 / 114 / 172 / 116 px | `envelopeColumn`, `openedColumn`, `netPaymentsColumn`, `valueColumn`, `gainColumn`, `valuedOnColumn` | Investments table columns; « Placement » and « Établissement » share the rest, 3 to 2 |
+| 108 / 116 px | `historyDateColumn`, `historyAmountColumn` | Movements table columns; the label takes the rest |
 
 ### Catégories et règles: `AppCategoriesPanel` (`08-categories-rules.md`)
 
