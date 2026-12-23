@@ -68,12 +68,11 @@ Title bar: crumb « Crédits / », title = loan name, right: secondary « Modifi
    « TAEG indicatif » (« taux, assurance et frais ») · « Intérêts totaux » (« dont {x} encore à
    verser ») · « Coût total du crédit » (« intérêts + assurance {x} + frais {y} »).
 3. Block « Tableau d’amortissement »: heading; under it 12 `textTertiary` « Année 4 sur 25 · 12
-   échéances · l’assurance est comptée à part »; right: year switcher (secondary icon buttons
-   `chevron-left` `chevron-right` around the year, then a select listing every year). Table,
-   dense rows 28 px: Échéance · Intérêts · Capital · Assurance · Total versé · Capital restant
-   dû, all right-aligned. The current instalment's row takes `accentSoft`. Last row, 13/600 with
-   a top `lineStrong` hairline: « Total 2026 » and the year's sums; last cell « au 31 déc.
-   2026 : {amount} » `textSecondary`.
+   échéances · l’assurance est comptée à part »; right: a 28 px select listing every year of the
+   loan, the only year control. Table, dense rows 28 px: Échéance · Intérêts · Capital ·
+   Assurance · Total versé · Capital restant dû, all right-aligned. The current instalment's row
+   takes `accentSoft`. Last row, 13/600 with a top `lineStrong` hairline: « Total 2026 » and the
+   year's sums; last cell « au 31 déc. 2026 : {amount} » `textSecondary`.
 
 No amortisation curve in the detail: the table carries the numbers, the list's chart the shape.
 
@@ -124,7 +123,7 @@ no summary, no chart) · loading · English (collapsed sidebar).
   then unknown. The caption always names the source.
 - The repère scale is fixed at 0–60 % so the 35 % mark never moves; above 60 % the fill clamps
   and the printed percent stays exact.
-- The year switcher opens on the year of the current instalment. 300 rows never show at once.
+- The year select opens on the year of the current instalment. 300 rows never show at once.
 - The schedule is the engine's constant-instalment schedule; nothing here is stored.
 
 ## Copy

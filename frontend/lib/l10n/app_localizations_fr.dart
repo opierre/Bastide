@@ -4049,12 +4049,6 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get mortgageScheduleYearPrevious => 'Année précédente';
-
-  @override
-  String get mortgageScheduleYearNext => 'Année suivante';
-
-  @override
   String get mortgageScheduleLoadFailed =>
       'Impossible de charger le tableau d’amortissement.';
 

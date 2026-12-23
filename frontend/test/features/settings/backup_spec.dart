@@ -3,16 +3,30 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:bastide/app.dart';
 import 'package:bastide/core/api/api_client.dart';
+import 'package:bastide/core/api/api_client_provider.dart';
+import 'package:bastide/core/backend/backend_providers.dart';
+import 'package:bastide/core/storage/ui_preferences.dart';
 import 'package:bastide/core/widgets/inline_banner.dart';
+import 'package:bastide/features/auth/application/auth_controller.dart';
+import 'package:bastide/features/auth/domain/auth_user.dart';
 import 'package:bastide/features/settings/application/backup_controller.dart';
 import 'package:bastide/features/settings/presentation/backup_group.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/auth_api.dart';
+import '../../support/categories_fixtures.dart';
+import '../../support/dashboard_fixtures.dart';
 import '../../support/fake_api.dart';
+import '../../support/fake_backend.dart';
+import '../../support/fake_ui_preferences.dart';
 import '../../support/desktop_surface.dart';
 import '../../support/pump_panel.dart';
+import '../../support/rules_api.dart';
+import '../../support/rules_fixtures.dart';
 
 /// Stands in for the platform file dialogs.
 class FakeBackupFiles implements BackupFiles {
@@ -307,6 +321,115 @@ void main() {
       expect(find.text('Backup'), findsOneWidget);
       expect(find.text('No backup.'), findsOneWidget);
       expect(find.text('Import a file'), findsOneWidget);
+    });
+  });
+
+  group('the whole app', () {
+    /// Signs in, opens [panel] once, then restores a backup from Settings;
+    /// [serveRestored] swaps in what the backend answers from then on.
+    Future<void> openThenRestore(
+      WidgetTester tester, {
+      required String panel,
+      required void Function() serveRestored,
+    }) async {
+      useDesktopSurface(tester);
+      files.picked = (name: 'bastide-2026-09-11.bastide', bytes: _archive);
+      stubUpload('/backup/inspect');
+      stubUpload('/backup/restore');
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            backendControllerProvider.overrideWith(ReadyBackendController.new),
+            apiClientProvider.overrideWithValue(api),
+            tokenStoreProvider.overrideWithValue(
+              MemoryTokenStore()..token = 'tok-1',
+            ),
+            uiPreferencesStoreProvider.overrideWithValue(
+              FakeUiPreferencesStore(),
+            ),
+            backupFilesProvider.overrideWithValue(files),
+          ],
+          child: const BastideApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      for (final key in [
+        'nav/$panel',
+        'nav/settings',
+        'settingsSection-data',
+        'settingsBackupRestoreButton',
+      ]) {
+        await tester.tap(find.byKey(Key(key)));
+        await tester.pumpAndSettle();
+      }
+      serveRestored();
+      await tester.tap(find.byKey(const Key('backupConfirmReplace')));
+      await tester.pumpAndSettle();
+      // Let the toast's timer run out.
+      await tester.pump(const Duration(seconds: 7));
+    }
+
+    setUp(() {
+      serveSignedInApp(
+        api,
+        const AuthUser(
+          id: 'u1',
+          email: 'ada@example.com',
+          displayName: 'Ada',
+          locale: 'fr',
+          currency: 'EUR',
+        ),
+      );
+      api.reply('GET', '/dashboard/month', dashboardMonthJson(hasData: true));
+      RulesApi(
+        api,
+        categories: [testCategory(id: 'c1', name: 'Voilier')],
+      );
+    });
+
+    testWidgets('after a restore, the dashboard opens on the restored data', (
+      tester,
+    ) async {
+      await openThenRestore(
+        tester,
+        panel: 'dashboard',
+        serveRestored: () => api.reply(
+          'GET',
+          '/dashboard/month',
+          dashboardMonthJson(month: '2026-03', hasData: true),
+        ),
+      );
+      await tester.tap(find.byKey(const Key('nav/dashboard')));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Mars 2026'), findsOneWidget);
+      expect(api.callsTo('GET', '/dashboard/habits').last.query, {
+        'month': '2026-03',
+      });
+    });
+
+    testWidgets('after a restore, Catégories opens on the restored data', (
+      tester,
+    ) async {
+      await openThenRestore(
+        tester,
+        panel: 'categories',
+        serveRestored: () => RulesApi(
+          api,
+          categories: [testCategory(id: 'c2', name: 'Jardin')],
+          rules: [testRule(id: 'r2', categoryId: 'c2')],
+        ),
+      );
+      await tester.tap(find.byKey(const Key('nav/categories')));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(const Key('categoryTreeItem-c2')), findsOneWidget);
+      expect(find.byKey(const Key('categoryTreeItem-c1')), findsNothing);
+      expect(find.byKey(const Key('ruleRow-r2')), findsOneWidget);
     });
   });
 }

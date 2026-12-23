@@ -1069,8 +1069,6 @@
   "mortgageScheduleOutstanding": "Outstanding",
   "mortgageScheduleFootTotal": "{year} total",
   "mortgageScheduleFootOutstanding": "at {date}: {amount}",
-  "mortgageScheduleYearPrevious": "Previous year",
-  "mortgageScheduleYearNext": "Next year",
   "mortgageScheduleLoadFailed": "Couldn’t load the amortisation schedule.",
   "mortgagesTableLoan": "Loan",
   "mortgagesTableLender": "Lender",

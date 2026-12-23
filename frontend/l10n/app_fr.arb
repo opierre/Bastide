@@ -5170,14 +5170,6 @@
       }
     }
   },
-  "mortgageScheduleYearPrevious": "Année précédente",
-  "@mortgageScheduleYearPrevious": {
-    "description": "Year switcher: previous year button."
-  },
-  "mortgageScheduleYearNext": "Année suivante",
-  "@mortgageScheduleYearNext": {
-    "description": "Year switcher: next year button."
-  },
   "mortgageScheduleLoadFailed": "Impossible de charger le tableau d’amortissement.",
   "@mortgageScheduleLoadFailed": {
     "description": "Error state when a schedule year cannot be loaded."

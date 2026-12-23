@@ -6329,18 +6329,6 @@ abstract class AppLocalizations {
   /// **'au {date} : {amount}'**
   String mortgageScheduleFootOutstanding(String date, String amount);
 
-  /// Year switcher: previous year button.
-  ///
-  /// In fr, this message translates to:
-  /// **'Année précédente'**
-  String get mortgageScheduleYearPrevious;
-
-  /// Year switcher: next year button.
-  ///
-  /// In fr, this message translates to:
-  /// **'Année suivante'**
-  String get mortgageScheduleYearNext;
-
   /// Error state when a schedule year cannot be loaded.
   ///
   /// In fr, this message translates to:
