@@ -94,7 +94,9 @@ surfaces. The tokens ticket adds a test that recomputes this.
   the dashboard Net, allocation lines, month variations.
 - Figures always use tabular numerals and are right-aligned in columns.
 - Trend lines: an icon (`trending-up`, `trending-down`, `minus`) plus an unsigned percent, in
-  `positive` when the news is good and `negative` when it is bad (a rise in expenses is bad).
+  `positive` when the news is good and `negative` when it is bad (a rise in expenses is bad),
+  `textSecondary` when flat, then a caption in `textTertiary`. The colour is the trend line's
+  alone: under an investment gain, the amount above stays neutral.
 
 ### 2.4 Category palette
 

@@ -5589,9 +5589,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get placementsSummaryGain => 'Unrealised gain';
 
   @override
-  String placementsSummaryGainShare(String percent) {
-    return '$percent of net payments';
-  }
+  String get placementsSummaryGainShare => 'of net payments';
 
   @override
   String get placementsColumnPlacement => 'Investment';

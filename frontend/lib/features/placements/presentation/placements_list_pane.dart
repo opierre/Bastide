@@ -11,6 +11,7 @@ import '../../../core/widgets/monogram_avatar.dart';
 import '../../../core/widgets/note_line.dart';
 import '../../../core/widgets/status_text.dart';
 import '../../../core/widgets/summary_line.dart';
+import '../../../core/widgets/trend_line.dart';
 import '../../../l10n/app_localizations.dart';
 import '../application/placements_controller.dart';
 import '../domain/investment.dart';
@@ -141,7 +142,8 @@ class PlacementsListPane extends ConsumerWidget {
 
 /// « Valeur déclarée » at 40 px, then « Versements nets » and « Plus-value
 /// latente » at 20 px behind a vertical hairline (`00` §7 Summary line).
-/// Every figure is neutral; the gain carries its sign.
+/// Every figure is neutral, the gain with its sign; its trend line is
+/// coloured like the dashboard's (`00` §2.3).
 class _SummaryLine extends StatelessWidget {
   const _SummaryLine({required this.summary});
 
@@ -230,19 +232,12 @@ class _SummaryLine extends StatelessWidget {
                     )
                   : l10n.placementsNoValue,
               style: textTheme.displaySmall!,
-              // A neutral trend line: a gain is not income until withdrawn.
               below: !hasValue || gainBps == null
                   ? null
-                  : StatusText(
+                  : TrendLine(
                       key: const Key('placementsSummaryGainShare'),
-                      icon: switch (gainBps) {
-                        > 0 => AppIcons.trendingUp,
-                        < 0 => AppIcons.trendingDown,
-                        _ => AppIcons.minus,
-                      },
-                      label: l10n.placementsSummaryGainShare(
-                        gainPercentLabel(gainBps, locale),
-                      ),
+                      deltaPct: gainBps / 100,
+                      caption: l10n.placementsSummaryGainShare,
                     ),
             ),
           ),
