@@ -24,6 +24,7 @@ from app.features.categories.models import Category
 from app.features.categorization.models import CategorizationRun
 from app.features.goals.models import Goal, GoalAllocation, GoalImage
 from app.features.imports.models import ImportBatch
+from app.features.institutions.models import InstitutionLogo
 from app.features.mortgages.models import Mortgage, MortgageSimulation
 from app.features.networth.models import DeclaredBalance
 from app.features.placements.models import (
@@ -882,6 +883,13 @@ def _seed_the_rest(db: Session, ids: dict[str, str]) -> None:
         [
             AccountBalanceSnapshot(
                 account_id=account_id, period_end=date(2026, 7, 31), balance_minor=100_000
+            ),
+            InstitutionLogo(
+                user_id=user_id,
+                name_key="banque exemple",
+                image=png,
+                content_type="image/png",
+                updated_at=_NOW,
             ),
             RuleLogo(rule_id=rule_id, image=png, content_type="image/png", updated_at=_NOW),
             RulePackImport(user_id=user_id, builtin_id="fr-banques"),

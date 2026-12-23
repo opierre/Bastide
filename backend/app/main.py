@@ -25,6 +25,7 @@ from app.features.goals.router import router as goals_router
 from app.features.health.router import router as health_router
 from app.features.imports.router import router as imports_router
 from app.features.inference.router import router as inference_router
+from app.features.institutions.router import router as institutions_router
 from app.features.mortgages.router import router as mortgages_router
 from app.features.mortgages.simulations_router import router as simulations_router
 from app.features.networth.router import router as networth_router
@@ -87,6 +88,7 @@ def create_app() -> FastAPI:
     app.include_router(auth_router)
     app.include_router(accounts_router)
     app.include_router(banks_router)
+    app.include_router(institutions_router)
     app.include_router(imports_router)
     app.include_router(categories_router)
     app.include_router(rules_router)

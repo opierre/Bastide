@@ -136,6 +136,14 @@ erDiagram
         date balance_mismatch_as_of "nullable"
         datetime imported_at
     }
+    institution_logos {
+        text id PK
+        text user_id FK
+        text name_key
+        blob image
+        text content_type
+        datetime updated_at
+    }
     investment_movements {
         text id PK
         text investment_id FK
@@ -355,6 +363,7 @@ erDiagram
     users ||--o{ goals : "user_id"
     accounts ||--o{ import_batches : "account_id"
     users ||--o{ import_batches : "user_id"
+    users ||--o{ institution_logos : "user_id"
     investments ||--o{ investment_movements : "investment_id"
     transactions |o--o| investment_movements : "transaction_id"
     investments ||--o{ investment_valuations : "investment_id"
@@ -414,6 +423,10 @@ erDiagram
 ### `import_batches`
 
 - unique `(account_id, file_hash)`
+
+### `institution_logos`
+
+- unique `(user_id, name_key)`
 
 ### `investment_movements`
 

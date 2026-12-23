@@ -11,6 +11,7 @@ from app.features.categories import models as categories_models  # noqa: F401
 from app.features.categorization import models as categorization_models  # noqa: F401
 from app.features.goals import models as goals_models  # noqa: F401
 from app.features.imports import models as imports_models  # noqa: F401
+from app.features.institutions import models as institutions_models  # noqa: F401
 from app.features.mortgages import models as mortgages_models  # noqa: F401
 from app.features.networth import models as networth_models  # noqa: F401
 from app.features.placements import models as placements_models  # noqa: F401
