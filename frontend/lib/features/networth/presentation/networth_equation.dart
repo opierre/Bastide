@@ -1,21 +1,18 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../../../core/l10n/formats.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/amount_text.dart';
-import '../../../core/widgets/status_text.dart';
+import '../../../core/widgets/trend_line.dart';
 import '../../../l10n/app_localizations.dart';
 import '../domain/networth_summary.dart';
-import '../../../core/widgets/app_icon.dart';
 
 /// Block 1 of the Synthèse (`15-synthese.md` §1), read as a sum: « Actif »
 /// − « Passif » = « Patrimoine net ». Items bottom-aligned, 28 px apart.
 ///
 /// Every figure is neutral (`00` §2.3): net worth keeps `text` even when
-/// negative, with its U+2212. Its month change is a neutral status text, never
-/// `positive` or `negative`, because a net-worth move is not income.
+/// negative, with its U+2212. Only the trend line under it is coloured.
 class NetworthEquation extends StatelessWidget {
   const NetworthEquation({super.key, required this.summary});
 
@@ -24,7 +21,6 @@ class NetworthEquation extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final locale = Localizations.localeOf(context).toString();
     final textTheme = Theme.of(context).textTheme;
     final formats = AppFormats.of(context);
 
@@ -100,34 +96,22 @@ class NetworthEquation extends StatelessWidget {
             currency: summary.currency,
             style: textTheme.displayLarge!,
           ),
-          caption: _delta(l10n, locale),
+          caption: _trend(l10n),
         ),
       ],
     );
   }
 
-  /// « +1 977,78 € depuis avril »: this month against the one before, with
-  /// `trending-up`, `trending-down`, or `minus` when it did not move.
-  Widget? _delta(AppLocalizations l10n, String locale) {
-    final delta = summary.monthDeltaMinor;
+  /// « ↗ 0,6 % vs avril »: the last closed month against the one before, or
+  /// nothing without a percent (`00` §2.3).
+  Widget? _trend(AppLocalizations l10n) {
+    final deltaPct = summary.monthDeltaPct;
     final series = summary.series;
-    if (delta == null || series.length < 2) return null;
-    final since = DateFormat.MMMM(
-      locale,
-    ).format(series[series.length - 2].month);
-    return StatusText(
+    if (deltaPct == null || series.length < 2) return null;
+    return TrendLine(
       key: const Key('networthDelta'),
-      icon: switch (delta) {
-        > 0 => AppIcons.trendingUp,
-        < 0 => AppIcons.trendingDown,
-        _ => AppIcons.minus,
-      },
-      label: l10n.networthDeltaCaption(
-        AppFormats.forLocale(
-          locale,
-        ).money(delta, currency: summary.currency, signed: true),
-        since,
-      ),
+      deltaPct: deltaPct,
+      caption: l10n.networthDeltaCaption(series[series.length - 2].month),
     );
   }
 

@@ -89,7 +89,7 @@ class NetWorthService:
         """The summary as of `today`, with the series over every closed month before it.
 
         The series is built from month-end figures only: the current month has no snapshot,
-        so it is not in the series, and `month_delta_minor` compares the last two closed months.
+        so it is not in the series, and the month delta compares the last two closed months.
         """
         every_account = self._repository.accounts(user.id)
         accounts = [account for account in every_account if not account.archived]
@@ -148,6 +148,8 @@ class NetWorthService:
         ]
 
         series = self._series(user.id, every_account, holdings, loans, today, investments)
+        previous = series[-2].net_worth_minor if len(series) >= 2 else None
+        month_delta = None if previous is None else series[-1].net_worth_minor - previous
         return NetWorthSummary(
             assets=NetWorthAssets(
                 accounts_minor=accounts_minor,
@@ -157,9 +159,10 @@ class NetWorthService:
             liabilities=NetWorthLiabilities(mortgages_minor=mortgages_minor),
             net_worth_minor=accounts_minor + properties_minor + investments_minor - mortgages_minor,
             composition=composition,
-            month_delta_minor=(
-                series[-1].net_worth_minor - series[-2].net_worth_minor
-                if len(series) >= 2
+            month_delta_minor=month_delta,
+            month_delta_pct=(
+                month_delta / previous * 100
+                if month_delta is not None and previous is not None and previous > 0
                 else None
             ),
             series=series,

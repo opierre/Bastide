@@ -96,7 +96,9 @@ surfaces. The tokens ticket adds a test that recomputes this.
 - Trend lines: an icon (`trending-up`, `trending-down`, `minus`) plus an unsigned percent, in
   `positive` when the news is good and `negative` when it is bad (a rise in expenses is bad),
   `textSecondary` when flat, then a caption in `textTertiary`. The colour is the trend line's
-  alone: under an investment gain, the amount above stays neutral.
+  alone: under an investment gain or the net worth, the amount above stays neutral. With no
+  percent to state (no earlier period, or one the percent would mislead on, such as a zero or
+  negative net worth), there is no trend line: no placeholder, no amount in its place.
 
 ### 2.4 Category palette
 

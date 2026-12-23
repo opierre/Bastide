@@ -62,6 +62,9 @@ class NetWorthSummary(BaseModel):
     net_worth_minor: int
     composition: list[CompositionEntry]
     month_delta_minor: int | None
+    #: `month_delta_minor` in percent of the previous month; null when that month is zero or
+    #: negative, as a percentage of it means nothing.
+    month_delta_pct: float | None
     series: list[NetWorthPoint]
     property_values_held_flat: bool
     valued_on_oldest: date | None

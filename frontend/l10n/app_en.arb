@@ -1218,7 +1218,7 @@
   "propertiesColumnShare": "Share",
   "propertiesColumnHeldValue": "Held value",
   "propertiesArchivedLink": "{count, plural, =1{1 archived property} other{{count} archived properties}}",
-  "networthDeltaCaption": "{delta} since {month}",
+  "networthDeltaCaption": "vs {month}",
   "networthAssetsLabel": "Assets",
   "networthLiabilitiesLabel": "Liabilities",
   "networthLiabilitiesCaption": "{count, plural, =0{No loan} =1{1 loan, outstanding principal} other{{count} loans, outstanding principal}}",
