@@ -34,8 +34,7 @@ final institutionsProvider = FutureProvider<List<Institution>>((ref) async {
 final _logosByNameProvider = Provider<Map<String, LogoRef>>((ref) {
   final institutions = ref.watch(institutionsProvider).value ?? const [];
   return {
-    for (final institution in institutions)
-      if (institution.logo case final logo?) institution.name: logo,
+    for (final institution in institutions) institution.name: ?institution.logo,
   };
 });
 
