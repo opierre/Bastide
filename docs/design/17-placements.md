@@ -11,8 +11,8 @@ the values the user declares**. It connects to no broker and downloads no price.
   a statement whenever they want.
 - Bastide computes, and never stores: net payments (paid in − withdrawn), unrealised gain
   (last declared value − net payments), gain as a share of net payments, age since opening.
-- Every figure is neutral, the gain included (it is not income until it is withdrawn). A gain
-  carries its sign.
+- Every amount is neutral, the gain included (it is not income until it is withdrawn). A gain
+  carries its sign. Only the summary's trend line is coloured (`00` §2.3).
 - Money is signed integer minor units; one currency per user.
 - A placement is not an account: it has no import and no transactions of its own. A movement
   may be linked to an imported transaction (the transfer that funded it) for the user's
@@ -50,8 +50,8 @@ Flush panel, two panes: **list** (flexible, padding 24 32) · **inspector** (440
 ### List pane, top to bottom, 20 px apart
 1. **Summary line:** lead « Valeur déclarée » 40 px with « {n} placements · dernière valeur
    saisie le {date} » · « Versements nets » 20 px with « versé − retiré » · « Plus-value
-   latente » 20 px, neutral with its sign, with a neutral trend line « +16,1 % des
-   versements ».
+   latente » 20 px, neutral with its sign, with the dashboard's trend line (`00` §2.3):
+   `trending-up` « 16,1 % » in `positive`, then « des versements ».
 2. **Table**, rows 48 px:
 
 | Column | Content |
@@ -118,7 +118,7 @@ Clôturer keeps the ink primary: nothing is lost.
 | Populated | As above. |
 | Stale value | `warning` date in the row and the Banner. Stale limit: 4 months. |
 | Placement with no declared value | Value « — »; gain « — »; the chart shows net payments only and the note « Saisissez une valeur pour voir la plus-value. » |
-| Loss | Gain negative with `−`, still neutral. |
+| Loss | Gain negative with `−`, still neutral; the summary's trend line is `trending-down` in `negative`. |
 | Ceiling reached | Repère full, `over`; caption « Plafond de versement atteint. » |
 | Empty | Single pane, empty state: « Aucun placement » · « Suivez un PEA, une assurance vie ou un autre placement à partir des valeurs de vos relevés. » · primary « Nouveau placement ». |
 | Loading | Silhouettes of both panes. |

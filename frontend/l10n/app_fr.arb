@@ -7305,14 +7305,9 @@
   "@placementsSummaryGain": {
     "description": "Label of the summary line's unrealised gain figure."
   },
-  "placementsSummaryGainShare": "{percent} des versements",
+  "placementsSummaryGainShare": "des versements",
   "@placementsSummaryGainShare": {
-    "description": "Trend line under the unrealised gain: the gain as a share of net payments.",
-    "placeholders": {
-      "percent": {
-        "type": "String"
-      }
-    }
+    "description": "Caption of the trend line under the unrealised gain, after the percent: the gain as a share of net payments."
   },
   "placementsColumnPlacement": "Placement",
   "@placementsColumnPlacement": {

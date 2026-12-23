@@ -8744,11 +8744,11 @@ abstract class AppLocalizations {
   /// **'Plus-value latente'**
   String get placementsSummaryGain;
 
-  /// Trend line under the unrealised gain: the gain as a share of net payments.
+  /// Caption of the trend line under the unrealised gain, after the percent: the gain as a share of net payments.
   ///
   /// In fr, this message translates to:
-  /// **'{percent} des versements'**
-  String placementsSummaryGainShare(String percent);
+  /// **'des versements'**
+  String get placementsSummaryGainShare;
 
   /// Investments table column header.
   ///

@@ -1,4 +1,5 @@
 import 'package:bastide/core/l10n/formats.dart';
+import 'package:bastide/core/widgets/app_icon.dart';
 import 'package:bastide/core/widgets/app_table.dart';
 import 'package:bastide/core/widgets/repere_meter.dart';
 import 'package:bastide/features/placements/presentation/placements_screen.dart';
@@ -106,7 +107,6 @@ void main() {
       _text(tester, 'placementsSummaryGain'),
       _money(753500, signed: true),
     );
-    expect(find.text('+16,1 % des versements'), findsOneWidget);
 
     for (final header in [
       'Placement',
@@ -176,6 +176,47 @@ void main() {
     );
     expect(tester.takeException(), isNull);
   });
+
+  for (final (label, gainMinor, gainBps, icon, percent) in [
+    ('a gain', 753500, 1613, AppIcons.trendingUp, '16,1\u00A0%'),
+    ('a loss', -373600, -800, AppIcons.trendingDown, '8,0\u00A0%'),
+    ('a flat value', 0, 0, AppIcons.minus, '0,0\u00A0%'),
+  ]) {
+    testWidgets('$label reads as a trend under « Plus-value latente »', (
+      tester,
+    ) async {
+      _useSurface(tester);
+      await tester.pumpWidget(
+        _wrap(
+          PlacementsApi(
+            FakeApi(),
+            investments: specInvestments(),
+            summary: testInvestmentSummary(
+              declaredValueMinor: 4670000 + gainMinor,
+              unrealisedGainMinor: gainMinor,
+              gainBps: gainBps,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        _text(tester, 'placementsSummaryGain'),
+        _money(gainMinor, signed: true),
+      );
+      Finder inTrend(Finder finder) => find.descendant(
+        of: find.byKey(const Key('placementsSummaryGainShare')),
+        matching: finder,
+      );
+      expect(
+        inTrend(find.byWidgetPredicate((w) => w is AppIcon && w.icon == icon)),
+        findsOneWidget,
+      );
+      expect(inTrend(find.text(percent)), findsOneWidget);
+      expect(inTrend(find.text('des versements')), findsOneWidget);
+    });
+  }
 
   testWidgets('hovering the chart names a date, its value and net payments', (
     tester,
@@ -401,6 +442,7 @@ void main() {
     expect(find.text('Declared value'), findsWidgets);
     expect(find.text('Net payments'), findsWidgets);
     expect(find.text('Unrealised gain'), findsOneWidget);
+    expect(find.text('of net payments'), findsOneWidget);
     expect(find.text('Enter a value'), findsOneWidget);
     expect(find.text('Movements'), findsOneWidget);
     expect(find.textContaining('Versement'), findsNothing);

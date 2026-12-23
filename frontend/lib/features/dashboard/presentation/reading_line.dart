@@ -9,6 +9,7 @@ import '../../../core/widgets/motion/counting_text.dart';
 import '../../../core/widgets/repere_meter.dart';
 import '../../../core/widgets/status_text.dart';
 import '../../../core/widgets/summary_line.dart';
+import '../../../core/widgets/trend_line.dart';
 import '../../../l10n/app_localizations.dart';
 import '../domain/dashboard_summary.dart';
 import '../../../core/widgets/app_icon.dart';
@@ -53,8 +54,8 @@ class ReadingLine extends StatelessWidget {
       colorize: colorize,
       // No baseline month: no trend, rather than a flat 0 %.
       trend: hasData && deltaPct != null
-          ? _Trend(
-              id: id,
+          ? TrendLine(
+              key: Key('dashboardReadingTrend-$id'),
               deltaPct: deltaPct,
               riseIsBad: riseIsBad,
               caption: l10n.dashboardStatVsPreviousMonth(previous),
@@ -231,7 +232,7 @@ class _FigureItem extends StatelessWidget {
   final int? amountMinor;
   final String currency;
   final bool colorize;
-  final _Trend? trend;
+  final TrendLine? trend;
 
   @override
   Widget build(BuildContext context) {
@@ -270,75 +271,6 @@ class _FigureItem extends StatelessWidget {
     );
   }
 }
-
-/// « ↗ 2,1 % vs avril »: an icon for the direction, an unsigned percent in
-/// `positive` when the news is good and `negative` when it is bad, then the
-/// month compared with (`00` §2.3). Flat is `minus` in `textSecondary`.
-class _Trend extends StatelessWidget {
-  const _Trend({
-    required this.id,
-    required this.deltaPct,
-    required this.riseIsBad,
-    required this.caption,
-  });
-
-  final String id;
-  final double deltaPct;
-  final bool riseIsBad;
-  final String caption;
-
-  @override
-  Widget build(BuildContext context) {
-    final formats = AppFormats.of(context);
-    final textTheme = Theme.of(context).textTheme;
-    final color = trendColor(context, deltaPct, invert: riseIsBad);
-
-    return Row(
-      key: Key('dashboardReadingTrend-$id'),
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        AppIcon(
-          switch (deltaPct) {
-            > 0 => AppIcons.trendingUp,
-            < 0 => AppIcons.trendingDown,
-            _ => AppIcons.minus,
-          },
-          size: AppSizes.iconStatus,
-          color: color,
-        ),
-        const SizedBox(width: AppSpacing.xs),
-        Text(
-          formats.ratioPercent(deltaPct.abs() / 100, digits: 1),
-          key: Key('dashboardReadingDelta-$id'),
-          style: tabularNumberStyle(
-            textTheme.bodySmall!,
-          ).copyWith(color: color),
-        ),
-        const SizedBox(width: AppSpacing.xs),
-        Flexible(
-          child: Text(
-            caption,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: textTheme.bodySmall?.copyWith(
-              color: context.colors.textTertiary,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// The colour of a month-over-month movement: `positive` when it is good news,
-/// `negative` when it is bad, `textSecondary` when flat. [invert] is for a
-/// figure where a rise is the bad outcome (expenses).
-Color trendColor(BuildContext context, double delta, {bool invert = false}) =>
-    switch (delta) {
-      > 0 => invert ? context.colors.negative : context.colors.positive,
-      < 0 => invert ? context.colors.positive : context.colors.negative,
-      _ => context.colors.textSecondary,
-    };
 
 /// A signed number with one decimal and no unit: « +1,9 », « −0,4 ».
 String formatSignedMagnitude(double value, String locale) =>

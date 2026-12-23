@@ -1521,7 +1521,7 @@
   "placementsSummaryNetPayments": "Net payments",
   "placementsSummaryNetPaymentsCaption": "paid in − withdrawn",
   "placementsSummaryGain": "Unrealised gain",
-  "placementsSummaryGainShare": "{percent} of net payments",
+  "placementsSummaryGainShare": "of net payments",
   "placementsColumnPlacement": "Investment",
   "placementsColumnNetPayments": "Net payments",
   "placementsColumnValue": "Declared value",

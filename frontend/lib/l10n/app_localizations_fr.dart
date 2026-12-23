@@ -5616,9 +5616,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get placementsSummaryGain => 'Plus-value latente';
 
   @override
-  String placementsSummaryGainShare(String percent) {
-    return '$percent des versements';
-  }
+  String get placementsSummaryGainShare => 'des versements';
 
   @override
   String get placementsColumnPlacement => 'Placement';
