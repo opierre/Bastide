@@ -3,18 +3,16 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/pictures/picture_download.dart';
-import '../../../core/pictures/pictures.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_modal.dart';
 import '../../../core/widgets/institution_avatar.dart';
 import '../../../core/widgets/labeled_field.dart';
+import '../../../core/widgets/logo_url_modal.dart';
+import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/monogram_avatar.dart';
 import '../../../core/widgets/picture_crop_modal.dart';
-import '../../../core/widgets/primary_button.dart';
 import '../../../l10n/app_localizations.dart';
 import '../application/rule_logo_controller.dart';
-import '../application/rule_logo_url_controller.dart';
 import '../application/rules_controller.dart';
 
 /// The 22 px monogram the rules table and the matched rows show
@@ -69,7 +67,7 @@ class RuleLogoField extends ConsumerWidget {
     Future<void> fromUrl() async {
       final image = await showAppModal<ui.Image>(
         context: context,
-        builder: (_) => const _RuleLogoUrlModal(),
+        builder: (_) => const LogoUrlModal(),
       );
       if (image == null || !context.mounted) return;
       await crop(image);
@@ -81,7 +79,7 @@ class RuleLogoField extends ConsumerWidget {
           ? l10n.ruleFormLogoSaveFirst
           : l10n.ruleFormLogoHelper,
       errorText: switch (state.failure) {
-        final failure? => ruleLogoFailureText(l10n, failure),
+        final failure? => logoFailureText(l10n, failure),
         null => null,
       },
       // A new rule shows only the helper: there is no logo to preview yet.
@@ -133,18 +131,6 @@ class RuleLogoField extends ConsumerWidget {
   }
 }
 
-/// The localized reason a picture didn't become (or stop being) the logo.
-String ruleLogoFailureText(
-  AppLocalizations l10n,
-  PictureUploadFailure failure,
-) => switch (failure) {
-  PictureUploadFailure.tooLarge => l10n.ruleLogoTooLarge(
-    maxPictureUploadBytes ~/ (1024 * 1024),
-  ),
-  PictureUploadFailure.invalidType => l10n.ruleLogoInvalid,
-  PictureUploadFailure.generic => l10n.ruleLogoError,
-};
-
 /// The square crop step between picking a picture and making it the logo.
 class _RuleLogoCropModal extends ConsumerWidget {
   const _RuleLogoCropModal({required this.ruleId, required this.image});
@@ -164,102 +150,12 @@ class _RuleLogoCropModal extends ConsumerWidget {
       saveLabel: l10n.ruleLogoCropSave,
       busy: state.busy,
       failureMessage: switch (state.failure) {
-        final failure? => ruleLogoFailureText(l10n, failure),
+        final failure? => logoFailureText(l10n, failure),
         null => null,
       },
       onSave: (image, crop) => ref
           .read(ruleLogoControllerProvider.notifier)
           .upload(ruleId, image, crop),
-    );
-  }
-}
-
-/// The localized reason a picture couldn't be downloaded from an address.
-String ruleLogoDownloadFailureText(
-  AppLocalizations l10n,
-  PictureDownloadFailure failure,
-) => switch (failure) {
-  PictureDownloadFailure.invalidAddress => l10n.ruleLogoUrlInvalidAddress,
-  PictureDownloadFailure.unreachable => l10n.ruleLogoUrlUnreachable,
-  PictureDownloadFailure.tooLarge => l10n.ruleLogoUrlTooLarge(
-    maxPictureUploadBytes ~/ (1024 * 1024),
-  ),
-  PictureDownloadFailure.notAPicture => l10n.ruleLogoUrlNotAPicture,
-};
-
-/// « Logo depuis une adresse » (`08-categories-rules.md` §Other modals,
-/// app mockup `m-rules`), 420 px: the lead says what happens, one Geist Mono
-/// field for the address. Downloads once the user confirms and closes with
-/// the decoded picture, for the crop step; a refused download keeps it open
-/// with the reason under the field.
-class _RuleLogoUrlModal extends ConsumerStatefulWidget {
-  const _RuleLogoUrlModal();
-
-  @override
-  ConsumerState<_RuleLogoUrlModal> createState() => _RuleLogoUrlModalState();
-}
-
-class _RuleLogoUrlModalState extends ConsumerState<_RuleLogoUrlModal> {
-  final _address = TextEditingController();
-
-  @override
-  void dispose() {
-    _address.dispose();
-    super.dispose();
-  }
-
-  Future<void> _fetch() async {
-    final image = await ref
-        .read(ruleLogoUrlControllerProvider.notifier)
-        .fetch(_address.text);
-    if (image != null && mounted) Navigator.of(context).pop(image);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final state = ref.watch(ruleLogoUrlControllerProvider);
-    final busy = state.busy;
-    final error = switch (state.failure) {
-      final failure? => ruleLogoDownloadFailureText(l10n, failure),
-      null => null,
-    };
-    return AppModal(
-      key: const Key('ruleLogoUrlModal'),
-      title: l10n.ruleLogoUrlTitle,
-      subtitle: Text(l10n.ruleLogoUrlLead),
-      width: AppModalSizes.w420,
-      busy: busy,
-      // A pasted address is input like any other: the scrim no longer drops
-      // it.
-      dirty: _address.text.isNotEmpty,
-      onSubmit: _fetch,
-      actions: [
-        const AppModalCancel(key: Key('ruleLogoUrlCancel')),
-        PrimaryButton(
-          key: const Key('ruleLogoUrlFetch'),
-          label: l10n.ruleLogoUrlFetch,
-          isLoading: busy,
-          onPressed: busy ? null : _fetch,
-        ),
-      ],
-      child: LabeledField(
-        label: l10n.ruleLogoUrlLabel,
-        errorText: error,
-        child: TextField(
-          key: const Key('ruleLogoUrlField'),
-          controller: _address,
-          autofocus: true,
-          keyboardType: TextInputType.url,
-          style: context.textStyles.mono.copyWith(color: context.colors.text),
-          decoration:
-              (error == null
-                      ? const InputDecoration()
-                      : errorFieldDecoration(context))
-                  .copyWith(hintText: l10n.ruleLogoUrlHint),
-          onChanged: (_) => setState(() {}),
-        ),
-      ),
     );
   }
 }
