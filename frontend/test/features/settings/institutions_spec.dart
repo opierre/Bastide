@@ -30,19 +30,17 @@ final _png = base64Decode(
 
 Map<String, dynamic> _institution(
   String name, {
-  List<String>? names,
   int accounts = 0,
   int placements = 0,
   int loans = 0,
-  String? logoId,
+  bool logo = false,
 }) => {
+  'id': 'id-$name',
   'name': name,
-  'names': names ?? [name],
   'account_count': accounts,
   'placement_count': placements,
   'loan_count': loans,
-  'logo_id': logoId,
-  'logo_updated_at': logoId == null ? null : '2026-05-14T10:00:00Z',
+  'logo_updated_at': logo ? '2026-05-14T10:00:00Z' : null,
 };
 
 final _logo = find.byKey(const Key('institutionAvatarLogo'));
@@ -67,7 +65,7 @@ void main() {
     imaging = _MockPictureImaging();
     api.reply(
       'GET',
-      '/institutions/logos/:id',
+      '/institutions/:id/logo',
       ApiBytesResponse(bytes: _png, headers: const {}),
     );
   });
@@ -113,7 +111,7 @@ void main() {
     tester,
   ) async {
     api.reply('GET', '/institutions', [
-      _institution('Banque Montclar', accounts: 2, placements: 1, logoId: 'l1'),
+      _institution('Banque Montclar', accounts: 2, placements: 1, logo: true),
       _institution('Crédit Rivage', accounts: 1, loans: 1),
     ]);
     await open(tester);
@@ -140,14 +138,14 @@ void main() {
     api.reply('GET', '/institutions', [
       _institution('Crédit Rivage', accounts: 1, placements: 1, loans: 1),
     ]);
-    api.on('PATCH', '/institutions', (_) {
+    api.on('PATCH', '/institutions/:id', (_) {
       api.reply('GET', '/institutions', [
         _institution(
           'Banque du Rivage',
           accounts: 1,
           placements: 1,
           loans: 1,
-          logoId: 'l1',
+          logo: true,
         ),
       ]);
       return null;
@@ -170,12 +168,15 @@ void main() {
 
     expect(_in('institutionEditModal', _logo), findsOneWidget);
     expect(find.text('Remplacer…'), findsOneWidget);
-    expect(api.callsTo('PATCH', '/institutions'), isEmpty);
+    expect(api.callsTo('PATCH', '/institutions/:id'), isEmpty);
 
     await save(tester);
 
-    expect(api.lastBody('PATCH', '/institutions'), {
-      'institution': 'Crédit Rivage',
+    expect(
+      api.callsTo('PATCH', '/institutions/:id').last.params['id'],
+      'id-Crédit Rivage',
+    );
+    expect(api.lastBody('PATCH', '/institutions/:id'), {
       'name': 'Banque du Rivage',
       'merge': false,
       'logo': base64Encode(_png),
@@ -186,9 +187,9 @@ void main() {
 
   testWidgets('a removed logo is dropped on save', (tester) async {
     api.reply('GET', '/institutions', [
-      _institution('Crédit Rivage', accounts: 1, logoId: 'l1'),
+      _institution('Crédit Rivage', accounts: 1, logo: true),
     ]);
-    api.reply('PATCH', '/institutions');
+    api.reply('PATCH', '/institutions/:id');
     await open(tester);
     await edit(tester, 'Crédit Rivage');
 
@@ -197,7 +198,7 @@ void main() {
     expect(_in('institutionEditModal', find.text('CR')), findsOneWidget);
     await save(tester);
 
-    final body = api.lastBody('PATCH', '/institutions');
+    final body = api.lastBody('PATCH', '/institutions/:id');
     expect(body.containsKey('logo'), isTrue);
     expect(body['logo'], isNull);
   });
@@ -206,10 +207,10 @@ void main() {
     tester,
   ) async {
     api.reply('GET', '/institutions', [
-      _institution('Banque Montclar', accounts: 1, logoId: 'l1'),
+      _institution('Banque Montclar', accounts: 1, logo: true),
       _institution('Montclar', placements: 1),
     ]);
-    api.on('PATCH', '/institutions', (call) {
+    api.on('PATCH', '/institutions/:id', (call) {
       if (call.json['merge'] == true) return null;
       throw const ApiFailure(
         code: 'INSTITUTION_EXISTS',
@@ -241,7 +242,7 @@ void main() {
     await save(tester);
     await save(tester);
 
-    expect(api.lastBody('PATCH', '/institutions')['merge'], isTrue);
+    expect(api.lastBody('PATCH', '/institutions/:id')['merge'], isTrue);
     expect(find.byKey(const Key('institutionEditModal')), findsNothing);
   });
 
@@ -255,7 +256,7 @@ void main() {
     api.reply('GET', '/institutions', [
       _institution('Crédit Rivage', accounts: 1),
     ]);
-    api.fail('PATCH', '/institutions');
+    api.fail('PATCH', '/institutions/:id');
     await open(tester);
     await edit(tester, 'Crédit Rivage');
     final name = find.byKey(const Key('institutionEditName'));
@@ -270,7 +271,7 @@ void main() {
     await tester.enterText(name, '  ');
     await save(tester);
     expect(find.text('Saisissez un nom.'), findsOneWidget);
-    expect(api.callsTo('PATCH', '/institutions'), isEmpty);
+    expect(api.callsTo('PATCH', '/institutions/:id'), isEmpty);
 
     await tester.enterText(name, 'Rivage');
     await save(tester);
@@ -306,9 +307,7 @@ void main() {
     expect(find.text('No institutions yet'), findsOneWidget);
   });
 
-  testWidgets('an account shows its institution’s logo however it is spelt', (
-    tester,
-  ) async {
+  testWidgets('an account shows its institution’s logo', (tester) async {
     useDesktopSurface(tester);
     final day = DateTime.utc(2026, 5, 14);
     Account account(String id, String institution) => Account(
@@ -325,16 +324,11 @@ void main() {
     );
     api.reply('GET', '/accounts', [
       accountJson(account('a1', 'Crédit Rivage')),
-      accountJson(account('a2', 'credit rivage')),
+      accountJson(account('a2', 'Crédit Rivage')),
       accountJson(account('a3', 'Banque Montclar')),
     ]);
     api.reply('GET', '/institutions', [
-      _institution(
-        'Crédit Rivage',
-        names: ['Crédit Rivage', 'credit rivage'],
-        accounts: 2,
-        logoId: 'l1',
-      ),
+      _institution('Crédit Rivage', accounts: 2, logo: true),
       _institution('Banque Montclar', accounts: 1),
     ]);
     await pumpPanel(tester, const Scaffold(body: AccountsScreen()), api: api);

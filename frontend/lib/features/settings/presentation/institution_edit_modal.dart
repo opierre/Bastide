@@ -22,7 +22,7 @@ import '../data/institutions_repository.dart';
 import 'institutions_section.dart';
 
 /// « Modifier l’établissement » (`09-settings.md` §Établissements), 480 px:
-/// the name, written on everything that names the institution, and the logo.
+/// the name and the logo, shown on everything held at the institution.
 /// Both wait for « Enregistrer ».
 ///
 /// A name that is another institution's is not an error: the form then says
@@ -101,7 +101,7 @@ class _InstitutionEditModalState extends ConsumerState<InstitutionEditModal>
       () async {
         try {
           await _controller.save(
-            widget.institution.name,
+            widget.institution.id,
             name: name,
             merge: _existing != null,
             logo: _logo,

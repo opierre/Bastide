@@ -1,25 +1,24 @@
 """Business logic for institutions: listing them, renaming, merging and their logos."""
 
-from collections import Counter
 from collections.abc import Callable
 from datetime import UTC, datetime
 
 from app.core.errors import ConflictError, NotFoundError
 from app.features.institutions.matching import institution_key
-from app.features.institutions.models import InstitutionLogo
+from app.features.institutions.models import Institution, InstitutionLogo
 from app.features.institutions.repository import InstitutionRepository
 from app.features.institutions.schemas import InstitutionRead, InstitutionUpdate
 from app.features.rules.logos import LOGO_CONTENT_TYPE, normalize_logo
 
 
 class InstitutionNotFoundError(NotFoundError):
-    """Raised when none of the user's accounts, placements or loans names the institution."""
+    """Raised when the institution doesn't exist, or belongs to another user."""
 
     code = "INSTITUTION_NOT_FOUND"
 
 
 class InstitutionLogoNotFoundError(NotFoundError):
-    """Raised when the logo doesn't exist, or belongs to another user."""
+    """Raised when the institution has no logo."""
 
     code = "INSTITUTION_LOGO_NOT_FOUND"
 
@@ -31,7 +30,7 @@ class InstitutionExistsError(ConflictError):
 
 
 class InstitutionService:
-    """An institution is every account, placement and loan whose name shares one key."""
+    """The institutions a user's accounts, placements and loans point at."""
 
     def __init__(
         self,
@@ -42,103 +41,86 @@ class InstitutionService:
         self._clock = clock
 
     def list_for_user(self, user_id: str) -> list[InstitutionRead]:
-        """The user's institutions, in name order."""
-        by_key = self._by_key(user_id)
-        return [by_key[key] for key in sorted(by_key)]
+        """The user's institutions in use, in name order."""
+        counts = self._repository.use_counts(user_id)
+        return [
+            _read(institution, counts[institution.id])
+            for institution in self._repository.list_for_user(user_id)
+            if institution.id in counts
+        ]
 
-    def update(self, user_id: str, data: InstitutionUpdate) -> InstitutionRead:
-        """Rename an institution everywhere it appears and change its logo, all or nothing.
+    def update(self, user_id: str, institution_id: str, data: InstitutionUpdate) -> InstitutionRead:
+        """Rename an institution and change its logo, all or nothing.
 
-        A name that belongs to another institution merges the two: the other keeps its name,
-        and its logo unless it has none.
+        A name that belongs to another institution merges the two: the other one stays, with
+        its name, and its logo unless it has none.
 
         Raises:
-            InstitutionNotFoundError: the user has no such institution.
+            InstitutionNotFoundError: no such institution, or it belongs to another user.
             InstitutionExistsError: the name is another institution's, without `merge`.
             RuleLogoTooLargeError: the picture or its pixel count is over the limit.
             RuleLogoInvalidImageError: the bytes aren't a PNG, JPEG or WebP picture.
         """
-        institutions = self._by_key(user_id)
-        key, new_key = institution_key(data.institution), institution_key(data.name)
-        if key not in institutions:
-            raise InstitutionNotFoundError("Institution not found.")
-        other = institutions.get(new_key) if new_key != key else None
-        if other is not None and not data.merge:
+        institution = self._owned(user_id, institution_id)
+        key = institution_key(data.name)
+        other = self._repository.find_by_key(user_id, key) if key != institution.name_key else None
+        merging = other is not None and self._repository.in_use(other)
+        if other is not None and merging and not data.merge:
             raise InstitutionExistsError(
                 "Another institution has this name.",
-                details={"name": other.name, "has_logo": other.logo_id is not None},
+                details={"name": other.name, "has_logo": other.logo is not None},
             )
 
         if "logo" in data.model_fields_set:
-            self._set_logo(user_id, key, data.logo)
-        if new_key != key:
-            self._move_logo(user_id, key, new_key, merging=other is not None)
-        self._repository.rename(user_id, key, other.name if other is not None else data.name)
+            self._set_logo(institution, data.logo)
+        if other is not None and merging:
+            if other.logo is None and institution.logo is not None:
+                self._set_logo(other, institution.logo.image)
+            self._repository.repoint(institution, other)
+            self._repository.delete(institution)
+            institution = other
+        else:
+            if other is not None:  # nothing points at it any more: it only holds the name
+                self._repository.delete(other)
+            institution.name, institution.name_key = data.name, key
         self._repository.commit()
-        return self._by_key(user_id)[new_key]
+        return _read(institution, self._repository.use_counts(user_id)[institution.id])
 
-    def get_logo(self, user_id: str, logo_id: str) -> InstitutionLogo:
-        """A logo with its bytes.
+    def get_logo(self, user_id: str, institution_id: str) -> InstitutionLogo:
+        """An institution's logo with its bytes.
 
         Raises:
-            InstitutionLogoNotFoundError: no such logo, or it belongs to another user.
+            InstitutionNotFoundError: no such institution, or it belongs to another user.
+            InstitutionLogoNotFoundError: it has no logo.
         """
-        logo = self._repository.get_logo(user_id, logo_id)
+        logo = self._owned(user_id, institution_id).logo
         if logo is None:
             raise InstitutionLogoNotFoundError("Logo not found.")
         return logo
 
-    def _by_key(self, user_id: str) -> dict[str, InstitutionRead]:
-        accounts = self._repository.account_names(user_id)
-        placements = self._repository.placement_names(user_id)
-        loans = self._repository.loan_names(user_id)
-        spellings: dict[str, Counter[str]] = {}
-        for name in (*accounts, *placements, *loans):
-            if key := institution_key(name):  # an account may carry a blank name
-                spellings.setdefault(key, Counter())[name] += 1
-        logos = self._repository.logos(user_id)
+    def _owned(self, user_id: str, institution_id: str) -> Institution:
+        institution = self._repository.get_for_user(institution_id, user_id)
+        if institution is None:
+            raise InstitutionNotFoundError("Institution not found.")
+        return institution
 
-        def count(names: list[str], used: Counter[str]) -> int:
-            return sum(name in used for name in names)
-
-        return {
-            key: InstitutionRead(
-                name=used.most_common(1)[0][0].strip(),
-                names=list(used),
-                account_count=count(accounts, used),
-                placement_count=count(placements, used),
-                loan_count=count(loans, used),
-                logo_id=logos[key].id if key in logos else None,
-                logo_updated_at=logos[key].updated_at if key in logos else None,
-            )
-            for key, used in spellings.items()
-        }
-
-    def _set_logo(self, user_id: str, key: str, picture: bytes | None) -> None:
-        image = normalize_logo(picture) if picture is not None else None
-        current = self._repository.logos(user_id).get(key)
-        if current is not None:
-            self._repository.delete_logo(current)
-        if image is not None:
-            self._repository.add_logo(
-                InstitutionLogo(
-                    user_id=user_id,
-                    name_key=key,
-                    image=image,
-                    content_type=LOGO_CONTENT_TYPE,
-                    updated_at=self._clock(),
-                )
-            )
-
-    def _move_logo(self, user_id: str, key: str, new_key: str, *, merging: bool) -> None:
-        logos = self._repository.logos(user_id)
-        moving, there = logos.get(key), logos.get(new_key)
-        if there is not None and merging:
-            if moving is not None:
-                self._repository.delete_logo(moving)
+    def _set_logo(self, institution: Institution, picture: bytes | None) -> None:
+        if picture is None:
+            institution.logo = None
             return
-        if there is not None:
-            # Left behind by an institution nothing names any more: not this one's logo.
-            self._repository.delete_logo(there)
-        if moving is not None:
-            moving.name_key = new_key
+        image = normalize_logo(picture)
+        logo = institution.logo or InstitutionLogo(content_type=LOGO_CONTENT_TYPE)
+        logo.image, logo.updated_at = image, self._clock()
+        institution.logo = logo
+
+
+def _read(institution: Institution, counts: tuple[int, int, int]) -> InstitutionRead:
+    accounts, placements, loans = counts
+    return InstitutionRead(
+        id=institution.id,
+        name=institution.name,
+        account_count=accounts,
+        placement_count=placements,
+        loan_count=loans,
+        logo_updated_at=institution.logo.updated_at if institution.logo is not None else None,
+    )

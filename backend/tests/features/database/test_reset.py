@@ -15,6 +15,7 @@ from app.features.categories.models import Category
 from app.features.categorization.models import CategorizationRun
 from app.features.goals.models import Goal, GoalAllocation
 from app.features.imports.models import ImportBatch
+from app.features.institutions.repository import institution_named
 from app.features.mortgages.models import Mortgage, MortgageSimulation
 from app.features.placements.models import (
     Investment,
@@ -55,7 +56,7 @@ def _seed(db: Session, email: str) -> dict[str, str]:
         user_id=user.id,
         name="Compte courant",
         type="checking",
-        institution="BNP",
+        institution=institution_named(db, user.id, "Banque Exemple"),
         currency="EUR",
         opening_balance_minor=100_000,
         cached_balance_minor=95_766,
@@ -137,7 +138,7 @@ def _seed(db: Session, email: str) -> dict[str, str]:
     loan = Mortgage(
         user_id=user.id,
         label="Résidence principale",
-        lender="Crédit Agricole",
+        lender=institution_named(db, user.id, "Crédit Rivage"),
         property_id=home.id,
         kind="mortgage",
         repayment_type="constant_payment",
@@ -327,7 +328,7 @@ def test_reset_deletes_the_placements_and_their_history(client: TestClient, tmp_
         pea = Investment(
             user_id=ids["user"],
             name="PEA Bourse",
-            institution="Banque Exemple",
+            institution=institution_named(db, ids["user"], "Banque Exemple"),
             envelope="pea",
             opened_on=date(2023, 3, 10),
             currency="EUR",

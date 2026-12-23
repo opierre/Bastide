@@ -26,7 +26,6 @@ erDiagram
         text user_id FK
         text name
         text type
-        text institution
         text currency
         text ofx_account_id "nullable"
         int opening_balance_minor
@@ -36,6 +35,7 @@ erDiagram
         datetime created_at
         datetime updated_at
         date archived_on "nullable"
+        text institution_id FK
     }
     auth_tokens {
         text id PK
@@ -137,12 +137,16 @@ erDiagram
         datetime imported_at
     }
     institution_logos {
-        text id PK
-        text user_id FK
-        text name_key
+        text institution_id PK, FK
         blob image
         text content_type
         datetime updated_at
+    }
+    institutions {
+        text id PK
+        text user_id FK
+        text name
+        text name_key
     }
     investment_movements {
         text id PK
@@ -169,13 +173,13 @@ erDiagram
         text id PK
         text user_id FK
         text name
-        text institution
         text envelope
         date opened_on
         date closed_on "nullable"
         text currency
         datetime created_at
         datetime updated_at
+        text institution_id FK
     }
     mortgage_simulations {
         text id PK
@@ -195,7 +199,6 @@ erDiagram
         text id PK
         text user_id FK
         text label
-        text lender
         text property_id FK "nullable"
         text kind
         text repayment_type
@@ -209,6 +212,7 @@ erDiagram
         datetime created_at
         datetime updated_at
         date ended_on "nullable"
+        text lender_id FK
     }
     properties {
         text id PK
@@ -346,6 +350,7 @@ erDiagram
         datetime updated_at
     }
     accounts ||--o{ account_balance_snapshots : "account_id"
+    institutions ||--o{ accounts : "institution_id"
     accounts |o--o{ accounts : "settlement_account_id"
     users ||--o{ accounts : "user_id"
     users ||--o{ auth_tokens : "user_id"
@@ -363,12 +368,15 @@ erDiagram
     users ||--o{ goals : "user_id"
     accounts ||--o{ import_batches : "account_id"
     users ||--o{ import_batches : "user_id"
-    users ||--o{ institution_logos : "user_id"
+    institutions ||--o{ institution_logos : "institution_id"
+    users ||--o{ institutions : "user_id"
     investments ||--o{ investment_movements : "investment_id"
     transactions |o--o| investment_movements : "transaction_id"
     investments ||--o{ investment_valuations : "investment_id"
+    institutions ||--o{ investments : "institution_id"
     users ||--o{ investments : "user_id"
     users ||--o{ mortgage_simulations : "user_id"
+    institutions ||--o{ mortgages : "lender_id"
     properties |o--o{ mortgages : "property_id"
     users ||--o{ mortgages : "user_id"
     users ||--o{ properties : "user_id"
@@ -425,6 +433,10 @@ erDiagram
 - unique `(account_id, file_hash)`
 
 ### `institution_logos`
+
+- `institution_id` → `institutions` on delete cascade
+
+### `institutions`
 
 - unique `(user_id, name_key)`
 

@@ -187,7 +187,7 @@ def to_read(mortgage: Mortgage, schedule: Schedule, currency: str, today: date) 
     return MortgageRead(
         id=mortgage.id,
         label=mortgage.label,
-        lender=mortgage.lender,
+        lender=mortgage.lender.name,
         property_id=mortgage.property_id,
         # ty: ignore[invalid-argument-type] — the columns are plain str; the Literals are
         # enforced by the create/update schemas, which are the only writers of these fields.
@@ -251,8 +251,13 @@ class MortgageService:
             MortgageFeesExceedPrincipalError: the fees are not smaller than the principal.
             MortgageNonAmortizingError: the instalment does not repay the principal.
         """
-        mortgage = Mortgage(user_id=user.id, status=ACTIVE, **data.model_dump())
         self._check_property(user.id, data.property_id)
+        mortgage = Mortgage(
+            user_id=user.id,
+            status=ACTIVE,
+            lender=self._repository.institution(user.id, data.lender),
+            **data.model_dump(exclude={"lender"}),
+        )
         schedule = self._validated_schedule(mortgage)
         return self._detail(self._repository.add(mortgage), user.currency, today, schedule)
 
@@ -289,6 +294,8 @@ class MortgageService:
                 mortgage.ended_on = None
             elif mortgage.ended_on is None:
                 mortgage.ended_on = today
+        if data.lender is not None:
+            changes["lender"] = self._repository.institution(user.id, data.lender)
         for field, value in changes.items():
             setattr(mortgage, field, value)
         return self._detail(self._repository.save(mortgage), user.currency, today, schedule)

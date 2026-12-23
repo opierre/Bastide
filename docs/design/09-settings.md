@@ -90,9 +90,10 @@ name order. One row each, top hairline, padding 14 0: large monogram or logo · 
 its use, 12 `textTertiary` (« 1 compte · 1 crédit ») · secondary « Modifier » on the right.
 « Modifier » is the only button, with or without a logo.
 
-An institution has no record of its own: it is the name typed on accounts, placements and loans.
-Names that differ only by capitals, accents, spaces or the shape of the apostrophe are one
-institution. Its logo shows wherever it appears: Comptes, account detail, Placements, Crédits,
+An institution is created by naming it on an account, a placement or a loan. A name that differs
+from an existing one only by capitals, accents, spaces or the shape of the apostrophe is that
+institution, and takes its spelling: only « Modifier » changes it. Once nothing names it, it leaves
+the list. Its logo shows wherever it appears: Comptes, account detail, Placements, Crédits,
 Imports and their forms.
 
 **Edit modal** (480 px): title « Modifier l’établissement ».

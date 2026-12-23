@@ -26,12 +26,13 @@ async def list_institutions(
     service: Annotated[InstitutionService, Depends(_service)],
     user: Annotated[User, Depends(get_current_user)],
 ) -> list[InstitutionRead]:
-    """List the institutions the caller's accounts, placements and loans name, each once."""
+    """List the institutions the caller's accounts, placements and loans point at, in name order."""
     return service.list_for_user(user.id)
 
 
-@router.patch("", response_model=InstitutionRead)
+@router.patch("/{institution_id}", response_model=InstitutionRead)
 async def update_institution(
+    institution_id: str,
     payload: InstitutionUpdate,
     service: Annotated[InstitutionService, Depends(_service)],
     user: Annotated[User, Depends(get_current_user)],
@@ -41,20 +42,20 @@ async def update_institution(
     409 `INSTITUTION_EXISTS` when the name is another institution's: send `merge` to make the
     two one.
     """
-    return service.update(user.id, payload)
+    return service.update(user.id, institution_id, payload)
 
 
 @router.get(
-    "/logos/{logo_id}",
+    "/{institution_id}/logo",
     response_class=Response,
     responses={200: {"content": {"image/png": {}}}, 304: {"description": "Not modified"}},
 )
 async def get_institution_logo(
-    logo_id: str,
+    institution_id: str,
     service: Annotated[InstitutionService, Depends(_service)],
     user: Annotated[User, Depends(get_current_user)],
     if_none_match: Annotated[str | None, Header()] = None,
 ) -> Response:
     """Return an institution's logo, or 304 when the caller's cached copy is still current."""
-    logo = service.get_logo(user.id, logo_id)
+    logo = service.get_logo(user.id, institution_id)
     return image_response(logo.image, logo.content_type, logo.updated_at, if_none_match)

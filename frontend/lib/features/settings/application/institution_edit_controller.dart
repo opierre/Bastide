@@ -34,14 +34,14 @@ class InstitutionEditController extends Notifier<InstitutionEditState> {
       _picture(() => ref.read(pictureImagingProvider).cropToPng(image, crop));
 
   Future<void> save(
-    String institution, {
+    String id, {
     required String name,
     required bool merge,
     LogoChange? logo,
   }) async {
     await ref
         .read(institutionsRepositoryProvider)
-        .update(institution, name: name, merge: merge, logo: logo);
+        .update(id, name: name, merge: merge, logo: logo);
     ref.reportChange(DataChange.institutions);
   }
 

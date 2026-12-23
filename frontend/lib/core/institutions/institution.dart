@@ -2,24 +2,22 @@ import 'package:flutter/foundation.dart';
 
 import '../logos/logo_ref.dart';
 
-/// A bank or investment company named by at least one account, placement or
-/// loan. It has no record of its own: the backend groups the names the user
-/// typed, whatever their case, accents or spacing.
+/// A bank or investment company at least one account, placement or loan is
+/// held at. The forms take its name; the backend finds or creates it,
+/// whatever the case, accents or spacing typed.
 @immutable
 class Institution {
   const Institution({
+    required this.id,
     required this.name,
-    required this.names,
     required this.accountCount,
     required this.placementCount,
     required this.loanCount,
     this.logo,
   });
 
+  final String id;
   final String name;
-
-  /// Every spelling in use, [name] included.
-  final List<String> names;
   final int accountCount;
   final int placementCount;
   final int loanCount;

@@ -4,9 +4,10 @@ from datetime import UTC, date, datetime
 from uuid import uuid4
 
 from sqlalchemy import Boolean, Date, ForeignKey, Integer, String, UniqueConstraint
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.db import Base, UtcDateTime
+from app.features.institutions.models import Institution
 
 
 class Account(Base):
@@ -25,7 +26,10 @@ class Account(Base):
     user_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.id"), index=True)
     name: Mapped[str] = mapped_column(String(255))
     type: Mapped[str] = mapped_column(String(20))
-    institution: Mapped[str] = mapped_column(String(255))
+    institution_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("institutions.id", name="fk_accounts_institution_id")
+    )
+    institution: Mapped[Institution] = relationship(lazy="joined", innerjoin=True)
     currency: Mapped[str] = mapped_column(String(3))
     # Lookups are always user-scoped, so the unique constraint's index covers them.
     ofx_account_id: Mapped[str | None] = mapped_column(String(255), nullable=True)

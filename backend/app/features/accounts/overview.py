@@ -143,7 +143,7 @@ class AccountOverviewService:
                 LinkedCard(
                     id=card.id,
                     name=card.name,
-                    institution=card.institution,
+                    institution=card.institution.name,
                     card_last_digits=card_digits(card),
                     cycle_amount_minor=cards.open_cycle(card.id, today),
                     next_debit_date=next_debit_date(last),

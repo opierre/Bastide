@@ -17,18 +17,17 @@ class InstitutionsRepository {
 
   final ApiClient _apiClient;
 
-  /// Renames [institution] everywhere it appears and applies [logo], in one
-  /// write. A [name] that is another institution's is refused with
-  /// `INSTITUTION_EXISTS` unless [merge] says the two are one.
+  /// Renames the institution [id] and applies [logo], in one write. A [name]
+  /// that is another institution's is refused with `INSTITUTION_EXISTS` unless
+  /// [merge] says the two are one.
   Future<void> update(
-    String institution, {
+    String id, {
     required String name,
     required bool merge,
     LogoChange? logo,
   }) => _apiClient.patch(
-    '/institutions',
+    '/institutions/$id',
     body: {
-      'institution': institution,
       'name': name,
       'merge': merge,
       // Left out, the logo is kept; null removes it.

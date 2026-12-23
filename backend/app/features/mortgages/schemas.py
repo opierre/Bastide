@@ -5,6 +5,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.features.institutions.schemas import InstitutionName
+
 #: The credit product the panel prints on every card. A label, never an engine input.
 MortgageKind = Literal["mortgage", "works", "consumer", "auto"]
 
@@ -36,7 +38,7 @@ class MortgageCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     label: str = Field(min_length=1, max_length=255)
-    lender: str = Field(min_length=1, max_length=255)
+    lender: InstitutionName
     kind: MortgageKind
     repayment_type: RepaymentTypeName
     principal_minor: int = Field(gt=0, le=MAX_AMOUNT_MINOR)
@@ -58,7 +60,7 @@ class MortgageUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     label: str | None = Field(default=None, min_length=1, max_length=255)
-    lender: str | None = Field(default=None, min_length=1, max_length=255)
+    lender: InstitutionName | None = None
     kind: MortgageKind | None = None
     repayment_type: RepaymentTypeName | None = None
     principal_minor: int | None = Field(default=None, gt=0, le=MAX_AMOUNT_MINOR)

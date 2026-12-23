@@ -26,6 +26,7 @@ from app.features.categories.models import Category
 from app.features.categorization.runner import get_client_factory
 from app.features.imports.models import ImportBatch
 from app.features.inference.client import Message
+from app.features.institutions.repository import institution_named
 from app.features.settings.models import UserSettings
 from app.features.transactions.models import Transaction
 
@@ -142,12 +143,13 @@ def seed_ledger(
                 user_id=user_id,
                 name="Compte courant",
                 type="checking",
-                institution="BNP",
+                institution=institution_named(db, user_id, "Banque Exemple"),
                 currency="EUR",
                 opening_balance_minor=0,
                 cached_balance_minor=0,
             )
         )
+        db.flush()
         db.add(
             ImportBatch(
                 id=batch_id,

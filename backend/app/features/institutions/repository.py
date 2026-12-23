@@ -1,17 +1,45 @@
-"""Data access for institutions: the names accounts, placements and loans hold, and the logos.
+"""Data access for institutions and their logos. The only place these tables are queried."""
 
-The only place `institution_logos` is queried. Names belong to three other features' rows;
-renaming writes them all here so the change lands in one transaction.
-"""
-
-from sqlalchemy import select
-from sqlalchemy.orm import Session, undefer
+from sqlalchemy import func, select, update
+from sqlalchemy.orm import Session, selectinload
 
 from app.features.accounts.models import Account
 from app.features.institutions.matching import institution_key
-from app.features.institutions.models import InstitutionLogo
+from app.features.institutions.models import Institution
 from app.features.mortgages.models import Mortgage
 from app.features.placements.models import Investment
+
+#: The rows pointing at an institution, and the column that does.
+_USES = (
+    (Account, Account.institution_id),
+    (Investment, Investment.institution_id),
+    (Mortgage, Mortgage.lender_id),
+)
+
+
+def _in_use(db: Session, institution_id: str) -> bool:
+    return any(
+        db.scalar(select(column).where(column == institution_id).limit(1)) is not None
+        for _, column in _USES
+    )
+
+
+def institution_named(db: Session, user_id: str, name: str) -> Institution:
+    """The user's institution called `name`, created when they have none. Not committed.
+
+    Names are matched by `institution_key`, and one in use keeps the spelling it has: only a
+    rename changes it, for everything that points at it.
+    """
+    key = institution_key(name)
+    found = db.scalar(
+        select(Institution).where(Institution.user_id == user_id, Institution.name_key == key)
+    )
+    if found is None:
+        found = Institution(user_id=user_id, name=name, name_key=key)
+        db.add(found)
+    elif found.name != name and not _in_use(db, found.id):
+        found.name = name
+    return found
 
 
 class InstitutionRepository:
@@ -20,49 +48,66 @@ class InstitutionRepository:
     def __init__(self, db: Session) -> None:
         self._db = db
 
-    def account_names(self, user_id: str) -> list[str]:
-        """The institution of each account, archived ones included: a rename covers them too."""
-        return list(self._db.scalars(select(Account.institution).where(Account.user_id == user_id)))
-
-    def placement_names(self, user_id: str) -> list[str]:
+    def list_for_user(self, user_id: str) -> list[Institution]:
+        """Every institution of the user's with its logo, in name order, unused ones included."""
         return list(
-            self._db.scalars(select(Investment.institution).where(Investment.user_id == user_id))
+            self._db.scalars(
+                select(Institution)
+                .where(Institution.user_id == user_id)
+                .order_by(Institution.name_key)
+                .options(selectinload(Institution.logo))
+            )
         )
 
-    def loan_names(self, user_id: str) -> list[str]:
-        return list(self._db.scalars(select(Mortgage.lender).where(Mortgage.user_id == user_id)))
-
-    def rename(self, user_id: str, key: str, name: str) -> None:
-        """Write `name` on every row whose institution matches `key`. Not committed."""
-        for model in (Account, Investment):
-            for row in self._db.scalars(select(model).where(model.user_id == user_id)):
-                if institution_key(row.institution) == key:
-                    row.institution = name
-        for loan in self._db.scalars(select(Mortgage).where(Mortgage.user_id == user_id)):
-            if institution_key(loan.lender) == key:
-                loan.lender = name
-
-    def logos(self, user_id: str) -> dict[str, InstitutionLogo]:
-        """The user's logos by name key, without their bytes."""
-        rows = self._db.scalars(select(InstitutionLogo).where(InstitutionLogo.user_id == user_id))
-        return {logo.name_key: logo for logo in rows}
-
-    def get_logo(self, user_id: str, logo_id: str) -> InstitutionLogo | None:
-        """One of the user's logos with its bytes, or `None` — including another user's."""
+    def get_for_user(self, institution_id: str, user_id: str) -> Institution | None:
+        """One institution the user owns, or `None` — including another user's."""
         return self._db.scalar(
-            select(InstitutionLogo)
-            .where(InstitutionLogo.id == logo_id, InstitutionLogo.user_id == user_id)
-            .options(undefer(InstitutionLogo.image))
+            select(Institution).where(
+                Institution.id == institution_id, Institution.user_id == user_id
+            )
         )
 
-    def add_logo(self, logo: InstitutionLogo) -> None:
-        """Not committed."""
-        self._db.add(logo)
-        self._db.flush()
+    def find_by_key(self, user_id: str, name_key: str) -> Institution | None:
+        return self._db.scalar(
+            select(Institution).where(
+                Institution.user_id == user_id, Institution.name_key == name_key
+            )
+        )
 
-    def delete_logo(self, logo: InstitutionLogo) -> None:
-        """Not committed, but flushed: its key may be taken over in the same transaction."""
-        self._db.delete(logo)
+    def use_counts(self, user_id: str) -> dict[str, tuple[int, int, int]]:
+        """How many accounts, placements and loans point at each institution in use.
+
+        Archived accounts and loans and closed placements count: a rename covers them too.
+        """
+        per_kind = [
+            dict(
+                self._db.execute(
+                    select(column, func.count()).where(model.user_id == user_id).group_by(column)
+                )
+                .tuples()
+                .all()
+            )
+            for model, column in _USES
+        ]
+        accounts, placements, loans = per_kind
+        return {
+            used: (accounts.get(used, 0), placements.get(used, 0), loans.get(used, 0))
+            for used in {*accounts, *placements, *loans}
+        }
+
+    def in_use(self, institution: Institution) -> bool:
+        return _in_use(self._db, institution.id)
+
+    def repoint(self, source: Institution, target: Institution) -> None:
+        """Move everything that points at `source` to `target`. Not committed."""
+        for model, column in _USES:
+            self._db.execute(
+                update(model).where(column == source.id).values({column.key: target.id})
+            )
+
+    def delete(self, institution: Institution) -> None:
+        """Not committed, but flushed: its name may be taken over in the same transaction."""
+        self._db.delete(institution)
         self._db.flush()
 
     def commit(self) -> None:

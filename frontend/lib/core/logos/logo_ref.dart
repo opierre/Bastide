@@ -13,9 +13,11 @@ class LogoRef {
   const LogoRef({required String this.ruleId, required this.updatedAt})
     : path = '/rules/$ruleId/logo';
 
-  const LogoRef.institution({required String logoId, required this.updatedAt})
-    : ruleId = null,
-      path = '/institutions/logos/$logoId';
+  const LogoRef.institution({
+    required String institutionId,
+    required this.updatedAt,
+  }) : ruleId = null,
+       path = '/institutions/$institutionId/logo';
 
   /// The reference a wire row carries, or `null` when it shows the monogram.
   static LogoRef? fromJson(Map<String, dynamic> json) {

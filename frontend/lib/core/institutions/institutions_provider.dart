@@ -15,14 +15,14 @@ final institutionsProvider = FutureProvider<List<Institution>>((ref) async {
   return [
     for (final row in (json as List).cast<Map<String, dynamic>>())
       Institution(
+        id: row['id'] as String,
         name: row['name'] as String,
-        names: (row['names'] as List).cast<String>(),
         accountCount: row['account_count'] as int,
         placementCount: row['placement_count'] as int,
         loanCount: row['loan_count'] as int,
-        logo: switch ((row['logo_id'], row['logo_updated_at'])) {
-          (final String id, final String updatedAt) => LogoRef.institution(
-            logoId: id,
+        logo: switch (row['logo_updated_at']) {
+          final String updatedAt => LogoRef.institution(
+            institutionId: row['id'] as String,
             updatedAt: DateTime.parse(updatedAt),
           ),
           _ => null,
@@ -35,8 +35,7 @@ final _logosByNameProvider = Provider<Map<String, LogoRef>>((ref) {
   final institutions = ref.watch(institutionsProvider).value ?? const [];
   return {
     for (final institution in institutions)
-      if (institution.logo case final logo?)
-        for (final name in institution.names) name.trim(): logo,
+      if (institution.logo case final logo?) institution.name: logo,
   };
 });
 

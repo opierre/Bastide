@@ -13,21 +13,19 @@ InstitutionName = Annotated[
 
 
 class InstitutionRead(BaseModel):
-    """An institution named by at least one of the user's accounts, placements or loans."""
+    """An institution at least one of the user's accounts, placements or loans points at."""
 
+    id: str
     name: str
-    names: list[str] = Field(description="Every spelling in use, `name` included.")
     account_count: int
     placement_count: int
     loan_count: int
-    logo_id: str | None
-    logo_updated_at: datetime | None
+    logo_updated_at: datetime | None = Field(description="Null when it has no logo.")
 
 
 class InstitutionUpdate(BaseModel):
-    """`PATCH /institutions`: the new name and, when sent, the new logo, saved together."""
+    """`PATCH /institutions/{id}`: the new name and, when sent, the new logo, saved together."""
 
-    institution: str = Field(description="The institution to edit, by any of its spellings.")
     name: InstitutionName
     merge: bool = Field(
         default=False,

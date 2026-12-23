@@ -62,8 +62,8 @@ details?}}`. Model names refer to the Pydantic schemas in `backend/app/features/
 | Method | Path | Query | Body | Response |
 |--------|------|-------|------|----------|
 | `GET` | `/institutions` |  |  | 200 [`InstitutionRead`] |
-| `PATCH` | `/institutions` |  | `InstitutionUpdate` | 200 `InstitutionRead` |
-| `GET` | `/institutions/logos/{logo_id}` |  |  | 200 |
+| `PATCH` | `/institutions/{institution_id}` |  | `InstitutionUpdate` | 200 `InstitutionRead` |
+| `GET` | `/institutions/{institution_id}/logo` |  |  | 200 |
 
 ## imports
 
