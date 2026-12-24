@@ -1106,14 +1106,6 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String importBalanceMismatchNote(String amount, DateTime date) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(localeName);
-    final String dateString = dateDateFormat.format(date);
-
-    return 'Écart de $amount avec le solde de la banque au $dateString.';
-  }
-
-  @override
   String get importStatusSuccess => 'Réussi';
 
   @override
@@ -1217,9 +1209,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get importHistoryResultHeader => 'Résultat';
-
-  @override
-  String get importBalanceMismatchStatus => 'Écart de solde';
 
   @override
   String get importHistoryNoValue => '—';

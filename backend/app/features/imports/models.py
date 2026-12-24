@@ -28,12 +28,4 @@ class ImportBatch(Base):
     duplicate_count: Mapped[int] = mapped_column(Integer)
     status: Mapped[str] = mapped_column(String(10))
     error_message: Mapped[str | None] = mapped_column(String, nullable=True)
-    # What the statement says the account holds, and when. NULL when it declares no balance (an
-    # OFX file without LEDGERBAL).
-    declared_balance_minor: Mapped[int | None] = mapped_column(Integer, nullable=True)
-    declared_balance_as_of: Mapped[date | None] = mapped_column(Date, nullable=True)
-    # The declared balance minus what the ledger implies at the same date, kept up to date by
-    # `Ledger` (accounts). NULL when nothing was declared or the two agree.
-    balance_mismatch_minor: Mapped[int | None] = mapped_column(Integer, nullable=True)
-    balance_mismatch_as_of: Mapped[date | None] = mapped_column(Date, nullable=True)
     imported_at: Mapped[datetime] = mapped_column(UtcDateTime(), default=lambda: datetime.now(UTC))

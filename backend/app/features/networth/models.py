@@ -13,10 +13,9 @@ class DeclaredBalance(Base):
     """What the user says all their accounts held together at one month end.
 
     Typed in, never derived: history from before the first statement, which no import can
-    supply. Kept apart from `account_balance_snapshots` on purpose — a snapshot is a cache of
-    the ledger that imports and opening-balance edits shift, and it is per account, whereas
-    this is one total the user wrote down. The net-worth series reads it only for a month
-    the ledger has no snapshot for.
+    supply. Kept apart from `account_balance_snapshots` on purpose — a snapshot is what
+    a bank declared for one account, whereas this is one total the user wrote down. The net-worth
+    series reads it only for a month no imported statement covers.
     """
 
     __tablename__ = "declared_balances"

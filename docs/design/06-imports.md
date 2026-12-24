@@ -51,7 +51,7 @@ Standard padding. Two blocks, 24 px apart:
 | Période couverte | « 1 – 30 avr. 2026 », `textSecondary` |
 | Nouvelles | right-aligned |
 | Doublons | right-aligned, `textSecondary` |
-| Résultat | right-aligned status text: « Réussi » neutral with `check`; « Partiel » `warning`; « Échec » `negative`. A balance mismatch adds « Écart de solde » in `warning`. |
+| Résultat | right-aligned status text: « Réussi » neutral with `check`; « Partiel » `warning`; « Échec » `negative`. |
 
 Newest first. A row opens Transactions filtered on that import.
 

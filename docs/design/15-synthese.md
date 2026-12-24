@@ -95,7 +95,7 @@ Heading, then Notes:
   percent, computed by the backend. None when that earlier month is zero or negative.
 - A month's point = account balances at month end + investments at their last declared value
   on that date + held property shares − loan balances after that month's instalments. A month
-  with no account snapshot is skipped, not zeroed.
+  no imported statement covers is skipped, not zeroed.
 - Declared history stands in for account balances before the first import; the ledger always
   wins on a month it covers, and the two are never added. Only an ended month can be declared.
 - A property counts from its acquisition month (all along when it has no date); a loan from

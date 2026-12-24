@@ -176,8 +176,6 @@ class ImportService:
             new_count=len(new_rows),
             duplicate_count=duplicate_count,
             status="success",
-            declared_balance_minor=declared.amount_minor if declared else None,
-            declared_balance_as_of=(declared.as_of or period_end) if declared else None,
         )
 
         new_transactions = []
@@ -202,7 +200,12 @@ class ImportService:
 
         # The batch goes in first: the rows `book` adds reference it.
         self._db.add(batch)
-        self._ledger.book(account, new_transactions, batch)
+        self._ledger.book(
+            account,
+            new_transactions,
+            declared.amount_minor if declared else None,
+            as_of=(declared.as_of if declared else None) or period_end,
+        )
 
         saved = self._repository.save(batch, new_transactions)
 

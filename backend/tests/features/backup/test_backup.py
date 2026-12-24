@@ -103,10 +103,6 @@ def _seed(db: Session, email: str) -> dict[str, str]:
         new_count=1,
         duplicate_count=0,
         status="completed",
-        declared_balance_minor=95_000,
-        declared_balance_as_of=date(2026, 8, 31),
-        balance_mismatch_minor=-766,
-        balance_mismatch_as_of=date(2026, 8, 31),
     )
     db.add(batch)
     db.flush()

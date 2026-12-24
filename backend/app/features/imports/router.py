@@ -50,8 +50,6 @@ def _to_read(batch: ImportBatch, categorization_run_id: str | None = None) -> Im
         duplicate_count=batch.duplicate_count,
         status=batch.status,
         error_message=batch.error_message,
-        balance_mismatch_minor=batch.balance_mismatch_minor,
-        balance_mismatch_as_of=batch.balance_mismatch_as_of,
         imported_at=batch.imported_at,
         categorization_run_id=categorization_run_id,
     )

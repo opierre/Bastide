@@ -121,6 +121,10 @@ class _AccountFormState extends ConsumerState<AccountForm>
   bool get _balanceFromStatement =>
       !_isEditing && widget.prefill?.balanceMinor != null;
 
+  /// The account's statements declare its balance, so there is no opening
+  /// balance to correct.
+  bool get _balanceDeclared => widget.initial?.balanceDeclared ?? false;
+
   /// A card statement can't say how the card is debited, and the two answers
   /// book very differently — a deferred-debit card is settled in one lump on
   /// the current account each month — so the form puts that question in
@@ -181,6 +185,8 @@ class _AccountFormState extends ConsumerState<AccountForm>
       // risk.
       draft: () => _balanceFromStatement
           ? widget.prefill!.balanceMinor!
+          : _balanceDeclared
+          ? widget.initial!.openingBalanceMinor
           : parseMoneyMinor(
               _openingBalanceController.text,
               locale,
@@ -400,50 +406,51 @@ class _AccountFormState extends ConsumerState<AccountForm>
                 }),
               ),
             ],
-            gap,
-            LabeledField(
-              // « Solde initial » (`05-accounts.md`, app mockup): the figure
-              // the account starts from. A statement that dates its balance
-              // gets that date in the label instead: the file's closing
-              // balance was current on the day it was cut, and naming the day
-              // stops the user "correcting" it to today's figure, which is
-              // exactly the number the first import must not be given.
-              label: balanceAsOf != null
-                  ? l10n.accountBalanceAsOfLabel(balanceAsOf)
-                  : l10n.accountOpeningBalanceLabel,
-              // On create from a statement that declares its balance, the figure
-              // is the statement's and is shown as settled — the note says where
-              // it came from. A statement without one leaves the field empty and
-              // editable, so the note reassures instead: a rough entry costs
-              // nothing, since the first import derives the real figure anyway.
-              // On edit, changing it is itself the correction, so the note
-              // explains its blast radius: cache and snapshots move with it, but
-              // no transaction is touched.
-              helper: _isEditing
-                  ? l10n.accountOpeningBalanceEditNote
-                  : _balanceFromStatement
-                  ? l10n.accountBalanceFromStatementNote
-                  : widget.prefill != null
-                  ? l10n.accountBalanceStatementNote
-                  : null,
-              // The currency rides at the end of the amount, as a unit rather
-              // than a value the form is asking for.
-              child: _balanceFromStatement
-                  ? ReadOnlyField(
-                      key: const Key('accountOpeningBalanceField'),
-                      value: _openingBalanceController.text,
-                      suffix: currency,
-                    )
-                  : MoneyField(
-                      key: const Key('accountOpeningBalanceField'),
-                      controller: _openingBalanceController,
-                      currency: currency,
-                      // An overdrawn account opens below zero.
-                      allowNegative: true,
-                      validator: (value) =>
-                          _validateOpeningBalance(value, l10n),
-                    ),
-            ),
+            if (!_balanceDeclared) gap,
+            if (!_balanceDeclared)
+              LabeledField(
+                // « Solde initial » (`05-accounts.md`, app mockup): the figure
+                // the account starts from. A statement that dates its balance
+                // gets that date in the label instead: the file's closing
+                // balance was current on the day it was cut, and naming the day
+                // stops the user "correcting" it to today's figure, which is
+                // exactly the number the first import must not be given.
+                label: balanceAsOf != null
+                    ? l10n.accountBalanceAsOfLabel(balanceAsOf)
+                    : l10n.accountOpeningBalanceLabel,
+                // On create from a statement that declares its balance, the figure
+                // is the statement's and is shown as settled — the note says where
+                // it came from. A statement without one leaves the field empty and
+                // editable, so the note reassures instead: a rough entry costs
+                // nothing, since the first import derives the real figure anyway.
+                // On edit, changing it is itself the correction, so the note
+                // explains its blast radius: every balance moves with it, but no
+                // transaction is touched.
+                helper: _isEditing
+                    ? l10n.accountOpeningBalanceEditNote
+                    : _balanceFromStatement
+                    ? l10n.accountBalanceFromStatementNote
+                    : widget.prefill != null
+                    ? l10n.accountBalanceStatementNote
+                    : null,
+                // The currency rides at the end of the amount, as a unit rather
+                // than a value the form is asking for.
+                child: _balanceFromStatement
+                    ? ReadOnlyField(
+                        key: const Key('accountOpeningBalanceField'),
+                        value: _openingBalanceController.text,
+                        suffix: currency,
+                      )
+                    : MoneyField(
+                        key: const Key('accountOpeningBalanceField'),
+                        controller: _openingBalanceController,
+                        currency: currency,
+                        // An overdrawn account opens below zero.
+                        allowNegative: true,
+                        validator: (value) =>
+                            _validateOpeningBalance(value, l10n),
+                      ),
+              ),
             gap,
             // One currency per user (see the multi-currency skill): shown, never
             // asked for.

@@ -17,8 +17,6 @@ Map<String, dynamic> importBatchJson(ImportBatch batch) => {
   'duplicate_count': batch.duplicateCount,
   'status': batch.status.name,
   'error_message': batch.errorMessage,
-  'balance_mismatch_minor': batch.balanceMismatchMinor,
-  'balance_mismatch_as_of': wireDay(batch.balanceMismatchAsOf),
   'imported_at': batch.importedAt.toIso8601String(),
   'categorization_run_id': batch.categorizationRunId,
 };
@@ -38,8 +36,6 @@ ImportBatch landedImport({String accountId = 'a1'}) => ImportBatch(
   duplicateCount: 0,
   status: ImportStatus.success,
   errorMessage: null,
-  balanceMismatchMinor: null,
-  balanceMismatchAsOf: null,
   importedAt: DateTime(2026, 6, 1, 9, 30),
 );
 

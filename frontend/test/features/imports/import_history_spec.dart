@@ -1,16 +1,11 @@
-import 'package:bastide/core/l10n/formats.dart';
-import 'package:bastide/features/accounts/application/accounts_controller.dart';
 import 'package:bastide/features/accounts/domain/account.dart';
-import 'package:bastide/features/imports/application/imports_controller.dart';
 import 'package:bastide/features/imports/domain/import_batch.dart';
 import 'package:bastide/features/imports/presentation/import_history.dart';
 import 'package:bastide/features/transactions/application/transactions_controller.dart';
-import 'package:bastide/core/widgets/app_tooltip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 
 import '../../support/accounts_api.dart';
 import '../../support/fake_api.dart';
@@ -38,8 +33,6 @@ ImportBatch _batch({
   int duplicateCount = 3,
   ImportStatus status = ImportStatus.success,
   String? errorMessage,
-  int? balanceMismatchMinor,
-  DateTime? balanceMismatchAsOf,
   DateTime? periodStart,
 }) => ImportBatch(
   id: id,
@@ -54,8 +47,6 @@ ImportBatch _batch({
   duplicateCount: duplicateCount,
   status: status,
   errorMessage: errorMessage,
-  balanceMismatchMinor: balanceMismatchMinor,
-  balanceMismatchAsOf: balanceMismatchAsOf,
   importedAt: DateTime(2026, 6, 1, 9, 30),
 );
 
@@ -131,91 +122,6 @@ void main() {
     expect(find.text('Succeeded'), findsOneWidget);
     expect(find.text('Result'), findsOneWidget);
     expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('a balance mismatch adds « Écart de solde » to the result', (
-    tester,
-  ) async {
-    _useDesktopSurface(tester);
-    await tester.pumpWidget(
-      _wrap(
-        imports: ImportsApi(
-          FakeApi(),
-          batches: [
-            _batch(
-              status: ImportStatus.partial,
-              balanceMismatchMinor: 5925,
-              balanceMismatchAsOf: DateTime(2026, 5, 31),
-            ),
-          ],
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.byKey(const Key('importBatchMismatch-b1')), findsOneWidget);
-    expect(find.text('Écart de solde'), findsOneWidget);
-    expect(find.text('Partiel'), findsOneWidget);
-    final amount = AppFormats.forLocale(
-      'fr',
-    ).money(5925, currency: 'EUR', signed: true);
-    final date = DateFormat.yMd('fr').format(DateTime(2026, 5, 31));
-    final tooltip = tester.widget<AppTooltip>(
-      find.ancestor(
-        of: find.byKey(const Key('importBatchMismatch-b1')),
-        matching: find.byType(AppTooltip),
-      ),
-    );
-    expect(
-      tooltip.message,
-      'Écart de $amount avec le solde de la banque au $date.',
-    );
-  });
-
-  testWidgets('correcting the opening balance, then importing, re-reads the '
-      'mismatch of an earlier statement', (tester) async {
-    _useDesktopSurface(tester);
-    final imports = ImportsApi(
-      FakeApi(),
-      batches: [
-        _batch(
-          balanceMismatchMinor: -30000,
-          balanceMismatchAsOf: DateTime(2026, 5, 31),
-        ),
-      ],
-      importResult: _batch(id: 'b2', fileName: 'releve-avril.ofx'),
-    );
-    await tester.pumpWidget(_wrap(imports: imports));
-    await tester.pumpAndSettle();
-    final mismatch = find.byKey(const Key('importBatchMismatch-b1'));
-    expect(mismatch, findsOneWidget);
-    final container = ProviderScope.containerOf(
-      tester.element(find.byType(ImportHistory)),
-    );
-
-    imports.history.single['balance_mismatch_minor'] = null;
-    await container
-        .read(accountsControllerProvider.notifier)
-        .updateAccount(
-          'a1',
-          name: 'Compte courant',
-          type: AccountType.checking,
-          institution: 'BNP Paribas',
-          openingBalanceMinor: -30000,
-        );
-    await tester.pumpAndSettle();
-    expect(mismatch, findsNothing);
-
-    imports.history.single['balance_mismatch_minor'] = -4000;
-    await container
-        .read(importsControllerProvider.notifier)
-        .importFile(
-          accountId: 'a1',
-          file: const PickedImportFile(name: 'releve-avril.ofx', bytes: [1]),
-        );
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('importBatchRow-b2')), findsOneWidget);
-    expect(mismatch, findsOneWidget);
   });
 
   testWidgets('a row opens Transactions on exactly what its import added', (

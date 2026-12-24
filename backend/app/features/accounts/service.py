@@ -26,6 +26,12 @@ class OfxAccountIdTakenError(ConflictError):
     code = "ACCOUNT_OFX_ID_TAKEN"
 
 
+class BalanceDeclaredError(ConflictError):
+    """Raised when correcting the opening balance of an account whose statements declare one."""
+
+    code = "ACCOUNT_BALANCE_DECLARED"
+
+
 class SettlementAccountRequiredError(ValidationError):
     """Raised when a deferred card is opened without the account its debit is drawn from."""
 
@@ -61,9 +67,8 @@ class AccountService:
 
     def __init__(self, repository: AccountRepository, db: Session) -> None:
         self._repository = repository
-        # For naming an institution, and for the balance module: `update`'s opening-balance
-        # correction (cache + snapshot shift) and the month's net flows. Everything else goes
-        # through the repository.
+        # For naming an institution, and for the balance modules: `update`'s opening-balance
+        # correction and the month's net flows. Everything else goes through the repository.
         self._db = db
 
     def reads(
@@ -88,6 +93,7 @@ class AccountService:
         ids = [account.id for account in accounts]
         last_dates = self._repository.last_booked_dates(ids)
         last_imports = self._repository.last_import_times(ids)
+        declared = self._repository.balance_declared_ids(ids)
         # Net movement since the first of ``as_of``'s month; absent when none.
         month_changes = net_flows(
             self._db, accounts, after=as_of.replace(day=1) - timedelta(days=1)
@@ -103,6 +109,7 @@ class AccountService:
                 settlement_account_id=account.settlement_account_id,
                 opening_balance_minor=account.opening_balance_minor,
                 balance_minor=current_balance(account),
+                balance_declared=account.id in declared,
                 last_transaction_date=last_dates.get(account.id),
                 last_import_at=last_imports.get(account.id),
                 month_change_minor=month_changes.get(account.id, 0),
@@ -179,17 +186,16 @@ class AccountService:
     def update(self, user_id: str, account_id: str, data: AccountUpdate) -> Account:
         """Patch mutable fields (name, type, institution, ofx_account_id, opening_balance_minor).
 
-        `opening_balance_minor` is the manual escape hatch: imports derive it from a
-        statement automatically (see the imports service), but a statement without a
-        `LEDGERBAL` never yields one, and a bad first derivation needs a way back. Shifting
-        it keeps the cache, every existing snapshot and the recorded mismatches consistent
-        rather than just patching the field.
+        `opening_balance_minor` can only be corrected while no statement has declared a balance:
+        from then on it is worked out from the statements.
 
         Raises:
             AccountNotFoundError: no such account, or it belongs to another user.
             OfxAccountIdTakenError: another account of this user already carries
                 the given `ofx_account_id`.
             SettlementAccountInvalidError: a settlement account that cannot settle it.
+            BalanceDeclaredError: another opening balance for an account whose statements
+                declare one.
 
         A card opened before settlement accounts existed has none; patching one in is how it
         gets it. An account that stops being a card drops it.
@@ -211,7 +217,9 @@ class AccountService:
             )
         if account.type != "deferred_card":
             account.settlement_account_id = None
-        if data.opening_balance_minor is not None:
+        if data.opening_balance_minor not in (None, account.opening_balance_minor):
+            if self._repository.balance_declared_ids([account.id]):
+                raise BalanceDeclaredError("The balance comes from the account's statements.")
             Ledger(self._db).set_opening_balance(account, data.opening_balance_minor)
         return self._repository.update(account)
 

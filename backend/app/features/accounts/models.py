@@ -1,4 +1,4 @@
-"""SQLAlchemy models for accounts and their monthly balance snapshots."""
+"""SQLAlchemy models for accounts and the balances their statements declare."""
 
 from datetime import UTC, date, datetime
 from uuid import uuid4
@@ -54,7 +54,7 @@ class Account(Base):
 
 
 class AccountBalanceSnapshot(Base):
-    """A point-in-time account balance, bounding historical balance queries."""
+    """The balance a statement declares for an account, true at the end of `period_end`."""
 
     __tablename__ = "account_balance_snapshots"
     __table_args__ = (UniqueConstraint("account_id", "period_end"),)

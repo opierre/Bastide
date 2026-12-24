@@ -67,7 +67,7 @@ class ImportRepository:
     def save(self, batch: ImportBatch, transactions: list[Transaction]) -> ImportBatch:
         """Persist the batch and its new transactions in one DB transaction.
 
-        The account whose balance/snapshots were updated alongside these rows is expected to
+        The account whose balances were updated alongside these rows is expected to
         already be attached to the same session, so it commits atomically with everything here.
         """
         self._db.add(batch)

@@ -78,9 +78,10 @@ most recent.
 | English | « Balance on May 14, 2026 », month-first dates, `€3,486.12`. |
 
 ## Behaviour (kept)
-- The opening balance is edited in the account form; correcting it shifts the balance and its
-  history by the same amount and modifies no transaction.
-- The chart's data is monthly snapshots: no daily points.
+- The opening balance is edited in the account form until a statement declares a balance;
+  correcting it shifts the balance and its history by the same amount and modifies no
+  transaction. A missing statement shows as a step in the curve, with no warning.
+- The chart's data is month-end balances: no daily points.
 - Balances shown here are recalculated; the caption states the date.
 - No per-account currency.
 
