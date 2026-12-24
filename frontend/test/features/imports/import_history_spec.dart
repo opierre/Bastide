@@ -1,14 +1,11 @@
-import 'package:bastide/core/l10n/formats.dart';
 import 'package:bastide/features/accounts/domain/account.dart';
 import 'package:bastide/features/imports/domain/import_batch.dart';
 import 'package:bastide/features/imports/presentation/import_history.dart';
 import 'package:bastide/features/transactions/application/transactions_controller.dart';
-import 'package:bastide/core/widgets/app_tooltip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 
 import '../../support/accounts_api.dart';
 import '../../support/fake_api.dart';
@@ -36,8 +33,6 @@ ImportBatch _batch({
   int duplicateCount = 3,
   ImportStatus status = ImportStatus.success,
   String? errorMessage,
-  int? balanceMismatchMinor,
-  DateTime? balanceMismatchAsOf,
   DateTime? periodStart,
 }) => ImportBatch(
   id: id,
@@ -52,8 +47,6 @@ ImportBatch _batch({
   duplicateCount: duplicateCount,
   status: status,
   errorMessage: errorMessage,
-  balanceMismatchMinor: balanceMismatchMinor,
-  balanceMismatchAsOf: balanceMismatchAsOf,
   importedAt: DateTime(2026, 6, 1, 9, 30),
 );
 
@@ -129,45 +122,6 @@ void main() {
     expect(find.text('Succeeded'), findsOneWidget);
     expect(find.text('Result'), findsOneWidget);
     expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('a balance mismatch adds « Écart de solde » to the result', (
-    tester,
-  ) async {
-    _useDesktopSurface(tester);
-    await tester.pumpWidget(
-      _wrap(
-        imports: ImportsApi(
-          FakeApi(),
-          batches: [
-            _batch(
-              status: ImportStatus.partial,
-              balanceMismatchMinor: 5925,
-              balanceMismatchAsOf: DateTime(2026, 5, 31),
-            ),
-          ],
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.byKey(const Key('importBatchMismatch-b1')), findsOneWidget);
-    expect(find.text('Écart de solde'), findsOneWidget);
-    expect(find.text('Partiel'), findsOneWidget);
-    final amount = AppFormats.forLocale(
-      'fr',
-    ).money(5925, currency: 'EUR', signed: true);
-    final date = DateFormat.yMd('fr').format(DateTime(2026, 5, 31));
-    final tooltip = tester.widget<AppTooltip>(
-      find.ancestor(
-        of: find.byKey(const Key('importBatchMismatch-b1')),
-        matching: find.byType(AppTooltip),
-      ),
-    );
-    expect(
-      tooltip.message,
-      'Écart de $amount avec le solde de la banque au $date.',
-    );
   });
 
   testWidgets('a row opens Transactions on exactly what its import added', (

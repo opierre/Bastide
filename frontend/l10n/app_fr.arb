@@ -1366,19 +1366,6 @@
       }
     }
   },
-  "importBalanceMismatchNote": "Écart de {amount} avec le solde de la banque au {date}.",
-  "@importBalanceMismatchNote": {
-    "description": "Note under a history row's filename when the statement's declared balance disagrees with what the ledger implies — only ever set from an account's second import onward. `amount` is pre-formatted with a sign (see formatAmount).",
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      },
-      "date": {
-        "type": "DateTime",
-        "format": "yMd"
-      }
-    }
-  },
   "importStatusSuccess": "Réussi",
   "@importStatusSuccess": {
     "description": "Result of an import that completed."
@@ -1488,10 +1475,6 @@
   "importHistoryResultHeader": "Résultat",
   "@importHistoryResultHeader": {
     "description": "Import history column header for the outcome."
-  },
-  "importBalanceMismatchStatus": "Écart de solde",
-  "@importBalanceMismatchStatus": {
-    "description": "Added to an import's result when the statement's declared balance disagrees with the ledger; the detail shows on hover."
   },
   "importHistoryNoValue": "—",
   "@importHistoryNoValue": {

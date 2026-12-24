@@ -224,7 +224,7 @@ class _HistoryRow extends ConsumerWidget {
         ),
         Text(formats.count(batch.newCount)),
         Text(formats.count(batch.duplicateCount), style: secondary),
-        _Result(batch: batch, currency: account?.currency ?? ''),
+        _Result(batch: batch),
       ],
     );
 
@@ -267,22 +267,17 @@ class _HistoryRow extends ConsumerWidget {
 }
 
 /// The run's outcome as status text: « Réussi » neutral with `check`,
-/// « Partiel » `warning`, « Échec » `negative`, led by « Écart de solde » in
-/// `warning` when the statement disagrees with the ledger's balance.
+/// « Partiel » `warning`, « Échec » `negative`.
 class _Result extends StatelessWidget {
-  const _Result({required this.batch, required this.currency});
+  const _Result({required this.batch});
 
   final ImportBatch batch;
-
-  /// The account's currency, for the balance gap shown on hover.
-  final String currency;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final locale = Localizations.localeOf(context).toString();
 
-    final outcome = switch (batch.status) {
+    return switch (batch.status) {
       ImportStatus.success => StatusText(
         label: l10n.importStatusSuccess,
         icon: AppIcons.check,
@@ -296,32 +291,6 @@ class _Result extends StatelessWidget {
         tone: StatusTone.negative,
       ),
     };
-
-    final mismatch = batch.balanceMismatchMinor;
-    if (mismatch == null) return outcome;
-
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Flexible(
-          child: AppTooltip(
-            message: l10n.importBalanceMismatchNote(
-              AppFormats.forLocale(
-                locale,
-              ).money(mismatch, currency: currency, signed: true),
-              batch.balanceMismatchAsOf ?? batch.periodEnd,
-            ),
-            child: StatusText(
-              key: Key('importBatchMismatch-${batch.id}'),
-              label: l10n.importBalanceMismatchStatus,
-              tone: StatusTone.warning,
-            ),
-          ),
-        ),
-        const SizedBox(width: AppSpacing.smPlus),
-        Flexible(child: outcome),
-      ],
-    );
   }
 }
 

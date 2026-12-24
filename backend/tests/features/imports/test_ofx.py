@@ -1,6 +1,7 @@
 """Importing OFX/QFX statements: parsing variants, dedup, balance reconciliation, failures."""
 
 from datetime import date
+from itertools import permutations
 from pathlib import Path
 
 import pytest
@@ -35,12 +36,6 @@ def _upload(
 
 def _account(client: TestClient, headers: dict[str, str], account_id: str) -> dict:
     return client.get(f"/api/v1/accounts/{account_id}/overview", headers=headers).json()["account"]
-
-
-def _batch(client: TestClient, headers: dict[str, str], batch_id: str) -> dict:
-    """One batch, as the import history shows it."""
-    history = client.get("/api/v1/imports", headers=headers).json()
-    return next(batch for batch in history if batch["id"] == batch_id)
 
 
 def _rows(client: TestClient, headers: dict[str, str], account_id: str) -> list[dict]:
@@ -146,10 +141,9 @@ def test_a_first_import_takes_the_declared_balance_and_a_reimport_adds_nothing(
     assert (body["transaction_count"], body["new_count"], body["duplicate_count"]) == (2, 2, 0)
     assert (body["period_start"], body["period_end"]) == ("2024-01-05", "2024-01-15")
     # LEDGERBAL says 1 457.50 after +1 457.50 of movement: the account opened at 0, and the
-    # 1 000.00 typed at creation is corrected away. Nothing to compare yet: no mismatch.
+    # 1 000.00 typed at creation is corrected away.
     account = _account(client, headers, account_id)
     assert (account["opening_balance_minor"], account["balance_minor"]) == (0, 145_750)
-    assert body["balance_mismatch_minor"] is None
 
     again = _upload(client, headers, account_id, FIXTURES / "sample_sgml.ofx")
     assert again.json()["id"] == body["id"]
@@ -192,49 +186,93 @@ def test_a_first_import_without_a_full_declared_balance(
     assert (account["opening_balance_minor"], account["balance_minor"]) == (opening, balance)
 
 
-@pytest.mark.parametrize(
-    ("fixture", "balance", "mismatch", "as_of"),
-    [
-        ("sample_sgml_second_matching.ofx", 145_750 - 5_000, None, None),
-        # February declares 2 000.00, which the rows held do not reach: a gap the user never
-        # imported. The opening balance stays; the gap is surfaced on the batch.
-        ("sample_sgml_later_month.ofx", 145_750 - 5_000, 200_000 - (145_750 - 5_000), "2024-02-29"),
-    ],
-)
-def test_a_later_statement_reports_a_gap_instead_of_rewriting_history(
-    client: TestClient, fixture: str, balance: int, mismatch: int | None, as_of: str | None
+_MONTHLY = {
+    "jan": _statement([("2025-01-10", 10_000)], (50_000, "2025-01-31")),
+    "feb": _statement([("2025-02-10", 30_000)], (80_000, "2025-02-28")),
+    "mar": _statement([("2025-03-10", 20_000)], (100_000, "2025-03-31")),
+}
+
+
+@pytest.mark.today(date(2025, 4, 15))
+@pytest.mark.parametrize("order", list(permutations(_MONTHLY)), ids="-".join)
+def test_statements_give_the_same_balances_in_any_order(
+    client: TestClient, order: tuple[str, ...]
 ) -> None:
     headers = register(client)
     account_id = create_account(client, headers)
-    _upload(client, headers, account_id, FIXTURES / "sample_sgml.ofx", "jan.ofx")
 
-    response = _upload(client, headers, account_id, FIXTURES / fixture)
+    for month in order:
+        _upload(client, headers, account_id, _MONTHLY[month])
 
     account = _account(client, headers, account_id)
-    assert (account["opening_balance_minor"], account["balance_minor"]) == (0, balance)
-    assert response.json()["balance_mismatch_minor"] == mismatch
-    assert response.json()["balance_mismatch_as_of"] == as_of
+    assert (account["opening_balance_minor"], account["balance_minor"]) == (40_000, 100_000)
+    assert _history(client, headers, account_id) == [
+        ("2025-01-31", 50_000),
+        ("2025-02-28", 80_000),
+        ("2025-03-31", 100_000),
+        ("2025-04-15", 100_000),
+    ]
 
 
-def test_filling_a_gap_settles_its_mismatch_and_the_balances_after_it(
+@pytest.mark.today(date(2025, 4, 15))
+def test_a_missing_statement_leaves_the_balances_the_bank_declared(client: TestClient) -> None:
+    headers = register(client)
+    account_id = create_account(client, headers)
+    _upload(client, headers, account_id, _MONTHLY["jan"])
+    _upload(client, headers, account_id, _MONTHLY["mar"])
+
+    # February's 300.00 was never imported: the curve steps up to what March declares.
+    assert _account(client, headers, account_id)["balance_minor"] == 100_000
+    assert _history(client, headers, account_id) == [
+        ("2025-01-31", 50_000),
+        ("2025-02-28", 50_000),
+        ("2025-03-31", 100_000),
+        ("2025-04-15", 100_000),
+    ]
+
+
+@pytest.mark.today(date(2025, 4, 15))
+def test_a_statement_declaring_nothing_only_adds_its_rows(client: TestClient) -> None:
+    headers = register(client)
+    account_id = create_account(client, headers)
+    _upload(client, headers, account_id, _MONTHLY["feb"])
+
+    # Before the declared balance: already in it. After it: added to it.
+    _upload(client, headers, account_id, _statement([("2025-01-20", -4_000)]))
+    assert _account(client, headers, account_id)["balance_minor"] == 80_000
+    _upload(client, headers, account_id, _statement([("2025-03-20", -5_000)]))
+
+    assert _account(client, headers, account_id)["balance_minor"] == 75_000
+    assert _history(client, headers, account_id) == [
+        ("2025-01-31", 50_000),
+        ("2025-02-28", 80_000),
+        ("2025-03-31", 75_000),
+        ("2025-04-15", 75_000),
+    ]
+
+
+def test_the_opening_balance_is_editable_until_a_statement_declares_one(
     client: TestClient,
 ) -> None:
     headers = register(client)
     account_id = create_account(client, headers)
-    _upload(client, headers, account_id, FIXTURES / "sample_sgml.ofx", "jan.ofx")
-    after_gap = _upload(client, headers, account_id, FIXTURES / "sample_sgml_after_gap.ofx").json()
-    assert after_gap["balance_mismatch_minor"] == -5_000
-    assert after_gap["balance_mismatch_as_of"] == "2024-04-30"
+    url = f"/api/v1/accounts/{account_id}"
+    _upload(client, headers, account_id, _statement([("2025-01-20", -4_000)]))
 
-    feb = _upload(client, headers, account_id, FIXTURES / "sample_sgml_second_matching.ofx").json()
+    edited = client.patch(url, json={"opening_balance_minor": 60_000}, headers=headers).json()
+    assert (edited["balance_minor"], edited["balance_declared"]) == (56_000, False)
 
-    assert feb["balance_mismatch_minor"] is None
-    settled = _batch(client, headers, after_gap["id"])
-    assert (settled["balance_mismatch_minor"], settled["balance_mismatch_as_of"]) == (None, None)
-    assert _account(client, headers, account_id)["balance_minor"] == 147_750
-    history = client.get(f"/api/v1/accounts/{account_id}/overview", headers=headers).json()
-    march = next(p for p in history["balance_history"] if p["as_of"] == "2024-03-31")
-    assert march["balance_minor"] == 145_750 - 5_000 - 3_000
+    _upload(client, headers, account_id, _MONTHLY["feb"])
+    refused = client.patch(url, json={"opening_balance_minor": 1}, headers=headers)
+    # The form sends the balance back unchanged with a rename.
+    renamed = client.patch(
+        url, json={"name": "Joint", "opening_balance_minor": 54_000}, headers=headers
+    )
+
+    assert refused.status_code == 409
+    assert refused.json()["error"]["code"] == "ACCOUNT_BALANCE_DECLARED"
+    assert renamed.status_code == 200
+    assert (renamed.json()["balance_minor"], renamed.json()["balance_declared"]) == (80_000, True)
 
 
 def test_a_file_that_is_not_ofx_records_a_failed_batch(client: TestClient) -> None:
@@ -286,8 +324,6 @@ def test_an_import_with_no_target_statement_or_account_is_refused(
     assert (response.status_code, response.json()["error"]["code"]) == (status, code)
 
 
-# Booking: the cache, the month-end snapshots and earlier mismatches move together, in order.
-
 _SPRING = _statement(
     [("2025-01-10", 200_000), ("2025-03-05", -45_000), ("2025-04-12", -12_050)],
     declared=(300_000, "2025-04-20"),
@@ -320,56 +356,3 @@ def test_a_first_import_over_several_months_reads_back_month_by_month(client: Te
     assert again["id"] == first["id"]
     assert _account(client, headers, account_id)["balance_minor"] == 300_000
     assert _history(client, headers, account_id) == expected
-
-
-@pytest.mark.today(date(2025, 6, 15))
-def test_an_earlier_statement_moves_every_balance_after_it(client: TestClient) -> None:
-    headers = register(client)
-    account_id = create_account(client, headers)
-    _upload(client, headers, account_id, _SPRING, "printemps.ofx")
-
-    # One row before the account's first, one inside a month already closed.
-    earlier = _upload(
-        client, headers, account_id, _statement([("2024-12-20", -5_000), ("2025-02-14", -2_500)])
-    ).json()
-
-    assert earlier["new_count"] == 2
-    assert _account(client, headers, account_id)["opening_balance_minor"] == _SPRING_OPENING
-    assert _account(client, headers, account_id)["balance_minor"] == 292_500
-    assert _history(client, headers, account_id) == [
-        ("2024-12-31", _SPRING_OPENING - 5_000),
-        ("2025-01-31", _SPRING_OPENING + 195_000),
-        ("2025-02-28", _SPRING_OPENING + 192_500),
-        ("2025-03-31", _SPRING_OPENING + 147_500),
-        ("2025-04-30", 292_500),
-        ("2025-05-31", 292_500),
-        ("2025-06-15", 292_500),
-    ]
-
-
-@pytest.mark.today(date(2025, 6, 15))
-def test_a_mismatch_shrinks_as_the_missing_rows_arrive_then_clears(client: TestClient) -> None:
-    headers = register(client)
-    account_id = create_account(client, headers)
-    _upload(
-        client, headers, account_id, _statement([("2025-01-10", 100_000)], (100_000, "2025-01-31"))
-    )
-    april = _upload(
-        client, headers, account_id, _statement([("2025-04-08", -10_000)], (80_000, "2025-04-30"))
-    ).json()
-    assert (april["balance_mismatch_minor"], april["balance_mismatch_as_of"]) == (
-        -10_000,
-        "2025-04-30",
-    )
-
-    _upload(client, headers, account_id, _statement([("2025-02-03", -4_000)]))
-    partly = _batch(client, headers, april["id"])
-    assert (partly["balance_mismatch_minor"], partly["balance_mismatch_as_of"]) == (
-        -6_000,
-        "2025-04-30",
-    )
-
-    _upload(client, headers, account_id, _statement([("2025-03-17", -6_000)]))
-    settled = _batch(client, headers, april["id"])
-    assert (settled["balance_mismatch_minor"], settled["balance_mismatch_as_of"]) == (None, None)
-    assert ("2025-04-30", 80_000) in _history(client, headers, account_id)

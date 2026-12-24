@@ -20,6 +20,7 @@ Map<String, dynamic> accountJson({
   'ofx_account_id': null,
   'settlement_account_id': settlementAccountId,
   'opening_balance_minor': 120000,
+  'balance_declared': false,
   'balance_minor': balanceMinor,
   'last_transaction_date': '2026-10-29',
   'last_import_at': '2026-10-28T09:30:00Z',

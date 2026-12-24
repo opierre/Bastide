@@ -132,8 +132,6 @@ erDiagram
         int duplicate_count
         text status
         text error_message "nullable"
-        int balance_mismatch_minor "nullable"
-        date balance_mismatch_as_of "nullable"
         datetime imported_at
     }
     institution_logos {

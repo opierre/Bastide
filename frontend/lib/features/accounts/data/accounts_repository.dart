@@ -81,9 +81,8 @@ class AccountsRepository {
         'name': name,
         'type': type.wireValue,
         'institution': institution,
-        // A manual correction: the backend shifts the cache and every existing
-        // snapshot by the delta rather than treating this as an independent
-        // figure — see `shift_opening_balance`.
+        // Refused when changed on an account whose statements declare its
+        // balance: the form sends that one back as it is.
         'opening_balance_minor': openingBalanceMinor,
         // Always sent: a card's form always states it, and for any other
         // account it is null, which is what the backend keeps there anyway.
@@ -271,6 +270,7 @@ class AccountsRepository {
     settlementAccountId: json['settlement_account_id'] as String?,
     openingBalanceMinor: json['opening_balance_minor'] as int,
     balanceMinor: json['balance_minor'] as int,
+    balanceDeclared: json['balance_declared'] as bool,
     lastTransactionDate: switch (json['last_transaction_date']) {
       final String date => DateTime.parse(date),
       _ => null,

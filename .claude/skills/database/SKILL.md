@@ -49,19 +49,17 @@ from the migrations.
 
 ## Balances — authoritative ledger, fast reads
 
-The ledger is the source of truth; the balance is derived but **not** summed over all rows on
-every read:
+Every statement stands on its own: it adds its rows, and the balance it declares (`LEDGERBAL`) is
+taken as true at its date. Nothing is inferred between two statements, gap or not.
 
-1. `accounts.cached_balance_minor` is updated by **delta** on every transaction insert / edit /
-   delete (`new = old ± Δamount`), inside the same DB transaction as the change. O(1) reads.
-2. **Monthly balance snapshots** per account: any point-in-time balance =
-   `nearest snapshot ≤ date` + sum of rows after it. Bounds every historical query to a small
-   row count.
-3. A **full recompute** (opening balance + ordered sum of all rows) exists only as a
-   reconciliation/repair routine — run after an import batch and on demand. If it disagrees with
-   the cache, that's a logged bug to fix, not a silent correction.
+1. `account_balance_snapshots` holds the declared balances and nothing computed. A balance at any
+   date = the last declared one at or before it + the rows booked since. Before the first one,
+   `accounts.opening_balance_minor` is worked back from it. With none, the user types it.
+2. `accounts.cached_balance_minor` holds the current balance, refreshed by `Ledger` in the same DB
+   transaction as the change. O(1) reads.
 
-Never write code paths that compute a live balance with an unbounded `SUM` over the full table.
+Read balances through `app/features/accounts/balance.py` and write them through `Ledger`; never
+recompute one elsewhere.
 
 ## Migrations discipline
 

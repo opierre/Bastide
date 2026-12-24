@@ -17,10 +17,10 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from app.core.db import get_db
-from app.features.accounts.models import AccountBalanceSnapshot
+from app.features.accounts.models import Account, AccountBalanceSnapshot
 from app.features.mortgages.engine import RepaymentType, build_schedule
 from tests.api import pin_today, register
-from tests.factories import insert_transaction
+from tests.factories import insert_transaction, make_import_batch
 
 TODAY = date(2026, 5, 15)
 
@@ -103,7 +103,13 @@ def session_of(client: TestClient) -> Iterator[Session]:
 
 
 def add_snapshot(client: TestClient, account_id: str, period_end: date, balance: int) -> None:
+    """A statement for that month, as an import leaves it: its period and declared balance."""
     with session_of(client) as db:
+        account = db.get(Account, account_id)
+        assert account is not None
+        make_import_batch(
+            db, account, period_start=period_end.replace(day=1), period_end=period_end
+        )
         db.add(
             AccountBalanceSnapshot(
                 account_id=account_id, period_end=period_end, balance_minor=balance

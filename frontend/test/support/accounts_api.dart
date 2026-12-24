@@ -15,6 +15,7 @@ Map<String, dynamic> accountJson(Account account) => {
   'settlement_account_id': account.settlementAccountId,
   'opening_balance_minor': account.openingBalanceMinor,
   'balance_minor': account.balanceMinor,
+  'balance_declared': account.balanceDeclared,
   'last_transaction_date': wireDay(account.lastTransactionDate),
   'last_import_at': account.lastImportAt?.toIso8601String(),
   'month_change_minor': account.monthChangeMinor,
@@ -123,6 +124,7 @@ class AccountsApi {
         'updated_at': '2026-01-01T00:00:00Z',
         ...body,
         'balance_minor': body['opening_balance_minor'],
+        'balance_declared': false,
       };
       this.accounts.add(created);
       return created;

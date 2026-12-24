@@ -60,8 +60,6 @@ final _batch = ImportBatch(
   duplicateCount: 0,
   status: ImportStatus.success,
   errorMessage: null,
-  balanceMismatchMinor: null,
-  balanceMismatchAsOf: null,
   importedAt: DateTime(2026, 3, 1, 9),
 );
 

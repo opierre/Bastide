@@ -52,10 +52,9 @@ class AccountUpdate(BaseModel):
     balance are mutable.
 
     `ofx_account_id` is patchable so an account created before its first import can be
-    bound to the id its statements carry. `opening_balance_minor` is a manual correction —
-    imports derive it automatically from a statement's first `LEDGERBAL` where possible,
-    but a statement without a `LEDGERBAL` never gives one, so this is the escape hatch
-    for that account (and for fixing a bad derivation).
+    bound to the id its statements carry. `opening_balance_minor` can be corrected
+    only while no statement has declared a balance (`LEDGERBAL`): from then on it is worked out
+    from the statements.
     """
 
     name: str | None = Field(default=None, min_length=1, max_length=255)
@@ -84,6 +83,12 @@ class AccountRead(BaseModel):
     settlement_account_id: str | None
     opening_balance_minor: int
     balance_minor: int
+    balance_declared: bool = Field(
+        description=(
+            "Whether a statement has declared the account's balance; its opening balance is then "
+            "worked out from the statements and cannot be edited."
+        )
+    )
     last_transaction_date: date | None = Field(
         description="Booking date of the account's latest transaction; null when it has none."
     )

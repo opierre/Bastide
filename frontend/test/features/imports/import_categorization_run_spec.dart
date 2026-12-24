@@ -115,8 +115,6 @@ final _batch = ImportBatch(
   duplicateCount: 0,
   status: ImportStatus.success,
   errorMessage: null,
-  balanceMismatchMinor: null,
-  balanceMismatchAsOf: null,
   importedAt: DateTime(2026, 2, 1, 9, 30),
   categorizationRunId: 'run-7',
 );

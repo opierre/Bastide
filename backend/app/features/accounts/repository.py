@@ -5,7 +5,7 @@ from datetime import date, datetime
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.features.accounts.models import Account
+from app.features.accounts.models import Account, AccountBalanceSnapshot
 from app.features.imports.models import ImportBatch
 from app.features.transactions.models import Transaction
 
@@ -65,6 +65,16 @@ class AccountRepository:
             .group_by(ImportBatch.account_id)
         ).all()
         return {account_id: imported for account_id, imported in rows}
+
+    def balance_declared_ids(self, account_ids: list[str]) -> set[str]:
+        """The accounts given that a statement has declared a balance for."""
+        return set(
+            self._db.scalars(
+                select(AccountBalanceSnapshot.account_id)
+                .where(AccountBalanceSnapshot.account_id.in_(account_ids))
+                .distinct()
+            )
+        )
 
     def add(self, account: Account) -> Account:
         self._db.add(account)

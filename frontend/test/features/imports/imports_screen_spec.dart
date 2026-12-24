@@ -68,8 +68,6 @@ ImportBatch _batch({
   String fileName = 'releve.ofx',
   int newCount = 42,
   int duplicateCount = 3,
-  int? balanceMismatchMinor,
-  DateTime? balanceMismatchAsOf,
 }) => ImportBatch(
   id: id,
   accountId: accountId,
@@ -83,8 +81,6 @@ ImportBatch _batch({
   duplicateCount: duplicateCount,
   status: ImportStatus.success,
   errorMessage: null,
-  balanceMismatchMinor: balanceMismatchMinor,
-  balanceMismatchAsOf: balanceMismatchAsOf,
   importedAt: DateTime(2026, 6, 1, 9, 30),
 );
 
@@ -327,8 +323,6 @@ void main() {
       duplicateCount: 0,
       status: ImportStatus.failed,
       errorMessage: 'bad header',
-      balanceMismatchMinor: null,
-      balanceMismatchAsOf: null,
       importedAt: DateTime(2026, 6, 1, 9, 30),
     );
     await tester.pumpWidget(

@@ -36,14 +36,17 @@ Widget _wrap({
 Account _checking({
   String id = 'checking-1',
   String institution = 'BNP Paribas',
+  int openingBalanceMinor = 0,
+  bool balanceDeclared = false,
 }) => Account(
   id: id,
   name: 'Courant',
   type: AccountType.checking,
   institution: institution,
   currency: 'EUR',
-  openingBalanceMinor: 0,
+  openingBalanceMinor: openingBalanceMinor,
   balanceMinor: 0,
+  balanceDeclared: balanceDeclared,
   archived: false,
   createdAt: DateTime.utc(2026, 1, 1),
   updatedAt: DateTime.utc(2026, 1, 1),
@@ -169,6 +172,30 @@ void main() {
       }
     },
   );
+
+  testWidgets('an account whose statements declare its balance is renamed '
+      'without asking for an opening balance', (tester) async {
+    final account = _checking(
+      openingBalanceMinor: 54000,
+      balanceDeclared: true,
+    );
+    final backend = AccountsApi(FakeApi(), accounts: [account]);
+    await tester.pumpWidget(_wrap(backend: backend, initial: account));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('accountOpeningBalanceField')), findsNothing);
+
+    await tester.enterText(
+      find.byKey(const Key('accountNameField')),
+      'Compte joint',
+    );
+    await tester.tap(find.byKey(const Key('accountFormSubmitButton')));
+    await tester.pumpAndSettle();
+
+    final (id, body) = backend.patched.single;
+    expect(id, account.id);
+    expect(body['name'], 'Compte joint');
+    expect(body['opening_balance_minor'], 54000);
+  });
 
   group('app mockup (m-accounts)', () {
     testWidgets('typed input asks before it is dropped', (tester) async {

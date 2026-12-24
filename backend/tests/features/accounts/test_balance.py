@@ -1,6 +1,6 @@
 """Tests for the account balance rule, read where it shows: the detail curve and net worth.
 
-One rule: a balance at a month end is the nearest snapshot at or before it (or the opening
+One rule: a balance at a month end is the last one declared at or before it (or the opening
 balance without one) plus the rows booked since. The account detail curve and the net-worth
 series both draw it, and must agree month for month.
 """
@@ -76,69 +76,45 @@ _ROWS = [(date(2026, 2, 10), 50_000), (date(2026, 3, 5), -20_000)]
 
 
 @pytest.mark.parametrize(
-    ("opening", "snapshots", "shifted_to", "curve", "net_worth"),
+    ("snapshots", "curve"),
     [
         pytest.param(
-            100_000,
             [],
-            None,
             [150_000, 130_000, 130_000, 130_000],
-            [],
-            id="no snapshot: the opening balance plus the rows",
+            id="none declared: the opening balance plus the rows",
         ),
         pytest.param(
-            100_000,
             [(date(2026, 1, 31), 300_000)],
-            None,
             [350_000, 330_000, 330_000, 330_000],
-            [("2026-01", 300_000)],
-            id="a snapshot before the first row is the base",
+            id="one declared before the first row is the base",
         ),
         pytest.param(
-            100_000,
             [(date(2026, 2, 28), 400_000)],
-            None,
             [400_000, 380_000, 380_000, 380_000],
-            [("2026-02", 400_000)],
-            id="rows up to a snapshot are in it, rows after are added",
+            id="rows up to a declared balance are in it, rows after are added",
         ),
         pytest.param(
-            100_000,
-            [(date(2026, 2, 28), 150_000)],
-            160_000,
-            [210_000, 190_000, 190_000, 190_000],
-            [("2026-02", 210_000)],
-            id="a shifted opening balance moves every point",
+            [(date(2026, 2, 5), 300_000), (date(2026, 3, 5), 500_000)],
+            [350_000, 500_000, 500_000, 500_000],
+            id="declared within a month: that month's later rows are added",
         ),
     ],
 )
 def test_the_curve_and_net_worth_follow_one_balance_rule(
-    client: TestClient,
-    tmp_path: Path,
-    opening: int,
-    snapshots: Rows,
-    shifted_to: int | None,
-    curve: list[int],
-    net_worth: list[tuple[str, int]],
+    client: TestClient, tmp_path: Path, snapshots: Rows, curve: list[int]
 ) -> None:
     headers = register(client)
-    account = _account(client, headers, opening, "checking")
+    account = _account(client, headers, 100_000, "checking")
     _seed(tmp_path, account, snapshots, _ROWS)
-    if shifted_to is not None:
-        response = client.patch(
-            f"/api/v1/accounts/{account}",
-            json={"opening_balance_minor": shifted_to},
-            headers=headers,
-        )
-        assert response.status_code == 200, response.json()
 
     month_ends = [date(2026, 2, 28), date(2026, 3, 31), date(2026, 4, 30), TODAY]
     assert _curve(client, headers, account) == list(zip(month_ends, curve, strict=True))
-    assert _net_worth(client, headers) == net_worth
+    # No statement covers April: it is left out.
+    assert _net_worth(client, headers) == [("2026-02", curve[0]), ("2026-03", curve[1])]
 
 
 def test_net_worth_adds_up_each_accounts_curve(client: TestClient, tmp_path: Path) -> None:
-    """In a month one account has a snapshot for, the others count at their own balance."""
+    """In a month one account has a statement for, the others count at their own balance."""
     headers = register(client)
     first = _account(client, headers, 0, "checking")
     second = _account(client, headers, 0, "savings")

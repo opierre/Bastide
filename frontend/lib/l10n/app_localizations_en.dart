@@ -1100,14 +1100,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String importBalanceMismatchNote(String amount, DateTime date) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(localeName);
-    final String dateString = dateDateFormat.format(date);
-
-    return 'Off by $amount from the bank’s balance as of $dateString.';
-  }
-
-  @override
   String get importStatusSuccess => 'Succeeded';
 
   @override
@@ -1209,9 +1201,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get importHistoryResultHeader => 'Result';
-
-  @override
-  String get importBalanceMismatchStatus => 'Balance gap';
 
   @override
   String get importHistoryNoValue => '—';

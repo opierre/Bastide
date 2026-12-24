@@ -1711,12 +1711,6 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 opération déjà présente a été ignorée.} other{{count} opérations déjà présentes ont été ignorées.}}'**
   String importDuplicatesNote(int count);
 
-  /// Note under a history row's filename when the statement's declared balance disagrees with what the ledger implies — only ever set from an account's second import onward. `amount` is pre-formatted with a sign (see formatAmount).
-  ///
-  /// In fr, this message translates to:
-  /// **'Écart de {amount} avec le solde de la banque au {date}.'**
-  String importBalanceMismatchNote(String amount, DateTime date);
-
   /// Result of an import that completed.
   ///
   /// In fr, this message translates to:
@@ -1866,12 +1860,6 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Résultat'**
   String get importHistoryResultHeader;
-
-  /// Added to an import's result when the statement's declared balance disagrees with the ledger; the detail shows on hover.
-  ///
-  /// In fr, this message translates to:
-  /// **'Écart de solde'**
-  String get importBalanceMismatchStatus;
 
   /// Empty-value placeholder in the import history (the account or period of a failed import).
   ///

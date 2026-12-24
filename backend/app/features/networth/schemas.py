@@ -80,7 +80,7 @@ class DeclaredBalanceWrite(BaseModel):
 class DeclaredBalanceRead(BaseModel):
     """One declared month-end total.
 
-    `superseded` is true when the ledger has a snapshot for that month: the series then draws
+    `superseded` is true when an imported statement covers that month: the series then draws
     the imported figure, and this one is kept but not shown on the chart.
     """
 

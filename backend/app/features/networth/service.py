@@ -88,7 +88,7 @@ class NetWorthService:
     def summary(self, user: User, today: date) -> NetWorthSummary:
         """The summary as of `today`, with the series over every closed month before it.
 
-        The series is built from month-end figures only: the current month has no snapshot,
+        The series is built from month-end figures only: the current month has not ended,
         so it is not in the series, and the month delta compares the last two closed months.
         """
         every_account = self._repository.accounts(user.id)
@@ -180,14 +180,14 @@ class NetWorthService:
         today: date,
         investments: Sequence[Holding],
     ) -> list[NetWorthPoint]:
-        """Net worth at each closed month end that has a snapshot or a declared total.
+        """Net worth at each closed month end a statement covers, or that has a declared total.
 
         The series runs from the oldest such month to last month; the panel picks the range it
         shows. A month with neither is omitted rather than zeroed: a zero net worth because
-        nothing was imported yet is a false statement. In a month with a snapshot, every account
-        counts at its month-end balance from the accounts' balance module — the series the
-        account detail curve draws — even an account with no snapshot of its own that month.
-        A month without one takes the user's declared total in place of the accounts: the
+        nothing was imported yet is a false statement. In a month a statement covers, every
+        account counts at its month-end balance from the accounts' balance module — the series
+        the account detail curve draws — even an account with no statement of its own that
+        month. A month without one takes the user's declared total in place of the accounts: the
         ledger, when it has the month, always wins, and the two are never added up.
         Property values are held flat at their one declared value; loans follow their schedule.
 
@@ -205,16 +205,14 @@ class NetWorthService:
         """
         current = month_index(today)
         window_end = first_of_month(current)
-        snapshot_months = {
-            month_index(period_end)
-            for period_end in self._repository.snapshot_month_ends(user_id)
-            if period_end < window_end
+        statement_months = {
+            month for month in self._repository.statement_months(user_id) if month < current
         }
         declared = {
             month_index(row.period_end): row.amount_minor
             for row in self._repository.declared(user_id, window_end)
         }
-        data_months = snapshot_months | declared.keys()
+        data_months = statement_months | declared.keys()
         if not data_months:
             return []
         first = min(data_months)
@@ -226,7 +224,7 @@ class NetWorthService:
         for month in range(first, current):
             month_end = last_of_month(month)
             source: PointSource
-            if month in snapshot_months:
+            if month in statement_months:
                 source = "ledger"
                 accounts_minor = sum(
                     series[month - first]
@@ -263,9 +261,9 @@ class NetWorthService:
 
     def declared(self, user: User) -> list[DeclaredBalanceRead]:
         """The user's declared totals, oldest first, each flagged when the ledger covers it."""
-        ledger = self._repository.snapshot_month_ends(user.id)
+        ledger = self._repository.statement_months(user.id)
         return [
-            _declared_read(row, row.period_end in ledger)
+            _declared_read(row, month_index(row.period_end) in ledger)
             for row in self._repository.declared(user.id)
         ]
 
@@ -290,7 +288,7 @@ class NetWorthService:
         row.amount_minor = amount_minor
         row.currency = user.currency
         row = self._repository.save_declared(row)
-        return _declared_read(row, period_end in self._repository.snapshot_month_ends(user.id))
+        return _declared_read(row, index in self._repository.statement_months(user.id))
 
     def remove_declared(self, user: User, month: str) -> None:
         """Delete the user's declared total for `month`.

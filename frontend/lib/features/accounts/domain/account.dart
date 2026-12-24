@@ -98,6 +98,7 @@ class Account {
     this.settlementAccountId,
     required this.openingBalanceMinor,
     required this.balanceMinor,
+    this.balanceDeclared = false,
     this.lastTransactionDate,
     this.lastImportAt,
     this.monthChangeMinor = 0,
@@ -122,6 +123,10 @@ class Account {
   final String? settlementAccountId;
   final int openingBalanceMinor;
   final int balanceMinor;
+
+  /// Whether a statement has declared the account's balance: its opening
+  /// balance is then worked out from the statements, not typed.
+  final bool balanceDeclared;
 
   /// Booking date of the account's latest transaction, or `null` when it has
   /// none — what shows an account gone dormant, ready to be archived.
@@ -149,6 +154,7 @@ class Account {
           other.settlementAccountId == settlementAccountId &&
           other.openingBalanceMinor == openingBalanceMinor &&
           other.balanceMinor == balanceMinor &&
+          other.balanceDeclared == balanceDeclared &&
           other.lastTransactionDate == lastTransactionDate &&
           other.lastImportAt == lastImportAt &&
           other.monthChangeMinor == monthChangeMinor &&
@@ -167,6 +173,7 @@ class Account {
     settlementAccountId,
     openingBalanceMinor,
     balanceMinor,
+    balanceDeclared,
     lastTransactionDate,
     lastImportAt,
     monthChangeMinor,
